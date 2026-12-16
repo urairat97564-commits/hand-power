@@ -3998,6 +3998,34 @@ function tubeRefract(W, mag = 0.6, K = 4, rs = 1) {
   }
   ctx.globalAlpha = ga;
 }
+// แบ่งท่อเป็นช่วงต่อเนื่องตามค่า flags (เช่น อยู่หน้า/หลัง) ต่อปลายกันหนึ่งจุดให้ไม่ขาด → [{ f, W }]
+function tubeRuns(W, flags) {
+  const out = [], n = W.pts.length; let i0 = 0;
+  for (let i = 1; i <= n; i++) if (i === n || flags[i] !== flags[i0]) {
+    const i1 = Math.min(n - 1, i); if (i1 > i0) out.push({ f: flags[i0], W: { pts: W.pts.slice(i0, i1 + 1), nx: W.nx.slice(i0, i1 + 1), ny: W.ny.slice(i0, i1 + 1) } }); i0 = i;
+  }
+  return out;
+}
+// ท่อน้ำเส้นเล็ก (สายน้ำพันเกลียว วงน้ำรอบมือ): ใส ขอบเข้ม แสงสะท้อนอยู่ด้านที่หันหาแสงเสมอ (ไม่กระโดดข้างตอนท่อเลี้ยว)
+function waterTube(W, al = 1, flow = 0) {
+  const { pts, nx, ny } = W, n = pts.length; if (n < 2) return;
+  let rs = 0; for (const p of pts) rs += p.r; const rm = rs / n; if (rm < 0.6) return;
+  ctx.globalAlpha = al;
+  tubeFill(W, [[1, [70, 152, 212], 0.24]]);
+  if (PHONE) {             // มือถือ: แรเงาชั้นเดียว + แสงสะท้อนเส้นเดียว (ประหยัดการวาด)
+    tubeBand(W, 0.7, 1, 'rgba(10,50,100,0.26)'); tubeBand(W, -1, -0.7, 'rgba(10,50,100,0.26)');
+    ctx.beginPath(); for (let i = 0; i < n; i++) { const p = pts[i], d = 0.5 * (nx[i] * -0.34 + ny[i] * -0.94); ctx.lineTo(p.x + nx[i] * p.r * d, p.y + ny[i] * p.r * d); }
+    ctx.lineWidth = Math.max(0.7, rm * 0.14); ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.stroke(); ctx.globalAlpha = 1; return;
+  }
+  tubeBand(W, 0.62, 1, 'rgba(14,60,112,0.14)'); tubeBand(W, -1, -0.62, 'rgba(14,60,112,0.14)');
+  tubeBand(W, 0.88, 1, 'rgba(8,40,84,0.2)'); tubeBand(W, -1, -0.88, 'rgba(8,40,84,0.2)');
+  const side = (m, w, col, dash) => { ctx.beginPath(); for (let i = 0; i < n; i++) { const p = pts[i], d = m * (nx[i] * -0.34 + ny[i] * -0.94); ctx.lineTo(p.x + nx[i] * p.r * d, p.y + ny[i] * p.r * d); }
+    if (dash) { ctx.setLineDash(dash); ctx.lineDashOffset = -flow; } ctx.lineWidth = w; ctx.strokeStyle = col; ctx.stroke(); if (dash) ctx.setLineDash([]); };
+  side(0.3, Math.max(1, rm * 0.7), 'rgba(225,245,255,0.1)');                                           // ซีกที่หันหาแสงสว่างนวล
+  side(-0.55, Math.max(0.8, rm * 0.3), 'rgba(190,236,255,0.22)');                                     // แสงลอดน้ำไปรวมด้านตรงข้ามแสง
+  side(0.5, Math.max(0.7, rm * 0.12), 'rgba(255,255,255,0.75)', [rm * 3.5, rm * 0.8, rm * 1.2, rm * 0.6]);   // แสงสะท้อนผิว ขาดเป็นช่วงไหลไปตามน้ำ
+  ctx.globalAlpha = 1;
+}
 // แถบตามยาวท่อ ระหว่างระยะ m0..m1 เท่าของรัศมีจากแกน (บวก = ด้านบนจอ) · กว้างแคบตามความหนาของท่อแต่ละช่วงเสมอ
 function tubeBand(W, m0, m1, col) {
   const { pts, nx, ny } = W, n = pts.length; ctx.beginPath();
@@ -4150,23 +4178,66 @@ const LINK_FX = {
       for (let n = spawnN(L, '_n', 5, dt); n > 0; n--) { const p = G.at(Math.random(), (Math.random() - 0.5) * 0.06, 0);   // เกล็ดหิมะร่วงจากสะพาน
         addP({ x: p.x, y: p.y, z: p.z, vx: (Math.random() - 0.5) * 0.1, vy: 0.05, vz: 0, t: 0, life: 1.4, s: 0.012 + Math.random() * 0.012, drag: 2.4, g: 0.3, grow: 0, sh: 'snow', vi: (Math.random() * 4) | 0, rot: Math.random() * TAU, vr: (Math.random() - 0.5) * 2, wob: Math.random() * TAU }); }
       for (let n = spawnN(L, '_m', 5, dt); n > 0; n--) { const p0 = G.at(Math.random()), p = { x: p0.x, y: p0.y + 0.01, z: p0.z, vx: (Math.random() - 0.5) * 0.1, vy: 0.08, vz: 0, t: 0, life: 0.9, s: 0.03, drag: 1, g: 0.05, grow: 1 }; mst(p, 'frost', 0.26); addP(p); }   // ไอเย็นไหลลง
+      for (let n = spawnN(L, '_h', PHONE ? 7 : 11, dt); n > 0; n--) {   // หิมะโปรยจากรอบมือทั้งสองข้าง + ผงน้ำแข็งระยิบ
+        const e = Math.random() < 0.5 ? G.a : G.b, a = Math.random() * TAU, r = 0.05 + Math.random() * 0.05, p = { x: e.x + Math.cos(a) * r, y: e.y - 0.02 + Math.random() * 0.06, z: e.z + Math.sin(a) * r };
+        if (Math.random() < 0.5) addP({ ...p, vx: -Math.sin(a) * 0.12, vy: 0.04, vz: Math.cos(a) * 0.12, t: 0, life: 1.1 + Math.random() * 0.5, s: 0.007 + Math.random() * 0.008, drag: 2.2, g: 0.25, grow: 0, sh: 'snow', vi: (Math.random() * 4) | 0, rot: Math.random() * TAU, vr: (Math.random() - 0.5) * 2.5, wob: Math.random() * TAU });
+        else addP({ ...p, vx: (Math.random() - 0.5) * 0.1, vy: 0.03, vz: 0, t: 0, life: 0.8 + Math.random() * 0.5, s: 0.003 + Math.random() * 0.004, spr: 2, drag: 0.8, g: 0.15, grow: 0, plain: true });
+      }
+      if (!L.fz && L.t >= 0.5) {               // สองฝั่งมาชนกัน: หลอมเป็นผลึกแท่งเดียว ผงน้ำแข็งแตกฟุ้งจากรอยเชื่อม เสียงผลึกประสานกริ๊ง
+        L.fz = 1;
+        for (let i = 0; i < 16; i++) { const a = Math.random() * TAU, d = add(mul(G.u, Math.cos(a)), mul(G.v, Math.sin(a))), sp = 0.3 + Math.random() * 0.5;
+          addP({ x: G.c.x, y: G.c.y, z: G.c.z, vx: d.x * sp, vy: d.y * sp, vz: d.z * sp, t: 0, life: 0.7 + Math.random() * 0.4, s: 0.005 + Math.random() * 0.005, spr: 2, drag: 2.5, g: 0.1, grow: 0, plain: true }); }
+        for (let i = 0; i < 2; i++) { const p = { x: G.c.x, y: G.c.y, z: G.c.z, vx: (Math.random() - 0.5) * 0.2, vy: 0.05, vz: 0, t: 0, life: 0.9, s: 0.05, drag: 1.5, g: 0, grow: 1.2 }; mst(p, 'frost', 0.3); addP(p); }
+        sfx.frost(0.22, 0.2); sfx.tone('sine', 2900, 2700, 0.5, 0.035); sfx.tone('triangle', 1450, 1400, 0.4, 0.02);
+      }
       if (L.sndT <= 0) {
         if (L.t < 0.55) { L.sndT = 0.025 + Math.random() * 0.03; sfx.noise1(0.03, 'highpass', 4500 + Math.random() * 2500, 3000, 0.08); }   // ผลึกกำลังงอก: เปรี๊ยะๆ ถี่ๆ
         else { L.sndT = 0.5 + Math.random() * 0.8; if (Math.random() < 0.55) sfx.frost(0.1 + Math.random() * 0.1, 0.12); }                 // น้ำแข็งลั่นเบาๆ เป็นระยะ (ระฆังผลึกมาจากเสียงชาร์จ)
+      }
+    },
+    // หิมะหมุนวนเป็นเกลียวรอบมือแต่ละข้าง: ลอยวนขึ้นรอบข้อมือแล้วจางหาย ด้านหลังมือจางและเล็กกว่า (มีระยะลึกจริง)
+    snow(L, G) {
+      const t = S.time, out = [], n = PHONE ? 9 : 15, gw = clamp(L.t / 0.45, 0, 1); if (gw <= 0) return out;
+      for (const [e, sg] of [[G.a, -1], [G.b, 1]]) for (let j = 0; j < n; j++) {
+        const r1 = hash(L.seed + j * 3.7 + sg), r2 = hash(j * 5.3 + sg * 2.1), h = (t * (0.16 + 0.1 * r2) + r1) % 1;
+        const a = t * (1.6 + 1.2 * r2) * sg + r1 * TAU, rad = (0.06 + 0.045 * h + 0.015 * r2) * (0.6 + 0.4 * gw);
+        const off = V(Math.cos(a) * rad, 0.08 - 0.17 * h, Math.sin(a) * rad), q = proj(add(e, off)); if (!q) continue;
+        const bk = off.z > 0, r = Math.min(26, (0.0045 + 0.0065 * r1 * r1) * q.k);
+        out.push({ x: q.x, y: q.y, r, rot: t * (1 + 2 * r2) * sg + j, vi: j & 3, back: bk, a: Math.sin(Math.PI * h) * gw * (bk ? 0.45 : 0.95) });
+      }
+      return out;
+    },
+    snowWind(L, G, al, back) {    // ริ้วลมหิมะสีขาวโค้งรอบมือ หัวชัด หางจาง (ส่วนที่อยู่หลังมือวาดจางกว่า)
+      const t = S.time, gw = clamp(L.t / 0.45, 0, 1), m = PHONE ? 2 : 3, K = 12; if (gw <= 0) return;
+      ctx.lineCap = 'round';
+      for (const [e, sg] of [[G.a, -1], [G.b, 1]]) { const qe = proj(e); if (!qe) continue; const lw = Math.max(1, 0.003 * qe.k);
+        for (let j = 0; j < m; j++) {
+          const a0 = t * (2.4 + j * 0.6) * sg + j * 2.1 + L.seed, y = 0.06 - j * 0.055, rad = (0.075 + j * 0.018) * (0.6 + 0.4 * gw);
+          let pq = null;
+          for (let i = 0; i <= K; i++) {
+            const a = a0 - sg * i * 0.22, off = V(Math.cos(a) * rad, y + i * 0.003, Math.sin(a) * rad), q = proj(add(e, off));
+            if (q && pq && (off.z > 0) === back) { ctx.beginPath(); ctx.moveTo(pq.x, pq.y); ctx.lineTo(q.x, q.y); ctx.lineWidth = lw * (1.4 - i / K); ctx.strokeStyle = `rgba(240,250,255,${(back ? 0.2 : 0.5) * (1 - i / K) * al * gw})`; ctx.stroke(); }
+            pq = q;
+          }
+        }
       }
     },
     solid(L, G, al) {
       const t = S.time, gr = clamp(L.t / 0.5, 0, 1), ge = 1 - (1 - gr) ** 3, list = [];
       for (let i = 0; i < 5; i++) { const f = (i + 0.5) / 5, m = fromEnds(G, f), q = m > 0 && proj(G.at(f)); if (q) { const s = Math.min(500, 0.05 * q.k); sprAt(MIST_TX.frost[(i + ((t * 2) | 0)) & 3], q.x, q.y + s * 0.15, s, 0.15 * al * m); } }   // ไอเย็นจางๆ ห่อสะพาน
       ctx.globalAlpha = 1;
-      // แกนสะพาน: ผลึกหกเหลี่ยมยาวสองแท่งงอกจากฝ่ามือ ปลายแหลมมาชนกันตรงกลาง
-      const wC = 0.0045 + 0.0072 * Math.min(1, G.Lm / 0.35);
-      for (const [e, sg] of [[0, 1], [1, -1]]) {
+      // แกนสะพาน: ผลึกหกเหลี่ยมงอกจากสองฝ่ามือ (หมุนแนวเดียวกัน) พอปลายมาชนกันก็หลอมเป็นผลึกแท่งเดียวยาวต่อเนื่องจากมือถึงมือ ไม่มีรอยต่อ
+      // มองทะลุแท่งผลึกเห็นภาพข้างหลังกลับด้านและย่อ เหมือนแท่งแก้วใสจริง
+      const wC = 0.0045 + 0.0072 * Math.min(1, G.Lm / 0.35), spin = L.seed, fz = L.t >= 0.5;
+      if (fz) {
+        const nP = PHONE ? 9 : 14, P3 = []; for (let i = 0; i <= nP; i++) P3.push(G.at(i / nP));
+        tubeRefract(linkTube(P3, (i, q) => Math.min(60, wC * q.k * 0.92 * (i && i < nP ? 1 : 0.5))), 0.62, PHONE ? 3 : 4);
+        list.push({ tip: G.at(1), back: G.at(0.035), w: wC, o: { n: 6, spin, cap: 0.965, taper: 1, bt: 0.035, see: true }, z: G.c.z, core: 1 });
+      } else for (const e of [0, 1]) {
         const fT = e ? 1 - 0.5 * ge - 0.012 : 0.5 * ge + 0.012, back = G.at(e), tip = G.at(fT);
-        // มองทะลุแท่งผลึกเห็นภาพข้างหลังกลับด้านและย่อ เหมือนแท่งแก้วใสจริง (รูปทรงตามหน้าตัดผลึก: โคนแคบ ป่องที่ 84% แล้วแหลม)
-        const nP = PHONE ? 7 : 10, P3 = []; for (let i = 0; i <= nP; i++) P3.push(G.at(e + (fT - e) * i / nP));
-        tubeRefract(linkTube(P3, (i, q) => { const s = i / nP; return Math.min(60, wC * q.k * 0.92 * (s < 0.84 ? 0.7 + 0.3 * s / 0.84 : (1 - s) / 0.16)); }), 0.62, PHONE ? 2 : 3);
-        list.push({ tip, back, w: wC, o: { n: 6, spin: sg * 0.3 + L.seed, cap: 0.84, taper: 0.7, see: true }, z: (tip.z + back.z) / 2, core: 1 });
+        const nP = PHONE ? 6 : 9, P3 = []; for (let i = 0; i <= nP; i++) P3.push(G.at(e + (fT - e) * i / nP));
+        tubeRefract(linkTube(P3, (i, q) => { const s = i / nP; return Math.min(60, wC * q.k * 0.92 * (s < 0.88 ? 1 : (1 - s) / 0.12)); }), 0.62, 2);
+        list.push({ tip, back, w: wC, o: { n: 6, spin, cap: 0.88, taper: 1, see: true }, z: (tip.z + back.z) / 2, core: 1 });
       }
       for (const s of this.gems(L)) {          // ผลึกกิ่งแตกออกรอบแกน
         const m = fromEnds(G, s.f, 0.06) * ge; if (m <= 0.02) continue;
@@ -4175,26 +4246,29 @@ const LINK_FX = {
         const tip = add(base, mul(dir, s.len * env * m)), back = sub(base, mul(dir, s.len * 0.12));
         list.push({ tip, back, w: s.w * (0.4 + 0.6 * m) * env, o: { n: s.n, spin: s.sp, cap: 0.74, see: !PHONE }, z: (tip.z + back.z) / 2 });
       }
-      if (ge > 0.95) {                         // ดอกผลึกบานตรงจุดที่สองฝั่งมาบรรจบ
-        const k = clamp((L.t - 0.5) / 0.45, 0, 1), m = 1 - (1 - k) ** 2, n = PHONE ? 5 : 7;
-        for (let j = 0; j < n && m > 0.02; j++) {
-          const a = j / n * TAU + L.seed, el = (hash(L.seed + j) - 0.5) * 0.8, d = norm(add(add(mul(G.u, Math.cos(a)), mul(G.v, Math.sin(a))), mul(G.dn, el)));
-          list.push({ tip: add(G.c, mul(d, (0.028 + 0.024 * hash(j * 3.1 + L.seed)) * m)), back: sub(G.c, mul(d, 0.004)), w: 0.0065 * m + 0.001, o: { n: 6, spin: j, cap: 0.7, see: true }, z: G.c.z + d.z * 0.02 });
-        }
-      }
       const nc = PHONE ? 3 : 5;
       for (const [e, sg] of [[G.a, -1], [G.b, 1]]) for (let j = 0; j < nc; j++) {   // ผลึกเกาะรอบฝ่ามือ ชี้ออกด้านนอก
         const a = j / nc * TAU + L.seed * 2 + sg, d = norm(add(add(mul(G.u, Math.cos(a)), mul(G.v, Math.sin(a))), mul(G.dn, sg * 0.55))), Lg = (0.02 + 0.018 * hash(j + L.seed * 3)) * ge;
         if (Lg < 0.002) continue; const b0 = add(e, mul(d, 0.012));
         list.push({ tip: add(b0, mul(d, Lg)), back: b0, w: 0.0045 * ge + 0.001, o: { n: 5, spin: j * 1.3, cap: 0.7 }, z: b0.z + d.z * Lg * 0.5 });
       }
+      const sn = this.snow(L, G), drawSn = back => { for (const f of sn) if (f.back === back) { ctx.globalAlpha = f.a * al; ctx.translate(f.x, f.y); ctx.rotate(f.rot); ctx.drawImage(SNOW_SPR[f.vi], -f.r, -f.r, f.r * 2, f.r * 2); ctx.rotate(-f.rot); ctx.translate(-f.x, -f.y); } ctx.globalAlpha = 1; };
+      for (const e of [G.a, G.b]) { const q = proj(e); if (q) sprAt(MIST_TX.frost[((t * 2.5) | 0) & 3], q.x, q.y, Math.min(600, 0.075 * q.k), 0.2 * al * clamp(L.t / 0.4, 0, 1)); }   // ไอเย็นห่อฝ่ามือ
+      ctx.globalAlpha = 1; this.snowWind(L, G, al, true); drawSn(true);          // หิมะด้านหลังมือ/สะพาน วาดก่อน
       list.sort((a, b) => b.z - a.z);
       for (const g of list) iceGem(g.tip, g.back, g.w, 0.95 * al, g.o);
-      L._tips = list.filter(g => !g.core).map(g => g.tip);
+      this.snowWind(L, G, al, false); drawSn(false);                             // หิมะด้านหน้า วาดทับ
+      L._tips = list.filter(g => !g.core).map(g => g.tip); L._sn = sn;
     },
     glow(L, G, al) {
       for (let i = 0; i <= 6; i++) { const f = i / 6, m = fromEnds(G, f), q = m > 0 && proj(G.at(f)); if (q) sprAt(SPR[1], q.x, q.y, Math.min(300, 0.04 * q.k * m), 0.07 * al); }   // แสงเย็นจางๆ ในเนื้อผลึก
       const tp = L._tips || []; for (let i = 0; i < tp.length; i += 2) glint3(tp[i], 0.03, 0.9 * al, L.seed + i);   // ประกายวิบวับที่ปลายผลึก
+      const fk = (L.t - 0.5) / 0.45;
+      if (fk >= 0 && fk < 1) {                 // ตอนหลอมรวม: แสงวาบที่รอยเชื่อม แล้ววิ่งไปตามแท่งผลึกถึงสองมือ
+        const q = proj(G.c); if (q) { sprAt(SPR[1], q.x, q.y, Math.min(400, 0.09 * q.k * (1 - fk * 0.5)), 0.5 * (1 - fk) * al); const r = Math.min(220, 0.07 * q.k * (1 - fk)); ctx.globalAlpha = (1 - fk) * al; ctx.drawImage(STAR_SPR, q.x - r, q.y - r, r * 2, r * 2); }
+        for (const f of [0.5 - 0.5 * fk, 0.5 + 0.5 * fk]) { const p = proj(G.at(f)); if (p) sprAt(SPR[1], p.x, p.y, Math.min(240, 0.035 * p.k), 0.55 * (1 - fk * 0.6) * al); }
+      }
+      const sn = L._sn || []; for (let i = 0; i < sn.length; i += 3) if (!sn[i].back) glint(sn[i].x, sn[i].y, sn[i].r * 2.2, 0.7 * sn[i].a * al, L.seed + i);   // เกล็ดหิมะรับแสงวิบวับ
       ctx.globalAlpha = 1;
     },
     brk(L, G) {        // สะพานแตกเป็นเศษผลึก ไอเย็นฟุ้ง
@@ -4206,10 +4280,22 @@ const LINK_FX = {
   // ---------- น้ำ: สายธารลอยฟ้า สายน้ำใสไหลจากมือหนึ่งไปอีกมือ ห้อยโค้งตามแรงโน้มถ่วง บิดเป็นเกลียวเหมือนเชือก มีฟอง แสงสะท้อน หยดน้ำร่วง น้ำวนพันข้อมือ ----------
   water: {
     sag: G => 0.045 * Math.min(1, G.Lm / 0.5),
+    rw: (f, t) => 0.03 * (0.55 + 0.45 * Math.pow(Math.sin(Math.PI * (0.04 + f * 0.92)), 0.5)) * (1 + 0.14 * Math.sin(f * 23 - t * 11) + 0.07 * Math.sin(f * 7 + t * 5)),   // รัศมีสายน้ำหลัก (หน่วยโลก)
+    frame(G) { const wU = norm(sub(UPW, mul(G.dn, dot(UPW, G.dn)))); return [wU, cross(G.dn, wU)]; },
+    ribbon(G, s, t, M) {    // สายน้ำเส้นรองพันเป็นเกลียวรอบสายหลัก ไหลวนไปตามกระแส (จุดถี่กว่าสายหลัก ให้เกลียวโค้งเนียน)
+      const [wU, wZ] = this.frame(G), sag = this.sag(G), out = [];
+      for (let i = 0; i <= M; i++) { const f = i / M, ph = f * TAU * 2.1 - t * 6 + s * Math.PI, R = 0.034 * (0.55 + 0.45 * Math.pow(Math.sin(Math.PI * (0.04 + f * 0.92)), 0.5)), off = add(mul(wU, Math.cos(ph) * R), mul(wZ, Math.sin(ph) * R)); out.push({ p: add(this.at(G, f, t, sag), off), back: off.z > 0, f }); }
+      return out;
+    },
+    ring(e, j, sg, t, gw) { // วงน้ำหมุนรอบฝ่ามือ เอียงเหมือนวงแหวนดาวเสาร์ (ครึ่งบนอ้อมไปหลังมือ ครึ่งล่างผ่านหน้ามือ)
+      const n = norm(V(-0.15 * sg, -1, -0.7)), [u, v] = basis(n), R = 0.066 * (0.45 + 0.55 * gw), K = PHONE ? 22 : 32, out = [];
+      for (let i = 0; i <= K; i++) { const a = i / K * TAU, off = add(mul(u, Math.cos(a) * R), mul(v, Math.sin(a) * R)); out.push({ p: add(e, off), back: off.z > 0, a, tan: add(mul(u, -Math.sin(a)), mul(v, Math.cos(a))) }); }
+      return out;
+    },
+    at(G, f, t, sag) { const w = Math.sin(Math.PI * f); return add(G.at(f, 0, 0.005 * w * Math.sin(f * 9 - t * 5)), mul(UPW, -sag * w + 0.004 * w * Math.sin(f * 13 - t * 7))); },
     path(G) {          // จุด 3 มิติของสายน้ำ
       const t = S.time, sag = this.sag(G), out = [];
-      for (let i = 0; i <= 26; i++) { const f = i / 26, w = Math.sin(Math.PI * f);
-        out.push(add(G.at(f, 0, 0.005 * w * Math.sin(f * 9 - t * 5)), mul(UPW, -sag * w + 0.004 * w * Math.sin(f * 13 - t * 7)))); }
+      for (let i = 0; i <= 26; i++) out.push(this.at(G, i / 26, t, sag));
       return out;
     },
     tick(L, G, dt) {
@@ -4220,6 +4306,10 @@ const LINK_FX = {
       for (let n = spawnN(L, '_m', 4, dt); n > 0; n--) {       // ละอองน้ำฟุ้งรอบฝ่ามือ
         const e = Math.random() < 0.5 ? G.a : G.b, p = { x: e.x, y: e.y, z: e.z, vx: (Math.random() - 0.5) * 0.3, vy: -0.1, vz: 0, t: 0, life: 0.6, s: 0.03, drag: 1, g: 0, grow: 1 }; mst(p, 'spray', 0.22); addP(p);
       }
+      for (let n = spawnN(L, '_r', PHONE ? 6 : 10, dt); n > 0; n--) {   // หยดน้ำสะบัดหลุดจากวงน้ำที่หมุนรอบมือ
+        const sg = Math.random() < 0.5 ? -1 : 1, e = sg < 0 ? G.a : G.b, rg = this.ring(e, 0, sg, S.time, clamp(L.t / 0.4, 0, 1)), k = rg[(Math.random() * (rg.length - 1)) | 0], v = mul(k.tan, 0.5 * sg);
+        addP({ x: k.p.x, y: k.p.y, z: k.p.z, vx: v.x, vy: v.y - 0.1, vz: v.z, t: 0, life: 0.6, s: 0.01 + Math.random() * 0.006, spr: 0, drag: 0.3, g: 4.5, grow: 0, sh: 'drop' });
+      }
       if (L.sndT <= 0) {                       // น้ำไหลรินเป็นระลอก + หยดน้ำกระทบ (ฟองน้ำปุดๆ มาจากเสียงชาร์จ)
         L.sndT = 0.35 + Math.random() * 0.3; sfx.noise1(0.5, 'bandpass', 500 + Math.random() * 400, 800 + Math.random() * 500, 0.05, 1.6);
         if (Math.random() < 0.45) sfx.later(120 + Math.random() * 200, () => sfx.noise1(0.07, 'lowpass', 1200, 300, 0.07));
@@ -4227,8 +4317,20 @@ const LINK_FX = {
     },
     solid(L, G, al) {
       const t = S.time, P3 = this.path(G), N = P3.length - 1, vis = f => clamp((G.g - f) / 0.08 + 1, 0, 1);
-      const W = linkTube(P3, (i, q) => { const f = i / N; return Math.min(90, 0.018 * q.k * vis(f) * (0.4 + 0.6 * Math.pow(Math.sin(Math.PI * (0.04 + f * 0.92)), 0.5)) * (1 + 0.16 * Math.sin(f * 23 - t * 11) + 0.08 * Math.sin(f * 7 + t * 5))); });
+      const W = linkTube(P3, (i, q) => Math.min(130, this.rw(i / N, t) * q.k * vis(i / N)));
       if (!W) return;
+      // สายน้ำรอง 2 เส้นพันเกลียวรอบสายหลัก + วงน้ำหมุนรอบฝ่ามือ: แบ่งช่วงที่อยู่หลัง/หน้าสายหลักตามระยะลึกจริง
+      const gw = clamp(L.t / 0.4, 0, 1), back = [], front = [];
+      for (let s = 0; s < 2; s++) {
+        const R3 = this.ribbon(G, s, t, PHONE ? 34 : 64), Wr = linkTube(R3.map(o => o.p), (i, q) => { const f = R3[i].f; return Math.min(40, 0.0085 * Math.pow(Math.sin(Math.PI * f), 0.6) * (1 + 0.15 * Math.sin(f * 17 - t * 9 + s)) * q.k * vis(f)); });
+        if (Wr) for (const r of tubeRuns(Wr, R3.map(o => o.back))) if (!r.f) front.push(r.W); else if (VFX.bloom) back.push(r.W);
+      }
+      for (const [e, sg] of [[G.a, -1], [G.b, 1]]) {
+        const rg = this.ring(e, 0, sg, t, gw), Wg = linkTube(rg.map(o => o.p), (i, q) => Math.min(30, 0.0068 * gw * (1 + 0.35 * Math.sin(rg[i].a * 3 - t * 8 * sg)) * q.k));
+        if (Wg) for (const r of tubeRuns(Wg, rg.map(o => o.back))) (r.f ? back : front).push(r.W);
+      }
+      const fl = t * 60;
+      for (const w of back) if (PHONE) tubeFill(w, [[1, [70, 150, 210], 0.22 * al]]); else waterTube(w, 0.7 * al, fl);   // ช่วงหลังสายหลัก: มือถือวาดแค่เงาจางๆ ชั้นเดียว
       const { pts, nx, ny } = W, rm = Math.max(1, pts[N >> 1].r);
       ctx.save(); ctx.lineCap = 'round';
       for (let i = 1; i < N; i += 3) { const p = pts[i], r = p.r * 2.4; if (r < 3) continue; ctx.globalAlpha = 0.1 * al; ctx.drawImage(MIST_TX.spray[(i + ((t * 8) | 0)) & 3], p.x - r, p.y - r, r * 2, r * 2); }   // ละอองฝอยรอบสาย
@@ -4238,13 +4340,14 @@ const LINK_FX = {
       tubeRefract(W, 0.5, PHONE ? 3 : 5);
       tubeFill(W, [[1.0, [70, 150, 210], 0.14]]);                                                           // น้ำอมฟ้าอ่อนๆ ทั้งสาย
       // แรเงาแบบไล่ระดับ (ซ้อนแถบบางๆ หลายชั้น): ขอบมืดลงเพราะแสงสะท้อนกลับหมดในน้ำ · ซีกบนรับแสงฟ้า · คอสติกสว่างด้านล่าง
-      for (const [m0, m1, a] of [[0.5, 1, 0.06], [0.7, 1, 0.08], [0.84, 1, 0.1], [0.94, 1, 0.16], [-1, -0.48, 0.07], [-1, -0.68, 0.09], [-1, -0.84, 0.12], [-1, -0.94, 0.18]]) tubeBand(W, m0, m1, `rgba(16,64,118,${a})`);
-      for (const [m0, m1, a] of [[0.08, 0.56, 0.05], [0.18, 0.46, 0.05], [0.3, 0.72, 0.06], [0.4, 0.62, 0.08]]) tubeBand(W, m0, m1, `rgba(230,246,255,${a})`);
-      for (const [m0, m1, a] of [[-0.82, -0.34, 0.07], [-0.74, -0.44, 0.09], [-0.66, -0.52, 0.1]]) tubeBand(W, m0, m1, `rgba(170,230,255,${a})`);
-      tubeLine(W, -0.6, Math.max(0.8, rm * 0.06), 'rgba(235,250,255,0.5)', [rm * 3, rm * 0.9, rm * 1.4, rm * 0.7, rm * 0.6, rm * 1.3], -t * rm * 8);
-      tubeLine(W, 0.52, Math.max(1, rm * 0.08), 'rgba(255,255,255,0.78)', [rm * 5, rm * 0.6, rm * 1.6, rm * 0.5, rm * 2.8, rm * 1.2, rm * 0.7, rm * 0.4], -t * rm * 9);   // แสงสะท้อนผิวน้ำ ขาดเป็นช่วงตามระลอก
+      const BD = PHONE ? [[0.6, 1, 0.12], [0.88, 1, 0.2], [-1, -0.58, 0.14], [-1, -0.88, 0.22]] : [[0.5, 1, 0.06], [0.7, 1, 0.08], [0.84, 1, 0.1], [0.94, 1, 0.16], [-1, -0.48, 0.07], [-1, -0.68, 0.09], [-1, -0.84, 0.12], [-1, -0.94, 0.18]];
+      for (const [m0, m1, a] of BD) tubeBand(W, m0, m1, `rgba(16,64,118,${a})`);
+      for (const [m0, m1, a] of PHONE ? [[0.2, 0.66, 0.12]] : [[0.08, 0.56, 0.05], [0.18, 0.46, 0.05], [0.3, 0.72, 0.06], [0.4, 0.62, 0.08]]) tubeBand(W, m0, m1, `rgba(230,246,255,${a})`);
+      for (const [m0, m1, a] of PHONE ? [[-0.76, -0.42, 0.16]] : [[-0.82, -0.34, 0.07], [-0.74, -0.44, 0.09], [-0.66, -0.52, 0.1]]) tubeBand(W, m0, m1, `rgba(170,230,255,${a})`);
+      if (!PHONE) tubeLine(W, -0.6, Math.max(0.8, rm * 0.06), 'rgba(235,250,255,0.5)', [rm * 3, rm * 0.9, rm * 1.4, rm * 0.7, rm * 0.6, rm * 1.3], -t * rm * 8);
+      tubeLine(W, 0.52, Math.max(1, rm * 0.08), 'rgba(255,255,255,0.78)', PHONE ? null : [rm * 5, rm * 0.6, rm * 1.6, rm * 0.5, rm * 2.8, rm * 1.2, rm * 0.7, rm * 0.4], -t * rm * 9);   // แสงสะท้อนผิวน้ำ ขาดเป็นช่วงตามระลอก
       tubeLine(W, 0.93, Math.max(0.8, rm * 0.05), 'rgba(235,248,255,0.6)');                                 // ขอบบนวาวแบบกระจก
-      for (let s = 0; s < 2; s++) {            // ริ้วผิวน้ำบิดเป็นเกลียวตามกระแส (เห็นเฉพาะด้านหน้า)
+      for (let s = 0; s < (PHONE ? 0 : 2); s++) {   // ริ้วผิวน้ำบิดเป็นเกลียวตามกระแส (เห็นเฉพาะด้านหน้า · มือถือข้าม เพราะมีสายน้ำพันเกลียวแล้ว)
         const fr = new Path2D(); let pf = null;
         for (let i = 0; i <= N; i++) {
           const f = i / N, ph = f * 14 * Math.min(1.6, G.Lm / 0.35 + 0.4) - t * 7 + s * Math.PI, p = pts[i], o = p.r * 0.72 * Math.sin(ph), x = p.x + nx[i] * o, y = p.y + ny[i] * o;
@@ -4258,13 +4361,14 @@ const LINK_FX = {
         const o = (hash(j * 3.3 + L.seed) - 0.5) * p.r * 1.1, r = Math.max(1.2, p.r * (0.1 + 0.1 * hash(j * 1.7)));
         ctx.globalAlpha = 0.8 * al; ctx.drawImage(BUBBLE_SPR, p.x + nx[i] * o - r, p.y + ny[i] * o - r, r * 2, r * 2);
       }
+      for (const w of front) waterTube(w, al, fl);
       ctx.globalAlpha = al;
       ctx.restore();
       L._w = W;
     },
     glow(L, G, al) {   // ลูกน้ำใสที่ฝ่ามือ (ต้นสาย/ปลายสาย หักเหภาพข้างหลัง) + ประกายแดดวิบวับบนผิวน้ำ
       const gw = clamp(L.t / 0.4, 0, 1); ctx.globalAlpha = al;
-      for (const e of [G.a, G.b]) drawElemOrb(e, 0.026 * gw * (1 + 0.05 * Math.sin(S.time * 7 + e.x * 9)), 0.5);
+      for (const e of [G.a, G.b]) drawElemOrb(e, 0.036 * gw * (1 + 0.05 * Math.sin(S.time * 7 + e.x * 9)), 0.6);
       const w = L._w; if (!w) return; const { pts, nx, ny } = w, n = pts.length;
       for (let j = 0; j < 6; j++) { const i = 1 + Math.round(hash(L.seed + j * 5.1) * (n - 3)), p = pts[i]; glint(p.x + nx[i] * p.r * 0.55, p.y + ny[i] * p.r * 0.55, Math.min(36, p.r * 1.1 + 2), 0.85 * al, L.seed + j); }
       ctx.globalAlpha = 1;
