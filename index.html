@@ -147,6 +147,10 @@ body.intro .brand{visibility:hidden}
 .ic .c{fill:none;stroke:var(--dim);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .ic text{fill:var(--dim);font:600 13px Kanit,system-ui,sans-serif}
 
+/* มือถือ: ไม่เบลอฉากหลังใต้แผง (ต้องเบลอใหม่ทุกเฟรมเพราะฉากขยับตลอด หนักมากบนมือถือ) ใช้พื้นทึบขึ้นแทน */
+body.phone *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.phone .card,body.phone #elPanel,body.phone #sndPanel,body.phone #tut,body.phone #duelEnd{background:rgba(8,11,17,.94)}
+body.phone .tools button,body.phone #duelHud,body.phone #hint{background:rgba(8,11,17,.82)}
 /* ---- ดวลออนไลน์ ---- */
 .duel{margin:0 0 20px;padding:14px;border-radius:16px;background:linear-gradient(135deg,rgba(255,96,80,.13),rgba(80,140,255,.13));border:1px solid rgba(255,255,255,.12)}
 .duel h2{margin-bottom:10px}
@@ -363,6 +367,7 @@ const PHONE = /Android|iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator
 const PERF = { dpr: PHONE ? 1.25 : 2, parts: PHONE ? 1100 : 2400, poseGap: PHONE ? 0.1 : 0.066, camW: PHONE ? 640 : 1280, camH: PHONE ? 480 : 720,
   step: 0, slowT: 0, fdt: 1 / 60 };
 window.__PERF = PERF;
+document.body.classList.toggle('phone', PHONE);
 // ธาตุ: สี ท่าไม้ตาย ชื่อลูกพลัง และชื่อท่าพื้นฐาน (mv) · ท่าพื้นฐานทุกท่าหน้าตาและผลลัพธ์ต่างกันตามธาตุ (ดูหัวข้อ ท่าพื้นฐานแต่ละธาตุ)
 const ELEMS = [
   { k: 'ki', name: 'พลังงาน', main: [70, 215, 255], deep: [40, 100, 255], sp: 'ห่ากระสุนนำวิถี', ball: 'ลูกพลัง', desc: 'พลังบริสุทธิ์ ลำแสงคมชัด', mv: { beam: 'ลำแสงพลัง', disc: 'จานพลัง', gun: 'กระสุนพลัง', storm: 'ลำแสงสวรรค์', giant: 'ลูกพลังยักษ์' }, perk: 'ลูกพลังพุ่งตรง แม่นยำ' },
@@ -467,7 +472,7 @@ function fxEnd() {
   B4x.globalCompositeOperation = 'copy'; B4x.filter = HAS_FILTER ? 'blur(1.5px)' : 'none'; B4x.drawImage(GLc, 0, 0, B4c.width, B4c.height);
   B16x.globalCompositeOperation = 'copy'; B16x.filter = HAS_FILTER ? 'blur(3px)' : 'none'; B16x.drawImage(B4c, 0, 0, B16c.width, B16c.height);
   // วัดแสงรวมของพลังทุก 6 เฟรม (เหมือนกล้องปรับรับแสงอัตโนมัติ): แสงจ้าเต็มจอ → ลดแสงลง ไม่ให้ขาวโพลน
-  if (++VFX.fc % (PHONE ? 12 : 6) === 0) {
+  if (++VFX.fc % (PHONE ? 30 : 6) === 0) {
     try { EXx.globalCompositeOperation = 'copy'; EXx.drawImage(B16c, 0, 0, 8, 5); const d = EXx.getImageData(0, 0, 8, 5).data; let sum = 0;
       for (let i = 0; i < d.length; i += 4) sum += (d[i] * 0.3 + d[i + 1] * 0.55 + d[i + 2] * 0.15) / 255;
       VFX.lum = sum / 40; } catch (e) { VFX.lum = 0; }
@@ -837,6 +842,7 @@ const sfx = {
     this.o1.frequency.setTargetAtTime(60 + ch * 240, t, 0.08);
     this.o2.frequency.setTargetAtTime(60.6 + ch * 243, t, 0.08);
     this.humF.frequency.setTargetAtTime(250 + ch * 2600, t, 0.08);
+    this.bed?.(level, ch, t);
   },
   // ตั้งระดับเสียงตาม VOL (ไล่ระดับแบบหูคน: ครึ่งทาง = เบาลงชัดเจน)
   applyVol(now) {
@@ -884,12 +890,12 @@ const sfx = {
     this.tone('sawtooth', 220, 1320, 0.5, 0.08); this.tone('sine', 440, 1760, 0.6, 0.12);
     const later = (ms, f) => setTimeout(() => f.call(this), ms);
     switch (k) {
-      case 'fire': this.tone('sawtooth', 120, 45, 1.5, 0.28); this.noise1(1.5, 'bandpass', 600, 150, 0.45, 2); break;   // มังกรคำราม
-      case 'water': this.noise1(2.2, 'lowpass', 250, 2200, 0.5); break;                                            // คลื่นซัด
-      case 'wind': this.noise1(3.4, 'bandpass', 500, 1800, 0.35, 7); this.noise1(3.4, 'bandpass', 1400, 380, 0.25, 9); break;
-      case 'earth': this.rumble(1.8); break;
-      case 'ice': for (let i = 0; i < 5; i++) later(i * 80, function () { this.tone('triangle', 1700 + i * 380, 2500 + i * 300, 0.4, 0.07); }); break;
-      case 'thunder': this.rumble(1.2); break;
+      case 'fire': this.tone('sawtooth', 120, 45, 1.5, 0.22); this.burn(2.4, 0.6); this.fwoosh(1.3); break;                          // มังกรคำราม + ไฟลุกไหม้
+      case 'water': this.noise1(2.2, 'lowpass', 250, 2200, 0.5); this.bubbles(16, 1.6, 0.07, 380); later(700, function () { this.splash(1.3); }); break;   // คลื่นซัด + ฟองน้ำ
+      case 'wind': this.howl(3.2, 0.4, 450, 1900); this.whistle(2.6, 900, 1700, 0.05); this.noise1(3.4, 'bandpass', 1400, 380, 0.2, 9); break;           // ลมหวีดหวิว
+      case 'earth': this.rumble(1.8); this.gravel(1.8, 0.45); later(250, function () { this.thud(1); }); break;                                          // แผ่นดินไหว หินกระทบกัน
+      case 'ice': for (let i = 0; i < 5; i++) later(i * 80, function () { this.chime(2, 1700 + i * 380, 0.05); }); this.frost(1.6, 0.35); break;          // ระฆังผลึก + น้ำแข็งแตกเปรี๊ยะ
+      case 'thunder': this.rumble(1.2); this.buzz(1.1, 0.12, 70); this.spark(1.4, 0.45); break;                                                        // ไฟฟ้าหึ่ง + ประกายช็อต
       default: for (let i = 0; i < 4; i++) later(i * 60, function () { this.tone('square', 500 + i * 200, 1800, 0.15, 0.04); });
     }
   },
@@ -1790,7 +1796,7 @@ function roiPose(Ls) {
   ROI.tw = w; ROI.th = h; ROI.tx = clamp(cx - w / 2, 0, 1 - w); ROI.ty = clamp(cy - h / 2, 0, 1 - h);
   ROI.seenT = S.time;
 }
-function handSrc() {
+function handSrc(draw = true) {
   const vw = video.videoWidth, vh = video.videoHeight;
   const dt = Math.min(0.2, Math.max(0, S.time - ROI.lastT)); ROI.lastT = S.time;
   // ไม่เห็นตัวคนสักพัก หรือไม่ได้เปิดจับท่าทั้งตัว: ใช้ทั้งภาพ
@@ -1807,16 +1813,16 @@ function handSrc() {
   const w = clamp(Math.max(x1 - x0, y1 - y0), 0.45, 1);
   ROI.w = ROI.h = w; ROI.x = clamp((x0 + x1) / 2 - w / 2, 0, 1 - w); ROI.y = clamp((y0 + y1) / 2 - w / 2, 0, 1 - w);
   if (w > 0.93) { ROI.used = null; return video; }
+  ROI.used = { x: ROI.x, y: ROI.y, w: ROI.w, h: ROI.h };
+  if (!draw) return null;
   if (!ROI.cv) { ROI.cv = document.createElement('canvas'); ROI.g = ROI.cv.getContext('2d'); }
   const cw = Math.min(vw, PERF.camW), ch = Math.round(cw * vh / vw);
   if (ROI.cv.width !== cw || ROI.cv.height !== ch) { ROI.cv.width = cw; ROI.cv.height = ch; }
   ROI.g.drawImage(video, ROI.x * vw, ROI.y * vh, ROI.w * vw, ROI.h * vh, 0, 0, cw, ch);
-  ROI.used = { x: ROI.x, y: ROI.y, w: ROI.w, h: ROI.h };
   return ROI.cv;
 }
 // จุดบนมือจากภาพที่ซูม -> ตำแหน่งในภาพเต็ม
-function handRemap(res) {
-  const u = ROI.used;
+function handRemap(res, u = ROI.used) {
   if (!u || !res || !res.landmarks) return res;
   return Object.assign({}, res, { landmarks: res.landmarks.map(L => L.map(p => ({ x: u.x + p.x * u.w, y: u.y + p.y * u.h, z: p.z * u.w, visibility: p.visibility }))) });
 }
@@ -1831,6 +1837,7 @@ function drawRoi() {
 // ภาพกล้องใหม่มา = จับมือ · เฟรมว่างที่ภาพยังไม่เปลี่ยน = จับท่าทั้งตัว (มือถือราว 10 ครั้ง/วิ คอมราว 15 ครั้ง/วิ)
 let poseAt = -9;
 function detect() {
+  if (landmarker && landmarker.worker) { trkDetect(); return; }
   if (S.mode !== 'cam' || S.busy || video.readyState < 2) return;
   const ts = performance.now(), fresh = video.currentTime !== lastVT;
   const poseDue = poseLm && S.body && S.time - poseAt >= PERF.poseGap;
@@ -3921,18 +3928,55 @@ const SPI = {
       }
     },
   },
-  // ไฟ: มังกรเพลิงตัวยาว หัวมีเขา เขี้ยว หนวด · ขา 4 ข้างมีกรงเล็บ · ครีบหลัง เกล็ด ท้องเป็นปล้อง · แผงหลังเป็นเปลวไฟ
-  // โผล่จากวงเวท เลื้อยเป็นคลื่นไปหาเป้าทีละอันพร้อมพ่นไฟ แล้วหันหน้าอ้าปากพุ่งเข้าใส่จอ
+  // ไฟ: มังกรเพลิงตัวยาว หัวเรียวมีเขา (ไม่มีหน้า) · ขา 4 ข้างมีกรงเล็บ · ครีบหลัง เกล็ด ท้องเป็นปล้อง · แผงหลังเป็นเปลวไฟ
+  // โผล่จากวงเวท พุ่งตรงทะลุจอซ้าย-ขวาสลับกันเร็วๆ (กลับตัวนอกจอ ไม่วนให้เห็น) ไฟลุกตามพื้นเป็นทาง เผาเป้าที่ขวางทาง
+  // รอบสุดท้ายโผล่จากมุมบนไกลๆ พุ่งเฉียงเข้าตัดจอเป็นรอยไฟ
   fire: {
     start(s) {
       const p = Math.min(1.35, s.p);
       s.R = 0.125 * (0.8 + 0.25 * p); s.seg = s.R * 0.6; s.n = 46; s.fl = 1; s.flT = 1;
       s.h = xyz(s.o); s.v = V((Math.random() - 0.5) * 1.5, -2.4, 1.6); s.hist = [xyz(s.o)];
-      s.wp = targets.slice().sort((a, b) => a.x - b.x).slice(0, 5).map(g => ({ g }));
-      if (s.wp.length < 2) s.wp.push({ p: V(-1.5, -0.7, 3.8) }, { p: V(1.5, -0.2, 4.2) });
-      s.wp.push({ p: V(0, -0.3, 4.8) }, { p: V(0, 0.12, NEAR), fin: true });
-      s.wi = 0; s.end = -1; s.jaw = 0.2; s.ang = -Math.PI / 2; s.front = 0;
-      sfx.roar();
+      s.bl = s.seg * s.n;                                    // ความยาวตัว
+      s.spd = clamp(halfW(4) * 4.5, 7, 11);                  // จอแคบ (มือถือแนวตั้ง) ช้าลงหน่อยจะได้มองทัน
+      s.trail = []; s.lastF = null; s.end = -1; s.ang = -Math.PI / 2; s.front = 0;
+      // แผนการพุ่ง: แต่ละรอบพุ่งตรงๆ จากนอกจอฝั่งหนึ่ง ทะลุออกอีกฝั่งจนพ้นจอทั้งตัว (กลับตัวนอกจอ จึงไม่เห็นมังกรหมุนตัว)
+      // สลับซ้าย-ขวา · รอบที่มีเป้า พุ่งผ่านเป้าตรงๆ · รอบอื่นเลียดพื้นให้ไฟลากเป็นทาง หรือโฉบเฉียงลงมา
+      const gs = targets.slice(0, 5), np = Math.max(4, gs.length), zs = [4.2, 5.4, 3.7, 5.9, 4.6];
+      let side = s.o.x > 0 ? -1 : 1; s.ps = [];
+      for (let i = 0; i < np; i++, side = -side) {
+        const g = gs[i], z = g ? g.z : zs[i % zs.length], low = FLOOR - s.R * 1.4;
+        s.ps.push(g ? { side, z, y0: g.y, y1: g.y, g } : { side, z, y0: i % 3 === 1 ? -halfH(z) * 0.5 : low, y1: low });
+      }
+      s.ps.push({ side, dive: true });                       // จบ: โผล่จากมุมบนไกลๆ พุ่งเฉียงเข้าตัดจอ
+      s.pi = -1; s.pass = { side: -s.ps[0].side, first: true, pt: 0 };   // รอบแรก: ออกจากวงเวทแล้วพุ่งออกข้างจอ
+      const xe = halfW(4.3) + 0.6; s.pass.B = V(s.pass.side * (xe + s.bl + 0.6), FLOOR - s.R * 1.4, 4.3);
+      sfx.roar(); sfx.burn(1.6, 0.5);
+    },
+    // เริ่มรอบพุ่งใหม่: วางหัวไว้นอกจอ ตัวยาวเต็มตัวต่อท้ายไปทางนอกจอ แล้วหันหัวตามทิศพุ่งทันที (ไม่พลิกให้เห็น)
+    begin(s) {
+      const P = s.pass = s.ps[++s.pi]; P.pt = 0;
+      let A, B;
+      if (P.dive) {
+        const z = 8, sd = P.side; A = V(-sd * (halfW(z) + 0.8), -halfH(z) - 0.8, z); B = V(sd * 0.05, 0.05, NEAR);
+        sfx.roar(); sfx.fwoosh(1.4);
+      } else {
+        const xe = halfW(P.z) + s.R * 3 + 0.2;
+        A = V(-P.side * xe, P.y0, P.z); B = V(P.side * xe, P.y1, P.z);
+        B = add(A, mul(norm(sub(B, A)), len(sub(B, A)) + s.bl + 0.6));      // เลยขอบจอไปอีกเท่าความยาวตัว ให้หางพ้นจอด้วย
+        sfx.fwoosh(0.9);
+      }
+      const d = norm(sub(B, A)); P.A = A; P.B = B; P.d = d;
+      setP(s.h, A); s.hist = [];
+      for (let k = 0; k <= s.bl + 0.6; k += s.seg * 0.5) s.hist.push(sub(A, mul(d, k)));
+      s.v = mul(d, s.spd); s.sp = this.spine(s); s.lastF = null;
+      const q0 = proj(A), q1 = proj(add(A, mul(d, 0.3)));
+      if (q0 && q1) { s.ang = Math.atan2(q1.y - q0.y, q1.x - q0.x); s.fl = s.flT = Math.cos(s.ang) < 0 ? -1 : 1; }
+      s.front = 0;
+    },
+    // ทั้งตัวพ้นจอแล้วหรือยัง
+    offAll(s) {
+      for (const p of s.sp) { const q = proj(p); if (!q) continue; const m = s.R * q.k * 2.5; if (q.x > -m && q.x < W + m && q.y > -m && q.y < H + m) return false; }
+      return true;
     },
     // จุดกระดูกสันหลังห่างกันเท่าๆ กัน วัดตามทางที่หัวเลื้อยผ่านมา (ตัวจึงไม่ยืดหดตามความเร็ว)
     spine(s) {
@@ -3944,43 +3988,86 @@ const SPI = {
       }
       return out;
     },
-    update(s, dt) {
-      if (s.end >= 0) { s.end += dt; return s.end < 0.7; }
-      const w = s.wp[s.wi];
-      if (w.g && !targets.includes(w.g)) { s.wi++; return true; }
-      const goal = w.g || w.p, to = sub(goal, s.h), dist = len(to);
-      // แกนข้างตัวที่ต่อเนื่อง (ไม่กระโดดตอนบินขึ้นลงตรงๆ) ให้การส่ายตัวนุ่ม
-      const vd = norm(s.v); let sd = s.sd || basis(vd)[0]; sd = sub(sd, mul(vd, dot(sd, vd))); sd = len(sd) > 1e-3 ? norm(sd) : basis(vd)[0]; s.sd = sd;
-      const side = sd, up = cross(vd, sd), em = s.t < 0.7, wig = w.fin ? 0.25 : 1;
-      const want = add(mul(norm(to), w.fin ? 5.2 : em ? 2.6 : 3.5), add(mul(side, Math.sin(s.t * 2.6) * 1.3 * wig), mul(up, Math.cos(s.t * 1.9) * 0.8 * wig)));
-      s.v = add(s.v, mul(sub(want, s.v), Math.min(1, dt * (em ? 1.1 : 2.2))));
+    // หัวเคลื่อนตามความเร็ว + จดทางที่ผ่าน (ตัวเลื้อยตามทางนี้)
+    move(s, dt) {
       setP(s.h, add(s.h, mul(s.v, dt)));
       if (len(sub(s.h, s.hist[0])) > s.seg * 0.3) { s.hist.unshift(xyz(s.h)); if (s.hist.length > 400) s.hist.length = 400; }
       s.sp = this.spine(s);
-      // เข้าใกล้เป้า: อ้าปากพ่นไฟ
-      const breathe = !!w.g && dist < 1.5;
-      s.br = breathe ? Math.min(1, (s.br || 0) + dt * 6) : Math.max(0, (s.br || 0) - dt * 4); if (breathe) s.aim = w.g;
-      s.jaw += ((breathe || w.fin ? 0.62 : 0.16 + 0.1 * Math.sin(s.t * 6)) - s.jaw) * Math.min(1, dt * 9);
+    },
+    // ไฟลากพื้น: กองไฟเล็กๆ วางเรียงตามทางที่มังกรเลียดผ่าน ลุกแรงแล้วค่อยมอด
+    trailTick(s, dt, k = 1) {
+      for (let i = s.trail.length - 1; i >= 0; i--) { const f = s.trail[i]; f.t += dt * k; if (f.t >= f.life) s.trail.splice(i, 1); }
+    },
+    update(s, dt) {
+      if (s.end >= 0) {               // พุ่งทะลุจอไปแล้ว: ตัวที่เหลือไหลตามหัวผ่านกล้องไป ไฟบนพื้นมอดเร็ว
+        s.end += dt; this.move(s, dt); this.trailTick(s, dt, 3);
+        return s.end < 0.7;
+      }
+      this.trailTick(s, dt);
+      // เป้าใดอยู่ในทางพุ่ง = ไหม้ทันที
+      for (let j = targets.length - 1; j >= 0; j--) { const g = targets[j]; if (len(sub(g, s.h)) < g.r + s.R * 1.8) { killTarget(g, 0.8); sfx.boom(0.45); shake(10); } }
+      const P = s.pass; P.pt += dt;
+      if (P.gap != null) {            // พ้นจอแล้ว เว้นจังหวะสั้นๆ ก่อนพุ่งกลับมา
+        if ((P.gap -= dt) <= 0) this.begin(s);
+        return true;
+      }
+      // ความเร็ว: พุ่งตรงทิศเดิมตลอดรอบ ส่ายตัวนิดๆ แบบงู (ไม่เลี้ยว ไม่วน)
+      const to = sub(P.B, s.h), d = P.d || norm(to);
+      if (P.first) { const want = mul(norm(to), s.spd); s.v = add(s.v, mul(sub(want, s.v), Math.min(1, dt * 4))); }    // ออกจากวงเวท: โค้งออกข้างจอรวดเดียว
+      else if (P.dive) s.v = mul(norm(to), Math.min(16, 8 + P.pt * 10));
+      else { const low = P.y0 > FLOOR - 0.5 && P.y1 > FLOOR - 0.5, wob = Math.sin(P.pt * 10) * 0.7; s.v = add(mul(d, s.spd), low ? V(0, 0, wob) : V(0, wob * 0.6, 0)); }
+      this.move(s, dt);
+      // เลียดพื้น: วางกองไฟเป็นทาง + สะเก็ดไฟกระเด็นจากพื้น
+      const lowNow = s.h.y > FLOOR - 0.5 && !P.dive;
+      if (lowNow) {
+        const fp = V(s.h.x, FLOOR, s.h.z), gap = PHONE ? 0.26 : 0.17;
+        if (!s.lastF || len(sub(fp, s.lastF)) > gap) {
+          s.lastF = fp; s.trail.push({ x: fp.x + (Math.random() - 0.5) * 0.12, z: fp.z + (Math.random() - 0.5) * 0.12, t: 0, life: 1.3 + Math.random() * 0.6, sd: Math.random() * 60, k: 0.6 + Math.random() * 0.75 });
+          if (sfx.ok('ftrail', 260)) sfx.burn(0.5, 0.22);
+        }
+        for (let i = 0; i < 3; i++) addP({ x: s.h.x, y: FLOOR - 0.02, z: s.h.z, vx: -s.v.x * 0.25 + (Math.random() - 0.5) * 1.2, vy: -1.2 - Math.random() * 1.8, vz: -s.v.z * 0.25 + (Math.random() - 0.5) * 0.6,
+          t: 0, life: 0.45 + Math.random() * 0.3, s: 0.014 + Math.random() * 0.012, spr: 2, drag: 0.8, g: 5, grow: -0.6 });
+      } else s.lastF = null;
+      if (s.trail.length && Math.random() < 0.5) { const f = s.trail[(Math.random() * s.trail.length) | 0];      // สะเก็ดลอยจากไฟบนพื้น
+        addP({ x: f.x + (Math.random() - 0.5) * 0.2, y: FLOOR - 0.15, z: f.z, vx: (Math.random() - 0.5) * 0.3, vy: -0.9 - Math.random() * 0.6, vz: 0, t: 0, life: 0.7, s: 0.03, spr: 1, drag: 1, g: -1.2, grow: -0.5 }); }
+      // ใกล้เป้าที่อยู่ข้างหน้า: พ่นไฟใส่
+      const g = P.g && liveT(P.g) ? P.g : null, gd = g ? len(sub(g, s.h)) : 9, breathe = !!g && gd < 1.6 && dot(sub(g, s.h), s.v) > 0;
+      s.br = breathe ? Math.min(1, (s.br || 0) + dt * 6) : Math.max(0, (s.br || 0) - dt * 4); if (breathe) s.aim = g;
       if (breathe) {
-        const m = add(s.h, mul(norm(s.v), s.R * 2)), aim = norm(sub(w.g, m));
+        const m = add(s.h, mul(norm(s.v), s.R * 2)), aim = norm(sub(g, m));
         for (let i = 0; i < 5; i++) { const v = 3.5 + Math.random() * 2.5, j = randUnit();
           addP({ x: m.x, y: m.y, z: m.z, vx: aim.x * v + j.x * 0.5, vy: aim.y * v + j.y * 0.5, vz: aim.z * v + j.z * 0.5, t: 0, life: 0.3 + Math.random() * 0.15, s: s.R * 0.55, spr: Math.random() < 0.6 ? 1 : 0, drag: 1.2, g: -0.6, grow: 2.4 }); }
-        if (sfx.ok('breath', 140)) sfx.noise1(0.3, 'bandpass', 700, 250, 0.2, 1.2);
+        if (sfx.ok('breath', 160)) sfx.burn(0.35, 0.35);
       }
       for (let i = 0; i < 4; i++) { const p = s.sp[Math.floor(Math.random() * s.sp.length)];      // ประกายไฟปลิวจากตัว
         addP({ x: p.x + (Math.random() - 0.5) * s.R, y: p.y - s.R * 0.6, z: p.z, vx: (Math.random() - 0.5) * 0.4, vy: -0.6, vz: 0, t: 0, life: 0.6, s: s.R * (0.25 + Math.random() * 0.4), spr: 1, drag: 1, g: -1.5, grow: -0.4 }); }
-      if (w.fin && !s.roared && s.h.z < 2.2) { s.roared = true; sfx.roar(); }
-      if (w.g && dist < w.g.r + s.R * 1.6) { killTarget(w.g, 0.8); sfx.boom(0.55); shake(12); s.wi++; }
-      else if (!w.g && !w.fin && dist < 0.4) s.wi++;
-      else if (w.fin && s.h.z < NEAR + 0.25) { s.end = 0; megaBoom(V(s.h.x, s.h.y, NEAR + 0.35), 1.1); addOvl('burn', 2.8); }
-      if (s.t > 9 && s.end < 0) { s.end = 0; megaBoom(s.h, 0.6); }
+      // จบรอบ: ทั้งตัวพ้นจอแล้ว (หรือพุ่งเลยจุดปลาย) → พักสั้นๆ แล้วโผล่กลับมาอีกรอบ
+      if (P.dive) { if (s.h.z < NEAR + 0.25) this.slash(s); }
+      else {
+        if (!P.seen && !this.offAll(s)) P.seen = true;
+        if ((P.seen && P.pt > 0.25 && this.offAll(s)) || dot(to, s.v) < 0 || P.pt > 3.5) P.gap = 0.12;
+      }
+      if (s.t > 14 && s.end < 0) { s.end = 0; megaBoom(s.h, 0.6); }
       return true;
+    },
+    // จบท่า: หัวทะลุจอ → รอยไฟพาดเฉียงตามทางที่พุ่ง + ระเบิดใหญ่ + ไฟลุกท่วมขอบจอ
+    slash(s) {
+      s.end = 0;
+      const q0 = proj(s.h), back = s.hist[Math.min(s.hist.length - 1, 8)], q1 = back && proj(back);
+      let a = q0 && q1 && Math.hypot(q0.x - q1.x, q0.y - q1.y) > 2 ? Math.atan2(q0.y - q1.y, q0.x - q1.x) : 0.6;
+      const ca = Math.cos(a), sa = Math.sin(a), px = q0 ? q0.x : W / 2, py = q0 ? q0.y : H / 2, tc = (W / 2 - px) * ca + (H / 2 - py) * sa;
+      let cx = px + ca * tc, cy = py + sa * tc; const dc = Math.hypot(cx - W / 2, cy - H / 2), lim = Math.min(W, H) * 0.18;
+      if (dc > lim) { cx = W / 2 + (cx - W / 2) * lim / dc; cy = H / 2 + (cy - H / 2) * lim / dc; }
+      megaBoom(V(s.h.x, s.h.y, NEAR + 0.35), 1.1);
+      addOvl('fslash', 2.6, { cx, cy, a, sd: Math.random() * 50 }); addOvl('burn', 2.8);
+      sfx.fslash();
+      if (s.duel) { duelSpecialEnd(s); s.duel = null; }      // มังกรของเพื่อนตัดจอเรา: โดนตอนนี้เลย (ตั้งโล่ทันก็โดนน้อย)
     },
     // ฉายกระดูกสันหลังลงจอ: ความหนาตัว (คอเล็ก ตัวอ้วน หางเรียว) และทิศ "หลัง" ที่ชี้ขึ้นจอเสมอ
     frame(s) {
       const sp = s.sp || this.spine(s), Q = [];
       for (let i = 0; i < sp.length; i++) {
-        const q = proj(sp[i]); if (!q) break;
+        const q = proj(sp[i]); if (!q) { if (Q.length) break; continue; }      // ช่วงที่ทะลุจอไปแล้วไม่ต้องวาด
         const f = i / (s.n - 1), rf = f < 0.1 ? 0.62 + 3.8 * f : 1 - 0.86 * Math.pow((f - 0.1) / 0.9, 1.3);
         Q.push({ x: q.x, y: q.y, r: Math.min(1500, s.R * rf * q.k) });
       }
@@ -4009,6 +4096,11 @@ const SPI = {
       return { Q, hf };
     },
     solid(s) {
+      if (s.trail && s.trail.length) {           // รอยไหม้ดำบนพื้นใต้กองไฟ
+        ctx.fillStyle = 'rgb(18,5,0)';
+        for (const f of s.trail) { const q = proj(V(f.x, FLOOR, f.z)); if (!q || q.y > H * 1.08) continue; ctx.globalAlpha = 0.4 * (1 - f.t / f.life); ctx.beginPath(); ctx.ellipse(q.x, q.y, 0.2 * q.k, 0.055 * q.k, 0, 0, TAU); ctx.fill(); }
+        ctx.globalAlpha = 1;
+      }
       const fade = s.end >= 0 ? Math.max(0, 1 - s.end / 0.4) : 1; s.fr = null;
       if (fade <= 0) return;
       const fr = s.fr = this.frame(s), Q = fr.Q, t = S.time;
@@ -4078,115 +4170,94 @@ const SPI = {
       if (fr.hf) this.faces(s, fr.hf, true, fade);
       ctx.restore();
     },
-    // หัวด้านข้าง ↔ หน้าตรง: ค่อยๆ เฟดเปลี่ยน ไม่สลับวูบ
+    // หัวด้านข้าง ↔ หัวตรง: ค่อยๆ เฟดเปลี่ยน ไม่สลับวูบ
     faces(s, hf, solid, fade) {
       const fa = hf.fa;
       if (fa < 1) { hf.al = fade * (1 - fa); ctx.globalAlpha = hf.al; this.faceSide(s, hf, solid); }
       if (fa > 0) { const L0 = hf.L; hf.L = L0 * (0.85 + 0.15 * fa); hf.al = fade * fa; ctx.globalAlpha = hf.al; this.faceFront(s, hf, solid); hf.L = L0; }
       ctx.globalAlpha = fade;
     },
-    // เส้นเรืองแสงในพิกัดหัว (glowStroke มีความกว้างขั้นต่ำเป็นพิกเซล ใช้ในพิกัดที่ถูกขยายไม่ได้)
-    whisk(px, a) {
-      const w = Math.min(0.03, 3.2 * px);
-      ctx.lineWidth = w * 3.2; ctx.strokeStyle = `rgba(200,40,0,${0.35 * a})`; ctx.stroke();
-      ctx.lineWidth = w * 1.4; ctx.strokeStyle = `rgba(255,150,40,${0.85 * a})`; ctx.stroke();
-      ctx.lineWidth = w * 0.5; ctx.strokeStyle = `rgba(255,240,200,${a})`; ctx.stroke();
-    },
-    // หัวด้านข้าง: วาดในหน่วย "ความยาวหัว" หันตามทิศที่บิน (กลับด้านเมื่อบินไปทางซ้าย หัวจะได้ไม่คว่ำ)
+    // หัวด้านข้าง (ไม่มีหน้า): หัวเรียวแหลมเหมือนหัวหอก เขาโค้งไปด้านหลัง รอยลาวาเรืองตามหัว แผงไฟปลิวไปด้านหลัง
+    // วาดในหน่วย "ความยาวหัว" หันตามทิศที่บิน (กลับด้านเมื่อบินไปทางซ้าย หัวจะได้ไม่คว่ำ)
     faceSide(s, hf, solid) {
-      const t = S.time, J = s.jaw;
+      const t = S.time;
       ctx.save(); ctx.translate(hf.x, hf.y); ctx.rotate(hf.ang); ctx.scale(hf.L, hf.L * hf.flip);
-      const px = 1 / hf.L, rot = (x, y) => { const cx = 0.22, cy = 0.04, c = Math.cos(J), n = Math.sin(J); return [cx + (x - cx) * c - (y - cy) * n, cy + (x - cx) * n + (y - cy) * c]; };
-      const poly = pts => { ctx.beginPath(); for (const p of pts) ctx.lineTo(p[0], p[1]); ctx.closePath(); };
+      const px = 1 / hf.L, poly = pts => { ctx.beginPath(); for (const p of pts) ctx.lineTo(p[0], p[1]); ctx.closePath(); };
       if (solid) {
         for (const far of [1, 0]) {          // เขาโค้งไปด้านหลัง
           const ox = far ? 0.09 : 0, oy = far ? 0.03 : 0;
-          ctx.beginPath(); ctx.moveTo(0.05 + ox, -0.36 + oy);
-          ctx.quadraticCurveTo(-0.35 + ox, -0.74 + oy, -1.0 + ox, -0.86 + oy);
-          ctx.quadraticCurveTo(-0.38 + ox, -0.58 + oy, 0.22 + ox, -0.3 + oy); ctx.closePath();
-          ctx.fillStyle = far ? 'rgb(125,95,62)' : 'rgb(238,210,155)'; ctx.fill(); ctx.lineWidth = 1.5 * px; ctx.strokeStyle = 'rgb(60,30,10)'; ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0.1 + ox, -0.33 + oy);
+          ctx.quadraticCurveTo(-0.3 + ox, -0.7 + oy, -1.05 + ox, -0.8 + oy);
+          ctx.quadraticCurveTo(-0.35 + ox, -0.52 + oy, 0.28 + ox, -0.27 + oy); ctx.closePath();
+          ctx.fillStyle = far ? 'rgb(70,26,12)' : 'rgb(110,40,16)'; ctx.fill(); ctx.lineWidth = 1.5 * px; ctx.strokeStyle = 'rgb(30,8,2)'; ctx.stroke();
         }
-        // ครีบแก้ม
-        poly([[0.05, -0.08], [-0.34, -0.26], [-0.2, -0.04], [-0.4, 0.1], [-0.1, 0.1], [-0.28, 0.26], [0.08, 0.12]]);
-        ctx.fillStyle = 'rgb(70,24,12)'; ctx.fill(); ctx.lineWidth = 1.5 * px; ctx.strokeStyle = 'rgb(60,10,0)'; ctx.stroke();
-        poly([[0.32, 0.02], [1.1, -0.02], rot(1.0, 0.05), rot(0.24, 0.05)]); ctx.fillStyle = 'rgb(70,0,0)'; ctx.fill();      // ในปาก
-        poly([[0.22, 0.04], [1.0, 0.05], [1.05, 0.14], [0.62, 0.23], [0.14, 0.2]].map(p => rot(...p)));                     // ขากรรไกรล่าง
-        ctx.fillStyle = 'rgb(44,15,8)'; ctx.fill(); ctx.lineWidth = 1.5 * px; ctx.strokeStyle = 'rgb(50,6,0)'; ctx.stroke();
-        ctx.fillStyle = 'rgb(255,246,228)'; ctx.beginPath();                                                                 // เขี้ยว
-        for (let i = 0; i < 6; i++) { const x = 0.42 + i * 0.12, y = -0.005 - (x - 0.32) * 0.03, L = i === 0 || i === 4 ? 0.14 : 0.075; ctx.moveTo(x - 0.035, y); ctx.lineTo(x, y + L); ctx.lineTo(x + 0.035, y); }
-        for (let i = 0; i < 5; i++) { const x = 0.4 + i * 0.13, a = rot(x, 0.055), b = rot(x + 0.04, 0.055), c = rot(x + 0.02, 0.055 - (i === 3 ? 0.13 : 0.07)); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(b[0], b[1]); }
-        ctx.fill();
-        poly([[-0.1, -0.28], [0.12, -0.42], [0.36, -0.43], [0.5, -0.31], [0.78, -0.25], [1.0, -0.21], [1.14, -0.13], [1.1, -0.02], [0.32, 0.02], [0.08, 0.13], [-0.12, 0.08]]);
-        ctx.fillStyle = 'rgb(48,16,8)'; ctx.fill(); ctx.lineWidth = 1.5 * px; ctx.strokeStyle = 'rgb(50,6,0)'; ctx.stroke();  // หัวด้านบน
+        poly([[0.05, -0.08], [-0.36, -0.24], [-0.2, -0.04], [-0.42, 0.1], [-0.1, 0.1], [-0.3, 0.25], [0.08, 0.12]]);        // ครีบข้างหัว
+        ctx.fillStyle = 'rgb(62,20,10)'; ctx.fill(); ctx.lineWidth = 1.5 * px; ctx.strokeStyle = 'rgb(40,8,0)'; ctx.stroke();
+        poly([[-0.14, -0.26], [0.12, -0.4], [0.5, -0.34], [0.86, -0.2], [1.22, -0.03], [0.86, 0.1], [0.45, 0.19], [0.1, 0.2], [-0.14, 0.1]]);   // หัวเรียวแหลม
+        ctx.fillStyle = 'rgb(40,13,7)'; ctx.fill(); ctx.lineWidth = 1.5 * px; ctx.strokeStyle = 'rgb(20,4,0)'; ctx.stroke();
         ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(0.1, -0.4); ctx.quadraticCurveTo(0.35, -0.5, 0.53, -0.31); ctx.lineWidth = 0.055; ctx.strokeStyle = 'rgb(255,135,50)'; ctx.stroke();      // สันคิ้ว
-        ctx.beginPath(); ctx.moveTo(0.56, -0.27); ctx.lineTo(1.02, -0.2); ctx.lineWidth = 0.03; ctx.strokeStyle = 'rgba(255,150,70,0.8)'; ctx.stroke();                     // สันจมูก
-        ctx.beginPath(); ctx.ellipse(0.42, -0.26, 0.09, 0.048, 0.25, 0, TAU); ctx.fillStyle = 'rgb(25,0,0)'; ctx.fill();                                                   // เบ้าตา
-        ctx.beginPath(); ctx.ellipse(1.05, -0.13, 0.03, 0.018, 0.4, 0, TAU); ctx.fill();                                                                                    // รูจมูก
+        ctx.beginPath(); ctx.moveTo(-0.08, -0.3); ctx.quadraticCurveTo(0.55, -0.4, 1.18, -0.04);
+        ctx.lineWidth = 0.05; ctx.strokeStyle = 'rgb(255,120,45)'; ctx.stroke();                                         // สันหัวสว่าง
+        ctx.beginPath(); ctx.moveTo(0.1, 0.02); ctx.quadraticCurveTo(0.55, -0.06, 1.0, -0.02);                         // รอยลาวาเรืองตามแก้ม
+        ctx.moveTo(0.3, -0.18); ctx.lineTo(0.62, -0.15);
+        ctx.lineWidth = 0.035; ctx.strokeStyle = `rgba(255,150,40,${0.6 + 0.3 * Math.sin(t * 9)})`; ctx.stroke();
       } else {
         const g = (x, y, r, img, a) => { ctx.globalAlpha = a * hf.al; ctx.drawImage(img, x - r, y - r, r * 2, r * 2); };
-        for (let i = 0; i < 7; i++) { const fl = Math.abs(Math.sin(t * 9 + i * 1.3)); g(-0.05 - i * 0.12, -0.36 + i * 0.05 - 0.12 * fl, 0.2 + 0.08 * fl, SPR[1], 0.6); }     // แผงคอเปลวไฟ
-        const mx = 0.72, my = 0.02 + J * 0.3;
-        g(mx, my, 0.25 + J * 0.55, SPR[1], 0.5 + J * 0.6); g(mx, my, 0.12 + J * 0.25, SPR[2], Math.min(1, 0.3 + J));                                             // ไฟในปาก
-        g(0.42, -0.26, 0.17, SPR[0], 0.9); g(0.44, -0.265, 0.055, SPR[2], 1);                                                                                     // ตาเรืองแสง
-        g(1.08, -0.15, 0.08 + 0.05 * Math.random(), SPR[1], 0.7);                                                                                                  // ควันไฟที่จมูก
-        ctx.globalAlpha = hf.al;
-        for (const k of [0, 1]) {            // หนวดเปลวไฟ 2 เส้น
-          ctx.beginPath(); ctx.moveTo(1.02, -0.1 + k * 0.07);
-          ctx.bezierCurveTo(0.75, 0.35 + Math.sin(t * 5 + k) * 0.2, -0.2, 0.12 + Math.sin(t * 4 + k * 2) * 0.3, -1.15 + k * 0.25, 0.42 + Math.sin(t * 3 + k) * 0.35);
-          this.whisk(px, 0.95);
-        }
+        for (let i = 0; i < 8; i++) { const fl = Math.abs(Math.sin(t * 9 + i * 1.3)); g(-0.05 - i * 0.14, -0.34 + i * 0.05 - 0.14 * fl, 0.22 + 0.1 * fl, SPR[1], 0.6); }     // แผงคอเปลวไฟ
+        for (let i = 0; i < 5; i++) { const f = i / 4, fl = Math.abs(Math.sin(t * 11 + i * 2.1)); g(0.1 + f * 0.95, 0.12 - f * 0.1 + 0.05 * fl, 0.12 + 0.05 * fl, SPR[1], 0.35); }   // ไฟเลียใต้หัว
+        g(0.55, -0.05, 0.5, SPR[1], 0.25);                                                                                     // หัวร้อนเรืองทั้งหัว
+        g(1.18, -0.04, 0.16 + 0.04 * Math.sin(t * 20), SPR[0], 0.8); g(1.2, -0.04, 0.06, SPR[2], 1);                          // ปลายหัวร้อนจัด
       }
       ctx.restore();
     },
-    // หน้าตรง (ตอนพุ่งเข้าหาจอ): เขาใหญ่สองข้าง ตาเรืองแสง ปากอ้ากว้างมีไฟอยู่ข้างใน
+    // หัวตรง (ตอนพุ่งเข้าหาจอ): เขาสองข้าง หัวลุกเป็นลูกไฟทั้งลูก ไม่มีหน้า
     faceFront(s, hf, solid) {
-      const t = S.time, J = s.jaw, sc = hf.L * 0.9, my = 0.25 + J * 0.15, mh = 0.08 + J * 0.38;
+      const t = S.time, sc = hf.L * 0.9;
       ctx.save(); ctx.translate(hf.x, hf.y); ctx.scale(sc, sc);
       const px = 1 / sc, poly = pts => { ctx.beginPath(); for (const p of pts) ctx.lineTo(p[0], p[1]); ctx.closePath(); };
       if (solid) {
         for (const sd of [-1, 1]) {
-          ctx.beginPath(); ctx.moveTo(sd * 0.22, -0.42); ctx.quadraticCurveTo(sd * 0.72, -0.82, sd * 1.08, -1.28); ctx.quadraticCurveTo(sd * 0.58, -0.7, sd * 0.42, -0.28); ctx.closePath();
-          ctx.fillStyle = 'rgb(238,210,155)'; ctx.fill(); ctx.lineWidth = 1.5 * px; ctx.strokeStyle = 'rgb(60,30,10)'; ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(sd * 0.22, -0.4); ctx.quadraticCurveTo(sd * 0.72, -0.8, sd * 1.08, -1.25); ctx.quadraticCurveTo(sd * 0.58, -0.68, sd * 0.42, -0.26); ctx.closePath();
+          ctx.fillStyle = 'rgb(110,40,16)'; ctx.fill(); ctx.lineWidth = 1.5 * px; ctx.strokeStyle = 'rgb(30,8,2)'; ctx.stroke();
           poly([[sd * 0.42, -0.12], [sd * 0.98, -0.34], [sd * 0.72, -0.02], [sd * 1.04, 0.16], [sd * 0.66, 0.16], [sd * 0.84, 0.36], [sd * 0.42, 0.2]]);
-          ctx.fillStyle = 'rgb(70,24,12)'; ctx.fill(); ctx.strokeStyle = 'rgb(60,10,0)'; ctx.stroke();
+          ctx.fillStyle = 'rgb(62,20,10)'; ctx.fill(); ctx.strokeStyle = 'rgb(40,8,0)'; ctx.stroke();
         }
-        poly([[-0.45, -0.3], [-0.24, -0.52], [0.24, -0.52], [0.45, -0.3], [0.5, 0.06], [0.34, my + mh * 0.6], [-0.34, my + mh * 0.6], [-0.5, 0.06]]);
-        ctx.fillStyle = 'rgb(48,16,8)'; ctx.fill(); ctx.lineWidth = 1.5 * px; ctx.strokeStyle = 'rgb(50,6,0)'; ctx.stroke();
-        ctx.beginPath(); ctx.ellipse(0, my, 0.36, mh, 0, 0, TAU); ctx.fillStyle = 'rgb(60,0,0)'; ctx.fill();
-        ctx.fillStyle = 'rgb(255,246,228)'; ctx.beginPath();
-        for (let i = -3; i <= 3; i++) {
-          const x = i * 0.095, e = Math.sqrt(Math.max(0, 1 - (x / 0.36) ** 2)) * mh, L = Math.abs(i) === 2 ? 0.13 : 0.07;
-          ctx.moveTo(x - 0.03, my - e); ctx.lineTo(x, my - e + L); ctx.lineTo(x + 0.03, my - e);
-          ctx.moveTo(x - 0.03, my + e); ctx.lineTo(x, my + e - L * 0.8); ctx.lineTo(x + 0.03, my + e);
-        }
-        ctx.fill();
-        for (const sd of [-1, 1]) {
-          ctx.beginPath(); ctx.moveTo(sd * 0.08, -0.38); ctx.quadraticCurveTo(sd * 0.25, -0.42, sd * 0.38, -0.3); ctx.lineWidth = 0.05; ctx.strokeStyle = 'rgb(255,135,50)'; ctx.stroke();
-          ctx.beginPath(); ctx.ellipse(sd * 0.21, -0.24, 0.1, 0.05, sd * 0.35, 0, TAU); ctx.fillStyle = 'rgb(25,0,0)'; ctx.fill();
-          ctx.beginPath(); ctx.ellipse(sd * 0.07, 0.02, 0.03, 0.02, 0, 0, TAU); ctx.fill();
-        }
+        ctx.beginPath(); ctx.ellipse(0, -0.02, 0.48, 0.5, 0, 0, TAU); ctx.fillStyle = 'rgb(40,13,7)'; ctx.fill();
       } else {
         const g = (x, y, r, img, a) => { ctx.globalAlpha = a * hf.al; ctx.drawImage(img, x - r, y - r, r * 2, r * 2); };
-        for (let i = 0; i < 11; i++) { const a = Math.PI + i / 10 * Math.PI, fl = Math.abs(Math.sin(t * 9 + i * 1.7)); g(Math.cos(a) * 0.62, -0.05 + Math.sin(a) * 0.55 - 0.1 * fl, 0.2 + 0.1 * fl, SPR[1], 0.5); }
-        g(0, my, 0.3 + J * 0.6, SPR[1], 0.6 + J * 0.4); g(0, my, 0.15 + J * 0.3, SPR[2], Math.min(1, 0.4 + J));
-        for (const sd of [-1, 1]) { g(sd * 0.21, -0.24, 0.17, SPR[0], 0.9); g(sd * 0.22, -0.245, 0.06, SPR[2], 1); }
-        ctx.globalAlpha = hf.al;
-        for (const sd of [-1, 1]) for (const k of [0, 1]) {
-          ctx.beginPath(); ctx.moveTo(sd * 0.3, 0.04 + k * 0.08);
-          ctx.bezierCurveTo(sd * 0.7, 0.2 + Math.sin(t * 5 + k) * 0.15, sd * 1.0, 0.1 + Math.sin(t * 4 + k * 2) * 0.25, sd * (1.45 - k * 0.2), 0.55 + Math.sin(t * 3 + k + sd) * 0.3);
-          this.whisk(px, 0.95);
-        }
+        for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + t * 2, fl = Math.abs(Math.sin(t * 9 + i * 1.7)); g(Math.cos(a) * 0.5, -0.02 + Math.sin(a) * 0.5 - 0.12 * fl, 0.24 + 0.12 * fl, SPR[1], 0.55); }
+        g(0, -0.02, 0.85, SPR[1], 0.75); g(0, -0.02, 0.42, SPR[0], 0.85); g(0, -0.02, 0.2, SPR[2], 1);                   // ลูกไฟร้อนจัดตรงกลาง
       }
       ctx.restore();
     },
+    // ไฟลากพื้น (ชั้นเรืองแสง): เส้นรอยไหม้เรืองเชื่อมกองไฟ + แสงไฟบนพื้น + ลิ้นไฟลุกขึ้นจากพื้น
+    drawTrail(s) {
+      const T = s.trail; if (!T || !T.length) return;
+      const t = S.time, al = f => Math.min(1, f.t / 0.08) * (1 - Math.pow(f.t / f.life, 2));
+      ctx.beginPath(); let prev = null, pen = false, sum = 0;
+      for (const f of T) {
+        const q = proj(V(f.x, FLOOR, f.z));
+        if (!q || (prev && Math.hypot(f.x - prev.x, f.z - prev.z) > 0.6)) pen = false;
+        if (q) { pen ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); pen = true; sum += al(f); }
+        prev = f;
+      }
+      glowStroke(3, 0.8 * sum / T.length);
+      for (const f of T) {
+        const q = proj(V(f.x, FLOOR, f.z)); if (!q || q.y > H * 1.08 || q.x < -0.3 * q.k || q.x > W + 0.3 * q.k) continue;
+        const a = al(f), g = 0.42 * q.k * a;
+        ctx.globalAlpha = 0.45 * a; ctx.drawImage(SPR[1], q.x - g, q.y - g * 0.35, g * 2, g * 0.7);
+        fireOnFloor(V(f.x, FLOOR, f.z), 0.36 * f.k * (1 - 0.35 * f.t / f.life), t, 0.95 * a, f.sd, PHONE ? 3 : 4);
+      }
+      ctx.globalAlpha = 1;
+    },
     draw(s) {
       if (s.t < 1.2) drawSigil(s.o, V(0, 0, 1), 0.28, Math.max(0, 1 - s.t / 1.2));      // วงเวทประตูไฟตอนมังกรโผล่
+      this.drawTrail(s);
       const fr = s.fr, fade = s.end >= 0 ? Math.max(0, 1 - s.end / 0.4) : 1;
       if (!fr || fade <= 0) return;
       const Q = fr.Q, t = S.time, hf = fr.hf;
-      // ตอนหันหน้าเข้าจอ ตัวอยู่ข้างหลังหัว: ไม่วาดแสงของช่วงตัวที่หัวบังอยู่
-      const hid = p => hf && hf.fa > 0.5 && Math.hypot(p.x - hf.x, p.y - hf.y) < hf.L * 1.15;
+      // ตอนหันหน้าเข้าจอ ตัวอยู่ข้างหลังหัว: ไม่วาดแสงของช่วงตัวที่หัวบังอยู่ · ช่วงตัวที่ใหญ่เต็มจอ (กำลังทะลุจอ) ข้ามไฟไปเลย ไม่ให้กระตุก
+      const hid = p => p.r > 320 || (hf && hf.fa > 0.5 && Math.hypot(p.x - hf.x, p.y - hf.y) < hf.L * 1.15);
       if (Q.length >= 3) {
         for (let i = 0; i < Q.length; i += 2) {      // ไอร้อนเรืองรอบทั้งตัว
           if (hid(Q[i])) continue; const p = Q[i]; sprA(SPR[1], p.x, p.y, p.r * 2.6, 0.16 * fade);
@@ -4542,73 +4613,152 @@ Object.assign(sfx, {
   humType(k) {
     if (!this.o1) return;
     const m = { ki: ['sawtooth', 'square'], fire: ['sawtooth', 'sawtooth'], water: ['sine', 'triangle'], wind: ['triangle', 'sine'], earth: ['square', 'sawtooth'], ice: ['triangle', 'sine'], thunder: ['square', 'square'] }[k] || ['sawtooth', 'square'];
-    this.o1.type = m[0]; this.o2.type = m[1];
+    this.o1.type = m[0]; this.o2.type = m[1]; this.bedK = k;
   },
   glass(n = 5, base = 2400) { for (let i = 0; i < n; i++) this.later(i * 28, () => this.tone('triangle', base + Math.random() * 2600, (base + Math.random() * 2600) * 0.8, 0.22, 0.045)); this.noise1(0.35, 'highpass', 7000, 3000, 0.28); },
+  // ---- เนื้อเสียงประจำธาตุ (ไฟ = ไหม้เปาะแปะ · น้ำ = ฟองน้ำ · ลม = หวีดหวิว · ดิน = หินกระทบ · น้ำแข็ง = ระฆังผลึก · สายฟ้า = ไฟฟ้าหึ่ง) ----
+  // เสียงแตกเปาะแปะ (สร้างครั้งเดียว): คลิกสั้นๆ สุ่มจังหวะ สุ่มความดัง มีลูกใหญ่ปนบ้าง · ฟิลเตอร์ต่างกัน = ไฟไหม้ / กรวด / ไฟฟ้าช็อต / น้ำแข็งแตก
+  crkBuf() {
+    if (this._crk) return this._crk;
+    const ac = this.ac, sr = ac.sampleRate, n = sr * 2, b = ac.createBuffer(1, n, sr), d = b.getChannelData(0);
+    for (let i = 0; i < n;) {
+      i += 1 + Math.floor(-Math.log(1 - Math.random()) * sr / 40);
+      const big = Math.random() < 0.12, amp = big ? 0.65 + Math.random() * 0.35 : 0.08 + Math.random() * 0.4, L = Math.floor(sr * (big ? 0.003 + Math.random() * 0.007 : 0.0005 + Math.random() * 0.002)), tau = L / 3;
+      for (let j = 0; j < L && i + j < n; j++) d[i + j] += (Math.random() * 2 - 1) * amp * Math.exp(-j / tau);
+    }
+    return this._crk = b;
+  },
+  crackle(dur, vol, type = 'highpass', f = 1800, rate = 1, q = 0.8) {
+    const ac = this.ac; if (!ac || !this.on) return; const t = ac.currentTime;
+    const s = ac.createBufferSource(); s.buffer = this.crkBuf(); s.loop = true; s.playbackRate.value = rate;
+    const fl = ac.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q;
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.06, dur * 0.2));
+    g.gain.setValueAtTime(vol, t + dur * 0.45); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(fl); fl.connect(g); g.connect(this.master); s.start(t, Math.random() * 1.8); s.stop(t + dur + 0.05);
+  },
+  // ออสซิลเลเตอร์มีเสียงสั่น (vibrato)
+  osc(type, f0, f1, dur, vol, vib = 0, vf = 6) {
+    const ac = this.ac; if (!ac || !this.on) return; const t = ac.currentTime;
+    const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.08, dur * 0.25)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    if (vib) { const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = vf; lg.gain.value = vib; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + dur + 0.05); }
+    o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + 0.05);
+  },
+  // ไฟลุกพรึ่บ: ลมร้อนทุ้มที่สั่นวูบวาบเหมือนเปลวไฟ
+  flameN(dur, vol, f = 700) {
+    const ac = this.ac; if (!ac || !this.on) return; const t = ac.currentTime;
+    const s = ac.createBufferSource(); s.buffer = this.noise; s.loop = true;
+    const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.Q.value = 0.7;
+    fl.frequency.setValueAtTime(f * 0.4, t); fl.frequency.exponentialRampToValueAtTime(f, t + 0.08); fl.frequency.exponentialRampToValueAtTime(f * 0.45, t + dur);
+    const am = ac.createGain(); am.gain.value = 0.65;
+    const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = 5 + Math.random() * 7; lg.gain.value = 0.35; l.connect(lg); lg.connect(am.gain);
+    const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol * 1.8, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(fl); fl.connect(am); am.connect(g); g.connect(this.master); s.start(t, Math.random() * 0.8); s.stop(t + dur + 0.05); l.start(t); l.stop(t + dur + 0.05);
+  },
+  burn(dur = 1, vol = 0.4) { this.flameN(dur, vol, 650); this.crackle(dur * 1.1, vol * 1.1, 'highpass', 1400, 0.85 + Math.random() * 0.3); },     // ไฟไหม้: พรึ่บ + เปาะแปะ
+  fwoosh(p = 1) { this.noise1(0.5 * p, 'bandpass', 220, 1500, 0.45, 1.1); this.flameN(0.65 * p, 0.32, 950); this.crackle(0.55 * p, 0.3, 'highpass', 2000, 1.2); },   // ไฟพุ่งวูบ
+  fslash() { this.noise1(0.32, 'highpass', 7500, 500, 0.5); this.fwoosh(1.5); this.burn(2.6, 0.55); },                                           // มังกรตัดจอ
+  bubbles(n = 5, spread = 0.3, vol = 0.07, f = 520) {                                                                                           // ฟองน้ำผุด
+    for (let i = 0; i < n; i++) this.later(Math.random() * spread * 1000, () => { const f0 = f * (0.6 + Math.random() * 0.9); this.tone('sine', f0, f0 * (2 + Math.random() * 1.2), 0.05 + Math.random() * 0.06, vol * (0.5 + Math.random() * 0.5)); });
+  },
+  splash(p = 1) { this.noise1(0.45 + p * 0.3, 'lowpass', 5000, 450, 0.42 * p); this.noise1(0.3, 'bandpass', 2000, 700, 0.2 * p, 1.5); this.bubbles(3 + Math.round(4 * p), 0.45, 0.06); },
+  howl(dur, vol, f0 = 500, f1 = 1600) { this.noise1(dur, 'bandpass', f0, f1, vol * 2.4, 4); this.noise1(dur * 0.8, 'bandpass', f1 * 1.3, f0 * 1.2, vol * 1.5, 7); },   // ลมหวีดหวิว
+  whistle(dur, f0, f1, vol) { this.osc('sine', f0, f1, dur, vol, f0 * 0.03, 5); },
+  gravel(dur, vol) { this.crackle(dur, vol, 'bandpass', 650, 0.5, 0.7); this.crackle(dur * 0.7, vol * 0.5, 'lowpass', 1800, 0.8); },         // หินกรวดกระทบกัน
+  thud(p = 1) { this.tone('sine', 120, 36, 0.32 + p * 0.25, 0.45 * p); this.noise1(0.22, 'lowpass', 900, 80, 0.38 * p); },                      // หินกระแทกหนักๆ
+  chime(n = 3, base = 2200, vol = 0.05) {                                                                                                     // ระฆังผลึก (ฮาร์มอนิกไม่ลงตัวเหมือนแก้ว)
+    for (let i = 0; i < n; i++) { const f = base * (1 + Math.random() * 0.7), d = 0.5 + Math.random() * 0.6; this.tone('sine', f, f * 0.995, d, vol); this.tone('sine', f * 2.76, f * 2.75, d * 0.5, vol * 0.35); }
+  },
+  frost(dur, vol) { this.crackle(dur, vol, 'highpass', 5500, 1.7); },                                                                       // น้ำแข็งเกาะ แตกเปรี๊ยะๆ
+  buzz(dur, vol, f = 90) { this.osc('square', f, f * 0.9, dur, vol, f * 0.25, 33); this.osc('sawtooth', f * 2.01, f * 1.8, dur, vol * 0.5, f * 0.4, 47); },   // ไฟฟ้าหึ่ง
+  spark(dur, vol) { this.crackle(dur, vol, 'highpass', 3200, 2.3, 1.2); },                                                                  // ประกายไฟฟ้าช็อตแตกเปรี๊ยะ
+  energy(dur, f0, f1, vol) { this.osc('sawtooth', f0, f1, dur, vol * 0.6, f0 * 0.02, 7); this.osc('sine', f0 * 1.5, f1 * 1.5, dur, vol, f0 * 0.03, 5.5); },   // พลังงานหึ่งๆ
+  // เสียงพื้นหลังตอนชาร์จ: ไฟไหม้เปาะแปะ / น้ำกลั่กๆ / ลมหวีด / หินครืด / น้ำแข็งเปรี๊ยะ / ไฟฟ้าช็อต (ดังขึ้นตามพลังที่ชาร์จ)
+  BED: {
+    ki: { n: 0, c: 0 },
+    fire: { n: 0.5, nt: 'lowpass', nf: 520, c: 0.75, ct: 'highpass', cf: 1400, cr: 1 },
+    water: { n: 0.25, nt: 'bandpass', nf: 380, nq: 2, c: 0.9, ct: 'bandpass', cf: 750, cq: 9, cr: 0.35 },
+    wind: { n: 0.7, nt: 'bandpass', nf: 600, nq: 7, sw: 1500, c: 0 },
+    earth: { n: 0.6, nt: 'lowpass', nf: 150, c: 0.6, ct: 'bandpass', cf: 620, cq: 0.7, cr: 0.5 },
+    ice: { n: 0.1, nt: 'highpass', nf: 6000, c: 0.45, ct: 'highpass', cf: 5200, cr: 1.6 },
+    thunder: { n: 0.08, nt: 'highpass', nf: 3000, c: 0.7, ct: 'highpass', cf: 3000, cr: 2.2 },
+  },
+  bed(level, ch, t) {
+    const ac = this.ac, B = this.BED[this.bedK || 'ki'];
+    if (!this.bedN) {
+      const mk = (buf, off) => { const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; const f = ac.createBiquadFilter(), g = ac.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(this.humBus); s.start(0, off); return { s, f, g }; };
+      this.bedN = mk(this.noise, 0.3); this.bedC = mk(this.crkBuf(), 0.7);
+    }
+    const on = this.on && level > 0 ? 1 : 0, k = Math.min(1.5, ch);
+    if (B.n) { this.bedN.f.type = B.nt; this.bedN.f.Q.value = B.nq || 0.7; this.bedN.f.frequency.setTargetAtTime(B.nf + (B.sw || 0) * k, t, 0.1); }
+    this.bedN.g.gain.setTargetAtTime(on * (B.n || 0) * level * (0.35 + 0.65 * k) * 0.35, t, 0.08);
+    if (B.c) { this.bedC.f.type = B.ct; this.bedC.f.Q.value = B.cq || 0.8; this.bedC.f.frequency.value = B.cf; this.bedC.s.playbackRate.setTargetAtTime(B.cr * (0.8 + 0.5 * k), t, 0.1); }
+    this.bedC.g.gain.setTargetAtTime(on * (B.c || 0) * level * (0.3 + 0.7 * k) * 0.4, t, 0.08);
+  },
 });
 const ESND = {
   beam: {
-    ki: p => { sfx.tone('sawtooth', 900, 180, 0.5 + p * 0.4, 0.06); sfx.tone('sine', 1800, 360, 0.5, 0.05); sfx.boom(p * 0.8); },
-    fire: p => { sfx.noise1(0.7 + p * 0.8, 'bandpass', 900, 220, 0.55, 0.8); sfx.noise1(0.4, 'lowpass', 3000, 200, 0.3); sfx.tone('sawtooth', 95, 45, 0.8 + p * 0.6, 0.12); },
-    water: p => { sfx.noise1(0.6 + p * 0.6, 'highpass', 4500, 1800, 0.32); sfx.noise1(0.8 + p * 0.5, 'bandpass', 600, 280, 0.3, 2); sfx.tone('sine', 260, 120, 0.5, 0.15); },
-    wind: p => { for (let i = 0; i < 3; i++) sfx.later(i * 90, () => sfx.noise1(0.28, 'bandpass', 600 + i * 400, 4200, 0.32, 3)); sfx.tone('sine', 1600, 700, 0.5, 0.03); },
-    earth: p => { sfx.tone('sine', 110, 30, 0.7 + p * 0.4, 0.6); sfx.noise1(0.9, 'lowpass', 1200, 50, 0.55 + p * 0.25); sfx.later(60, () => sfx.noise1(0.3, 'bandpass', 900, 250, 0.35, 1.5)); },
-    ice: p => { sfx.noise1(0.6 + p * 0.5, 'highpass', 7000, 3500, 0.22); for (let i = 0; i < 4; i++) sfx.later(i * 55, () => sfx.tone('triangle', 2400 + i * 420, 1900 + i * 300, 0.35, 0.05)); sfx.tone('sine', 300, 90, 0.5, 0.18); },
-    thunder: p => { sfx.noise1(0.15, 'highpass', 6000, 1500, 0.5); sfx.noise1(0.9 + p * 0.6, 'lowpass', 1800, 60, 0.55); sfx.tone('sawtooth', 120, 40, 0.6, 0.12); },
+    ki: p => { sfx.tone('sawtooth', 900, 180, 0.5 + p * 0.4, 0.06); sfx.tone('sine', 1800, 360, 0.5, 0.05); sfx.energy(0.6 + p * 0.3, 220, 110, 0.08); sfx.boom(p * 0.7); },
+    fire: p => { sfx.burn(0.9 + p * 0.8, 0.5); sfx.fwoosh(0.9 + p * 0.4); sfx.tone('sawtooth', 95, 45, 0.8 + p * 0.6, 0.1); },
+    water: p => { sfx.noise1(0.6 + p * 0.6, 'highpass', 4500, 1800, 0.28); sfx.noise1(0.8 + p * 0.5, 'bandpass', 600, 280, 0.28, 2); sfx.bubbles(6 + Math.round(p * 6), 0.7, 0.07, 450); },
+    wind: p => { sfx.howl(0.8 + p * 0.5, 0.38, 600, 2600); sfx.whistle(0.6 + p * 0.3, 1300, 2100, 0.04); },
+    earth: p => { sfx.thud(0.8 + p * 0.3); sfx.noise1(0.9, 'lowpass', 1200, 50, 0.45 + p * 0.2); sfx.gravel(0.7 + p * 0.4, 0.45); },
+    ice: p => { sfx.frost(0.7 + p * 0.5, 0.35); sfx.chime(3, 2300, 0.045); sfx.tone('sine', 300, 90, 0.5, 0.15); },
+    thunder: p => { sfx.noise1(0.15, 'highpass', 6000, 1500, 0.5); sfx.noise1(0.9 + p * 0.6, 'lowpass', 1800, 60, 0.5); sfx.buzz(0.5 + p * 0.3, 0.09, 85); sfx.spark(0.6 + p * 0.3, 0.4); },
   },
   disc: {
-    ki: () => { sfx.tone('square', 300, 1400, 0.3, 0.035); sfx.whoosh(); },
-    fire: () => { sfx.noise1(0.5, 'bandpass', 300, 1500, 0.4, 2); sfx.noise1(0.3, 'highpass', 3000, 1200, 0.12); },
-    water: () => { sfx.noise1(0.6, 'lowpass', 300, 1800, 0.38, 4); sfx.tone('sine', 500, 200, 0.3, 0.06); },
-    wind: () => { sfx.tone('sine', 1400, 2800, 0.4, 0.05); sfx.noise1(0.35, 'bandpass', 2000, 5000, 0.28, 8); },
-    earth: () => { sfx.noise1(0.6, 'bandpass', 220, 120, 0.5, 3); sfx.tone('sawtooth', 90, 60, 0.5, 0.12); },
-    ice: () => { sfx.tone('triangle', 3200, 2200, 0.3, 0.06); sfx.tone('triangle', 4100, 3000, 0.25, 0.04); sfx.whoosh(); },
-    thunder: () => { sfx.tone('sawtooth', 110, 90, 0.4, 0.1); sfx.tone('square', 55, 50, 0.4, 0.07); sfx.noise1(0.3, 'highpass', 3000, 1500, 0.15); },
+    ki: () => { sfx.energy(0.4, 300, 900, 0.06); sfx.whoosh(); },
+    fire: () => { sfx.fwoosh(0.75); sfx.crackle(0.5, 0.3, 'highpass', 1600, 1.4); },
+    water: () => { sfx.noise1(0.6, 'lowpass', 300, 1800, 0.34, 4); sfx.bubbles(5, 0.35, 0.06, 600); },
+    wind: () => { sfx.whistle(0.45, 1400, 2800, 0.05); sfx.noise1(0.35, 'bandpass', 2000, 5000, 0.26, 8); },
+    earth: () => { sfx.gravel(0.5, 0.4); sfx.tone('sawtooth', 90, 60, 0.5, 0.1); },
+    ice: () => { sfx.chime(2, 3000, 0.05); sfx.frost(0.35, 0.25); sfx.whoosh(); },
+    thunder: () => { sfx.buzz(0.4, 0.08, 110); sfx.spark(0.35, 0.3); },
   },
   gun: {
     ki: () => { sfx.tone('square', 1500, 260, 0.09, 0.05); sfx.noise1(0.05, 'highpass', 3000, 1500, 0.05); },
-    fire: () => { sfx.noise1(0.12, 'bandpass', 1400, 400, 0.2); sfx.tone('sawtooth', 320, 120, 0.1, 0.04); },
-    water: () => { sfx.tone('sine', 1100, 300, 0.07, 0.09); sfx.noise1(0.04, 'highpass', 5000, 3000, 0.05); },
+    fire: () => { sfx.noise1(0.12, 'bandpass', 1400, 400, 0.18); sfx.crackle(0.12, 0.2, 'highpass', 1800, 1.3); },
+    water: () => { const f = 500 + Math.random() * 300; sfx.tone('sine', f, f * 2.6, 0.07, 0.09); sfx.noise1(0.04, 'highpass', 5000, 3000, 0.04); },
     wind: () => { sfx.noise1(0.09, 'bandpass', 1800, 5000, 0.22, 5); },
-    earth: () => { sfx.tone('square', 240, 90, 0.05, 0.07); sfx.noise1(0.08, 'lowpass', 1500, 200, 0.16); },
-    ice: () => { sfx.tone('triangle', 3600, 3300, 0.09, 0.05); sfx.noise1(0.05, 'highpass', 8000, 5000, 0.06); },
-    thunder: () => { sfx.noise1(0.06, 'highpass', 4000, 2000, 0.16); sfx.tone('sawtooth', 1800, 400, 0.06, 0.03); },
+    earth: () => { sfx.tone('square', 240, 90, 0.05, 0.06); sfx.crackle(0.08, 0.3, 'bandpass', 700, 0.6); },
+    ice: () => { sfx.tone('sine', 3600, 3580, 0.12, 0.05); sfx.noise1(0.05, 'highpass', 8000, 5000, 0.05); },
+    thunder: () => { sfx.noise1(0.06, 'highpass', 4000, 2000, 0.14); sfx.crackle(0.08, 0.3, 'highpass', 3000, 2.3); },
   },
   ball: {
-    ki: p => { sfx.whoosh(); sfx.tone('sine', 200, 60, 0.4, 0.2 * p); },
-    fire: p => { sfx.noise1(0.6, 'bandpass', 400, 150, 0.45 * p); sfx.tone('sawtooth', 150, 50, 0.5, 0.1); },
-    water: p => { sfx.noise1(0.5, 'lowpass', 900, 250, 0.42 * p); sfx.tone('sine', 400, 150, 0.3, 0.12); },
-    wind: p => { sfx.noise1(0.6, 'bandpass', 300, 2600, 0.36 * p, 4); },
-    earth: p => { sfx.noise1(0.6, 'lowpass', 400, 80, 0.5 * p); sfx.tone('sine', 90, 40, 0.5, 0.3); },
-    ice: p => { sfx.tone('triangle', 1800, 2600, 0.4, 0.06); sfx.noise1(0.4, 'highpass', 6000, 4000, 0.15 * p); },
-    thunder: p => { sfx.noise1(0.4, 'highpass', 3000, 1200, 0.25 * p); sfx.tone('square', 80, 60, 0.4, 0.08); },
+    ki: p => { sfx.whoosh(); sfx.energy(0.45, 200, 70, 0.12 * p); },
+    fire: p => { sfx.flameN(0.8, 0.45 * p, 800); sfx.crackle(0.7, 0.3 * p, 'highpass', 1500, 1); sfx.tone('sawtooth', 150, 50, 0.5, 0.08); },
+    water: p => { sfx.noise1(0.5, 'lowpass', 900, 250, 0.4 * p); sfx.bubbles(5, 0.4, 0.07, 420); },
+    wind: p => { sfx.howl(0.6, 0.32 * p, 300, 2600); },
+    earth: p => { sfx.thud(0.9 * p); sfx.gravel(0.55, 0.35 * p); },
+    ice: p => { sfx.chime(2, 1900, 0.05); sfx.frost(0.45, 0.25 * p); },
+    thunder: p => { sfx.buzz(0.45, 0.08, 75); sfx.spark(0.45, 0.35 * p); },
   },
   hit: {
     ki: () => { sfx.noise1(0.35, 'bandpass', 2200, 300, 0.4, 2); sfx.tone('triangle', 1200, 500, 0.3, 0.15); sfx.tone('sine', 1800, 900, 0.12, 0.05); },
-    fire: () => { sfx.noise1(0.5, 'lowpass', 2500, 150, 0.45); sfx.tone('sine', 140, 50, 0.35, 0.3); },
-    water: () => { sfx.noise1(0.45, 'lowpass', 3500, 300, 0.45); sfx.noise1(0.3, 'bandpass', 1200, 500, 0.2, 2); },
-    wind: () => { sfx.noise1(0.25, 'highpass', 5000, 1500, 0.35); sfx.tone('sine', 2200, 800, 0.15, 0.04); },
-    earth: () => { sfx.noise1(0.45, 'bandpass', 900, 180, 0.5); sfx.tone('sine', 90, 35, 0.35, 0.35); },
+    fire: () => { sfx.noise1(0.4, 'lowpass', 2500, 150, 0.4); sfx.tone('sine', 140, 50, 0.35, 0.25); sfx.burn(0.7, 0.3); },
+    water: () => { sfx.splash(1); },
+    wind: () => { sfx.noise1(0.25, 'highpass', 5000, 1500, 0.35); sfx.whistle(0.2, 2200, 900, 0.04); },
+    earth: () => { sfx.thud(0.9); sfx.gravel(0.35, 0.4); },
     ice: () => { sfx.glass(5); },
-    thunder: () => { sfx.noise1(0.25, 'highpass', 4000, 1000, 0.4); sfx.noise1(0.5, 'lowpass', 1200, 80, 0.3); },
+    thunder: () => { sfx.noise1(0.2, 'highpass', 4000, 1000, 0.35); sfx.noise1(0.5, 'lowpass', 1200, 80, 0.28); sfx.spark(0.35, 0.4); },
   },
   strike: {
-    ki: p => { sfx.tone('sine', 1600, 400, 0.4, 0.08 * p); sfx.noise1(0.3, 'highpass', 5000, 2000, 0.2 * p); },
-    fire: p => { sfx.noise1(0.7, 'bandpass', 200, 1400, 0.45 * p); sfx.boom(0.3 * p); },
-    water: p => { sfx.noise1(0.6, 'lowpass', 400, 3000, 0.4 * p); sfx.tone('sine', 300, 700, 0.3, 0.06); },
-    wind: p => { sfx.noise1(0.5, 'bandpass', 400, 3000, 0.42 * p, 3); },
-    earth: p => { sfx.rumble(0.6); sfx.noise1(0.4, 'bandpass', 900, 200, 0.4 * p); },
-    ice: p => { sfx.crack(); sfx.tone('triangle', 3000, 1500, 0.3, 0.06 * p); },
-    thunder: p => sfx.thunder(p),
+    ki: p => { sfx.tone('sine', 1600, 400, 0.4, 0.08 * p); sfx.noise1(0.3, 'highpass', 5000, 2000, 0.2 * p); sfx.energy(0.4, 500, 150, 0.06 * p); },
+    fire: p => { sfx.fwoosh(1.1 * p); sfx.boom(0.3 * p); sfx.burn(0.9, 0.35 * p); },
+    water: p => { sfx.noise1(0.6, 'lowpass', 400, 3000, 0.38 * p); sfx.splash(0.8 * p); },
+    wind: p => { sfx.howl(0.7, 0.4 * p, 400, 3000); },
+    earth: p => { sfx.rumble(0.6); sfx.thud(0.8 * p); sfx.gravel(0.5, 0.4 * p); },
+    ice: p => { sfx.crack(); sfx.chime(3, 2600, 0.05 * p); sfx.frost(0.5, 0.25 * p); },
+    thunder: p => { sfx.thunder(p); sfx.spark(0.5, 0.4 * p); },
   },
   shield: {
-    ki: () => sfx.shieldUp(),
-    fire: () => { sfx.noise1(0.6, 'bandpass', 300, 900, 0.35); sfx.tone('sawtooth', 150, 300, 0.5, 0.06); },
-    water: () => { sfx.noise1(0.6, 'lowpass', 300, 1500, 0.35); sfx.tone('sine', 300, 600, 0.5, 0.08); },
-    wind: () => { sfx.noise1(0.6, 'bandpass', 600, 2000, 0.32, 6); },
-    earth: () => sfx.rumble(0.8),
-    ice: () => { sfx.tone('triangle', 1500, 3000, 0.5, 0.08); sfx.noise1(0.4, 'highpass', 7000, 4000, 0.15); },
-    thunder: () => { sfx.tone('square', 100, 200, 0.5, 0.07); sfx.zap(); },
+    ki: () => { sfx.shieldUp(); sfx.energy(0.5, 300, 600, 0.05); },
+    fire: () => { sfx.burn(0.8, 0.45); sfx.tone('sawtooth', 150, 300, 0.5, 0.05); },
+    water: () => { sfx.noise1(0.6, 'lowpass', 300, 1500, 0.42); sfx.bubbles(6, 0.5, 0.08, 500); },
+    wind: () => { sfx.howl(0.6, 0.3, 600, 2000); },
+    earth: () => { sfx.rumble(0.8); sfx.gravel(0.6, 0.35); },
+    ice: () => { sfx.chime(3, 1500, 0.05); sfx.frost(0.5, 0.25); },
+    thunder: () => { sfx.buzz(0.5, 0.08, 100); sfx.spark(0.4, 0.35); },
   },
 };
 function esnd(kind, p = 1) {
@@ -5103,6 +5253,41 @@ const OVL = {
     for (const [w, c] of [[26, rgba(e.deep, 0.35 * fade)], [10, rgba(e.main, 0.8 * fade)], [3, `rgba(255,255,255,${fade})`]]) taper(x0, y0, x1, y1, 0, w * (1 - k * 0.6), c);
     ctx.globalCompositeOperation = 'source-over';
   },
+  fslash(o, k, fade, e) {        // มังกรเพลิงพุ่งตัดจอ: รอยไฟพาดเฉียงทั้งจอ ไฟลุกตามรอย สะเก็ดไฟปลิว แล้วมอดเหลือรอยไหม้
+    const D = Math.hypot(W, H), ca = Math.cos(o.a), sa = Math.sin(o.a), gk = Math.min(1, o.t / 0.13), Lt = D * 1.3, Lg = Lt * gk;
+    const x0 = o.cx - ca * Lt / 2, y0 = o.cy - sa * Lt / 2, hot = Math.max(0, 1 - o.t / 0.45), wB = Math.min(W, H) * 0.075, fe = SPRS[EK.fire];
+    const pulse = 0.8 + 0.3 * hot + 0.06 * Math.sin(o.t * 31), cool = Math.min(1, o.t / 1.2);
+    ctx.save(); ctx.translate(x0, y0); ctx.rotate(o.a);
+    let g = ctx.createLinearGradient(0, -wB * 2, 0, wB * 2);                                  // รอยไหม้ดำ ขอบนุ่ม
+    g.addColorStop(0, 'rgba(20,4,0,0)'); g.addColorStop(0.5, `rgba(20,4,0,${0.6 * fade})`); g.addColorStop(1, 'rgba(20,4,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, -wB * 2, Lg, wB * 4);
+    ctx.globalCompositeOperation = 'lighter';
+    const w = wB * pulse * (1 - 0.35 * cool);                                                 // แนวไฟ: ขอบแดงเข้ม → ส้ม → ใจกลางขาวร้อน
+    g = ctx.createLinearGradient(0, -w, 0, w);
+    g.addColorStop(0, 'rgba(255,40,0,0)'); g.addColorStop(0.25, `rgba(230,50,0,${0.35 * fade})`); g.addColorStop(0.42, `rgba(255,140,30,${0.8 * fade})`);
+    g.addColorStop(0.5, `rgba(255,240,200,${(0.45 + 0.55 * hot) * fade})`); g.addColorStop(0.58, `rgba(255,140,30,${0.8 * fade})`); g.addColorStop(0.75, `rgba(230,50,0,${0.35 * fade})`); g.addColorStop(1, 'rgba(255,40,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, -w, Lg, w * 2);
+    if (gk < 1) { const r = wB * 3; ctx.globalAlpha = 1; ctx.drawImage(fe[0], Lg - r, -r, r * 2, r * 2); ctx.drawImage(fe[2], Lg - r * 0.4, -r * 0.4, r * 0.8, r * 0.8); }   // หัวไฟที่กำลังกรีด
+    ctx.restore();
+    // ก้อนไฟลุกเรียงตามรอย + ลิ้นไฟพุ่งขึ้น
+    const n = PHONE ? 10 : 16, tq = (S.time * 12) | 0;
+    for (let i = 0; i < n; i++) {
+      const u = (i + 0.5) / n; if (u * Lt > Lg) break;
+      const x = x0 + ca * Lt * u, y = y0 + sa * Lt * u, edge = 0.55 + 0.45 * Math.sin(Math.PI * u), hs = hash(i + o.sd);
+      if (x < -wB * 2 || x > W + wB * 2 || y < -wB * 2 || y > H + wB * 5) continue;
+      const fl = 0.7 + 0.3 * Math.sin(o.t * 13 + i * 2.3), life = fade * (1 - 0.4 * cool), h = Math.min(W, H) * (0.12 + 0.16 * hs) * fl * edge * (0.4 + 0.6 * life);
+      fireTex(x, y - wB * 0.2, wB * (0.9 + 0.5 * hs), wB * (1.2 + 0.6 * hs), 0.6 + 1.6 * cool, i + tq, 0.55 * life);
+      flameTongue(x + (hs - 0.5) * wB, y, wB * (0.45 + 0.3 * hs), h, Math.sin(o.t * 6 + i) * h * 0.25, 0.9 * life);
+    }
+    if (!o.em) o.em = Array.from({ length: PHONE ? 30 : 50 }, () => ({ u: Math.random(), off: (Math.random() - 0.5) * wB, v: 120 + Math.random() * 380, s: (Math.random() - 0.5) * 160, r: 2 + Math.random() * 6 }));
+    for (const m of o.em) {                                                                 // สะเก็ดไฟปลิวขึ้นจากรอย
+      if (m.u * Lt > Lg) continue;
+      const x = x0 + ca * Lt * m.u - sa * m.off + m.s * o.t, y = y0 + sa * Lt * m.u + ca * m.off - m.v * o.t + 140 * o.t * o.t;
+      if (y < -10 || y > H + 10 || x < -10 || x > W + 10) continue;
+      ctx.globalAlpha = fade * (0.5 + 0.5 * Math.random()); ctx.drawImage(fe[2], x - m.r, y - m.r, m.r * 2, m.r * 2);
+    }
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  },
   gust(o, k, fade, e) {          // ลมกรรโชกผ่านหน้าจอ
     if (!o.ls) o.ls = Array.from({ length: 46 }, () => ({ y: Math.random() * H, x: Math.random(), l: 60 + Math.random() * 260, v: 0.9 + Math.random() * 1.6, w: 1 + Math.random() * 3 }));
     ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
@@ -5272,7 +5457,7 @@ const SIGPOSE = {
   },
   grasp: hs => pick1(hs, h => { const q = h.sg.grasp; return !!q && h.gesture === 'open' && (q.t > 0.05 || S.time - (q.push ?? -9) < 1.5); }),
   spikes: hs => sigById('spikes').both(hs),
-  sky: hs => pick1(hs, h => h.gesture === 'point' && (h.idir.y < -0.55 || (h.sg.sky && h.sg.sky.ch > 0))),
+  sky: hs => pick1(hs, h => h.gesture === 'point' && ((h.idir.y < -0.55 && handHigh(h)) || (h.sg.sky && h.sg.sky.ch > 0))),
   rail: hs => pick1(hs, h => h.xs === 'ok' || (h.sg.rail && h.sg.rail.ch > 0.5 && h.xsT < 0.3)),
   clap: hs => {
     if (hs.length < 2) return null; const [A, B] = hs;
@@ -5325,6 +5510,13 @@ function sigFrame(dt) {
 // ---- ตารางท่าเฉพาะธาตุ ----
 // แต่ละท่า: detect = อ่านมือแล้วบอกว่าปล่อยท่าหรือยัง · claim = จองมือไม่ให้ไปทำท่าพื้นฐาน · aura/hint = ภาพและข้อความระหว่างทำท่า
 // start/update/draw/solid = ตัวท่า · snd = เสียงเฉพาะท่า · auto = ค่าตั้งต้นเวลาปล่อยด้วยเมาส์/ปุ่ม Q W E
+// มือยกสูงเหนือหัว (ท่าชี้ฟ้า): ข้อมืออยู่สูงกว่าระดับคิ้ว · ถ้ามองไม่เห็นตัว ใช้ส่วนบนของภาพแทน
+// แยกจากการชูนิ้วธรรมดาระดับอก/หน้า (= วงแหวนพลัง) ที่ก็ชี้นิ้วขึ้นเหมือนกัน
+function handHigh(h) {
+  const w = h.lm && h.lm[0]; if (!w) return false;
+  const P = body.seen && body.lm, nose = P && P[0].v > 0.5 ? P[0] : null;
+  return nose ? w.y < nose.y - body.sw * 0.15 : w.y < VR.y + VR.h * 0.3;
+}
 const SIG = {
   // ===== พลังงาน =====
   ki: [
@@ -6121,14 +6313,14 @@ const SIG = {
   ],
   // ===== สายฟ้า =====
   thunder: [
-    { id: 'sky', name: 'ชี้ฟ้าฟาด', cd: 2.5, gest: 'ชี้นิ้วขึ้นฟ้าค้าง แล้วชี้ลงไปที่เป้า',
-      how: 'ชูนิ้วชี้ขึ้นฟ้าค้างไว้จนปลายนิ้วมีไฟฟ้าแลบ แล้วลดนิ้วชี้ลงไปที่เป้า (หรือพับนิ้วลง = ฟาดใส่จอ)',
-      tip: 'สายฟ้ายักษ์ผ่าลงจากฟ้าใส่เป้าที่ชี้ แล้วแตกกิ่งไปเป้าข้างๆ อีก 2 อัน · ตอนเล่นธาตุสายฟ้า ชี้ฟ้าจะไม่ขว้างวงแหวน',
+    { id: 'sky', name: 'ชี้ฟ้าฟาด', cd: 2.5, gest: 'ยกแขนสูงเหนือหัว ชี้นิ้วขึ้นฟ้าค้าง แล้วชี้ลงไปที่เป้า',
+      how: 'ยกแขนขึ้นสูงเหนือหัว ชูนิ้วชี้ขึ้นฟ้าค้างไว้จนปลายนิ้วมีไฟฟ้าแลบ แล้วลดนิ้วชี้ลงไปที่เป้า (หรือพับนิ้วลง = ฟาดใส่จอ)',
+      tip: 'สายฟ้ายักษ์ผ่าลงจากฟ้าใส่เป้าที่ชี้ แล้วแตกกิ่งไปเป้าข้างๆ อีก 2 อัน · ชูนิ้วระดับหน้าอก = วงแหวนสายฟ้า ส่วนยกแขนสูงเหนือหัว = ชี้ฟ้าฟาด',
       art: () => two(HAND.point + '<path class="a" d="M47 2L40 -8L50 -10L44 -22"/>', HX.pointSide + '<path class="a" d="M124 -10L114 22L126 24L112 56"/>'),
-      claim(h) { const q = h.sg.sky; return h.gesture === 'point' && (h.idir.y < -0.4 || (q && (q.ch > 0 || S.time - (q.after || -9) < 1))) ? 'd' : ''; },
+      claim(h) { const q = h.sg.sky; return h.gesture === 'point' && ((h.idir.y < -0.4 && handHigh(h)) || (q && (q.ch > 0 || S.time - (q.after || -9) < 1))) ? 'd' : ''; },
       detect(hs, st, dt) {
         for (const h of hs) {
-          const q = hSt(h, 'sky'), up = h.gesture === 'point' && h.idir.y < -0.7;
+          const q = hSt(h, 'sky'), up = h.gesture === 'point' && h.idir.y < -0.7 && (q.ch > 0 || handHigh(h));      // ต้องยกแขนสูง ไม่งั้นชนกับวงแหวน (ชูนิ้วระดับอก)
           if (up) { q.ch = Math.min(1, (q.ch || 0) + dt / 0.45); q.ct = S.time; }
           else if (q.ch >= 1) {
             if (h.gesture === 'point' && h.idir.y > -0.35) { q.ch = 0; q.after = S.time; return { h, o: xyz(h.p3[8]), d: xyz(h.idir) }; }
@@ -6805,12 +6997,23 @@ function loadModels() {
     S.loading = `กำลังโหลดโมเดลจับมือและท่าทาง ${mb(got[0] + got[1])}${tot[0] && tot[1] ? ' / ' + mb(tot[0] + tot[1]) : ''} MB`;
   };
   lmkPromise = (async () => {
-    const [vision, handBuf, poseBuf] = await Promise.all([
-      import(LIB + '/vision_bundle.mjs'),
+    const [handBuf, poseBuf] = await Promise.all([
       fetchProgress(MODEL, prog(0)),
       fetchProgress(POSE_URL(MOBILE ? 'lite' : 'full'), prog(1)).catch(e => { console.warn(e); return null; }),
     ]);
     S.loading = 'กำลังเตรียมตัวจับมือและท่าทาง…';
+    // ทางหลัก: ให้ตัวจับมือ/ท่าทางทำงานในเธรดแยก จอจะไม่ค้างระหว่างรอผลจับ
+    const viaWorker = await trkStart(handBuf, poseBuf).catch(e => { console.warn('เธรดแยกใช้ไม่ได้ ใช้แบบเดิม', e); return null; });
+    if (viaWorker) return viaWorker;
+    return loadMain(handBuf, poseBuf);
+  })();
+  lmkPromise.catch(() => { lmkPromise = null; });
+  return lmkPromise;
+}
+// ทางสำรอง: จับมือ/ท่าทางในเธรดหลัก (แบบเดิม)
+async function loadMain(handBuf, poseBuf) {
+  {
+    const vision = await import(LIB + '/vision_bundle.mjs');
     const files = await vision.FilesetResolver.forVisionTasks(LIB + '/wasm');
     const make = async (Task, buf, extra) => {
       const opts = delegate => ({ baseOptions: { modelAssetBuffer: buf, delegate }, runningMode: 'VIDEO', ...extra });
@@ -6825,9 +7028,130 @@ function loadModels() {
         { numPoses: S.np, minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
     } catch (e) { console.warn('โหลดตัวจับท่าทั้งตัวไม่สำเร็จ', e); }
     return { hand, pose };
-  })();
-  lmkPromise.catch(() => { lmkPromise = null; });
-  return lmkPromise;
+  }
+}
+// ================= เธรดแยกสำหรับจับมือและท่าทาง (Web Worker) =================
+// เธรดหลักวาดภาพต่อได้ลื่นๆ ส่วนเธรดแยกรับภาพจากกล้อง (ครอปแล้ว) ไปจับมือ/ท่าทาง แล้วส่งตำแหน่งจุดกลับมา
+// ส่งทีละภาพ: ภาพก่อนหน้ายังจับไม่เสร็จก็ไม่ส่งภาพใหม่ (เครื่องช้า = จับถี่น้อยลง แต่จอไม่ค้าง)
+const HAND_OPT = () => ({ numHands: S.np * 2, minHandDetectionConfidence: 0.3, minHandPresenceConfidence: 0.3, minTrackingConfidence: 0.3 });
+const POSE_OPT = () => ({ numPoses: S.np, minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
+const TRK_SRC = [
+  "let V = null, files = null, bufs = null, opt = {}, cur = '', T = {}, st = { n: 0, sum: 0, probe: 0, k: 0 }, other = null;",
+  "const plain = r => r && { landmarks: r.landmarks, worldLandmarks: r.worldLandmarks, handedness: r.handedness || r.handednesses };",
+  "async function build(d) {",
+  "  const mk = (buf, extra) => V[extra.k].createFromOptions(files, { baseOptions: { modelAssetBuffer: buf, delegate: d }, runningMode: 'VIDEO', ...extra.o });",
+  "  const hand = await mk(bufs.hand, { k: 'HandLandmarker', o: opt.hand });",
+  "  let pose = null; if (bufs.pose) try { pose = await mk(bufs.pose, { k: 'PoseLandmarker', o: opt.pose }); } catch (e) {}",
+  "  return { hand, pose, d };",
+  "}",
+  "const close = t => { try { t.hand.close(); } catch (e) {} try { t.pose && t.pose.close(); } catch (e) {} };",
+  // เลือกตัวประมวลผลที่เร็วกว่าในเครื่องนี้: เริ่มด้วยการ์ดจอ (GPU) ถ้าช้าเกิน ลองหน่วยประมวลผลกลาง (CPU) แล้วเก็บตัวที่เร็วกว่า
+  "async function probe() {",
+  "  const gpuMs = st.sum / st.n; st.probe = 1;",
+  "  try { other = await build('CPU'); } catch (e) { st.probe = 3; return; }",
+  "  const prev = T; T = other; other = prev; st.n = 0; st.sum = 0; st.gpuMs = gpuMs; st.probe = 2;",
+  "}",
+  "self.onmessage = async e => {",
+  "  const m = e.data;",
+  "  if (m.t === 'init') {",
+  "    try {",
+  "      importScripts(m.lib + '/vision_bundle.js'); V = self.Vision; bufs = { hand: m.hand, pose: m.pose }; opt = { hand: m.handOpt, pose: m.poseOpt };",
+  "      files = await V.FilesetResolver.forVisionTasks(m.lib + '/wasm');",
+  "      if (m.pref !== 'CPU') try { T = await build('GPU'); } catch (err) { T = {}; }",
+  "      if (!T.hand) { T = await build('CPU'); st.probe = 3; }",
+  "      if (m.pref === 'GPU') st.probe = 3;",
+  "      postMessage({ t: 'ready', dg: T.d, pose: !!T.pose });",
+  "    } catch (err) { postMessage({ t: 'fail', msg: String((err && err.message) || err) }); }",
+  "    return;",
+  "  }",
+  "  if (m.t === 'opt') {",
+  "    if (m.hand) opt.hand = { ...opt.hand, ...m.hand }; if (m.pose) opt.pose = { ...opt.pose, ...m.pose };",
+  "    for (const t of [T, other]) if (t) try { if (m.hand) await t.hand.setOptions(m.hand); if (t.pose && m.pose) await t.pose.setOptions(m.pose); } catch (err) {}",
+  "    postMessage({ t: 'optok' }); return;",
+  "  }",
+  "  if (m.t === 'frame') {",
+  "    const out = { t: 'res', kind: m.kind, dg: T.d };",
+  "    const t0 = performance.now();",
+  "    try { out.r = plain(m.kind === 'hand' ? T.hand.detectForVideo(m.img, m.ts) : T.pose ? T.pose.detectForVideo(m.img, m.ts) : null); }",
+  "    catch (err) { out.err = String((err && err.message) || err); }",
+  "    try { m.img.close(); } catch (err) {}",
+  "    out.ms = performance.now() - t0;",
+  "    postMessage(out);",
+  "    if (m.kind !== 'hand' || st.probe === 3) return;",
+  "    if (++st.k > 0 && st.k <= 4) return;",
+  "    st.n++; st.sum += out.ms;",
+  "    const avg = st.sum / st.n;",
+  "    if (st.probe === 0 && (st.n >= 12 || (st.n >= 3 && avg > 120))) { if (avg > 40) { st.k = -999; await probe(); st.k = 0; } else st.probe = 3; }",
+  "    else if (st.probe === 2 && st.n >= 12) {",
+  "      if (st.sum / st.n > st.gpuMs * 0.85) { const c = T; T = other; other = c; }",
+  "      close(other); other = null; st.probe = 3;",
+  "    }",
+  "  }",
+  "};",
+].join('\n');
+const TRK = { w: null, busy: false, kind: '', roi: null, sentT: 0, ms: [0, 0], n: 0, optWait: null, bufs: null, dead: false };
+window.__TRK = TRK;
+function trkStart(handBuf, poseBuf) {
+  if (typeof Worker === 'undefined' || typeof createImageBitmap !== 'function' || QS.get('worker') === '0') return Promise.resolve(null);
+  return new Promise((ok, no) => {
+    let w;
+    try { w = new Worker(URL.createObjectURL(new Blob([TRK_SRC], { type: 'text/javascript' }))); } catch (e) { no(e); return; }
+    const to = setTimeout(() => { w.terminate(); no(new Error('worker timeout')); }, 45000);
+    w.onerror = e => { clearTimeout(to); w.terminate(); if (TRK.w === w) trkDie('worker error'); else no(e.message || e); };
+    w.onmessage = e => {
+      const m = e.data;
+      if (m.t === 'ready') {
+        clearTimeout(to); TRK.w = w; TRK.bufs = [handBuf, poseBuf]; TRK.dg = m.dg;
+        const hand = { worker: true, setOptions: o => trkOpt({ hand: o }) };
+        const pose = m.pose ? { worker: true, setOptions: o => trkOpt({ pose: o }) } : null;
+        ok({ hand, pose });
+      } else if (m.t === 'fail') { clearTimeout(to); w.terminate(); no(new Error(m.msg)); }
+      else if (m.t === 'optok') { const f = TRK.optWait; TRK.optWait = null; f && f(); }
+      else if (m.t === 'res') trkResult(m);
+    };
+    // ไม่โอน (transfer) บัฟเฟอร์: ถ้าเธรดแยกพัง ยังเอาไปเปิดในเธรดหลักได้
+    w.postMessage({ t: 'init', lib: LIB, hand: handBuf, pose: poseBuf, handOpt: HAND_OPT(), poseOpt: POSE_OPT(), pref: QS.get('delegate') || '' });
+  });
+}
+function trkOpt(o) { return new Promise(res => { TRK.optWait = res; TRK.w.postMessage({ t: 'opt', ...o }); setTimeout(res, 3000); }); }
+function trkResult(m) {
+  TRK.busy = false; TRK.n++; if (m.dg) TRK.dg = m.dg;
+  const i = m.kind === 'hand' ? 0 : 1; TRK.ms[i] += ((m.ms || 0) - TRK.ms[i]) * 0.1;
+  if (m.err) { console.warn(m.err); return; }
+  if (S.mode !== 'cam' || !m.r) return;
+  if (m.kind === 'hand') onResults(handRemap(m.r, TRK.roi)); else onPose(m.r);
+}
+// เธรดแยกค้างหรือพัง: เปลี่ยนไปจับในเธรดหลักแบบเดิม
+async function trkDie(why) {
+  if (TRK.dead) return; TRK.dead = true;
+  console.warn('เธรดแยกหยุดทำงาน:', why);
+  try { TRK.w && TRK.w.terminate(); } catch (e) {}
+  TRK.w = null; TRK.busy = false;
+  const [hb, pb] = TRK.bufs || [];
+  if (!hb) return;
+  try { const m = await loadMain(hb, pb); landmarker = m.hand; poseLm = m.pose; } catch (e) { console.warn(e); }
+}
+function trkDetect() {
+  if (S.mode !== 'cam' || S.busy || video.readyState < 2 || !TRK.w) return;
+  if (TRK.busy) { if (performance.now() - TRK.sentT > 15000) trkDie('ไม่ตอบนานเกิน 15 วิ'); return; }
+  const vw = video.videoWidth, vh = video.videoHeight; if (!vw || !vh) return;
+  const fresh = video.currentTime !== lastVT;
+  const poseDue = poseLm && S.body && S.time - poseAt >= PERF.poseGap;
+  // สลับกัน: จับมือ → (ถึงเวลา) จับท่าทั้งตัว → จับมือ …
+  const kind = poseDue && (TRK.kind === 'hand' || !fresh) ? 'pose' : fresh ? 'hand' : '';
+  if (!kind) return;
+  let sx = 0, sy = 0, sw = vw, sh = vh, rw;
+  if (kind === 'hand') {
+    lastVT = video.currentTime; handSrc(false);
+    const u = TRK.roi = ROI.used;
+    if (u) { sx = u.x * vw; sy = u.y * vh; sw = u.w * vw; sh = u.h * vh; }
+    rw = Math.min(vw, PERF.camW);
+  } else { poseAt = S.time; rw = Math.min(vw, PHONE ? 480 : 640); }
+  const rh = Math.max(1, Math.round(rw * vh / vw)), ts = performance.now();
+  TRK.busy = true; TRK.kind = kind; TRK.sentT = ts;
+  createImageBitmap(video, sx, sy, sw, sh, { resizeWidth: rw, resizeHeight: rh, resizeQuality: 'low' })
+    .then(img => { if (!TRK.w) { img.close(); return; } TRK.w.postMessage({ t: 'frame', kind, ts, img }, [img]); })
+    .catch(e => { TRK.busy = false; console.warn(e); });
 }
 async function startCam(tut = false) {
   sfx.init(); setStatus('');
@@ -7496,6 +7820,7 @@ if (QS.get('room')) {
   setTimeout(() => { dEl('duelBox').scrollIntoView({ block: 'center' }); duelJoin(code); }, 300);
 }
 setLobby('idle');
+window.__hp = { hands, players, S, ROI, PERF, sfx, ESND };     // ไว้ตรวจดูสถานะเกมจากหน้าต่างนักพัฒนา
 </script>
 </body>
 </html>
