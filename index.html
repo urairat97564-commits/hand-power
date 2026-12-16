@@ -556,7 +556,9 @@ const S = { mode: 'intro', time: 0, shake: 0, flash: 0, targets: true, bones: tr
   light: -1, lightT: 0, tip: '', tipCand: '', tipT: 0, dark: 0, banner: null, ovl: [] };
 // ---- พักพลัง (แยกของใครของมัน ตามผู้เล่นที่กำลังทำงานอยู่ PL) ----
 const cdLeft = k => PL.cd[k] || 0;
-const ready = k => cdLeft(k) <= 0;
+// ตั้งโล่อยู่ (ไขว้แขน หรือกดปุ่มโล่/Space ค้างตอนดวล): ใช้ท่าอื่นไม่ได้เลยทุกธาตุ จนกว่าจะลดโล่
+const shieldBusy = () => shield.lvl > 0.3 || body.move === 'cross' || (PL === players[0] && DUEL.on && DUEL.guard);
+const ready = k => cdLeft(k) <= 0 && (k === 'shield' || !shieldBusy());
 const auraOn = () => PL.auraT > 0;
 function startCD(k) { PL.cd[k] = PL.cdMax[k] = COOLDOWN[k] * (auraOn() && k !== 'aura' ? AURA_CD : 1); PL.calm = S.time + ACT_CALM; if (DUEL.on && k !== 'gun') duelCast(k); }
 const parts = [], beams = [], rings = [], targets = [], strikes = [], meteors = [], discs = [], bullets = [], balls = [], blasts = [], specials = [];
@@ -1006,6 +1008,7 @@ function tickCharge(c, dt) {
 
 // ================= ลำแสง 3 มิติ =================
 function fire(c, opt = {}) {
+  if (c !== demo && shieldBusy()) { c.charge = 0; return false; }      // ตั้งโล่อยู่: ยิงไม่ได้
   const ch = c.charge; c.charge = 0;
   const quiet = c === demo, hand = !!c.side;
   if (ch < 0.25) { if (ch > 0.05) { burst3(c, 10, 0.6, 0.012); if (!quiet) sfx.puff(); if (hand) emit('weak', { k: 'beam' }); } return false; }
@@ -1343,6 +1346,14 @@ function pruneHands(dt) {
   }
 }
 const mineAll = () => [...hands.values()].filter(h => h.pl === PL.i);
+// ตั้งโล่: ทิ้งพลังที่ชาร์จค้างไว้ทุกท่า (ลดโล่แล้วจะไม่มีท่าหลุดยิงออกไปเอง)
+function dropCharges() {
+  for (const h of mineAll()) { h.charge = 0; h.charging = false; h.relT = 0; h.hold = false; h.disc.charge = 0; h.flame.charge = 0; h.spc.charge = 0; h.spc.charging = false; }
+  if (comp.charging || comp.charge > 0) { comp.charging = false; comp.charge = 0; comp.pushN = 0; }
+  giant.charging = false; if (!giant.hold) giant.charge = 0;
+  PL.ult.charging = false; PL.ult.charge = 0;
+  if (PL === players[0]) { mouse.charge = 0; mouse.charging = false; }
+}
 // ท่าเริ่มรวมพลังที่ตั้งใจจริง: กำสองมือชิดกัน · ฝ่ามือหันเข้าหากันเหมือนประคองลูกบอล · กำปั้นชนฝ่ามือ
 // · ส้นมือชิดกันแล้วหันฝ่ามือไปทางเดียวกัน (ท่าคาเมฮาเมฮา) — มือที่ห้อยหรือวางใกล้กันเฉยๆ ไม่นับ
 function compPose(A, B) {
@@ -1416,7 +1427,7 @@ function updateHands(dt) {
     if (h.lost || inPair) continue;
     // ชี้นิ้ว: วงแหวนพลังที่ปลายนิ้ว
     const ds = h.disc;
-    // ท่าเฉพาะธาตุจองนิ้วนี้ (เช่นชี้ฟ้าฟาด): ทิ้งวงแหวนที่ก่อไว้ และไม่ก่อใหม่จนกว่าจะเลิกชี้ · ชี้ค้าง 0.18 วิ ก่อนวงแหวนเริ่มก่อ (ชี้ผ่านแวบเดียวไม่นับ)
+    // ท่าเฉพาะธาตุจองนิ้วนี้: ทิ้งวงแหวนที่ก่อไว้ และไม่ก่อใหม่จนกว่าจะเลิกชี้ · ชี้ค้าง 0.18 วิ ก่อนวงแหวนเริ่มก่อ (ชี้ผ่านแวบเดียวไม่นับ)
     if (h.cl.includes('d')) { h.noDisc = true; ds.charge = 0; } else if (h.gesture !== 'point') h.noDisc = false;
     h.ptT = h.gesture === 'point' ? (h.ptT || 0) + dt : 0;
     if (h.gesture === 'point' && h.ptT > 0.25 && !h.noDisc && ready('disc') && !h.cl.includes('d') && (!actOn(h) || actLive().k === 'lite') && actTake('lite', [h])) {
@@ -1649,7 +1660,9 @@ function updateBody(dt) {
   // ทีละท่า: ท่าทั้งตัวที่กำลังทำต้องได้คิวก่อน (ท่าเฉพาะธาตุที่ใช้อยู่จะกันไว้)
   // ท่าทั้งตัวจองผู้เล่นไว้ (ทีละท่า) · กางแขนจองแค่ตอนกำลังปลุกออร่า ปลุกแล้วยังใช้ท่ามือต่อได้
   const bodyAct = ['overhead', 'raise', 'ult', 'cross'].includes(body.move) || (body.move === 'tpose' && ready('aura') && !auraOn());
-  const on = on0 && (!bodyAct || actTake('body'));
+  // ชูมือแบขึ้นฟ้าตอนเป็นธาตุสายฟ้า = ท่าชูมือฟ้าฟาด (ท่าเฉพาะธาตุ) ไม่ใช่ท่าทั้งตัว "ชูมือเดียว"
+  const sky = body.move === 'raise' && !(giant.charge > 0) && !!PL.claim && [...PL.claim.values()].includes('sky');
+  const on = on0 && !sky && (!bodyAct || actTake('body'));
 
   // ชูสองมือ: ลูกพลังยักษ์
   giant.charging = on && body.move === 'overhead' && ready('giant');
@@ -1707,6 +1720,7 @@ function updateBody(dt) {
   // ไขว้แขน: โล่พลังลอยหน้าอก
   if (on && body.move === 'cross' && ready('shield')) {
     if (shield.lvl === 0) esnd('shield');
+    dropCharges();
     shield.lvl = Math.min(1, shield.lvl + dt * 2);
     setP(shield, add(mid(P[11], P[12]), V(0, 0.18, -0.35)));
     shield.tilt = Math.sin(S.time * 1.3) * 0.15; shield.hands = [xyz(P[15]), xyz(P[16])];
@@ -5808,6 +5822,7 @@ function actDrop(a, keep) {
 }
 // ขอใช้ท่า k ด้วยมือ hs · o.soft = แค่ทำท่าเตรียม (แทรกได้แค่ท่าพื้นฐาน) · o.force = แทรกได้ทุกกรณี (ปุ่มคีย์บอร์ด)
 function actTake(k, hs = [], o = {}) {
+  if (shieldBusy() && !(k === 'body' && body.move === 'cross')) return false;      // ตั้งโล่อยู่: ทำท่าอื่นไม่ได้
   if (S.mode !== 'cam') return true;
   const a = actLive(), ids = hs.filter(Boolean).map(h => h.id);
   // เพิ่งปล่อยท่า: ยังไม่เริ่มท่าพื้นฐานใหม่ (ท่าเฉพาะธาตุยังใช้ได้ เพราะต้องทำท่าชัดเจนอยู่แล้ว)
@@ -5878,7 +5893,7 @@ const SIGPOSE = {
   },
   grasp: hs => pick1(hs, h => { const q = h.sg.grasp; return !!q && h.gesture === 'open' && (q.t > 0.05 || S.time - (q.push ?? -9) < 1.5); }),
   spikes: hs => sigById('spikes').both(hs),
-  sky: hs => pick1(hs, h => h.gesture === 'point' && ((h.idir.y < -0.55 && handHigh(h)) || (h.sg.sky && h.sg.sky.ch > 0))),
+  sky: hs => pick1(hs, h => (sigById('sky').up(h) && handHigh(h)) || !!(h.sg.sky && h.sg.sky.ch > 0)),
   rail: hs => pick1(hs, h => h.xs === 'ok' || (h.sg.rail && h.sg.rail.ch > 0.5 && h.xsT < 0.3)),
   clap: hs => {
     if (hs.length < 2) return null; const [A, B] = hs;
@@ -5909,7 +5924,7 @@ function sigHint(hs) {
   if (S.mode !== 'cam') return null;
   const L = sigOf(PL);
   for (let i = 0; i < 3; i++) if (L[i].hint && ready(SIGK[i])) { const r = L[i].hint(hs, PL.sg[L[i].id] || {}); if (r) return r; }
-  for (let i = 0; i < 3; i++) if (L[i].claim && !ready(SIGK[i]) && hs.some(h => !(h.postG && h.postId === L[i].id) && L[i].claim(h, hs))) {
+  for (let i = 0; i < 3; i++) if (L[i].claim && cdLeft(SIGK[i]) > 0 && hs.some(h => !(h.postG && h.postId === L[i].id) && L[i].claim(h, hs))) {
     const k = SIGK[i]; return [`${L[i].name}ยังไม่พร้อม · พักพลังอีก ${cdLeft(k).toFixed(1)} วิ`, 1 - cdLeft(k) / PL.cdMax[k]]; }
   return null;
 }
@@ -5931,7 +5946,7 @@ function sigFrame(dt) {
 // ---- ตารางท่าเฉพาะธาตุ ----
 // แต่ละท่า: detect = อ่านมือแล้วบอกว่าปล่อยท่าหรือยัง · claim = จองมือไม่ให้ไปทำท่าพื้นฐาน · aura/hint = ภาพและข้อความระหว่างทำท่า
 // start/update/draw/solid = ตัวท่า · snd = เสียงเฉพาะท่า · auto = ค่าตั้งต้นเวลาปล่อยด้วยเมาส์/ปุ่ม Q W E
-// มือยกสูงเหนือหัว (ท่าชี้ฟ้า): ข้อมืออยู่สูงกว่าระดับคิ้ว · ถ้ามองไม่เห็นตัว ใช้ส่วนบนของภาพแทน
+// มือยกสูงเหนือหัว (ท่าชูมือฟ้าฟาด): ข้อมืออยู่สูงกว่าระดับคิ้ว · ถ้ามองไม่เห็นตัว ใช้ส่วนบนของภาพแทน
 // แยกจากการชูนิ้วธรรมดาระดับอก/หน้า (= วงแหวนพลัง) ที่ก็ชี้นิ้วขึ้นเหมือนกัน
 function handHigh(h) {
   const w = h.lm && h.lm[0]; if (!w) return false;
@@ -6734,24 +6749,31 @@ const SIG = {
   ],
   // ===== สายฟ้า =====
   thunder: [
-    { id: 'sky', name: 'ชี้ฟ้าฟาด', cd: 2.5, gest: 'ยกแขนสูงเหนือหัว ชี้นิ้วขึ้นฟ้าค้าง แล้วชี้ลงไปที่เป้า',
-      how: 'ยกแขนขึ้นสูงเหนือหัว ชูนิ้วชี้ขึ้นฟ้าค้างไว้จนปลายนิ้วมีไฟฟ้าแลบ แล้วลดนิ้วชี้ลงไปที่เป้า (หรือพับนิ้วลง = ฟาดใส่จอ)',
-      tip: 'สายฟ้ายักษ์ผ่าลงจากฟ้าใส่เป้าที่ชี้ แล้วแตกกิ่งไปเป้าข้างๆ อีก 2 อัน · ชูนิ้วระดับหน้าอก = วงแหวนสายฟ้า ส่วนยกแขนสูงเหนือหัว = ชี้ฟ้าฟาด',
-      art: () => two(HAND.point + '<path class="a" d="M47 2L40 -8L50 -10L44 -22"/>', HX.pointSide + '<path class="a" d="M124 -10L114 22L126 24L112 56"/>'),
-      claim(h) { const q = h.sg.sky; return h.gesture === 'point' && ((h.idir.y < -0.4 && handHigh(h)) || (q && (q.ch > 0 || S.time - (q.after || -9) < 1))) ? 'd' : ''; },
+    { id: 'sky', name: 'ชูมือฟ้าฟาด', cd: 2.5, gest: 'ชูมือแบขึ้นฟ้าเหนือหัวค้างไว้ แล้วฟาดมือลง',
+      how: 'ยกมือขึ้นสูงเหนือหัว แบมือกางนิ้วทั้งห้าชี้ขึ้นฟ้า ค้างไว้จนสายฟ้าผ่าลงมาที่ฝ่ามือ แล้วฟาดมือลงไปทางเป้า (สายฟ้าผ่าเป้าที่อยู่ใต้มือ)',
+      tip: 'สายฟ้ายักษ์ผ่าลงจากฟ้าใส่เป้า แล้วแตกกิ่งไปเป้าข้างๆ อีก 2 อัน · ใช้มือแบชูขึ้นฟ้า จึงไม่ชนกับวงแหวนสายฟ้า (ชี้นิ้ว) · ไม่มีเป้า = ฟาดใส่จอ',
+      art: () => two(HAND.open + '<path class="a" d="M62 -2L55 -12L65 -14L58 -26"/>', HAND.open + arr(104, 6, 104, 58) + '<path class="a" d="M14 -14L8 -2L16 0L10 12"/>'),
+      // มือแบชูขึ้นฟ้า (ไม่ใช่หงายมือเรียกลูกพลัง) อยู่สูงเหนือหัว
+      up: h => h.gesture === 'open' && !h.up && h.idir.y < -0.55,
+      claim(h) { const q = h.sg.sky; return (this.up(h) && handHigh(h)) || (q && (q.ch > 0 || S.time - (q.after || -9) < 1)) ? 'cdfp' : ''; },
       detect(hs, st, dt) {
         for (const h of hs) {
-          const q = hSt(h, 'sky'), up = h.gesture === 'point' && h.idir.y < -0.7 && (q.ch > 0 || handHigh(h));      // ต้องยกแขนสูง ไม่งั้นชนกับวงแหวน (ชูนิ้วระดับอก)
-          if (up) { q.ch = Math.min(1, (q.ch || 0) + dt / 0.45); q.ct = S.time; }
-          else if (q.ch >= 1) {
-            if (h.gesture === 'point' && h.idir.y > -0.35) { q.ch = 0; q.after = S.time; return { h, o: xyz(h.p3[8]), d: xyz(h.idir) }; }
-            if (h.gesture !== 'point') { q.ch = 0; q.after = S.time; return { h, o: xyz(h.p3[8]), d: V(0, 0, -1) }; }
-            if (S.time - q.ct > 2) q.ch = 0;
+          const q = hSt(h, 'sky'), up = this.up(h) && (q.ch > 0 || handHigh(h)) && h.v.y < 0.9;
+          if (up) {
+            const was = q.ch || 0; q.ch = Math.min(1, was + dt / 0.5); q.ct = S.time; q.o = xyz(h.p3[9]);
+            if (was < 1 && q.ch >= 1) { sfx.thunder(0.35); flash(0.15); }          // สายฟ้าผ่าลงมาที่ฝ่ามือ: พร้อมฟาด
+            else if (Math.random() < dt * 10) sfx.spark(0.25 + 0.3 * q.ch, 0.12);
+          } else if (q.ch >= 1) {
+            // ฟาดมือลง (มือเคลื่อนลงเร็ว) หรือลดมือลงต่ำกว่าหัว = ปล่อยสายฟ้า
+            if (h.v.y > 1.0 || !handHigh(h)) { q.ch = 0; q.after = S.time; return { h, o: q.o || xyz(h.p3[9]), d: V(0, 1, 0), slam: true }; }
+            if (S.time - q.ct > 2.5) q.ch = 0;
           } else q.ch = Math.max(0, (q.ch || 0) - dt);
         }
       },
       start(s) {
-        const g = pickT(s.o, norm(s.d), 32) || (s.d.z > -0.5 ? nearestT(s.o) : null);
+        // ฟาดมือลง: ผ่าเป้าที่อยู่ใต้มือบนจอ (ตำแหน่งแนวนอนใกล้มือที่สุด) · ปุ่ม/เมาส์: เป้าตามทิศที่ชี้
+        const below = () => { let b = null, bd = 1e9; const sx = s.o.x / Math.max(0.2, s.o.z); for (const g of targets) { const d = Math.abs(g.x / g.z - sx) + Math.abs(g.y / g.z - s.o.y / Math.max(0.2, s.o.z)) * 0.15; if (d < bd) { bd = d; b = g; } } return b; };
+        const g = s.slam ? below() : pickT(s.o, norm(s.d), 32) || (s.d.z > -0.5 ? nearestT(s.o) : null);
         s.bolts = []; s.chain = []; S.dark = Math.max(S.dark, 0.55);
         if (g) {
           s.bolts.push({ a: V(g.x + (Math.random() - 0.5) * 0.4, -3.4, g.z), b: xyz(g), t: 0, w: 4 }); s.prev = xyz(g); killTarget(g, 0.7);
@@ -6769,11 +6791,12 @@ const SIG = {
       draw(s) { for (const b of s.bolts) { const k = (s.t - b.t) / 0.45; if (k > 1 || k < 0) continue; ctx.globalAlpha = 1 - k; drawBolt3(b.a, b.b, b.w * (1 - k * 0.5)); ctx.globalAlpha = 1; spr3(b.b, 0.35 * (1 - k), 0, 1 - k); spr3(b.b, 0.12 * (1 - k), 2, 1 - k); } },
       snd() { sfx.noise1(0.15, 'highpass', 7000, 1500, 0.6); sfx.noise1(1.6, 'lowpass', 2000, 60, 0.7); sfx.tone('sawtooth', 70, 35, 1, 0.18); },
       aura(hs) {
-        for (const h of hs) { const q = h.sg.sky; if (!q || !(q.ch > 0) || h.gesture !== 'point') continue; const tip = h.p3[8];
-          spr3(tip, 0.02 + 0.03 * q.ch * Math.random(), 0, 0.9);
-          if (q.ch >= 1 && Math.random() < 0.5) drawBolt3(add(tip, V((Math.random() - 0.5) * 0.3, -0.7, 0)), tip, 0.6); }
+        for (const h of hs) { const q = h.sg.sky; if (!q || !(q.ch > 0)) continue; const c = h.p3[9];
+          spr3(c, 0.03 + 0.05 * q.ch * Math.random(), 0, 0.9);
+          for (const k of [4, 8, 12, 16, 20]) if (Math.random() < 0.25 * q.ch) spr3(h.p3[k], 0.012, 2, 0.8);       // ไฟฟ้าแลบตามปลายนิ้ว
+          if (Math.random() < (q.ch >= 1 ? 0.6 : 0.25 * q.ch)) drawBolt3(add(c, V((Math.random() - 0.5) * 0.5, -1.2, 0)), c, q.ch >= 1 ? 1 : 0.6); }   // สายฟ้าผ่าลงมาที่ฝ่ามือ
       },
-      hint(hs) { const h = hs.find(h => h.sg.sky && h.sg.sky.ch > 0); if (!h) return null; const c = h.sg.sky.ch; return [c >= 1 ? 'สายฟ้าพร้อม! ลดนิ้วชี้ไปที่เป้า (พับนิ้ว = ฟาดใส่จอ)' : 'ชี้ฟ้าเรียกสายฟ้า ' + Math.round(c * 100) + '%', c]; },
+      hint(hs) { const h = hs.find(h => h.sg.sky && h.sg.sky.ch > 0); if (!h) return null; const c = h.sg.sky.ch; return [c >= 1 ? 'สายฟ้าพร้อม! ฟาดมือลงไปทางเป้า' : 'ชูมือค้างไว้ เรียกสายฟ้าลงมาที่ฝ่ามือ…', c]; },
     },
     { id: 'rail', name: 'เหรียญเรลกัน', cd: 3.5, gest: 'ทำมือ 👌 ค้าง แล้วดีดนิ้วออก',
       how: 'ทำมือ OK 👌 (นิ้วโป้งแตะนิ้วชี้ อีกสามนิ้วเหยียด) ค้างไว้จนเหรียญเรืองแสง หันฝ่ามือไปทางที่จะยิง แล้วดีดนิ้วออก',
@@ -8067,6 +8090,7 @@ function duelUpdate(dt) {
     use(me);
     if (DUEL.guard && ready('shield') && !(S.mode === 'cam' && me.body.move === 'cross')) {
       if (sh.lvl === 0) esnd('shield');
+      dropCharges();
       sh.lvl = Math.min(1, sh.lvl + dt * 6); setP(sh, V(0, 0.06, 1.7)); sh.tilt = Math.sin(S.time * 1.3) * 0.12; sh.hands = null;
     } else if (DUEL.guardWas && sh.lvl > 0.5 && !(S.mode === 'cam' && me.body.move === 'cross')) breakShield();
     DUEL.guardWas = DUEL.guard;
@@ -8241,7 +8265,7 @@ if (QS.get('room')) {
   setTimeout(() => { dEl('duelBox').scrollIntoView({ block: 'center' }); duelJoin(code); }, 300);
 }
 setLobby('idle');
-window.__hp = { hands, players, S, ROI, PERF, sfx, ESND, SPI, specials, targets, EK };     // ไว้ตรวจดูสถานะเกมจากหน้าต่างนักพัฒนา
+window.__hp = { hands, players, S, ROI, PERF, sfx, ESND, SPI, SIG, specials, targets, EK };     // ไว้ตรวจดูสถานะเกมจากหน้าต่างนักพัฒนา
 </script>
 </body>
 </html>
