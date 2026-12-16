@@ -1208,7 +1208,7 @@ function newHand(key, hs) {
 // เวลาที่ต้องเห็นท่ามือต่อเนื่องก่อนนับว่า "ตั้งใจทำท่านี้" (วินาที)
 const GEST_IN = { fist: 0.25, point: 0.25, peace: 0.25, horns: 0.3, other: 0.15, open: 0.1 };
 // ท่าสองมือต้องค้างนานแค่ไหนก่อนนับว่าตั้งใจ (วินาที)
-const PAIR_IN = { comp: 0.6, zap: 0.5 };
+const PAIR_IN = { comp: 0.6, zap: 0.6 };
 function setGesture(h, g) {
   const prev = h.gesture; h.gesture = g;
   if (prev === 'fist' && g === 'point') { if (ready('disc')) h.disc.charge = Math.max(h.disc.charge, h.charge); h.charge = 0; } // พลังจากกำมือไปเป็นวงแหวน
@@ -1396,6 +1396,26 @@ function compPose(A, B) {
   if (oA && fB) return faces(A, ab);
   return false;
 }
+// ---- พลังเชื่อมสองมือ: แบมือสองข้างเต็มมือ ห่างกัน หันฝ่ามือตรงเข้ากล้อง ----
+// เริ่มเชื่อมต้องทำท่าให้ชัดทุกข้อ ถึงจะไม่ติดท่าอื่นมั่วๆ (แบมือหลังยิงลำแสง ยกมือหนึ่งขึ้นฟ้า หงายมือ ฯลฯ):
+// · ทั้งสองมือแบครบสี่นิ้ว เห็นชัดในภาพ ไม่จีบ ไม่งอเป็นกรงเล็บ ไม่หงายฝ่ามือ
+// · ฝ่ามือหันตรงเข้ากล้อง (เอียงได้ไม่เกินราว 50°) · มืออยู่ในจอเต็มมือ เห็นมือต่อเนื่องมาสักพักแล้ว
+// · สองมืออยู่ข้างๆ กัน (ระดับใกล้กัน) ห่างกันพอ อยู่ลึกพอๆ กัน และนิ่ง
+// เชื่อมติดแล้วผ่อนเกณฑ์ลง (กันหลุดเพราะภาพสั่น) แต่ถ้าหันฝ่ามือหนี กำมือ หรือเอามือเข้าใกล้กัน พลังจะสลาย
+const LINK_IN = { nz: -0.62, nzKeep: -0.05, dist: 0.3, distKeep: 0.22, spd: 0.45, level: 0.6, depth: 1.45, seen: 0.35 };
+function linkPose(A, B, dv, dist) {
+  if (A.gesture !== 'open' || B.gesture !== 'open' || A.up || B.up) return false;
+  if (S.mode !== 'cam') return dist > LINK_IN.dist;
+  const keep = !!PL.link, bad = h => h.pinch || ['claw', 'ok', 'three', 'gun', 'shaka', 'point'].includes(h.xs);
+  if (bad(A) || bad(B)) return false;
+  if (keep) return dist > LINK_IN.distKeep && A.n.z < LINK_IN.nzKeep && B.n.z < LINK_IN.nzKeep;
+  const full = h => h.xs === 'open' && h.xsT > 0.2 && h.fing.every(Boolean);   // แบครบสี่นิ้ว (อ่านได้ต่อเนื่องอย่างน้อย 0.2 วิ)
+  const face = h => h.n.z < LINK_IN.nz && Math.abs(h.n.y) < 0.6;
+  const seen = h => !h.edge && S.time - h.born > LINK_IN.seen && S.time - h.reT > LINK_IN.seen;
+  const dr = Math.max(A.depth, B.depth) / Math.max(0.05, Math.min(A.depth, B.depth));
+  return full(A) && full(B) && face(A) && face(B) && seen(A) && seen(B) && dist > LINK_IN.dist
+    && Math.abs(dv.y) < Math.abs(dv.x) * LINK_IN.level && dr < LINK_IN.depth;
+}
 function updateHands(dt) {
   PL.lightning = null;
   const mine = mineAll(), alive = mine.filter(h => !h.lost);
@@ -1410,16 +1430,16 @@ function updateHands(dt) {
     const going = (comp.charging && comp.src === 'hands') || comp.lock, near = going ? 0.32 : 0.22;
     // เริ่มรวมพลังต้องทำท่าชัดๆ (compPose) แค่มือสองข้างอยู่ใกล้กันไม่นับ · กำลังรวมอยู่แล้วผ่อนให้ท่าไหนก็ได้
     if (dist < near && (going ? okG(A.gesture) && okG(B.gesture) : compPose(A, B))) pair = [A, B];
-    else if (A.gesture === 'open' && B.gesture === 'open' && !A.up && !B.up && dist > 0.3 && (PL.link || (A.n.z < -0.3 && B.n.z < -0.3))) PL.lightning = [A, B];   // หงายมือ = ลูกพลังแยกมือ ไม่ใช่สายฟ้า · ต้องหันฝ่ามือเข้ากล้อง
+    else if (linkPose(A, B, dv, dist)) PL.lightning = [A, B];   // พลังเชื่อมสองมือ (ดู linkPose)
     else if (A.gesture === 'fist' && B.gesture === 'fist' && A.charge >= 1 && B.charge >= 1 && dist > 0.3) auraHands = [A, B];
   }
   // ทีละท่า: อัดพลัง/สายฟ้าต้องค้างท่าสักครู่ และต้องไม่มีท่าอื่นใช้อยู่ · ปลุกออร่าด้วยมือ = ต่อจากกำมือชาร์จลำแสงเท่านั้น
   // สองมือต้องค้างท่าและค่อนข้างนิ่งสักพักก่อน ถึงจะนับว่าตั้งใจ "รวมพลัง" หรือ "เชื่อมพลัง" (มือแค่ผ่านใกล้กันไม่นับ)
-  const calm2 = hs2 => S.mode !== 'cam' || hs2.every(h => hspd(h) < 0.6);
+  const calm2 = (hs2, v = 0.6) => S.mode !== 'cam' || hs2.every(h => hspd(h) < v);
   if (pair && !(comp.charging || comp.lock) && !calm2(pair)) { PL.want.comp = null; pair = null; }
   PL.wantHs = {};
   if (pair && (ready('comp') || comp.charging || comp.lock) && !actWant('comp', pair, comp.charging || comp.lock ? 0 : PAIR_IN.comp)) { PL.wantHs.comp = pair; pair = null; }
-  if (PL.lightning && !PL.link && !calm2(PL.lightning)) { PL.want.zap = null; PL.lightning = null; }
+  if (PL.lightning && !PL.link && !calm2(PL.lightning, LINK_IN.spd)) { PL.want.zap = null; PL.lightning = null; }
   if (PL.lightning && !actWant('zap', PL.lightning, PL.link ? 0 : PAIR_IN.zap)) { PL.wantHs.zap = PL.lightning; PL.lightning = null; }
   if (auraHands && S.mode === 'cam' && actLive()?.k !== 'beam') auraHands = null;
   if (auraHands && ready('aura') && !auraOn()) {
@@ -1977,6 +1997,7 @@ function update(dt) {
   for (const pl of activePlayers()) {
     for (const c of [pl.giant, pl.comp, pl.ult]) charge(c.charge, c.charging || c.hold);
     if (pl.comp.charging) cc = Math.max(cc, pl.comp.charge);
+    if (pl.link && !pl.link.gone) charge(Math.min(1, pl.link.t / LINK_FULL), true);   // ค้างพลังเชื่อมสองมือ = กำลังชาร์จพลังธาตุ (เสียงชาร์จประจำธาตุดังขึ้นเรื่อยๆ)
   }
   for (const h of hands.values()) { charge(h.charge, h.charging); charge(h.disc.charge, h.gesture === 'point'); charge(h.flame.charge, h.gesture === 'open' && h.up); charge(h.spc.charge, h.spc.charging); }
   sfx.hum(any ? 0.4 + maxC * 0.6 : 0, cc > 0 ? Math.min(1.5, cc * 1.5) : maxC);
@@ -3796,7 +3817,7 @@ function drawLink(a, b, scale = 1) {
 const LINK_NAME = { ki: 'ลูกพลังกลางมือ', fire: 'เกลียวเพลิงคู่', water: 'สายธารลอยฟ้า', wind: 'พายุหมุนเชื่อมมือ', earth: 'โซ่หินลอยฟ้า', ice: 'สะพานผลึกน้ำแข็ง', thunder: 'สายฟ้าเชื่อมมือ' };
 const linkName = () => LINK_NAME[T().k];
 const UPW = V(0, -1, 0);
-const LINK_GONE = 0.15;      // มือหลุดแป๊บเดียว พลังยังไม่สลาย
+const LINK_GONE = 0.15, LINK_LOST = 0.5;      // เลิกท่า: พลังสลายเกือบทันที · มือหลุดจากกล้องแป๊บเดียว: รอได้ครึ่งวินาที พลังยังไม่สลาย
 function linkGeo(L) {
   const d0 = sub(L.b, L.a), L0 = len(d0) || 1e-6, dn = mul(d0, 1 / L0);
   const a = add(L.a, mul(dn, 0.02)), b = sub(L.b, mul(dn, 0.02)), d = sub(b, a), [u, v] = basis(dn);
@@ -3810,12 +3831,14 @@ function linkUpdate(dt) {
   const L = PL.link, k = T().k;
   if (PL.lightning) {
     const [A, B] = PL.lightning;
-    if (!L || L.k !== k) PL.link = { t: 0, k, a: xyz(A), b: xyz(B), hs: PL.lightning, seed: Math.random() * 100, sndT: 0, gone: 0 };
+    if (!L || L.k !== k) { PL.link = { t: 0, k, a: xyz(A), b: xyz(B), hs: PL.lightning, seed: Math.random() * 100, sndT: 0.25, gone: 0, full: false }; LINK_SND[k]?.on?.(); }
     else Object.assign(L, { t: L.t + dt, a: xyz(A), b: xyz(B), hs: PL.lightning, gone: 0 });
     const N = PL.link; N.sndT -= dt; LINK_FX[k].tick(N, linkGeo(N), dt);
+    if (!N.full && N.t > LINK_FULL) { N.full = true; LINK_SND[k]?.full?.(); }
   } else if (L) {
     L.gone += dt;
-    if (L.gone > LINK_GONE) { if (L.t > 0.2 && LINK_FX[L.k].brk) LINK_FX[L.k].brk(L, linkGeo(L)); PL.link = null; }
+    const lostH = L.hs && L.hs.some(h => h.missing || h.lost > 0);      // มือหลุดจากกล้องแป๊บเดียว (ไม่ได้ตั้งใจเลิกท่า): รอนานขึ้นก่อนพลังสลาย
+    if (L.gone > (lostH ? LINK_LOST : LINK_GONE)) { if (L.t > 0.2 && LINK_FX[L.k].brk) LINK_FX[L.k].brk(L, linkGeo(L)); PL.link = null; }
   }
 }
 function drawLinkSolid(L) { const fx = LINK_FX[L.k]; if (fx.solid && L.k === T().k) fx.solid(L, linkGeo(L), linkAl(L)); }
@@ -3931,6 +3954,67 @@ function iceFlake(o, n, R, spin, a) {
 const sprAt = (img, x, y, r, a) => { if (r < 0.5 || a <= 0) return; ctx.globalAlpha = a; ctx.drawImage(img, x - r, y - r, r * 2, r * 2); };
 const sprA = (img, x, y, r, a) => { sprAt(img, x, y, r, a); ctx.globalAlpha = 1; };   // แบบคืนค่าความทึบ (ใช้ก่อนวาดเปลวไฟ/แถบสี)
 
+// เส้นทางบนจอของสายเชื่อม: จุด 3 มิติ → จุดบนจอ + ความหนา (px) + แนวตั้งฉาก (ให้ชี้ขึ้นด้านบนจอ) · ใช้กับ tubeFill
+function linkTube(P3, rOf) {
+  const pts = [], nx = [], ny = [];
+  for (let i = 0; i < P3.length; i++) { const q = proj(P3[i]); if (!q) return null; pts.push({ x: q.x, y: q.y, r: rOf(i, q), k: q.k }); }
+  for (let i = 0; i < pts.length; i++) { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1; nx.push(-dy / l); ny.push(dx / l); }
+  const m = pts.length >> 1; if (ny[m] > 0) for (let i = 0; i < nx.length; i++) { nx[i] = -nx[i]; ny[i] = -ny[i]; }
+  return { pts, nx, ny };
+}
+// หินก้อนจริงแบบสามมิติ: ทรงยี่สิบหน้าบิดเบี้ยว (สุ่มรูปไม่ซ้ำกันทุกก้อน) แบนลงนิดๆ แรเงาตามทิศแสงทีละหน้า + เนื้อหินหยาบ · หมุนได้รอบตัว
+const ROCK_L = norm(V(-0.5, -0.75, -0.45));
+const ICO = (() => {
+  const p = (1 + Math.sqrt(5)) / 2;
+  const v = [[-1, p, 0], [1, p, 0], [-1, -p, 0], [1, -p, 0], [0, -1, p], [0, 1, p], [0, -1, -p], [0, 1, -p], [p, 0, -1], [p, 0, 1], [-p, 0, -1], [-p, 0, 1]].map(a => norm(V(a[0], a[1], a[2])));
+  const f = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+  return { v, f };
+})();
+function rockFaces(c, R, rot, seed, al = 1) {
+  const qc = proj(c); if (!qc || al <= 0.01) return;
+  const rp = R * qc.k; if (rp < 0.8) return;
+  if (rp < 5) { ctx.globalAlpha = al; ctx.fillStyle = 'rgb(70,54,40)'; ctx.beginPath(); ctx.arc(qc.x, qc.y, rp, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; return; }   // ก้อนเล็กมาก: จุดเดียวพอ
+  const ax = norm(V(hash(seed) - 0.5, 1, hash(seed * 2.3) - 0.5)), [u, v] = basis(ax), cr = Math.cos(rot), sr = Math.sin(rot);
+  const P = ICO.v.map((d, i) => {
+    const s = R * (0.74 + 0.4 * hash(seed * 3.7 + i * 1.31)), x = dot(d, u), y = dot(d, v), z = dot(d, ax);
+    return add(c, mul(add(add(mul(u, x * cr - y * sr), mul(v, x * sr + y * cr)), mul(ax, z * 0.8)), s));
+  });
+  const vis = [];
+  for (const f of ICO.f) {
+    const A = P[f[0]], B = P[f[1]], C = P[f[2]], fc = mul(add(add(A, B), C), 1 / 3);
+    let nn = norm(cross(sub(B, A), sub(C, A))); if (dot(nn, sub(fc, c)) < 0) nn = mul(nn, -1);
+    if (dot(nn, fc) >= 0) continue;
+    const q = [proj(A), proj(B), proj(C)]; if (q.some(x => !x)) continue;
+    vis.push({ q, nn, z: len(fc), h: hash(seed + f[0] * 1.7 + f[1] * 0.3) });
+  }
+  vis.sort((a, b) => b.z - a.z);
+  ctx.globalAlpha = al; ctx.lineJoin = 'round'; ctx.lineWidth = 1;
+  for (const { q, nn, h } of vis) {     // หน้าหิน: ด้านรับแสงสีน้ำตาลอ่อน ด้านหลบแสงเกือบดำ สีแต่ละหน้าต่างกันนิดๆ
+    const L = Math.max(0, dot(nn, ROCK_L)), sh = 0.16 + 0.84 * L * L, up = Math.max(0, -nn.y) * 0.12;
+    const col = `rgb(${(30 + 125 * sh + 16 * h + 20 * up) | 0},${(23 + 100 * sh + 10 * h + 16 * up) | 0},${(17 + 76 * sh + 6 * h + 10 * up) | 0})`;
+    ctx.beginPath(); ctx.moveTo(q[0].x, q[0].y); ctx.lineTo(q[1].x, q[1].y); ctx.lineTo(q[2].x, q[2].y); ctx.closePath();
+    ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = col; ctx.stroke();     // ระบายขอบสีเดียวกัน ปิดรอยต่อระหว่างหน้า
+  }
+  if (rp > 14) {                         // เนื้อหินหยาบทั้งก้อน + สันหินที่รับแสงคมขึ้น
+    ctx.beginPath(); for (const { q } of vis) { ctx.moveTo(q[0].x, q[0].y); ctx.lineTo(q[1].x, q[1].y); ctx.lineTo(q[2].x, q[2].y); ctx.closePath(); }
+    rockGrain(qc.x, qc.y, rp * 2, rot, 1);
+    ctx.beginPath(); for (const { q, nn } of vis) if (dot(nn, ROCK_L) > 0.55) { ctx.moveTo(q[0].x, q[0].y); ctx.lineTo(q[1].x, q[1].y); }
+    ctx.strokeStyle = 'rgba(255,236,205,0.18)'; ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+// เสียงพลังเชื่อมสองมือ: ตอนเชื่อมติด (on) และตอนพลังเต็ม (full) · ระหว่างค้างท่าใช้เสียงชาร์จประจำธาตุ (sfx.hum) + เสียงเฉพาะของแต่ละธาตุใน tick
+const LINK_FULL = 1.3;
+const LINK_SND = {
+  ki: { on() { sfx.energy(0.7, 140, 420, 0.1); sfx.noise1(0.5, 'bandpass', 400, 2400, 0.08, 2); }, full() { sfx.full(); sfx.energy(0.6, 420, 840, 0.06); } },                       // พลังงานหึ่งไต่ขึ้น · เต็มแล้วดังกริ๊ง
+  fire: { on() { sfx.fwoosh(1.1); sfx.burn(1.2, 0.3); }, full() { sfx.flameN(1.1, 0.3, 520); sfx.tone('sawtooth', 70, 48, 0.9, 0.05); } },                                          // ไฟติดพรึ่บ · เต็มแล้วไฟโหมคราง
+  water: { on() { sfx.splash(0.55); sfx.noise1(0.8, 'bandpass', 380, 900, 0.12, 2.5); }, full() { sfx.bubbles(8, 0.5, 0.07, 480); sfx.noise1(0.6, 'bandpass', 500, 300, 0.08, 3); } },   // น้ำซัดสาด แล้วไหลริน · เต็มแล้วน้ำปุดๆ
+  wind: { on() { sfx.howl(0.9, 0.26, 380, 1700); sfx.whoosh(); }, full() { sfx.whistle(0.9, 1500, 2300, 0.035); sfx.howl(0.7, 0.18, 900, 1800); } },                                // ลมพัดวูบ · เต็มแล้วหวีดแหลม
+  earth: { on() { sfx.noise1(0.9, 'lowpass', 260, 45, 0.32); sfx.tone('sine', 52, 32, 0.9, 0.22); sfx.gravel(0.6, 0.35); }, full() { sfx.thud(0.8); sfx.noise1(0.8, 'lowpass', 300, 50, 0.3); } },   // แผ่นดินคราง หินผุด · เต็มแล้วตึง
+  ice: { on() { sfx.frost(0.55, 0.32); sfx.tone('sine', 1200, 2400, 0.5, 0.03); }, full() { sfx.chime(4, 2500, 0.045); sfx.tone('sine', 3520, 3515, 1.2, 0.025); } },               // น้ำแข็งเกาะเปรี๊ยะ · ต่อกันสนิทดังกริ๊งใส
+  thunder: { on() { sfx.spark(0.3, 0.35); sfx.buzz(0.3, 0.06, 95); } },
+};
+
 const LINK_FX = {
   // ---------- ไฟ: เกลียวเพลิงคู่ ไฟพุ่งจากสองมือบิดเป็นเกลียวมาปะทะกันกลางทางเป็นลูกไฟม้วน ควันดำลอยขึ้น ----------
   fire: {
@@ -3951,10 +4035,9 @@ const LINK_FX = {
         const p0 = add(G.at(0.2 + Math.random() * 0.6), mul(UPW, 0.05)), p = { x: p0.x, y: p0.y, z: p0.z, vx: (Math.random() - 0.5) * 0.1, vy: -0.25, vz: 0, t: 0, life: 0.9, s: 0.04, drag: 1, g: -0.25, grow: 1 };
         smk(p, 'soot', 0.28, -0.35); addP(p);
       }
-      if (L.sndT <= 0) {
-        L.sndT = 0.05 + Math.random() * 0.1;
-        sfx.noise1(0.025, 'highpass', 2600 + Math.random() * 2600, 1800, 0.05 + Math.random() * 0.08);   // ไฟแตกเปรี๊ยะ
-        if (Math.random() < 0.3) sfx.noise1(0.45, 'lowpass', 650, 170, 0.11);                               // ไฟลุกพรึ่บ
+      if (L.sndT <= 0) {                       // ไฟโหมพรึ่บเป็นระลอก (เสียงไหม้เปาะแปะมาจากเสียงชาร์จ)
+        L.sndT = 0.6 + Math.random() * 0.7; sfx.flameN(0.7 + Math.random() * 0.4, 0.14, 560 + Math.random() * 200);
+        if (Math.random() < 0.4) sfx.crackle(0.12, 0.22, 'highpass', 1600, 1.2);
       }
     },
     glow(L, G, al) {
@@ -3963,12 +4046,20 @@ const LINK_FX = {
         const f = i / 8, m = fromEnds(G, f), q = m > 0 && proj(G.at(f)); if (!q) continue;
         sprAt(SPR[1], q.x, q.y, Math.min(400, (0.035 + 0.03 * Math.sin(Math.PI * f)) * q.k * m), 0.2 * al);
       }
-      for (let i = 0; i < 9; i++) {            // เนื้อไฟม้วนตัวตามแนวสาย
-        const f = (i + 0.5) / 9, m = fromEnds(G, f), q = m > 0 && proj(G.at(f)); if (!q) continue;
+      const nF = PHONE ? 2 : 4;
+      for (let i = 0; i < nF; i++) {           // เปลวไฟลุกขึ้นจากสาย (ไฟจริงลอยขึ้นด้านบนเสมอ ไม่ว่าสายจะเอียงทางไหน)
+        const f = (i + 0.5) / nF, m = fromEnds(G, f), q = m > 0 && proj(G.at(f)); if (!q) continue;
+        const h = Math.min(220, 0.075 * q.k * m * (0.75 + 0.25 * Math.sin(t * 6 + i * 2.3))), w = Math.min(70, 0.017 * q.k * m);
+        flameTongue(q.x, q.y - w * 0.3, w, h, Math.sin(t * 3 + i * 1.7) * w * 0.8, 0.5 * al);
+      }
+      const nR = PHONE ? 5 : 7;
+      for (let i = 0; i < nR; i++) {           // เนื้อไฟม้วนตัวตามแนวสาย
+        const f = (i + 0.5) / nR, m = fromEnds(G, f), q = m > 0 && proj(G.at(f)); if (!q) continue;
         const s = (0.018 + 0.016 * Math.sin(Math.PI * f)) * q.k * m; fireTex(q.x, q.y, s, s, 1.5 + 0.8 * hash(i + L.seed) + 0.3 * Math.sin(t * 9 + i), i + tq, 0.4 * al, FBALL_TX);
       }
-      for (let st = 0; st < 2; st++) for (let i = 0; i < 16; i++) {   // เกลียวไฟสองสาย: ไฟพุ่งออกจากฝ่ามือทั้งสองข้าง บิดเป็นเกลียวเข้าหากลาง
-        const f = (i + 0.5) / 16, m = fromEnds(G, f); if (m <= 0) continue;
+      const nS = PHONE ? 9 : 12;
+      for (let st = 0; st < 2; st++) for (let i = 0; i < nS; i++) {   // เกลียวไฟสองสาย: ไฟพุ่งออกจากฝ่ามือทั้งสองข้าง บิดเป็นเกลียวเข้าหากลาง
+        const f = (i + 0.5) / nS, m = fromEnds(G, f); if (m <= 0) continue;
         const back = f < 0.5 ? -0.05 : 0.05, an = f * TAU * 1.6 - t * 7 + st * Math.PI;
         const q = proj(onCircle(G.at(f), G.u, G.v, Rf(f), an)), qb = proj(onCircle(G.at(clamp(f + back, 0, 1)), G.u, G.v, Rf(f), an + 0.5)); if (!q || !qb) continue;
         const s = Math.min(260, (0.02 + 0.024 * Math.sin(Math.PI * f)) * q.k * m);
@@ -3983,7 +4074,7 @@ const LINK_FX = {
       for (const e of [G.a, G.b]) {            // ฝ่ามือลุกเป็นไฟ
         const p = proj(e); if (!p) continue; const s = Math.min(200, 0.035 * p.k);
         fireTex(p.x, p.y, s, s, 0.9, tq + 5, 0.5 * al, FBALL_TX);
-        for (let j = 0; j < 4; j++) { const h = Math.min(260, 0.05 * p.k * (0.7 + 0.3 * Math.sin(t * 13 + j * 2))); fireDir(p.x + (j - 1.5) * 0.012 * p.k, p.y - h * 0.35, h * 0.45, h * 0.7, -Math.PI / 2 + Math.sin(t * 6 + j) * 0.25, 0.9 + 0.3 * j, tq + j, 0.6 * al, WISP_TX); }
+        for (let j = 0; j < (PHONE ? 2 : 4); j++) { const h = Math.min(260, 0.05 * p.k * (0.7 + 0.3 * Math.sin(t * 13 + j * 2))); fireDir(p.x + (j - 1.5) * 0.012 * p.k, p.y - h * 0.35, h * 0.45, h * 0.7, -Math.PI / 2 + Math.sin(t * 6 + j) * 0.25, 0.9 + 0.3 * j, tq + j, 0.6 * al, WISP_TX); }
       }
       ctx.globalAlpha = 1;
     },
@@ -3992,289 +4083,316 @@ const LINK_FX = {
         const p = G.at(i / 8); burst3(p, 6, 0.8, 0.028, 0.7);
         for (let j = 0; j < 3; j++) addP({ x: p.x, y: p.y, z: p.z, vx: (Math.random() - 0.5) * 0.8, vy: -0.8 - Math.random() * 1.2, vz: (Math.random() - 0.5) * 0.5, t: 0, life: 0.6 + Math.random() * 0.6, s: 0.007, spr: 1, drag: 1.2, g: -0.2, grow: -0.6, sh: 'ember' });
       }
-      sfx.noise1(0.7, 'lowpass', 2000, 120, 0.3); sfx.tone('sawtooth', 120, 45, 0.5, 0.08);
+      sfx.noise1(0.7, 'lowpass', 2000, 120, 0.3); sfx.tone('sawtooth', 120, 45, 0.5, 0.08); sfx.burn(0.9, 0.3);
     },
   },
-  // ---------- น้ำแข็ง: สะพานผลึก งอกจากสองมือมาชนกันตรงกลาง แตกละเอียดตอนปล่อย ----------
+  // ---------- น้ำแข็ง: สะพานผลึกน้ำแข็งจริง แท่งผลึกหกเหลี่ยมใสงอกจากสองฝ่ามือมาชนกันกลางทาง ผลึกกิ่งแตกออกรอบแกน ดอกผลึกตรงรอยต่อ ไอเย็นไหลลง ----------
   ice: {
-    shardsOf(L) {
-      if (!L.sh) { L.sh = []; for (let j = 0; j < 38; j++) { const r = k => hash(L.seed * 7 + j * 11 + k);
-        L.sh.push({ f: (j + r(1)) / 38, ph: r(2) * TAU, tilt: (r(3) - 0.5) * 1.1, len: 0.025 + 0.06 * r(4) * r(4) + 0.012, w: 0.006 + 0.009 * r(5), tw: r(6) * TAU }); } }
-      return L.sh;
+    gems(L) {          // ผลึกกิ่งรอบแกน (สุ่มครั้งเดียวต่อการเชื่อม)
+      if (!L.gm) { L.gm = []; const n = PHONE ? 10 : 16;
+        for (let j = 0; j < n; j++) { const r = k => hash(L.seed * 7 + j * 11 + k);
+          L.gm.push({ f: 0.1 + 0.8 * (j + r(1)) / n, ph: r(2) * TAU, tilt: (r(3) - 0.5) * 1.3, len: 0.026 + 0.05 * r(4) * r(4) + 0.01, w: 0.0045 + 0.005 * r(5), sp: r(6) * TAU, n: r(7) < 0.5 ? 5 : 6 }); } }
+      return L.gm;
     },
     tick(L, G, dt) {
-      if (Math.random() < 0.7) { const p = G.at(Math.random(), (Math.random() - 0.5) * 0.08, (Math.random() - 0.5) * 0.05);
-        addP({ x: p.x, y: p.y, z: p.z, vx: (Math.random() - 0.5) * 0.12, vy: 0.04, vz: 0, t: 0, life: 1 + Math.random() * 0.6, s: 0.006 + Math.random() * 0.005, spr: 2, drag: 0.6, g: 0.22, grow: 0, plain: true }); }
-      for (let n = spawnN(L, '_n', 6, dt); n > 0; n--) { const p = G.at(Math.random(), (Math.random() - 0.5) * 0.06, 0);   // เกล็ดหิมะร่วงจากสะพาน
+      if (Math.random() < 0.5) { const p = G.at(Math.random(), (Math.random() - 0.5) * 0.08, (Math.random() - 0.5) * 0.05);   // ผงน้ำแข็งระยิบในอากาศ (diamond dust)
+        addP({ x: p.x, y: p.y, z: p.z, vx: (Math.random() - 0.5) * 0.12, vy: 0.04, vz: 0, t: 0, life: 1 + Math.random() * 0.6, s: 0.005 + Math.random() * 0.004, spr: 2, drag: 0.6, g: 0.22, grow: 0, plain: true }); }
+      for (let n = spawnN(L, '_n', 5, dt); n > 0; n--) { const p = G.at(Math.random(), (Math.random() - 0.5) * 0.06, 0);   // เกล็ดหิมะร่วงจากสะพาน
         addP({ x: p.x, y: p.y, z: p.z, vx: (Math.random() - 0.5) * 0.1, vy: 0.05, vz: 0, t: 0, life: 1.4, s: 0.012 + Math.random() * 0.012, drag: 2.4, g: 0.3, grow: 0, sh: 'snow', vi: (Math.random() * 4) | 0, rot: Math.random() * TAU, vr: (Math.random() - 0.5) * 2, wob: Math.random() * TAU }); }
       for (let n = spawnN(L, '_m', 5, dt); n > 0; n--) { const p0 = G.at(Math.random()), p = { x: p0.x, y: p0.y + 0.01, z: p0.z, vx: (Math.random() - 0.5) * 0.1, vy: 0.08, vz: 0, t: 0, life: 0.9, s: 0.03, drag: 1, g: 0.05, grow: 1 }; mst(p, 'frost', 0.26); addP(p); }   // ไอเย็นไหลลง
       if (L.sndT <= 0) {
-        if (L.t < 0.4) { L.sndT = 0.025 + Math.random() * 0.03; sfx.noise1(0.03, 'highpass', 4500, 3000, 0.09); }   // เสียงน้ำแข็งเกาะเปรี๊ยะๆ ตอนงอก
-        else { L.sndT = 0.12 + Math.random() * 0.22; const f = 2400 + Math.random() * 2600; sfx.tone('triangle', f, f * 1.02, 0.28, 0.022); }   // ผลึกกริ๊งเบาๆ
+        if (L.t < 0.55) { L.sndT = 0.025 + Math.random() * 0.03; sfx.noise1(0.03, 'highpass', 4500 + Math.random() * 2500, 3000, 0.08); }   // ผลึกกำลังงอก: เปรี๊ยะๆ ถี่ๆ
+        else { L.sndT = 0.5 + Math.random() * 0.8; if (Math.random() < 0.55) sfx.frost(0.1 + Math.random() * 0.1, 0.12); }                 // น้ำแข็งลั่นเบาๆ เป็นระยะ (ระฆังผลึกมาจากเสียงชาร์จ)
       }
     },
     solid(L, G, al) {
-      const list = [];
-      for (const s of this.shardsOf(L)) {
-        const m = fromEnds(G, s.f, 0.05); if (m <= 0) continue;
+      const t = S.time, gr = clamp(L.t / 0.5, 0, 1), ge = 1 - (1 - gr) ** 3, list = [];
+      for (let i = 0; i < 5; i++) { const f = (i + 0.5) / 5, m = fromEnds(G, f), q = m > 0 && proj(G.at(f)); if (q) { const s = Math.min(500, 0.05 * q.k); sprAt(MIST_TX.frost[(i + ((t * 2) | 0)) & 3], q.x, q.y + s * 0.15, s, 0.15 * al * m); } }   // ไอเย็นจางๆ ห่อสะพาน
+      ctx.globalAlpha = 1;
+      // แกนสะพาน: ผลึกหกเหลี่ยมยาวสองแท่งงอกจากฝ่ามือ ปลายแหลมมาชนกันตรงกลาง
+      const wC = 0.0035 + 0.0055 * Math.min(1, G.Lm / 0.35);
+      for (const [e, sg] of [[0, 1], [1, -1]]) {
+        const back = G.at(e), tip = G.at(e ? 1 - 0.5 * ge - 0.012 : 0.5 * ge + 0.012);
+        list.push({ tip, back, w: wC, o: { n: 6, spin: sg * 0.3 + L.seed, cap: 0.84, taper: 0.7 }, z: (tip.z + back.z) / 2, core: 1 });
+      }
+      for (const s of this.gems(L)) {          // ผลึกกิ่งแตกออกรอบแกน
+        const m = fromEnds(G, s.f, 0.06) * ge; if (m <= 0.02) continue;
         const env = 0.55 + 0.45 * Math.sin(Math.PI * s.f), base = G.at(s.f);
         const dir = norm(add(add(mul(G.u, Math.cos(s.ph)), mul(G.v, Math.sin(s.ph))), mul(G.dn, s.tilt)));
-        const tip = add(base, mul(dir, s.len * env * m));
-        list.push({ base, tip, w: s.w * env * m, back: tip.z > base.z + 0.002, z: (base.z + tip.z) / 2, tw: s.tw });
+        const tip = add(base, mul(dir, s.len * env * m)), back = sub(base, mul(dir, s.len * 0.12));
+        list.push({ tip, back, w: s.w * (0.4 + 0.6 * m) * env, o: { n: s.n, spin: s.sp, cap: 0.74 }, z: (tip.z + back.z) / 2 });
       }
-      list.sort((a, b) => b.z - a.z);
-      for (const s of list) if (s.back) iceShard(s, al);
-      // แกนน้ำแข็ง: แท่งหกเหลี่ยมใส แรเงาบน-กลาง-ล่าง
-      const qa = proj(G.a), qb = proj(G.b);
-      if (qa && qb) {
-        let nx = -(qb.y - qa.y), ny = qb.x - qa.x; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l; if (ny > 0) { nx = -nx; ny = -ny; }
-        const P = []; for (let i = 0; i <= 24; i++) { const f = i / 24, q = proj(G.at(f)); if (q) P.push([q.x, q.y, Math.min(80, 0.012 * q.k * fromEnds(G, f, 0.05) * (0.55 + 0.45 * Math.pow(Math.sin(Math.PI * f), 0.4)) * (0.75 + 0.45 * hash(L.seed + i * 2.3)))]); }
-        for (const [o0, o1, col] of [[1, 0.35, [230, 250, 255, 0.85]], [0.35, -0.35, [150, 205, 245, 0.72]], [-0.35, -1, [70, 120, 205, 0.8]]]) {
-          ctx.beginPath(); for (const [x, y, r] of P) ctx.lineTo(x + nx * r * o0, y + ny * r * o0); for (let i = P.length - 1; i >= 0; i--) { const [x, y, r] = P[i]; ctx.lineTo(x + nx * r * o1, y + ny * r * o1); }
-          ctx.closePath(); ctx.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${col[3] * al})`; ctx.fill();
+      if (ge > 0.95) {                         // ดอกผลึกบานตรงจุดที่สองฝั่งมาบรรจบ
+        const k = clamp((L.t - 0.5) / 0.45, 0, 1), m = 1 - (1 - k) ** 2, n = PHONE ? 5 : 7;
+        for (let j = 0; j < n && m > 0.02; j++) {
+          const a = j / n * TAU + L.seed, el = (hash(L.seed + j) - 0.5) * 0.8, d = norm(add(add(mul(G.u, Math.cos(a)), mul(G.v, Math.sin(a))), mul(G.dn, el)));
+          list.push({ tip: add(G.c, mul(d, (0.028 + 0.024 * hash(j * 3.1 + L.seed)) * m)), back: sub(G.c, mul(d, 0.004)), w: 0.0065 * m + 0.001, o: { n: 6, spin: j, cap: 0.7 }, z: G.c.z + d.z * 0.02 });
         }
       }
-      for (const s of list) if (!s.back) iceShard(s, al);
-      L._tips = list;
+      const nc = PHONE ? 3 : 5;
+      for (const [e, sg] of [[G.a, -1], [G.b, 1]]) for (let j = 0; j < nc; j++) {   // ผลึกเกาะรอบฝ่ามือ ชี้ออกด้านนอก
+        const a = j / nc * TAU + L.seed * 2 + sg, d = norm(add(add(mul(G.u, Math.cos(a)), mul(G.v, Math.sin(a))), mul(G.dn, sg * 0.55))), Lg = (0.02 + 0.018 * hash(j + L.seed * 3)) * ge;
+        if (Lg < 0.002) continue; const b0 = add(e, mul(d, 0.012));
+        list.push({ tip: add(b0, mul(d, Lg)), back: b0, w: 0.0045 * ge + 0.001, o: { n: 5, spin: j * 1.3, cap: 0.7 }, z: b0.z + d.z * Lg * 0.5 });
+      }
+      list.sort((a, b) => b.z - a.z);
+      for (const g of list) iceGem(g.tip, g.back, g.w, 0.95 * al, g.o);
+      L._tips = list.filter(g => !g.core).map(g => g.tip);
     },
     glow(L, G, al) {
-      const t = S.time;
-      for (let i = 0; i <= 12; i++) { const f = i / 12, m = fromEnds(G, f), q = m > 0 && proj(G.at(f)); if (q) sprAt(SPR[1], q.x, q.y, Math.min(400, 0.055 * q.k * m), 0.16 * al); }   // ไอเย็น
-      for (const s of L._tips || []) {         // ประกายวิบวับที่ปลายผลึก
-        const tw = Math.pow(Math.max(0, Math.sin(t * 2.6 + s.tw * 3)), 14); if (tw < 0.05) continue;
-        const q = proj(s.tip); if (!q) continue; const r = Math.min(60, 0.016 * q.k * tw);
-        sprAt(SPR[2], q.x, q.y, r * 0.5, al); ctx.globalAlpha = al * tw;
-        ctx.beginPath(); ctx.moveTo(q.x - r, q.y); ctx.lineTo(q.x + r, q.y); ctx.moveTo(q.x, q.y - r); ctx.lineTo(q.x, q.y + r);
-        ctx.lineWidth = 1.2; ctx.strokeStyle = '#fff'; ctx.stroke();
-      }
+      for (let i = 0; i <= 6; i++) { const f = i / 6, m = fromEnds(G, f), q = m > 0 && proj(G.at(f)); if (q) sprAt(SPR[1], q.x, q.y, Math.min(300, 0.04 * q.k * m), 0.07 * al); }   // แสงเย็นจางๆ ในเนื้อผลึก
+      const tp = L._tips || []; for (let i = 0; i < tp.length; i += 2) glint3(tp[i], 0.03, 0.9 * al, L.seed + i);   // ประกายวิบวับที่ปลายผลึก
+      ctx.globalAlpha = 1;
     },
-    brk(L, G) { for (let i = 0; i <= 10; i++) shards(G.at(i / 10), 4, 1.3, 0.022); sfx.glass(10, 2200); },
+    brk(L, G) {        // สะพานแตกเป็นเศษผลึก ไอเย็นฟุ้ง
+      for (let i = 0; i <= 10; i++) shards(G.at(i / 10), 5, 1.4, 0.02);
+      for (let i = 0; i < 6; i++) { const p0 = G.at(Math.random()), p = { x: p0.x, y: p0.y, z: p0.z, vx: (Math.random() - 0.5) * 0.6, vy: -0.1 + Math.random() * 0.3, vz: 0, t: 0, life: 1.1, s: 0.05, drag: 1.5, g: 0.1, grow: 1.4 }; mst(p, 'frost', 0.3); addP(p); }
+      sfx.glass(12, 2200); sfx.frost(0.35, 0.3); sfx.tone('sine', 2600, 2500, 0.9, 0.03);
+    },
   },
-  // ---------- น้ำ: สายธาร น้ำใสไหลจากมือหนึ่งไปอีกมือ ห้อยโค้ง บิดเป็นเกลียว มีแสงสะท้อน ฟองอากาศ น้ำวนรอบฝ่ามือ ----------
+  // ---------- น้ำ: สายธารลอยฟ้า สายน้ำใสไหลจากมือหนึ่งไปอีกมือ ห้อยโค้งตามแรงโน้มถ่วง บิดเป็นเกลียวเหมือนเชือก มีฟอง แสงสะท้อน หยดน้ำร่วง น้ำวนพันข้อมือ ----------
   water: {
-    sag: G => 0.05 * Math.min(1, G.Lm / 0.5),
+    sag: G => 0.045 * Math.min(1, G.Lm / 0.5),
+    path(G) {          // จุด 3 มิติของสายน้ำ
+      const t = S.time, sag = this.sag(G), out = [];
+      for (let i = 0; i <= 26; i++) { const f = i / 26, w = Math.sin(Math.PI * f);
+        out.push(add(G.at(f, 0, 0.005 * w * Math.sin(f * 9 - t * 5)), mul(UPW, -sag * w + 0.004 * w * Math.sin(f * 13 - t * 7)))); }
+      return out;
+    },
     tick(L, G, dt) {
-      if (Math.random() < 0.65) {
-        const f = Math.random() * Math.min(1, G.g); const p = add(G.at(f), mul(UPW, -this.sag(G) * Math.sin(Math.PI * f) - 0.014));
+      if (Math.random() < 0.6) {               // หยดน้ำร่วงจากใต้สาย
+        const P = this.path(G), f = Math.random() * Math.min(1, G.g), p = add(P[Math.round(f * (P.length - 1))], mul(UPW, -0.014));
         addP({ x: p.x, y: p.y, z: p.z, vx: (Math.random() - 0.5) * 0.1, vy: 0.25, vz: 0, t: 0, life: 0.7, s: 0.012, spr: 0, drag: 0.2, g: 5, grow: 0, sh: 'drop' });
       }
       for (let n = spawnN(L, '_m', 4, dt); n > 0; n--) {       // ละอองน้ำฟุ้งรอบฝ่ามือ
         const e = Math.random() < 0.5 ? G.a : G.b, p = { x: e.x, y: e.y, z: e.z, vx: (Math.random() - 0.5) * 0.3, vy: -0.1, vz: 0, t: 0, life: 0.6, s: 0.03, drag: 1, g: 0, grow: 1 }; mst(p, 'spray', 0.22); addP(p);
       }
-      if (L.sndT <= 0) {
-        L.sndT = 0.07 + Math.random() * 0.12; const f0 = 260 + Math.random() * 380; sfx.tone('sine', f0, f0 * 2.2, 0.07, 0.035);   // ฟองน้ำปุดๆ
-        if (Math.random() < 0.25) sfx.noise1(0.5, 'bandpass', 700, 950, 0.05, 0.8);                                                  // เสียงน้ำไหล
+      if (L.sndT <= 0) {                       // น้ำไหลรินเป็นระลอก + หยดน้ำกระทบ (ฟองน้ำปุดๆ มาจากเสียงชาร์จ)
+        L.sndT = 0.35 + Math.random() * 0.3; sfx.noise1(0.5, 'bandpass', 500 + Math.random() * 400, 800 + Math.random() * 500, 0.05, 1.6);
+        if (Math.random() < 0.45) sfx.later(120 + Math.random() * 200, () => sfx.noise1(0.07, 'lowpass', 1200, 300, 0.07));
       }
     },
     solid(L, G, al) {
-      const t = S.time, N = 28, qa = proj(G.a), qb = proj(G.b); if (!qa || !qb) return;
-      const vis = f => clamp((G.g - f) / 0.08 + 1, 0, 1), sag = this.sag(G);
-      let nx = -(qb.y - qa.y), ny = qb.x - qa.x; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l; if (ny > 0) { nx = -nx; ny = -ny; }
-      const top = [], bot = [], mids = [];
-      for (let i = 0; i <= N; i++) {
-        const f = i / N, m = vis(f), q = proj(add(G.at(f), mul(UPW, -sag * Math.sin(Math.PI * f)))); if (!q) return;
-        const th = Math.min(100, 0.022 * q.k * m * (0.45 + 0.55 * Math.pow(Math.sin(Math.PI * (0.06 + f * 0.88)), 0.5)) * (0.84 + 0.16 * Math.sin(f * 18 - t * 9))), wv = Math.min(30, 0.004 * q.k) * Math.sin(f * 11 - t * 7) * m;
-        top.push([q.x + nx * (th + wv), q.y + ny * (th + wv)]); bot.push([q.x - nx * (th - wv * 0.5), q.y - ny * (th - wv * 0.5)]); mids.push([q.x, q.y, th]);
-      }
-      const band = () => { ctx.beginPath(); for (const p of top) ctx.lineTo(p[0], p[1]); for (let i = bot.length - 1; i >= 0; i--) ctx.lineTo(bot[i][0], bot[i][1]); ctx.closePath(); };
-      const m0 = mids[N >> 1], th0 = Math.max(1, m0[2]), g = ctx.createLinearGradient(m0[0] + nx * th0, m0[1] + ny * th0, m0[0] - nx * th0, m0[1] - ny * th0);
-      g.addColorStop(0, `rgba(120,200,250,${0.62 * al})`); g.addColorStop(0.14, `rgba(215,245,255,${0.5 * al})`); g.addColorStop(0.3, `rgba(50,145,235,${0.24 * al})`); g.addColorStop(0.68, `rgba(28,105,215,${0.32 * al})`); g.addColorStop(0.88, `rgba(14,66,175,${0.6 * al})`); g.addColorStop(1, `rgba(8,38,125,${0.78 * al})`);
-      band(); ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fill();
-      ctx.save(); ctx.clip();
-      for (let j = 0; j < 7; j++) {            // แสงสะท้อนเฉียงวิ่งตามน้ำ: ทำให้เห็นสายน้ำบิดเป็นเกลียว
-        const i = 2 + Math.floor(((t * 0.8 + j / 7) % 1) * (N - 3));
-        ctx.beginPath(); ctx.moveTo(top[i][0], top[i][1]); ctx.lineTo(top[i + 1][0], top[i + 1][1]); ctx.lineTo(bot[i - 1][0], bot[i - 1][1]); ctx.lineTo(bot[i - 2][0], bot[i - 2][1]); ctx.closePath();
-        ctx.fillStyle = `rgba(215,245,255,${0.11 * al})`; ctx.fill();
-      }
-      const dl = Math.max(6, th0 * 1.2); ctx.setLineDash([dl, dl * 1.6]); ctx.lineDashOffset = -t * dl * 9;   // เส้นกระแสน้ำไหลไปตามสาย
-      for (const o of [0.1, -0.5]) { ctx.beginPath(); for (const [x, y, th] of mids) ctx.lineTo(x + nx * th * o, y + ny * th * o); ctx.lineWidth = Math.max(1, th0 * 0.1); ctx.strokeStyle = `rgba(170,225,255,${0.2 * al})`; ctx.stroke(); }
-      ctx.setLineDash([]);
-      for (let j = 0; j < 9; j++) {            // ฟองอากาศในน้ำ
-        const f = (t * 0.55 + j / 9 + hash(L.seed + j) * 0.08) % 1, [x, y, th] = mids[Math.round(f * N)]; if (th < 2) continue;
-        const off = (hash(j * 3.3 + L.seed) - 0.5) * th * 1.1, r = Math.max(1.5, th * (0.16 + 0.12 * hash(j * 1.7)));
-        ctx.globalAlpha = 0.85 * al; ctx.drawImage(BUBBLE_SPR, x + nx * off - r, y + ny * off - r, r * 2, r * 2);
-      }
-      ctx.globalAlpha = 1; ctx.restore();
-      ctx.beginPath(); for (const p of top) ctx.lineTo(p[0], p[1]); ctx.lineWidth = Math.max(1, th0 * 0.08); ctx.strokeStyle = `rgba(190,235,255,${0.45 * al})`; ctx.stroke();   // ขอบบนรับแสง
-      for (const [e, sg] of [[G.a, 1], [G.b, -1]]) {   // น้ำวนพันรอบฝ่ามือ + ฟองฟุ้ง
-        for (let k = 0; k < 2; k++) {
-          const pts = []; for (let i = 0; i <= 12; i++) { const s2 = i / 12, p = proj(onCircle(e, G.u, G.v, 0.045 + k * 0.013, t * (6 + k * 2) * sg + k * Math.PI + s2 * 2.6 * sg)); if (p) pts.push([p.x, p.y, Math.max(0.5, 0.007 * p.k * Math.sin(Math.PI * s2))]); }
-          ribbon(pts, `rgba(60,160,245,${0.5 * al})`);
+      const t = S.time, P3 = this.path(G), N = P3.length - 1, vis = f => clamp((G.g - f) / 0.08 + 1, 0, 1);
+      const W = linkTube(P3, (i, q) => { const f = i / N; return Math.min(90, 0.016 * q.k * vis(f) * (0.4 + 0.6 * Math.pow(Math.sin(Math.PI * (0.04 + f * 0.92)), 0.5)) * (1 + 0.16 * Math.sin(f * 23 - t * 11) + 0.08 * Math.sin(f * 7 + t * 5))); });
+      if (!W) return;
+      const { pts, nx, ny } = W, rm = Math.max(1, pts[N >> 1].r);
+      ctx.save(); ctx.lineCap = 'round';
+      for (let i = 1; i < N; i += 3) { const p = pts[i], r = p.r * 2.4; if (r < 3) continue; ctx.globalAlpha = 0.1 * al; ctx.drawImage(MIST_TX.spray[(i + ((t * 8) | 0)) & 3], p.x - r, p.y - r, r * 2, r * 2); }   // ละอองฝอยรอบสาย
+      ctx.globalAlpha = al;
+      tubeFill(W, [[1.0, [40, 112, 172], 0.3], [0.85, [118, 184, 226], 0.17], [0.45, [215, 238, 250], 0.12]]);   // น้ำใส: ขอบอมฟ้ากว่ากลาง (มองทะลุน้ำหนากว่าที่ขอบ)
+      for (let s = 0; s < 2; s++) {            // สายน้ำบิดเป็นเกลียวเหมือนเชือก: แสงบนเกลียวด้านหน้าสว่าง ด้านหลังจาง
+        const fr = new Path2D(), bk = new Path2D(); let pf = null;
+        for (let i = 0; i <= N; i++) {
+          const f = i / N, ph = f * 14 * Math.min(1.6, G.Lm / 0.35 + 0.4) - t * 7 + s * Math.PI, p = pts[i], o = p.r * 0.72 * Math.sin(ph), x = p.x + nx[i] * o, y = p.y + ny[i] * o;
+          if (pf) { const P = pf[2] ? fr : bk; P.moveTo(pf[0], pf[1]); P.lineTo(x, y); }
+          pf = [x, y, Math.cos(ph) > 0];
         }
-        for (let j = 0; j < 4; j++) { const an = t * 5 * sg + j * TAU / 4, p = proj(onCircle(e, G.u, G.v, 0.035, an)); if (p) { const s = 0.022 * p.k; texDir(MIST_TX.spray[j & 3], p.x, p.y, s, s * 1.3, an, 0.3 * al); } }
+        ctx.setLineDash([rm * 1.1, rm * 0.5]); ctx.lineDashOffset = -t * rm * 6 - s * rm;
+        ctx.lineWidth = Math.max(1, rm * 0.09); ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.stroke(fr); ctx.setLineDash([]);
+        ctx.lineWidth = Math.max(1, rm * 0.09); ctx.strokeStyle = 'rgba(30,80,120,0.16)'; ctx.stroke(bk);
       }
-      ctx.globalAlpha = 1;
-      L._w = { top, mids, nx, ny };
-    },
-    glow(L, G, al) {
-      const w = L._w, t = S.time; if (!w) return;
-      ctx.beginPath(); for (let i = 0; i < w.top.length; i++) { const [x, y] = w.top[i], th = w.mids[i][2]; ctx.lineTo(x - w.nx * th * 0.3, y - w.ny * th * 0.3); }   // ผิวน้ำสะท้อนแสง
-      ctx.lineWidth = Math.max(1, w.mids[w.mids.length >> 1][2] * 0.18); ctx.strokeStyle = `rgba(225,250,255,${0.35 * al})`; ctx.stroke();
-      for (let j = 0; j < 7; j++) {            // ประกายแดดวิบวับบนผิวน้ำ
-        const tw = Math.pow(Math.max(0, Math.sin(t * 3.4 + j * 2.3)), 10); if (tw < 0.05) continue;
-        const [x, y, th] = w.mids[Math.round(hash(L.seed + j * 5.1) * (w.mids.length - 1))]; sprAt(SPR[2], x + w.nx * th * 0.5, y + w.ny * th * 0.5, Math.min(30, th * 0.5 * tw + 1), al * tw);
+      for (let j = 0; j < 2; j++) {            // ริ้วฟองไหลตามสาย (จากมือหนึ่งไปอีกมือ)
+        const off = (hash(j * 5.3 + L.seed) - 0.5) * 1.1; ctx.beginPath();
+        for (let i = 0; i <= N; i++) { const p = pts[i], o = p.r * (off + 0.15 * Math.sin(i * 0.8 + t * 9 + j)); ctx.lineTo(p.x + nx[i] * o, p.y + ny[i] * o); }
+        ctx.setLineDash([rm * (1 + hash(j) * 1.4), rm * (1.2 + hash(j + 9) * 2)]); ctx.lineDashOffset = -(t * rm * 10 + j * 37);
+        ctx.lineWidth = Math.max(0.8, rm * 0.08); ctx.strokeStyle = `rgba(255,255,255,${0.16 + 0.12 * hash(j * 3.3)})`; ctx.stroke();
       }
-      for (let j = 0; j < 8; j++) { const f = hash(L.seed + j * 9.1), [x, y, th] = w.mids[Math.round(f * (w.mids.length - 1))]; sprAt(SPR[0], x, y, th * 0.9, 0.08 * al * (0.6 + 0.4 * Math.sin(t * 4 + j))); }   // แสงวูบวาบใต้น้ำ
+      ctx.setLineDash([]);
+      const edge = (m, w, col) => { ctx.beginPath(); for (let i = 0; i <= N; i++) { const p = pts[i], mm = m * (1 + 0.05 * Math.sin(i * 2.7 + t * 13 + m * 5)); ctx.lineTo(p.x + nx[i] * p.r * mm, p.y + ny[i] * p.r * mm); } ctx.lineWidth = w; ctx.strokeStyle = col; ctx.stroke(); };
+      edge(0.97, Math.max(1, rm * 0.07), 'rgba(18,52,78,0.42)'); edge(-0.97, Math.max(1, rm * 0.07), 'rgba(18,52,78,0.42)');   // ขอบหักเหแสงเป็นเส้นเข้มบางๆ
+      edge(0.55, Math.max(1, rm * 0.11), 'rgba(255,255,255,0.6)');                                                             // แสงสะท้อนขาวด้านบน
+      edge(-0.7, Math.max(1, rm * 0.08), 'rgba(190,230,255,0.35)');                                                            // แสงลอดผ่านน้ำ สว่างด้านล่าง
+      for (let j = 0; j < 8; j++) {            // ฟองอากาศในน้ำ ลอยไปตามกระแส
+        const f = (t * 0.45 + j / 8 + hash(L.seed + j) * 0.08) % 1, i = Math.round(f * N), p = pts[i]; if (p.r < 3) continue;
+        const o = (hash(j * 3.3 + L.seed) - 0.5) * p.r * 1.1, r = Math.max(1.2, p.r * (0.1 + 0.1 * hash(j * 1.7)));
+        ctx.globalAlpha = 0.8 * al; ctx.drawImage(BUBBLE_SPR, p.x + nx[i] * o - r, p.y + ny[i] * o - r, r * 2, r * 2);
+      }
+      ctx.globalAlpha = al;
+      ctx.restore();
+      L._w = W;
+    },
+    glow(L, G, al) {   // ลูกน้ำใสที่ฝ่ามือ (ต้นสาย/ปลายสาย หักเหภาพข้างหลัง) + ประกายแดดวิบวับบนผิวน้ำ
+      const gw = clamp(L.t / 0.4, 0, 1); ctx.globalAlpha = al;
+      for (const e of [G.a, G.b]) drawElemOrb(e, 0.026 * gw * (1 + 0.05 * Math.sin(S.time * 7 + e.x * 9)), 0.5);
+      const w = L._w; if (!w) return; const { pts, nx, ny } = w, n = pts.length;
+      for (let j = 0; j < 6; j++) { const i = 1 + Math.round(hash(L.seed + j * 5.1) * (n - 3)), p = pts[i]; glint(p.x + nx[i] * p.r * 0.55, p.y + ny[i] * p.r * 0.55, Math.min(36, p.r * 1.1 + 2), 0.85 * al, L.seed + j); }
       ctx.globalAlpha = 1;
     },
-    brk(L, G) {        // สายน้ำร่วงลงพื้น
-      const sag = this.sag(G);
-      for (let i = 0; i <= 14; i++) { const f = i / 14, p = add(G.at(f), mul(UPW, -sag * Math.sin(Math.PI * f)));
+    brk(L, G) {        // สายน้ำร่วงลงพื้น แล้วกระทบพื้นดังซ่า
+      const P = this.path(G);
+      for (let i = 0; i < P.length; i += 2) { const p = P[i];
         for (let j = 0; j < 3; j++) addP({ x: p.x, y: p.y, z: p.z, vx: (Math.random() - 0.5) * 0.4, vy: Math.random() * 0.6, vz: (Math.random() - 0.5) * 0.2, t: 0, life: 0.8, s: 0.016, spr: 0, drag: 0.3, g: 6, grow: 0, sh: 'drop' }); }
-      sfx.noise1(0.6, 'lowpass', 2600, 300, 0.22); sfx.noise1(0.3, 'bandpass', 900, 500, 0.12, 0.8);
+      sfx.noise1(0.6, 'lowpass', 2600, 300, 0.22); sfx.noise1(0.3, 'bandpass', 900, 500, 0.12, 0.8); sfx.later(380, () => sfx.splash(0.7));
     },
   },
-  // ---------- ลม: พายุหมุนเป็นอุโมงค์ระหว่างสองมือ ริ้วอากาศใสวนเกลียว ฝุ่นและใบไม้ถูกดูดวน ----------
+  // ---------- ลม: พายุหมุนเป็นอุโมงค์ระหว่างสองมือ เห็นได้จากสิ่งที่ลมพัดพา: ฝุ่นวนเป็นเกลียว ใบไม้ เศษดิน ไอน้ำเป็นริ้วจางๆ และอากาศที่บิดเบี้ยว ----------
   wind: {
-    R: (G, f) => (0.022 + 0.05 * Math.sin(Math.PI * f)) * (0.3 + 0.7 * G.g),
+    R: (G, f) => (0.024 + 0.05 * Math.sin(Math.PI * f)) * (0.3 + 0.7 * G.g),
     tick(L, G, dt) {
-      if (Math.random() < 0.25) { const f = Math.random(), an = Math.random() * TAU, c = G.at(f), r = this.R(G, f), p = onCircle(c, G.u, G.v, r, an), tg = norm(sub(onCircle(c, G.u, G.v, r, an - 0.3), p));
-        addP({ x: p.x, y: p.y, z: p.z, vx: tg.x * 1.4, vy: tg.y * 1.4, vz: tg.z * 1.4, t: 0, life: 0.35, s: 0.02, spr: 0, drag: 1, g: 0, grow: 0, sh: 'streak' }); }
+      for (let n = spawnN(L, '_g', 10, dt); n > 0; n--) {      // เม็ดดินทรายถูกหอบวนไปตามพายุ
+        const f = Math.random(), an = Math.random() * TAU, c = G.at(f), r = this.R(G, f) * 1.05, p = onCircle(c, G.u, G.v, r, an), tg = norm(sub(onCircle(c, G.u, G.v, r, an - 0.3), p));
+        addP({ x: p.x, y: p.y, z: p.z, vx: tg.x * 1.3 + G.dn.x * 0.4, vy: tg.y * 1.3 + G.dn.y * 0.4, vz: tg.z * 1.3, t: 0, life: 0.45, s: 0.003 + Math.random() * 0.003, spr: 1, drag: 0.5, g: 0.5, grow: 0, sh: 'grain' });
+      }
       for (let n = spawnN(L, '_u', 4, dt); n > 0; n--) {       // ฝุ่นถูกดูดเข้าพายุ
         const f = Math.random(), p0 = onCircle(G.at(f), G.u, G.v, this.R(G, f), Math.random() * TAU), p = { x: p0.x, y: p0.y, z: p0.z, vx: (Math.random() - 0.5) * 0.2, vy: -0.05, vz: 0, t: 0, life: 0.7, s: 0.03, drag: 1, g: 0, grow: 1 };
         smk(p, 'dust', 0.2, 0.02); addP(p);
       }
-      if (L.sndT <= 0) {
-        L.sndT = 0.18 + Math.random() * 0.14; sfx.noise1(0.42, 'bandpass', 380 + Math.random() * 300, 1100 + Math.random() * 700, 0.065, 1.5);   // ลมหวีดวู้บ
-        if (Math.random() < 0.2) sfx.tone('sine', 900, 1300, 0.45, 0.012);
-      }
+      if (L.sndT <= 0) { L.sndT = 0.5 + Math.random() * 0.5; sfx.noise1(0.6, 'bandpass', 300 + Math.random() * 200, 900 + Math.random() * 500, 0.06, 1.2); }   // ลมกระโชกเป็นระลอก (เสียงหวีดมาจากเสียงชาร์จ)
     },
-    solid(L, G, al) {  // ฝุ่นกับใบไม้ที่ถูกดูดวนในพายุ (ของจริงทึบ ไม่เรืองแสง)
-      const t = S.time;
-      for (let j = 0; j < 8; j++) {
-        const f = (t * 0.35 + j / 8) % 1, an = -t * 8 + j * 2.3, q = proj(onCircle(G.at(f), G.u, G.v, this.R(G, f) * 0.9, an)); if (!q) continue;
-        const s = Math.min(300, this.R(G, f) * 1.2 * q.k); texDir(SMOKE_TX.dust[j & 3], q.x, q.y, s * 0.7, s, an, 0.16 * al * Math.sin(Math.PI * f));
+    solid(L, G, al) {  // ฝุ่น ใบไม้ เศษดินที่ถูกหอบวน (ของจริงทึบ ไม่เรืองแสง) · ด้านหลังแกนพายุจางกว่าด้านหน้า
+      const t = S.time, nD = PHONE ? 14 : 22;
+      for (let j = 0; j < nD; j++) {
+        const f = (t * 0.28 + j / nD) % 1, an = -t * 7 + f * 11 + (j & 1) * Math.PI, R = this.R(G, f), c = G.at(f), p = onCircle(c, G.u, G.v, R * (0.85 + 0.2 * hash(j)), an), q = proj(p), qb = proj(onCircle(c, G.u, G.v, R, an + 0.35)); if (!q || !qb) continue;
+        const s = Math.min(300, R * 1.1 * q.k); texDir(SMOKE_TX.dust[j & 3], q.x, q.y, s * 0.5, s * 1.3, Math.atan2(qb.y - q.y, qb.x - q.x), 0.38 * al * (p.z < c.z ? 1 : 0.5) * Math.sin(Math.PI * f));
       }
       for (let j = 0; j < 12; j++) {
         const f = (t * 0.45 + j / 12) % 1, an = -t * 9 + j * 2.3, q = proj(onCircle(G.at(f), G.u, G.v, this.R(G, f) * 1.15, an)); if (!q) continue;
         leafAt(q.x, q.y, Math.min(40, (0.009 + 0.004 * hash(j * 3.1)) * q.k), an * 1.3 + j, Math.cos(t * 8 + j * 1.9), LEAF_COL[j % 3], 0.9 * al * Math.min(1, Math.sin(Math.PI * f) * 3));
       }
+      ctx.fillStyle = 'rgb(72,58,42)';
+      for (let j = 0; j < 22; j++) {           // เศษดินเม็ดเล็กๆ ปลิวเร็ว
+        const f = (t * 0.6 + hash(j * 1.3 + L.seed)) % 1, an = -t * 12 + j * 1.7, q = proj(onCircle(G.at(f), G.u, G.v, this.R(G, f) * (0.6 + 0.6 * hash(j * 2.9)), an)); if (!q) continue;
+        const s = clamp(0.0025 * q.k, 1, 4); ctx.globalAlpha = 0.8 * al * Math.sin(Math.PI * f); ctx.fillRect(q.x - s / 2, q.y - s / 2, s, s);
+      }
       ctx.globalAlpha = 1;
     },
-    glow(L, G, al) {
+    glow(L, G, al) {   // ไอน้ำควบแน่นเป็นริ้วจางๆ หมุนรอบแกน + อากาศบิดเบี้ยว (ไม่มีเส้นขาวทึบ ลมจริงมองไม่เห็นตัวลม)
       const t = S.time, tq = (t * 9) | 0;
-      for (let i = 0; i <= 8; i++) { const f = i / 8, q = proj(G.at(f)); if (q) sprAt(SPR[0], q.x, q.y, Math.min(400, this.R(G, f) * 1.4 * q.k), 0.05 * al); }   // ตาพายุจางๆ
-      for (let i = 0; i < 4; i++) {            // ไอหมอกวนเป็นตัวพายุ
-        const f = (i + 0.5) / 4, an = -t * 7 + i * 1.7, q = proj(onCircle(G.at(f), G.u, G.v, this.R(G, f) * 0.6, an)); if (!q) continue;
-        const s = Math.min(400, this.R(G, f) * 1.8 * q.k); texDir(MIST_TX.steam[i & 3], q.x, q.y, s * 0.7, s, an, 0.1 * al);
+      const nW = PHONE ? 10 : 14;
+      for (let i = 0; i < nW; i++) {
+        const f = (t * 0.4 + i / nW) % 1, R = this.R(G, f), an = -t * 9 + f * 11 + (i & 1) * Math.PI, c = G.at(f), p = onCircle(c, G.u, G.v, R, an), q = proj(p), qb = proj(onCircle(G.at(Math.max(0, f - 0.03)), G.u, G.v, R, an + 0.5)); if (!q || !qb) continue;
+        const s = Math.min(240, R * 0.9 * q.k); texDir(WIND_TX[i & 1][(i + tq) & 3], q.x, q.y, s * 0.3, s * 1.5, Math.atan2(qb.y - q.y, qb.x - q.x), 0.42 * al * (p.z < c.z ? 1 : 0.45) * Math.sin(Math.PI * f));
       }
-      for (let j = 0; j < 9; j++) {            // เส้นกระแสลมพันเป็นเกลียวรอบอุโมงค์ ไหลจากมือหนึ่งไปอีกมือ
-        const f0 = ((t * 0.55 + j / 9) % 1) * 1.3 - 0.3, a0 = j * 2.4, pts = [];
-        for (let i = 0; i <= 14; i++) { const k = i / 14, f = f0 + k * 0.3; if (f < 0 || f > 1) continue;
-          const q = proj(onCircle(G.at(f), G.u, G.v, this.R(G, f) * (0.95 + 0.1 * hash(j)), a0 + k * 4 - t * 11)); if (q) pts.push([q.x, q.y, Math.max(0.6, 0.0035 * q.k * Math.sin(Math.PI * k))]); }
-        ribbon(pts, `rgba(235,255,245,${0.32 * al})`);
+      const qa = proj(G.a), qz = proj(G.b);
+      if (qa && qz) {
+        const ang = Math.atan2(qz.y - qa.y, qz.x - qa.x);
+        for (let i = 0; i < 3; i++) { const f = (i + 0.5) / 3, q = proj(G.at(f)); if (q) { const s = Math.min(500, this.R(G, f) * 1.6 * q.k); texDir(MIST_TX.gust[(i + ((t * 3) | 0)) & 3], q.x, q.y, s * 0.6, s * 1.5, ang, 0.06 * al); } }   // แกนพายุขุ่นจางๆ
+        const R = this.R(G, 0.5) * (qa.k + qz.k) / 2; hazeAt((qa.x + qz.x) / 2, (qa.y + qz.y) / 2, Math.abs(qz.x - qa.x) * 0.6 + R, Math.abs(qz.y - qa.y) * 0.6 + R * 1.6, 2.5);   // อากาศกลางพายุบิดเบี้ยวตามแรงลม
       }
-      for (let i = 0; i < 8; i++) {            // ริ้วอากาศใสวนตามเกลียว
-        const f = (i + 0.5) / 8, R = this.R(G, f);
-        for (let j = 0; j < 3; j++) {
-          const an = j * TAU / 3 + f * 9 - t * 11, q = proj(onCircle(G.at(f), G.u, G.v, R, an)), qb = proj(onCircle(G.at(Math.max(0, f - 0.03)), G.u, G.v, R, an + 0.6)); if (!q || !qb) continue;
-          const s = Math.min(200, R * 0.7 * q.k); texDir(WIND_TX[(i + j) & 1][(i * 3 + j + tq) & 3], q.x, q.y, s * 0.3, s * 1.3, Math.atan2(qb.y - q.y, qb.x - q.x), 0.35 * al);
-        }
+      for (const [e, sg] of [[G.a, 1], [G.b, -1]]) for (let j = 0; j < 4; j++) {   // ลมหมุนวนรอบฝ่ามือ
+        const an = -t * 10 * sg + j * TAU / 4, r = 0.045 + 0.01 * (j % 2), q = proj(onCircle(e, G.u, G.v, r, an)), qb = proj(onCircle(e, G.u, G.v, r, an + 0.5 * sg)); if (!q || !qb) continue;
+        const s = Math.min(120, 0.03 * q.k); texDir(WIND_TX[j & 1][(j + tq) & 3], q.x, q.y, s * 0.4, s * 1.3, Math.atan2(qb.y - q.y, qb.x - q.x), 0.22 * al);
       }
       ctx.globalAlpha = 1;
     },
-    brk(L, G) {        // ลมกรรโชกระเบิดออก ใบไม้ปลิวกระจาย
+    brk(L, G) {        // ลมกรรโชกระเบิดออก ใบไม้กับฝุ่นปลิวกระจาย
       for (let i = 0; i < 16; i++) { const p = G.at(Math.random()), d = randUnit(), v = 1 + Math.random() * 1.5;
         addP({ x: p.x, y: p.y, z: p.z, vx: d.x * v, vy: d.y * v - 0.3, vz: d.z * v, t: 0, life: 0.9 + Math.random() * 0.5, s: 0.025, spr: 0, drag: 1.2, g: 0.6, grow: 0, sh: 'leaf', rot: Math.random() * TAU, vr: (Math.random() - 0.5) * 14 }); }
-      for (let i = 0; i < 12; i++) { const p = G.at(Math.random()), d = randUnit(); addP({ x: p.x, y: p.y, z: p.z, vx: d.x * 2.4, vy: d.y * 2.4, vz: d.z * 2.4, t: 0, life: 0.35, s: 0.03, spr: 0, drag: 1, g: 0, grow: 0, sh: 'streak' }); }
-      sfx.noise1(0.7, 'bandpass', 300, 2400, 0.25, 1);
+      for (let i = 0; i < 8; i++) { const p0 = G.at(Math.random()), d = randUnit(), p = { x: p0.x, y: p0.y, z: p0.z, vx: d.x * 1.4, vy: d.y * 0.8, vz: d.z, t: 0, life: 0.9, s: 0.05, drag: 2, g: 0, grow: 1.5 }; smk(p, 'dust', 0.26, 0.02); addP(p); }
+      sfx.noise1(0.7, 'bandpass', 300, 2400, 0.25, 1); sfx.howl(0.5, 0.16, 1300, 400);
     },
   },
-  // ---------- ดิน: หินเหลี่ยมก้อนใหญ่ลอยขึ้นมาเรียงเป็นโซ่ ลาวาหลอมเหลวห้อยเชื่อมระหว่างก้อน ฝุ่นกับกรวดร่วง ----------
+  // ---------- ดิน: หินก้อนจริงลอยขึ้นมาเรียงเป็นโซ่ (หินสามมิติหมุนช้าๆ) เชื่อมกันด้วยสายหินหนืดหลอมเหลว เปลือกนอกดำ รอยปริเรืองแสงส้ม กรวดกับฝุ่นร่วง ----------
   earth: {
     rocks(L, G) {
       const n = clamp(Math.round(G.Lm / 0.1), 3, 7), gE = clamp(L.t / 0.6, 0, 1), out = [];
       for (let i = 0; i < n; i++) {
         const f = (i + 0.5) / n, h = hash(L.seed + i * 5.1), rise = 1 - clamp(gE * 1.8 - i / n * 0.8, 0, 1);   // ลอยขึ้นจากด้านล่างทีละก้อน
         const c = add(G.at(f, (h - 0.5) * 0.02), mul(UPW, 0.008 * Math.sin(S.time * 2.2 + i * 1.7) - 0.35 * rise * rise));
-        out.push({ c, R: 0.03 + 0.022 * Math.sin(Math.PI * f) + 0.01 * h, rot: S.time * (h - 0.5) * 1.2 + i * 1.3, i, a: 1 - rise * rise, sd: L.seed + i * 3.3 });
+        out.push({ c, R: 0.028 + 0.02 * Math.sin(Math.PI * f) + 0.01 * h, rot: S.time * (h - 0.5) * 1.2 + i * 1.3, i, a: 1 - rise * rise, up: rise < 0.02, sd: L.seed + i * 3.3 });
       }
       return out;
     },
     tick(L, G, dt) {
       const R = L._r || [];
-      for (let n = spawnN(L, '_g', R.length ? 16 : 0, dt); n > 0; n--) {   // กรวดกับเม็ดดินร่วงจากหิน
+      for (let n = spawnN(L, '_g', R.length ? 14 : 0, dt); n > 0; n--) {   // กรวดกับเม็ดดินร่วงจากหิน
         const r = R[(Math.random() * R.length) | 0]; if (r.a < 0.5) continue;
         addP({ x: r.c.x + (Math.random() - 0.5) * r.R, y: r.c.y + r.R * 0.6, z: r.c.z, vx: (Math.random() - 0.5) * 0.1, vy: 0.1, vz: 0, t: 0, life: 1, s: 0.004 + Math.random() * 0.006, spr: 1, drag: 0.8, g: 4.2, grow: 0, sh: 'grain' });
       }
-      for (let n = spawnN(L, '_v', R.length ? 5 : 0, dt); n > 0; n--) {    // ลาวาหยดจากสายหลอม
+      for (let n = spawnN(L, '_v', R.length ? 4 : 0, dt); n > 0; n--) {    // หยดลาวาจากสายหลอม
         const i = (Math.random() * Math.max(1, R.length - 1)) | 0, A = R[i], B = R[i + 1] || A; if (!A) continue;
-        const p = add(mid(A.c, B.c), mul(UPW, -0.015)); addP({ x: p.x, y: p.y, z: p.z, vx: 0, vy: 0.15, vz: 0, t: 0, life: 0.7, s: 0.006, spr: 1, drag: 0.5, g: 3, grow: -0.3, sh: 'ember', e: EK.fire });
+        const p = add(mid(A.c, B.c), mul(UPW, -0.02)); addP({ x: p.x, y: p.y, z: p.z, vx: 0, vy: 0.15, vz: 0, t: 0, life: 0.7, s: 0.006, spr: 1, drag: 0.5, g: 3, grow: -0.3, sh: 'ember', e: EK.fire });
       }
       if (Math.random() < dt * 3 && R.length) { const r = R[(Math.random() * R.length) | 0], p = { x: r.c.x, y: r.c.y + r.R, z: r.c.z, vx: (Math.random() - 0.5) * 0.2, vy: 0.06, vz: 0, t: 0, life: 0.8, s: 0.035, drag: 1, g: 0, grow: 1 }; smk(p, 'dust', 0.28, 0.05); addP(p); }
+      const up = R.filter(r => r.up).length;   // หินลอยขึ้นมาถึงที่ทีละก้อน: ดังตึก + กรวดครืด
+      if (up > (L.upN || 0)) { L.upN = up; sfx.thud(0.32); sfx.gravel(0.18, 0.22); }
       if (L.sndT <= 0) {
-        L.sndT = 0.25 + Math.random() * 0.15; sfx.noise1(0.45, 'lowpass', 170, 70, 0.14);          // หินครืนๆ
-        if (Math.random() < 0.3) sfx.noise1(0.05, 'bandpass', 1300, 900, 0.1, 3);                   // หินกระทบกันกึก
-        if (L.t < 0.7 && Math.random() < 0.6) sfx.tone('sine', 70, 110, 0.3, 0.12);                  // หินผุดขึ้น
+        L.sndT = 0.55 + Math.random() * 0.5;
+        if (Math.random() < 0.5) { const f = 70 + Math.random() * 40; sfx.tone('sine', f, f * 0.6, 0.14, 0.06); sfx.noise1(0.1, 'lowpass', 500, 150, 0.06); }   // ลาวาเดือดปุด
+        else sfx.noise1(0.4, 'lowpass', 170, 70, 0.12);                                                                                                 // หินครืน
       }
     },
     solid(L, G, al) {
-      const R = this.rocks(L, G).sort((a, b) => b.c.z - a.c.z), t = S.time;
+      const R = this.rocks(L, G), t = S.time, ord = R.slice().sort((a, b) => a.i - b.i), ends = [G.a, ...ord.map(r => r.c), G.b];
+      L._st = [];
+      for (let i = 0; i + 1 < ends.length; i++) {   // สายหินหนืดห้อยระหว่างก้อน: เปลือกนอกเย็นตัวเป็นหินดำ (แสงจากรอยปริวาดในชั้นแสง)
+        const A = ends[i], B = ends[i + 1], d = len(sub(B, A)), P = [];
+        for (let k = 0; k <= 8; k++) { const f = k / 8; P.push(add(add(A, mul(sub(B, A), f)), mul(UPW, -d * 0.2 * Math.sin(Math.PI * f) - 0.003 * Math.sin(t * 3 + i + f * 4)))); }
+        const tb = linkTube(P, (k, q) => Math.min(24, 0.0045 * q.k * (0.55 + 0.45 * Math.abs(Math.cos(Math.PI * k / 8))) * (0.9 + 0.2 * hash(i * 9 + k)))); if (!tb) continue;
+        tubeFill(tb, [[1, [30, 20, 15], 0.95 * al], [0.55, [74, 34, 18], 0.9 * al]]);
+        L._st.push(tb);
+      }
+      R.sort((a, b) => b.c.z - a.c.z);
       for (const r of R) {
-        const q = proj(r.c); if (!q) continue;
-        crag(q.x, q.y, Math.min(400, r.R * q.k), r.rot, al * r.a, r.sd);
-        for (let j = 0; j < 2; j++) { const an = t * 2.5 + j * Math.PI + r.i, p = proj(onCircle(r.c, G.dn, G.u, r.R * 1.6, an)); if (p) crag(p.x, p.y, Math.min(40, r.R * 0.26 * p.k), an * 2, al * r.a, r.sd + j * 7); }   // กรวดวนรอบก้อน
+        rockFaces(r.c, r.R, r.rot, r.sd, al * r.a);
+        for (let j = 0; j < 2; j++) { const an = t * 2.2 + j * Math.PI + r.i, p = onCircle(r.c, G.dn, G.u, r.R * 1.7, an); rockFaces(p, r.R * 0.22, an * 2, r.sd + j * 7, al * r.a); }   // กรวดวนรอบก้อน
       }
       L._r = R;
     },
     glow(L, G, al) {
-      const R = (L._r || []).slice().sort((a, b) => a.i - b.i), t = S.time, LV = SPRS[EK.fire], tq = (t * 8) | 0;
-      const ends = [G.a, ...R.map(r => r.c), G.b];
-      ctx.globalAlpha = 1;
-      for (let i = 0; i + 1 < ends.length; i++) {   // สายลาวาหลอมเหลวห้อยระหว่างก้อน (ปลายสองข้างเกาะฝ่ามือ)
-        const A = ends[i], B = ends[i + 1], d = len(sub(B, A)), pts = [];
-        for (let k = 0; k <= 6; k++) { const f = k / 6; pts.push(add(add(A, mul(sub(B, A), f)), mul(UPW, -d * 0.18 * Math.sin(Math.PI * f) - 0.003 * Math.sin(t * 6 + i)))); }
-        const pul = 0.75 + 0.25 * Math.sin(t * 7 - i * 1.3), w = pxw(mid(A, B), 0.004, 1, 8);
-        path3(pts); ctx.lineWidth = w * 2.6; ctx.strokeStyle = `rgba(200,40,8,${0.4 * al * pul})`; ctx.stroke(); ctx.lineWidth = w * 1.2; ctx.strokeStyle = `rgba(255,120,30,${0.7 * al * pul})`; ctx.stroke();
-        ctx.lineWidth = Math.max(0.8, w * 0.4); ctx.strokeStyle = `rgba(255,220,150,${0.7 * al * pul})`; ctx.stroke();
-        const q = proj(pts[3]); if (q) fireTex(q.x, q.y, Math.min(60, 0.01 * q.k), Math.min(60, 0.01 * q.k), 2 + hash(i), i + tq, 0.6 * al * pul, FBALL_TX);
-      }
-      ctx.beginPath();                          // รอยร้าวลาวาบนหิน
-      for (const r of R) { const q = proj(r.c); if (!q) continue; const rr = Math.min(400, r.R * q.k);
+      const R = L._r || [], t = S.time, LV = SPRS[EK.fire], tq = (t * 8) | 0;
+      (L._st || []).forEach(({ pts }, i) => {  // รอยปริบนเปลือก: เห็นเนื้อหินหลอมร้อนข้างในเป็นช่วงๆ ไหลช้าๆ
+        const pul = 0.7 + 0.3 * Math.sin(t * 4 - i * 1.3), w = Math.max(1, pts[pts.length >> 1].r);
+        ctx.beginPath(); pts.forEach((p, k) => ctx.lineTo(p.x, p.y + p.r * 0.15 * Math.sin(k * 2.1 + i)));
+        ctx.setLineDash([w * 1.4, w * 0.9, w * 0.5, w * 1.6]); ctx.lineDashOffset = -t * w * 1.5 - i * 13;
+        ctx.lineWidth = Math.max(1.5, w * 0.9); ctx.strokeStyle = `rgba(230,60,10,${0.45 * al * pul})`; ctx.stroke();
+        ctx.lineWidth = Math.max(0.8, w * 0.35); ctx.strokeStyle = `rgba(255,190,90,${0.8 * al * pul})`; ctx.stroke();
+        ctx.setLineDash([]);
+        const m = pts[pts.length >> 1], s = Math.min(50, m.r * 1.6); fireTex(m.x, m.y + m.r * 0.6, s, s, 2.2 + hash(i), i + tq, 0.4 * al * pul, FBALL_TX);   // ลาวาหยดห้อยกลางสาย
+      });
+      ctx.beginPath();                          // รอยร้าวลาวาบนหิน (บางๆ)
+      for (const r of R) { const q = proj(r.c); if (!q || r.a < 0.5) continue; const rr = Math.min(400, r.R * q.k);
         for (let k = 0; k < 2; k++) { let a = r.rot + k * 2.6 + r.sd, x = q.x + Math.cos(a) * rr * 0.1, y = q.y + Math.sin(a) * rr * 0.1; ctx.moveTo(x, y);
-          for (let m = 1; m <= 3; m++) { a += (hash(r.sd + k * 3 + m) - 0.5) * 1.4; x += Math.cos(a) * rr * 0.26; y += Math.sin(a) * rr * 0.26; ctx.lineTo(x, y); } } }
-      const pul = 0.75 + 0.25 * Math.sin(t * 5), w = pxw(G.c, 0.003, 1, 5);
-      ctx.lineWidth = w * 2.4; ctx.strokeStyle = `rgba(230,70,15,${0.45 * pul * al})`; ctx.stroke(); ctx.lineWidth = w; ctx.strokeStyle = `rgba(255,170,70,${0.75 * pul * al})`; ctx.stroke();
-      for (const r of R) { const q = proj(r.c); if (q) sprAt(LV[1], q.x, q.y, Math.min(300, r.R * 1.6 * q.k), 0.25 * al * r.a); }   // หินร้อนเรืองจากข้างใน
-      for (const e of [G.a, G.b]) { const q = proj(e); if (q) { sprAt(LV[1], q.x, q.y, Math.min(300, 0.05 * q.k), 0.35 * al); sprAt(LV[0], q.x, q.y, Math.min(100, 0.015 * q.k), 0.5 * al); } }   // ลาวาเรืองที่ฝ่ามือ
+          for (let m = 1; m <= 3; m++) { a += (hash(r.sd + k * 3 + m) - 0.5) * 1.4; x += Math.cos(a) * rr * 0.22; y += Math.sin(a) * rr * 0.22; ctx.lineTo(x, y); } } }
+      const pul = 0.75 + 0.25 * Math.sin(t * 5), w = pxw(G.c, 0.0025, 1, 4);
+      ctx.lineWidth = w * 2.2; ctx.strokeStyle = `rgba(230,70,15,${0.3 * pul * al})`; ctx.stroke(); ctx.lineWidth = w * 0.8; ctx.strokeStyle = `rgba(255,170,70,${0.55 * pul * al})`; ctx.stroke();
+      for (const r of R) { const q = proj(r.c); if (q) sprAt(LV[1], q.x, q.y + r.R * q.k * 0.6, Math.min(300, r.R * 1.3 * q.k), 0.12 * al * r.a); }   // ลาวาส่องสว่างใต้ก้อนหิน
+      for (const e of [G.a, G.b]) { const q = proj(e); if (q) { sprAt(LV[1], q.x, q.y, Math.min(300, 0.045 * q.k), 0.28 * al); sprAt(LV[0], q.x, q.y, Math.min(100, 0.013 * q.k), 0.4 * al); } }   // ลาวาเรืองที่ฝ่ามือ
       ctx.globalAlpha = 1;
     },
-    brk(L, G) {        // หินร่วงลงพื้น ฝุ่นตลบ
+    brk(L, G) {        // หินร่วงลงพื้น กระแทกดังตึง ฝุ่นตลบ
       for (const r of this.rocks(L, G)) {
         addP({ x: r.c.x, y: r.c.y, z: r.c.z, vx: (Math.random() - 0.5) * 0.3, vy: 0.1, vz: (Math.random() - 0.5) * 0.2, t: 0, life: 1.5, s: r.R * 1.5, spr: 1, drag: 0.3, g: 7, grow: 0, sh: 'rock', rot: r.rot, vr: (Math.random() - 0.5) * 6 });
         burst3(r.c, 5, 0.4, 0.02, 0.8);
       }
-      sfx.tone('sine', 90, 40, 0.45, 0.28); sfx.noise1(0.5, 'lowpass', 400, 80, 0.2);
+      sfx.tone('sine', 90, 40, 0.45, 0.2); sfx.noise1(0.5, 'lowpass', 400, 80, 0.18); sfx.later(420, () => { sfx.thud(0.9); sfx.gravel(0.5, 0.45); });
     },
   },
-  // ---------- พลังงาน: พลังไหลจากสองมือมารวมเป็นลูกพลังตรงกลาง ยิ่งค้างยิ่งโต มีคลื่นพลังแผ่ออก ----------
+  // ---------- พลังงาน: ลูกพลังแบบพลาสมา แกนขาวร้อนจัด แสงฟุ้งรอบลูก ใยพลาสมาบิดไปมาเชื่อมฝ่ามือ ประกายพลังถูกดูดเข้าหา อากาศรอบลูกบิดเพราะความร้อน ----------
   ki: {
     tick(L, G, dt) {
-      if (L.sndT <= 0) {
-        const ch = clamp(L.t / 1.4, 0, 1); L.sndT = 0.3;
-        sfx.tone('sine', 150 + ch * 200, 155 + ch * 210, 0.34, 0.05);                                // พลังหึ่งเป็นจังหวะ เสียงสูงขึ้นตามพลัง
-        if (Math.random() < 0.5) sfx.tone('triangle', 1800 + Math.random() * 1200, 2400, 0.12, 0.012);
+      for (let n = spawnN(L, '_k', 14, dt); n > 0; n--) {     // ประกายพลังรอบตัวถูกดูดเข้าหาลูกพลัง
+        const d = randUnit(), r = 0.12 + Math.random() * 0.1, p = add(G.c, mul(d, r)), v = mul(d, -r * 2.2);
+        addP({ x: p.x, y: p.y, z: p.z, vx: v.x, vy: v.y, vz: v.z, t: 0, life: 0.42, s: 0.006 + Math.random() * 0.005, spr: 2, drag: 0, g: 0, grow: -1 });
       }
+      if (L.sndT <= 0) { L.sndT = 0.12 + Math.random() * 0.3; sfx.noise1(0.05, 'highpass', 3500 + Math.random() * 3000, 2000, 0.03 + Math.random() * 0.03); }   // พลาสมาซ่าแปล๊บ (เสียงหึ่งไต่ระดับมาจากเสียงชาร์จ)
     },
     glow(L, G, al) {
-      const t = S.time, c = G.c, ch = clamp(L.t / 1.4, 0, 1), R = (0.018 + 0.035 * ch) * (1 + 0.06 * Math.sin(t * 14)) * G.g;
-      for (const e of [G.a, G.b]) {             // เม็ดพลังวิ่งเป็นเกลียวจากมือเข้าหาลูก
-        for (let j = 0; j < 8; j++) {
-          const k = (t * 1.7 + j / 8) % 1, an = k * 9 + j * 2.1 + t * 4, p = onCircle(add(e, mul(sub(c, e), k)), G.u, G.v, 0.016 * Math.sin(Math.PI * k), an), q = proj(p); if (!q) continue;
-          const r = Math.min(80, 0.009 * q.k * (0.5 + 0.5 * k)); sprAt(SPR[0], q.x, q.y, r * 1.6, 0.55 * al); sprAt(SPR[2], q.x, q.y, r * 0.5, 0.9 * al);
-        }
-        const q = proj(e); if (q) { sprAt(SPR[1], q.x, q.y, Math.min(300, 0.04 * q.k), 0.35 * al); sprAt(SPR[2], q.x, q.y, Math.min(100, 0.01 * q.k), 0.7 * al); }
+      const t = S.time, c = G.c, ch = clamp(L.t / 1.4, 0, 1), { main } = T(), q = proj(c), R = (0.018 + 0.032 * ch) * (1 + 0.05 * Math.sin(t * 17)) * G.g;
+      ctx.lineJoin = 'round';
+      for (const [e, sd0] of [[G.a, 0], [G.b, 3.3]]) for (let j = 0; j < 3; j++) {   // ใยพลาสมาบิดไปมาจากลูกพลังไปหาฝ่ามือ (แบบลูกบอลพลาสมา) กะพริบไม่เท่ากัน
+        const sd = j * 7.1 + sd0, pts = [], amp = 0.01 + 0.006 * j;
+        for (let i = 0; i <= 18; i++) { const f = i / 18, w = Math.sin(Math.PI * f) * (0.65 + 0.35 * Math.sin(t * 4 + sd + f * 4)); pts.push(onCircle(add(c, mul(sub(e, c), f)), G.u, G.v, amp * w, sd + t * (1.6 + j * 0.5) + f * (2.4 + j * 0.6))); }
+        const fl = 0.55 + 0.45 * Math.abs(Math.sin(t * (11 + j * 3) + sd));
+        path3(pts);
+        ctx.lineWidth = pxw(c, 0.007, 2, 12); ctx.strokeStyle = rgba(main, 0.14 * al * fl); ctx.stroke();
+        ctx.lineWidth = pxw(c, 0.0024, 1, 4); ctx.strokeStyle = rgba(main, 0.6 * al * fl); ctx.stroke();
+        ctx.lineWidth = pxw(c, 0.0009, 0.6, 1.6); ctx.strokeStyle = `rgba(255,255,255,${0.9 * al * fl})`; ctx.stroke();
       }
-      const q = proj(c);
-      if (q) for (let j = 0; j < 3; j++) {      // คลื่นพลังแผ่ออกจากลูก (ตั้งฉากกับแนวมือ)
-        const k = (t * 1.1 + j / 3) % 1; circle3(c, norm(sub(V(0, 0, 0), c)), R * (1.3 + k * 2.4), 0, TAU, 30); glowStroke(Math.max(1, Math.min(6, 0.004 * q.k * (1 - k))), (1 - k) * 0.7 * al);
+      for (const e of [G.a, G.b]) { const p = proj(e); if (p) { sprAt(SPR[1], p.x, p.y, Math.min(300, 0.045 * p.k), 0.3 * al); sprAt(SPR[2], p.x, p.y, Math.min(80, 0.012 * p.k), 0.75 * al); } }   // ฝ่ามือเรืองพลัง
+      if (q && R > 0.003) {
+        const rk = R * q.k;
+        sprAt(SPR[1], q.x, q.y, Math.min(900, rk * 4.5), 0.22 * al * (0.8 + 0.2 * Math.sin(t * 9)));   // แสงฟุ้งรอบลูก
+        ctx.globalAlpha = al; drawElemOrb(c, R, 0.5 + ch * 0.5);
+        hazeAt(q.x, q.y, rk * 5, rk * 5, 1.6);   // อากาศรอบลูกพลังบิดเพราะความร้อน
       }
-      if (R > 0.003) { ctx.globalAlpha = al; drawElemOrb(c, R, 0.5 + ch * 0.5); }
+      ctx.globalAlpha = 1;
     },
     brk(L, G) {        // ลูกพลังแตกเป็นแสง
       const ch = clamp(L.t / 1.4, 0, 1); burst3(G.c, 30 + Math.round(ch * 30), 1.2 + ch, 0.016);
       rings.push({ x: G.c.x, y: G.c.y, z: G.c.z, n: G.dn, t: 0, life: 0.5, r0: 0.03, r1: 0.2 + ch * 0.25, w: 0.02 });
-      sfx.tone('sine', 380, 900, 0.25, 0.1); sfx.noise1(0.3, 'highpass', 2500, 6000, 0.08);
+      sfx.tone('sine', 380, 900, 0.25, 0.1); sfx.noise1(0.3, 'highpass', 2500, 6000, 0.08); sfx.energy(0.4, 600, 200, 0.06);
     },
   },
   // ---------- สายฟ้า: สายฟ้าห้าเส้นระหว่างปลายนิ้ว (แบบเดิม) ----------
@@ -4290,57 +4408,16 @@ const LINK_FX = {
 function axisArc(G, c, R, a0, span, col, wpx, a) { circle3(c, G.dn, R, a0, a0 + span, 24); cline(col, wpx, a); }
 const pxw = (p, m, lo = 0.8, hi = 30) => { const q = proj(p); return q ? clamp(m * q.k, lo, hi) : lo; };
 const LINK_FX2 = {
-  // ลม: เส้นความเร็วพุ่งตามแนวพายุ + ลมหมุนวนรอบฝ่ามือ (ริ้วอากาศใส)
-  wind: {
-    over(L, G, al) {
-      const t = S.time, W0 = LINK_FX.wind, tq = (t * 9) | 0;
-      for (let j = 0; j < 14; j++) {        // เส้นความเร็ว
-        const f = (t * 1.6 + hash(L.seed + j)) % 1, an = hash(j * 5.3 + L.seed) * TAU - t * 3, r = W0.R(G, f) * (1.2 + 0.4 * hash(j * 2.1)), f1 = Math.min(1, f + 0.16);
-        path3([onCircle(G.at(f), G.u, G.v, r, an), onCircle(G.at((f + f1) / 2), G.u, G.v, r, an - 0.25), onCircle(G.at(f1), G.u, G.v, r, an - 0.5)]); ctx.globalAlpha = 1; ctx.lineWidth = 1.4; ctx.strokeStyle = `rgba(245,255,250,${0.6 * al * Math.sin(Math.PI * f)})`; ctx.stroke();
-      }
-      for (const [e, sg] of [[G.a, 1], [G.b, -1]]) for (let j = 0; j < 6; j++) {   // ลมหมุนวนรอบฝ่ามือ
-        const an = -t * 10 * sg + j * TAU / 6, r = 0.045 + 0.012 * (j % 2), q = proj(onCircle(e, G.u, G.v, r, an)), qb = proj(onCircle(e, G.u, G.v, r, an + 0.5 * sg)); if (!q || !qb) continue;
-        const s = Math.min(120, 0.03 * q.k); texDir(WIND_TX[j & 1][(j + tq) & 3], q.x, q.y, s * 0.45, s * 1.3, Math.atan2(qb.y - q.y, qb.x - q.x), 0.45 * al);
-      }
-      ctx.globalAlpha = 1;
-    },
-  },
-  // น้ำแข็ง: เกล็ดหิมะหกแฉกหมุนที่ฝ่ามือ + แสงเย็นเป็นแกนกลาง + ไอเย็นรอบมือ
-  ice: {
-    under(L, G, al) { path3([G.a, G.b]); cline([170, 225, 255], pxw(G.c, 0.006 * G.g, 1, 10), 0.5 * al); for (const e of [G.a, G.b]) spr3(e, 0.08, 0, 0.3 * al); },
-    over(L, G, al) {
-      const t = S.time;
-      for (const [e, sg] of [[G.a, 1], [G.b, -1]]) {
-        const R = 0.065 * Math.min(1, L.t / 0.4), rot = t * 0.8 * sg, U = V(1, 0, 0), Vv = V(0, 1, 0); if (R < 0.005) continue;   // เกล็ดหิมะหันหน้าเข้ากล้อง
-        ctx.beginPath();
-        for (let j = 0; j < 6; j++) {
-          const an = rot + j * TAU / 6, tip = onCircle(e, U, Vv, R, an), seg = (p0, p1) => { const a = proj(p0), b = proj(p1); if (a && b) { ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); } };
-          seg(e, tip);
-          for (const k of [0.45, 0.7]) { const c = onCircle(e, U, Vv, R * k, an); for (const s2 of [-1, 1]) seg(c, onCircle(c, U, Vv, R * (0.32 - k * 0.15), an + s2 * 0.9)); }
-        }
-        cline([190, 235, 255], pxw(e, 0.0022, 1, 4), 0.95 * al);
-        const q = proj(e); if (q) sprA(SPR[2], q.x, q.y, Math.min(40, 0.012 * q.k), al);
-      }
-    },
-  },
-  // พลังงาน: วงแหวนพลังหมุนรอบลูก (แบบอะตอม) + วงพลังที่ฝ่ามือ + เส้นพลังเชื่อมผ่านกลาง
+  // พลังงาน: ริ้วพลังไหลเป็นเกลียวจากฝ่ามือเข้าหาลูกพลัง + เปลวพลังลุกรอบลูก
   ki: {
-    under(L, G, al) { path3([G.a, G.b]); cline(T().main, pxw(G.c, 0.003, 1, 5), 0.5 * al); },
     over(L, G, al) {
-      const t = S.time, ch = clamp(L.t / 1.4, 0, 1), R = (0.035 + 0.05 * ch) * G.g;
-      for (let j = 0; j < 3; j++) {           // วงโคจรเอียงสามระนาบ
-        const n = norm(add(mul(G.dn, Math.cos(j * 1.05 + t * 0.6)), mul(G.u, Math.sin(j * 1.05 + t * 0.6)))), [u, v] = basis(n);
-        circle3(G.c, n, R * 1.5, 0, TAU, 36); cline(T().main, pxw(G.c, 0.0018, 1, 3), 0.55 * al);
-        spr3(onCircle(G.c, u, v, R * 1.5, t * (4 + j) + j * 2), 0.012, 2, al);
-      }
-      for (const [e, sg] of [[G.a, 1], [G.b, -1]]) for (let j = 0; j < 2; j++) axisArc(G, e, 0.04 + j * 0.015, t * 6 * sg * (j ? -1 : 1), 4.2, T().main, pxw(e, 0.002, 1, 3), 0.7 * al);
-      const tq = (t * 10) | 0, WX = EWISP_TX[CUR_E];
-      for (const e of [G.a, G.b]) for (let j = 0; j < 6; j++) {   // ริ้วพลังไหลเป็นเกลียวจากฝ่ามือเข้าหาลูกพลัง
-        const k = (t * 1.3 + j / 6) % 1, an = k * 7 + j * 2.1 - t * 5, pos = f => onCircle(add(e, mul(sub(G.c, e), f)), G.u, G.v, 0.02 * Math.sin(Math.PI * f), an - (k - f) * 7);
+      const t = S.time, ch = clamp(L.t / 1.4, 0, 1), tq = (t * 10) | 0, WX = EWISP_TX[CUR_E];
+      for (const e of [G.a, G.b]) for (let j = 0; j < 5; j++) {
+        const k = (t * 1.3 + j / 5) % 1, an = k * 7 + j * 2.1 - t * 5, pos = f => onCircle(add(e, mul(sub(G.c, e), f)), G.u, G.v, 0.02 * Math.sin(Math.PI * f), an - (k - f) * 7);
         const q = proj(pos(k)), qb = proj(pos(Math.max(0, k - 0.08))); if (!q || !qb) continue;
-        const s = Math.min(160, 0.022 * q.k * (0.6 + 0.6 * k)); texDir(WX[j & 1][(j + tq) & 3], q.x, q.y, s * 0.5, s * 1.4, Math.atan2(qb.y - q.y, qb.x - q.x), 0.6 * al * Math.sin(Math.PI * k));
+        const s = Math.min(160, 0.022 * q.k * (0.6 + 0.6 * k)); texDir(WX[j & 1][(j + tq) & 3], q.x, q.y, s * 0.5, s * 1.4, Math.atan2(qb.y - q.y, qb.x - q.x), 0.55 * al * Math.sin(Math.PI * k));
       }
-      const q = proj(G.c); if (q) { const R = (0.035 + 0.05 * ch) * G.g; for (let j = 0; j < 5; j++) { const an = t * 3 + j * TAU / 5, p = proj(onCircle(G.c, G.u, G.v, R * 1.1, an)); if (p) { const s = Math.min(200, R * 1.2 * p.k); texDir(WX[j & 1][(j + tq + 2) & 3], p.x, p.y, s * 0.4, s, Math.atan2(p.y - q.y, p.x - q.x), 0.4 * al); } } }   // เปลวพลังพุ่งรอบลูก
+      const q = proj(G.c); if (q) { const R = (0.03 + 0.045 * ch) * G.g; for (let j = 0; j < 5; j++) { const an = t * 3 + j * TAU / 5, p = proj(onCircle(G.c, G.u, G.v, R * 1.1, an)); if (p) { const s = Math.min(200, R * 1.2 * p.k); texDir(WX[j & 1][(j + tq + 2) & 3], p.x, p.y, s * 0.4, s, Math.atan2(p.y - q.y, p.x - q.x), 0.35 * al); } } }
       ctx.globalAlpha = 1;
     },
   },
@@ -8543,7 +8620,7 @@ if (QS.get('room')) {
   setTimeout(() => { dEl('duelBox').scrollIntoView({ block: 'center' }); duelJoin(code); }, 300);
 }
 setLobby('idle');
-window.__hp = { hands, players, S, ROI, PERF, sfx, ESND, SPI, SIG, specials, targets, EK };     // ไว้ตรวจดูสถานะเกมจากหน้าต่างนักพัฒนา
+window.__hp = { hands, players, S, ROI, PERF, sfx, ESND, SPI, SIG, specials, targets, EK, LINK_FX, LINK_SND, linkGeo };     // ไว้ตรวจดูสถานะเกมจากหน้าต่างนักพัฒนา
 </script>
 </body>
 </html>
