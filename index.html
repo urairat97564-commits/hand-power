@@ -4305,31 +4305,32 @@ const SPI = {
       }
     },
   },
-  // ไฟ: มังกรเพลิงตัวยาว หัวเรียวมีเขา (ไม่มีหน้า) · ขา 4 ข้างมีกรงเล็บ · ครีบหลัง เกล็ด ท้องเป็นปล้อง · แผงหลังเป็นเปลวไฟ
-  // โผล่จากวงเวท พุ่งตรงทะลุจอซ้าย-ขวาสลับกันเร็วๆ (กลับตัวนอกจอ ไม่วนให้เห็น) ไฟลุกตามพื้นเป็นทาง เผาเป้าที่ขวางทาง
-  // รอบสุดท้ายโผล่จากมุมบนไกลๆ พุ่งเฉียงเข้าตัดจอเป็นรอยไฟ
+  // ไฟ: มังกรยุโรป ปีกค้างคาวใหญ่ คอยาว ขา 4 ข้างมีกรงเล็บ หางยาวปลายเป็นใบหอก · เกล็ดดำไหม้ มีรอยลาวาเรืองตามตัว · ไม่มีหน้า (ไม่มีตา)
+  // ตัวมังกรเป็นโครง 3 มิติ หมุนตามทิศที่บินแล้วฉายลงจอ: พุ่งผ่านจอเห็นด้านข้าง (เอียงตัวโชว์ปีก) · โฉบเข้าหาจอเห็นด้านหน้ากางปีกเต็มที่
+  // โผล่จากวงเวท พุ่งตรงทะลุจอซ้าย-ขวาสลับกันเร็วๆ (กลับตัวนอกจอ ไม่วนให้เห็น) · รอบเลียดพื้นพ่นไฟลงพื้นเป็นทางยาว · เผาเป้าที่ขวางทาง
+  // รอบสุดท้ายโผล่จากมุมบนไกลๆ กางปีกโฉบเข้าหาจอ แล้วตัดจอเป็นรอยไฟ
   fire: {
     start(s) {
       const p = Math.min(1.35, s.p);
-      s.R = 0.125 * (0.8 + 0.25 * p); s.seg = s.R * 0.6; s.n = 46; s.fl = 1; s.flT = 1;
-      s.h = xyz(s.o); s.v = V((Math.random() - 0.5) * 1.5, -2.4, 1.6); s.hist = [xyz(s.o)];
-      s.bl = s.seg * s.n;                                    // ความยาวตัว
+      s.U = clamp(halfW(4.3) * 0.42, 0.4, 0.7) * (0.9 + 0.12 * p);      // ความยาวลำตัว (เมตร): หัวถึงปลายหาง ~3.7U ปีกกาง ~4.2U
+      s.h = V(s.o.x, s.o.y, Math.max(s.o.z, 1.4)); s.v = V((Math.random() - 0.5) * 1.5, -2.4, 1.6); s.hist = [xyz(s.h)];
       s.spd = clamp(halfW(4) * 4.5, 7, 11);                  // จอแคบ (มือถือแนวตั้ง) ช้าลงหน่อยจะได้มองทัน
-      s.trail = []; s.lastF = null; s.end = -1; s.ang = -Math.PI / 2; s.front = 0;
+      s.trail = []; s.lastF = null; s.end = -1; s.fp = 0; s.B = null; s.br = 0; s.sc = 0.3;
       // แผนการพุ่ง: แต่ละรอบพุ่งตรงๆ จากนอกจอฝั่งหนึ่ง ทะลุออกอีกฝั่งจนพ้นจอทั้งตัว (กลับตัวนอกจอ จึงไม่เห็นมังกรหมุนตัว)
-      // สลับซ้าย-ขวา · รอบที่มีเป้า พุ่งผ่านเป้าตรงๆ · รอบอื่นเลียดพื้นให้ไฟลากเป็นทาง หรือโฉบเฉียงลงมา
-      const gs = targets.slice(0, 5), np = Math.max(4, gs.length), zs = [4.2, 5.4, 3.7, 5.9, 4.6];
-      let side = s.o.x > 0 ? -1 : 1; s.ps = [];
+      // สลับซ้าย-ขวา · รอบที่มีเป้า พุ่งผ่านเป้าตรงๆ · รอบอื่นเลียดพื้นพ่นไฟเป็นทาง หรือโฉบเฉียงลงมา
+      const gs = targets.slice(0, 5), np = Math.max(4, gs.length), zs = [4.4, 5.6, 3.9, 6, 4.8];
+      let side = s.o.x > 0 ? -1 : 1; s.ps = []; s.low = FLOOR - s.U * 1.55;
       for (let i = 0; i < np; i++, side = -side) {
-        const g = gs[i], z = g ? g.z : zs[i % zs.length], low = FLOOR - s.R * 1.4;
-        s.ps.push(g ? { side, z, y0: g.y, y1: g.y, g } : { side, z, y0: i % 3 === 1 ? -halfH(z) * 0.5 : low, y1: low });
+        const g = gs[i], z = g ? g.z : zs[i % zs.length];
+        s.ps.push(g ? { side, z, y0: g.y, y1: g.y, g } : { side, z, y0: i % 3 === 1 ? -halfH(z) * 0.45 : s.low, y1: s.low });
       }
-      s.ps.push({ side, dive: true });                       // จบ: โผล่จากมุมบนไกลๆ พุ่งเฉียงเข้าตัดจอ
-      s.pi = -1; s.pass = { side: -s.ps[0].side, first: true, pt: 0 };   // รอบแรก: ออกจากวงเวทแล้วพุ่งออกข้างจอ
-      const xe = halfW(4.3) + 0.6; s.pass.B = V(s.pass.side * (xe + s.bl + 0.6), FLOOR - s.R * 1.4, 4.3);
+      s.ps.push({ side, dive: true });                       // จบ: โผล่จากมุมบนไกลๆ กางปีกโฉบเข้าหาจอ
+      s.pi = -1; s.pass = { side: -s.ps[0].side, first: true, pt: 0 };   // รอบแรก: บินขึ้นจากวงเวทแล้วพุ่งออกข้างจอ
+      s.pass.B = V(s.pass.side * (halfW(4.3) + s.U * 4 + 0.6), s.low, 4.3);
+      this.orient(s, 0); s.R3 = this.rig(s);
       sfx.roar(); sfx.burn(1.6, 0.5);
     },
-    // เริ่มรอบพุ่งใหม่: วางหัวไว้นอกจอ ตัวยาวเต็มตัวต่อท้ายไปทางนอกจอ แล้วหันหัวตามทิศพุ่งทันที (ไม่พลิกให้เห็น)
+    // เริ่มรอบพุ่งใหม่: วางตัวไว้นอกจอ หันหัวตามทิศพุ่งทันที (ไม่พลิกให้เห็น)
     begin(s) {
       const P = s.pass = s.ps[++s.pi]; P.pt = 0;
       let A, B;
@@ -4337,100 +4338,192 @@ const SPI = {
         const z = 8, sd = P.side; A = V(-sd * (halfW(z) + 0.8), -halfH(z) - 0.8, z); B = V(sd * 0.05, 0.05, NEAR);
         sfx.roar(); sfx.fwoosh(1.4);
       } else {
-        const xe = halfW(P.z) + s.R * 3 + 0.2;
+        const xe = halfW(P.z) + s.U * 1.6 + 0.15;
         A = V(-P.side * xe, P.y0, P.z); B = V(P.side * xe, P.y1, P.z);
-        B = add(A, mul(norm(sub(B, A)), len(sub(B, A)) + s.bl + 0.6));      // เลยขอบจอไปอีกเท่าความยาวตัว ให้หางพ้นจอด้วย
+        B = add(A, mul(norm(sub(B, A)), len(sub(B, A)) + s.U * 2.6 + 0.3));      // เลยขอบจอไปอีกเท่าความยาวหาง ให้หางพ้นจอด้วย
         sfx.fwoosh(0.9);
       }
       const d = norm(sub(B, A)); P.A = A; P.B = B; P.d = d;
-      setP(s.h, A); s.hist = [];
-      for (let k = 0; k <= s.bl + 0.6; k += s.seg * 0.5) s.hist.push(sub(A, mul(d, k)));
-      s.v = mul(d, s.spd); s.sp = this.spine(s); s.lastF = null;
-      const q0 = proj(A), q1 = proj(add(A, mul(d, 0.3)));
-      if (q0 && q1) { s.ang = Math.atan2(q1.y - q0.y, q1.x - q0.x); s.fl = s.flT = Math.cos(s.ang) < 0 ? -1 : 1; }
-      s.front = 0;
+      setP(s.h, A); s.hist = [xyz(A)]; s.v = mul(d, s.spd); s.lastF = null; s.B = null; s.sc = 1;
+      this.orient(s, 0); s.R3 = this.rig(s);
     },
-    // ทั้งตัวพ้นจอแล้วหรือยัง
+    // ทั้งตัวพ้นจอแล้วหรือยัง (ดูหัว หาง ปลายปีก)
     offAll(s) {
-      for (const p of s.sp) { const q = proj(p); if (!q) continue; const m = s.R * q.k * 2.5; if (q.x > -m && q.x < W + m && q.y > -m && q.y < H + m) return false; }
+      const R = s.R3; if (!R) return true;
+      for (const p of [s.h, R.mouth, R.spade[2], R.wings[0].T[0], R.wings[1].T[0], R.wings[0].T[2], R.wings[1].T[2]]) {
+        const q = proj(p); if (!q) continue; const m = s.U * 0.25 * q.k;
+        if (q.x > -m && q.x < W + m && q.y > -m && q.y < H + m) return false;
+      }
       return true;
     },
-    // จุดกระดูกสันหลังห่างกันเท่าๆ กัน วัดตามทางที่หัวเลื้อยผ่านมา (ตัวจึงไม่ยืดหดตามความเร็ว)
-    spine(s) {
-      const Hs = s.hist, out = [xyz(s.h)]; let cur = out[0], i = 0, need = s.seg;
-      while (out.length < s.n && i < Hs.length) {
-        const nx = Hs[i], dv = sub(nx, cur), d = len(dv);
-        if (d >= need) { cur = add(cur, mul(dv, need / d)); out.push(cur); need = s.seg; }
-        else { need -= d; cur = nx; i++; }
-      }
-      return out;
-    },
-    // หัวเคลื่อนตามความเร็ว + จดทางที่ผ่าน (ตัวเลื้อยตามทางนี้)
     move(s, dt) {
       setP(s.h, add(s.h, mul(s.v, dt)));
-      if (len(sub(s.h, s.hist[0])) > s.seg * 0.3) { s.hist.unshift(xyz(s.h)); if (s.hist.length > 400) s.hist.length = 400; }
-      s.sp = this.spine(s);
+      if (len(sub(s.h, s.hist[0])) > 0.05) { s.hist.unshift(xyz(s.h)); if (s.hist.length > 16) s.hist.length = 16; }
     },
-    // ไฟลากพื้น: กองไฟเล็กๆ วางเรียงตามทางที่มังกรเลียดผ่าน ลุกแรงแล้วค่อยมอด
+    // แกนตัวมังกร: f = หน้า (ตามทิศบิน) · u = หลัง (ชี้ฟ้า เอียงเข้าหากล้องนิดๆ ให้เห็นหลังและปีก) · r = ข้างขวา
+    // รอบโฉบเข้าหาจอ: เชิดตัวขึ้น กางปีกเบรกแบบจะตะครุบ ให้เห็นแผ่นปีกเต็มๆ
+    orient(s, dt) {
+      const P = s.pass || {}, vf = norm(s.v), C = norm(mul(s.h, -1)), dk = P.dive ? clamp(P.pt * 2.2, 0, 1) : 0;
+      const roll = 0.32 * (1 - dk), pit = 0.6 * dk;
+      let u0 = add(mul(UPW, Math.cos(roll)), mul(C, Math.sin(roll)));
+      u0 = sub(u0, mul(vf, dot(u0, vf)));
+      if (len(u0) < 0.12) u0 = s.B ? s.B.u : sub(C, mul(vf, dot(C, vf)));
+      u0 = norm(u0);
+      let f = norm(add(mul(vf, Math.cos(pit)), mul(u0, Math.sin(pit)))), u = norm(sub(mul(u0, Math.cos(pit)), mul(vf, Math.sin(pit))));
+      if (s.B && dt > 0) {                     // หมุนตัวนุ่มๆ ไม่สะบัด
+        const k = Math.min(1, dt * 9);
+        f = norm(add(s.B.f, mul(sub(f, s.B.f), k))); u = add(s.B.u, mul(sub(u, s.B.u), k));
+        u = norm(sub(u, mul(f, dot(u, f))));
+      }
+      s.B = { f, u, r: cross(f, u), dk };
+    },
+    // โครงมังกร 3 มิติ (พิกัดตัวมังกร: x = หน้า, y = หลัง, z = ขวา หน่วย = ความยาวลำตัว) → จุดในโลก
+    rig(s) {
+      const { f, u, r, dk } = s.B, U = s.U * s.sc, h = s.h, t = S.time, ph = s.fp, P = s.pass || {};
+      const hv = -0.045 * Math.sin(ph);                         // ตัวยกขึ้นลงตามจังหวะกระพือปีก
+      const L = (x, y, z) => { y += hv; return V(h.x + (f.x * x + u.x * y + r.x * z) * U, h.y + (f.y * x + u.y * y + r.y * z) * U, h.z + (f.z * x + u.z * y + r.z * z) * U); };
+      const R = { U, spine: [], dors: [], bel: [], flank: [], wings: [], legs: [], spikes: [] };
+      const ns = R.near = dot(r, mul(h, -1)) > 0 ? 1 : -1;     // ข้างที่หันเข้ากล้อง
+      const pt = (x, y, rr, z = 0) => { R.spine.push({ p: L(x, y, z), r: rr }); R.dors.push(L(x, y + rr * 0.92, z)); R.bel.push(L(x, y - rr * 0.62, z)); R.flank.push(L(x, y + rr * 0.08 * Math.sin(x * 21), z + ns * rr * 0.9)); };
+      // คอ (จากหัวมาหาอก): ยืดไปข้างหน้า โค้งเชิดขึ้นนิดๆ · ตอนโฉบเข้าหาจอ ก้มคอลงหาเป้า
+      const nb = -0.42 * dk;
+      for (let i = 0; i <= 6; i++) { const a = i / 6; pt(1.0 - 0.6 * a, 0.19 - 0.17 * a + 0.04 * Math.sin(a * Math.PI) + nb * (1 - a) * (1 - a) - 0.02 * Math.sin(ph + 1.2) * (1 - a), 0.11 + 0.1 * Math.pow(a, 1.2)); }
+      R.nNeck = R.spine.length;
+      const TR = [0.27, 0.31, 0.325, 0.32, 0.3, 0.272, 0.245, 0.22, 0.197, 0.177];      // ลำตัว: อกใหญ่ เอวคอด
+      for (let i = 0; i < TR.length; i++) { const a = i / (TR.length - 1); pt(0.34 - 0.9 * a, 0.01 - 0.03 * Math.sin(a * Math.PI), TR[i]); }
+      R.nBody = R.spine.length;
+      // หาง: ยาวเรียว ส่ายเป็นคลื่นทั้งขึ้นลงและซ้ายขวา
+      for (let i = 1; i <= 14; i++) { const a = i / 14, w = Math.pow(a, 1.5);
+        pt(-0.56 - 1.72 * a, -0.02 - 0.1 * a + 0.14 * w * Math.sin(t * 5.2 - a * 4.6), 0.17 * Math.pow(1 - a, 1.2) + 0.012, 0.2 * w * Math.sin(t * 3.6 - a * 4 + 1)); }
+      // ปลายหางเป็นใบหอก
+      { const n = R.spine.length, a = R.spine[n - 2].p, b = R.spine[n - 1].p, d = norm(sub(b, a)), uu = norm(sub(u, mul(d, dot(u, d)))), k = U;
+        R.spade = [b, add(b, add(mul(d, 0.07 * k), mul(uu, 0.1 * k))), add(b, mul(d, 0.24 * k)), add(b, add(mul(d, 0.07 * k), mul(uu, -0.1 * k)))]; }
+      // หนามบนหลัง: คอถึงกลางหาง
+      for (let i = 1; i < R.spine.length - 4; i += (i < R.nBody ? 1 : 2)) {
+        const sp = R.spine[i], hh = Math.min(0.11, 0.05 + sp.r * 0.38) * (i < R.nBody ? 1 : 0.8), b = R.dors[i];
+        R.spikes.push([b, add(b, mul(f, -hh * 0.6 * U)), add(b, add(mul(f, -hh * 0.8 * U), mul(u, hh * U)))]);
+      }
+      // ปีก: แขน (ไหล่-ศอก-ข้อมือ) + นิ้ว 4 นิ้วกางเป็นพัด + พังผืดขอบเว้า · ลงปีกกางสุด ยกปีกพับเข้า
+      const dive = !!P.dive, low = !!P.lowNow;
+      const A = dive ? 0.12 : low ? 0.5 : 0.78, bias = dive ? 0.3 : low ? 0.22 : 0.12;
+      const a1 = bias + A * Math.sin(ph), a2 = bias + A * 1.3 * Math.sin(ph - 0.5), ext = dive ? 1 : 0.8 - 0.2 * Math.cos(ph), fold = 1 - ext;
+      for (const sd of [-1, 1]) {
+        const seg = (p, l, al, a) => [p[0] + l * Math.sin(al), p[1] + l * Math.cos(al) * Math.sin(a), p[2] + sd * l * Math.cos(al) * Math.cos(a)];
+        const S0 = [0.17, 0.2, 0.12 * sd], E = seg(S0, 0.5, -0.5 - 0.5 * fold, a1), Wr = seg(E, 0.62, 0.55 - 1.4 * fold, a1 * 1.1);
+        const Tl = [[1.05, 0.12], [1.0, -0.42], [0.9, -0.95], [0.75, -1.45]].map(([l, al]) => seg(Wr, l * (0.85 + 0.15 * ext), al * (0.7 + 0.3 * ext) - 1.0 * fold, a2));
+        const Bf = [-0.55, 0.1, 0.12 * sd], th = seg(Wr, 0.12, 1.4, a1);
+        const mid = (a, b, c, k) => [(a[0] + b[0]) / 2 + (c[0] - (a[0] + b[0]) / 2) * k, (a[1] + b[1]) / 2 + (c[1] - (a[1] + b[1]) / 2) * k, (a[2] + b[2]) / 2 + (c[2] - (a[2] + b[2]) / 2) * k];
+        const Cl = [mid(Tl[0], Tl[1], Wr, 0.3), mid(Tl[1], Tl[2], Wr, 0.3), mid(Tl[2], Tl[3], Wr, 0.3), mid(Tl[3], Bf, E, 0.28)];
+        const W3 = a => L(a[0], a[1], a[2]);
+        R.wings.push({ sd, S: W3(S0), E: W3(E), Wr: W3(Wr), T: Tl.map(W3), C: Cl.map(W3), Bf: W3(Bf), th: W3(th) });
+      }
+      // ขา: ขาหน้าพับใต้อก ขาหลังเหยียดไปทางหาง · ตอนโฉบ ยื่นกรงเล็บไปข้างหน้าจะตะครุบ
+      const dl = 0.03 * Math.sin(ph + 1), mx = (a, b) => a.map((v, i) => v + (b[i] - v) * dk);
+      for (const sd of [-1, 1]) {
+        const fore = [[0.27, -0.12, 0.14], [0.15, -0.4 + dl, 0.18], [0.34, -0.5 + dl, 0.16], [0.46, -0.55 + dl, 0.16]];
+        const foreD = [[0.27, -0.12, 0.14], [0.38, -0.4, 0.2], [0.52, -0.55, 0.19], [0.66, -0.58, 0.19]];
+        const hind = [[-0.36, -0.1, 0.14], [-0.18, -0.42, 0.19], [-0.5, -0.5 + dl, 0.18], [-0.7, -0.56 + dl, 0.17]];
+        const hindD = [[-0.36, -0.1, 0.14], [-0.08, -0.45, 0.21], [0.08, -0.64, 0.2], [0.22, -0.7, 0.2]];
+        const W3 = a => L(a[0], a[1], a[2] * sd);
+        R.legs.push({ sd, fore: fore.map((a, i) => W3(mx(a, foreD[i]))), hind: hind.map((a, i) => W3(mx(a, hindD[i]))) });
+      }
+      // หัว: ทรงลิ่มยาว มีเขาโค้งไปด้านหลัง หนามข้างแก้ม ไม่มีตา · รอยปากเรืองไฟ
+      const hb = R.spine[0].p, hp = -0.1 - 0.55 * dk, ch = Math.cos(hp), sh = Math.sin(hp);
+      const hx = 1.0, hy = 0.19 + nb - 0.02 * Math.sin(ph + 1.2);
+      const hs = 1.35, Hp = (a, b, z) => (a *= hs, b *= hs, z *= hs, L(hx + a * ch - b * sh, hy + a * sh + b * ch, z));
+      R.head = [Hp(-0.05, 0.09, 0), Hp(0.1, 0.09, 0.075), Hp(0.1, 0.09, -0.075), Hp(0.06, -0.03, 0.085), Hp(0.06, -0.03, -0.085), Hp(-0.03, -0.075, 0.05), Hp(-0.03, -0.075, -0.05),
+        Hp(0.3, 0.04, 0), Hp(0.33, 0.012, 0.04), Hp(0.33, 0.012, -0.04), Hp(0.38, -0.02, 0), Hp(0.28, -0.075, 0.03), Hp(0.28, -0.075, -0.03)];
+      R.headTop = [Hp(-0.05, 0.09, 0), Hp(0.1, 0.09, 0.075), Hp(0.32, 0.03, 0.03), Hp(0.38, -0.01, 0), Hp(0.32, 0.03, -0.03), Hp(0.1, 0.09, -0.075)];
+      R.horns = [];
+      for (const z of [-1, 1]) {
+        R.horns.push([Hp(0.05, 0.08, 0.05 * z), Hp(-0.16, 0.18, 0.09 * z), Hp(-0.36, 0.14, 0.13 * z), 0.05]);
+        R.horns.push([Hp(0.02, -0.02, 0.08 * z), Hp(-0.1, -0.03, 0.12 * z), Hp(-0.21, -0.07, 0.15 * z), 0.03]);
+      }
+      R.jaw = [Hp(0.12, -0.035, 0.07), Hp(0.38, -0.03, 0), Hp(0.12, -0.035, -0.07)];
+      R.mouth = Hp(0.39, -0.03, 0); R.hb = hb; R.throat = Hp(-0.05, -0.07, 0);
+      R.chest = L(0.22, -0.12, 0);
+      return R;
+    },
+    // ไฟลากพื้น: กองไฟเล็กๆ วางเรียงตามทางที่มังกรพ่นไฟลงพื้น ลุกแรงแล้วค่อยมอด
     trailTick(s, dt, k = 1) {
       for (let i = s.trail.length - 1; i >= 0; i--) { const f = s.trail[i]; f.t += dt * k; if (f.t >= f.life) s.trail.splice(i, 1); }
     },
     update(s, dt) {
-      if (s.end >= 0) {               // พุ่งทะลุจอไปแล้ว: ตัวที่เหลือไหลตามหัวผ่านกล้องไป ไฟบนพื้นมอดเร็ว
-        s.end += dt; this.move(s, dt); this.trailTick(s, dt, 3);
+      if (s.end >= 0) {               // ตัดจอไปแล้ว: ไฟบนพื้นมอดเร็ว
+        s.end += dt; this.trailTick(s, dt, 3);
         return s.end < 0.7;
       }
       this.trailTick(s, dt);
+      s.sc = Math.min(1, s.sc + dt * 1.6);
       // เป้าใดอยู่ในทางพุ่ง = ไหม้ทันที
-      for (let j = targets.length - 1; j >= 0; j--) { const g = targets[j]; if (len(sub(g, s.h)) < g.r + s.R * 1.8) { killTarget(g, 0.8); sfx.boom(0.45); shake(10); } }
+      for (let j = targets.length - 1; j >= 0; j--) { const g = targets[j]; if (len(sub(g, s.h)) < g.r + s.U * 1.1) { killTarget(g, 0.8); sfx.boom(0.45); shake(10); } }
       const P = s.pass; P.pt += dt;
       if (P.gap != null) {            // พ้นจอแล้ว เว้นจังหวะสั้นๆ ก่อนพุ่งกลับมา
         if ((P.gap -= dt) <= 0) this.begin(s);
         return true;
       }
-      // ความเร็ว: พุ่งตรงทิศเดิมตลอดรอบ ส่ายตัวนิดๆ แบบงู (ไม่เลี้ยว ไม่วน)
+      // ความเร็ว: พุ่งตรงทิศเดิมตลอดรอบ โยนตัวขึ้นลงตามแรงกระพือปีกนิดๆ (ไม่เลี้ยว ไม่วน)
       const to = sub(P.B, s.h), d = P.d || norm(to);
-      if (P.first) { const want = mul(norm(to), s.spd); s.v = add(s.v, mul(sub(want, s.v), Math.min(1, dt * 4))); }    // ออกจากวงเวท: โค้งออกข้างจอรวดเดียว
+      if (P.first) { const want = mul(norm(to), s.spd); s.v = add(s.v, mul(sub(want, s.v), Math.min(1, dt * 3.5))); }    // ออกจากวงเวท: บินขึ้นแล้วโค้งออกข้างจอรวดเดียว
       else if (P.dive) s.v = mul(norm(to), Math.min(16, 8 + P.pt * 10));
-      else { const low = P.y0 > FLOOR - 0.5 && P.y1 > FLOOR - 0.5, wob = Math.sin(P.pt * 10) * 0.7; s.v = add(mul(d, s.spd), low ? V(0, 0, wob) : V(0, wob * 0.6, 0)); }
+      else s.v = add(mul(d, s.spd), V(0, -Math.cos(s.fp) * 0.5, 0));
       this.move(s, dt);
-      // เลียดพื้น: วางกองไฟเป็นทาง + สะเก็ดไฟกระเด็นจากพื้น
-      const lowNow = s.h.y > FLOOR - 0.5 && !P.dive;
-      if (lowNow) {
-        const fp = V(s.h.x, FLOOR, s.h.z), gap = PHONE ? 0.26 : 0.17;
-        if (!s.lastF || len(sub(fp, s.lastF)) > gap) {
-          s.lastF = fp; s.trail.push({ x: fp.x + (Math.random() - 0.5) * 0.12, z: fp.z + (Math.random() - 0.5) * 0.12, t: 0, life: 1.3 + Math.random() * 0.6, sd: Math.random() * 60, k: 0.6 + Math.random() * 0.75 });
+      P.lowNow = !P.dive && s.h.y > s.low - 0.3;
+      s.fp += dt * (P.dive ? 7 : P.lowNow ? 9.5 : 11);          // กระพือปีก (ช่วงโฉบกางปีกค้าง สั่นนิดๆ)
+      this.orient(s, dt); const R = s.R3 = this.rig(s);
+      // เลียดพื้น: พ่นไฟลงพื้นข้างหน้า วางกองไฟเป็นทาง + สะเก็ดไฟกระเด็นจากพื้น
+      const vf = norm(s.v); let aim = null;
+      if (P.lowNow && !P.first) {
+        const gp = V(R.mouth.x + vf.x * s.U * 0.8, FLOOR, R.mouth.z + vf.z * s.U * 0.8), gap = PHONE ? 0.26 : 0.17; aim = gp;
+        if (!s.lastF || len(sub(gp, s.lastF)) > gap) {
+          s.lastF = gp; s.trail.push({ x: gp.x + (Math.random() - 0.5) * 0.12, z: gp.z + (Math.random() - 0.5) * 0.12, t: 0, life: 1.3 + Math.random() * 0.6, sd: Math.random() * 60, k: 0.6 + Math.random() * 0.75 });
           if (sfx.ok('ftrail', 260)) sfx.burn(0.5, 0.22);
         }
-        for (let i = 0; i < 3; i++) addP({ x: s.h.x, y: FLOOR - 0.02, z: s.h.z, vx: -s.v.x * 0.25 + (Math.random() - 0.5) * 1.2, vy: -1.2 - Math.random() * 1.8, vz: -s.v.z * 0.25 + (Math.random() - 0.5) * 0.6,
+        for (let i = 0; i < 2; i++) addP({ x: gp.x, y: FLOOR - 0.02, z: gp.z, vx: vf.x * 1.5 + (Math.random() - 0.5) * 1.2, vy: -1.2 - Math.random() * 1.8, vz: vf.z + (Math.random() - 0.5) * 0.6,
           t: 0, life: 0.45 + Math.random() * 0.3, s: 0.014 + Math.random() * 0.012, spr: 2, drag: 0.8, g: 5, grow: -0.6 });
       } else s.lastF = null;
       if (s.trail.length && Math.random() < 0.5) { const f = s.trail[(Math.random() * s.trail.length) | 0];      // สะเก็ดลอยจากไฟบนพื้น
         addP({ x: f.x + (Math.random() - 0.5) * 0.2, y: FLOOR - 0.15, z: f.z, vx: (Math.random() - 0.5) * 0.3, vy: -0.9 - Math.random() * 0.6, vz: 0, t: 0, life: 0.7, s: 0.03, spr: 1, drag: 1, g: -1.2, grow: -0.5 }); }
       // ใกล้เป้าที่อยู่ข้างหน้า: พ่นไฟใส่
-      const g = P.g && liveT(P.g) ? P.g : null, gd = g ? len(sub(g, s.h)) : 9, breathe = !!g && gd < 1.6 && dot(sub(g, s.h), s.v) > 0;
-      s.br = breathe ? Math.min(1, (s.br || 0) + dt * 6) : Math.max(0, (s.br || 0) - dt * 4); if (breathe) s.aim = g;
-      if (breathe) {
-        const m = add(s.h, mul(norm(s.v), s.R * 2)), aim = norm(sub(g, m));
-        for (let i = 0; i < 5; i++) { const v = 3.5 + Math.random() * 2.5, j = randUnit();
-          addP({ x: m.x, y: m.y, z: m.z, vx: aim.x * v + j.x * 0.5, vy: aim.y * v + j.y * 0.5, vz: aim.z * v + j.z * 0.5, t: 0, life: 0.3 + Math.random() * 0.15, s: s.R * 0.55, spr: Math.random() < 0.6 ? 1 : 0, drag: 1.2, g: -0.6, grow: 2.4 }); }
+      const g = P.g && liveT(P.g) ? P.g : null;
+      if (g && len(sub(g, s.h)) < 1.6 + s.U && dot(sub(g, s.h), s.v) > 0) aim = g;
+      s.br = aim ? Math.min(1, s.br + dt * 6) : Math.max(0, s.br - dt * 4); if (aim) s.aim = aim;
+      if (aim) {
+        const m = R.mouth, ad = norm(sub(aim, m));
+        for (let i = 0; i < (PHONE ? 3 : 5); i++) { const v = 4 + Math.random() * 3, j = randUnit();
+          addP({ x: m.x, y: m.y, z: m.z, vx: ad.x * v + j.x * 0.5 + s.v.x * 0.6, vy: ad.y * v + j.y * 0.5, vz: ad.z * v + j.z * 0.5 + s.v.z * 0.6, t: 0, life: 0.28 + Math.random() * 0.15, s: s.U * 0.12, spr: Math.random() < 0.6 ? 1 : 0, drag: 1.2, g: -0.6, grow: 2.4 }); }
         if (sfx.ok('breath', 160)) sfx.burn(0.35, 0.35);
       }
-      for (let i = 0; i < 4; i++) { const p = s.sp[Math.floor(Math.random() * s.sp.length)];      // ประกายไฟปลิวจากตัว
-        addP({ x: p.x + (Math.random() - 0.5) * s.R, y: p.y - s.R * 0.6, z: p.z, vx: (Math.random() - 0.5) * 0.4, vy: -0.6, vz: 0, t: 0, life: 0.6, s: s.R * (0.25 + Math.random() * 0.4), spr: 1, drag: 1, g: -1.5, grow: -0.4 }); }
+      // ไฟลากตามปลายปีกและปลายหาง (เป็นริ้วไฟตามทางที่บิน) + ประกายไฟปลิวจากตัว + ควันดำ
+      const wisp = (p, sz, life, heat) => addP({ x: p.x, y: p.y, z: p.z, vx: -s.v.x * 0.08 + (Math.random() - 0.5) * 0.3, vy: -0.5 - Math.random() * 0.4, vz: -s.v.z * 0.08, t: 0, life, s: sz, drag: 2, g: -1.2, grow: 1.1,
+        sh: 'fwisp', vi: (Math.random() * 4) | 0, heat });
+      const tipN = PHONE ? 1 : 2;
+      for (const w of R.wings) for (let i = 0; i < tipN; i++) {
+        const k = Math.random(), a = w.T[i], b = w.T[i + 1], p = add(a, mul(sub(b, a), k * 0.6));
+        wisp(p, s.U * (0.1 + Math.random() * 0.08), 0.3 + Math.random() * 0.25, 0.3 + Math.random() * 1.2);
+      }
+      if (Math.random() < (PHONE ? 0.5 : 0.9)) wisp(R.spade[2], s.U * 0.12, 0.35, 0.8);
+      for (let i = 0; i < (PHONE ? 1 : 2); i++) { const p = R.dors[1 + ((Math.random() * (R.nBody + 3)) | 0)]; wisp(p, s.U * (0.09 + Math.random() * 0.07), 0.3 + Math.random() * 0.2, 0.2 + Math.random() * 0.9); }    // ไฟเลียขึ้นจากแนวหลัง
+      for (let i = 0; i < (PHONE ? 1 : 2); i++) { const sp = R.spine[1 + ((Math.random() * (R.spine.length - 3)) | 0)], p = sp.p;
+        addP({ x: p.x + (Math.random() - 0.5) * s.U * 0.2, y: p.y - s.U * 0.15, z: p.z, vx: (Math.random() - 0.5) * 0.4, vy: -0.6, vz: 0, t: 0, life: 0.6, s: s.U * (0.05 + Math.random() * 0.08), spr: 1, drag: 1, g: -1.5, grow: -0.4 }); }
+      if (Math.random() < 0.35) { const p = R.dors[R.nNeck + ((Math.random() * 6) | 0)];
+        addP({ x: p.x, y: p.y, z: p.z, vx: (Math.random() - 0.5) * 0.2, vy: -0.4 - Math.random() * 0.3, vz: 0, t: 0, life: 1.4 + Math.random(), s: 0.1 + Math.random() * 0.06, drag: 1, g: -0.1, grow: 1.6,
+          sh: 'smoke', sc: 'soot', vi: (Math.random() * 4) | 0, al: 0.28, rot: Math.random() * TAU, vr: (Math.random() - 0.5), dl: 0.15 }); }
       // จบรอบ: ทั้งตัวพ้นจอแล้ว (หรือพุ่งเลยจุดปลาย) → พักสั้นๆ แล้วโผล่กลับมาอีกรอบ
-      if (P.dive) { if (s.h.z < NEAR + 0.25) this.slash(s); }
-      else {
+      if (P.dive) {
+        if (P.pt > 0.25 && Math.random() < 0.7) for (const w of R.wings) wisp(w.T[1], s.U * 0.2, 0.3, 1.5);
+        if (R.mouth.z < NEAR + 0.35 || s.h.z < NEAR + 0.3) this.slash(s);
+      } else {
         if (!P.seen && !this.offAll(s)) P.seen = true;
         if ((P.seen && P.pt > 0.25 && this.offAll(s)) || dot(to, s.v) < 0 || P.pt > 3.5) P.gap = 0.12;
       }
       if (s.t > 14 && s.end < 0) { s.end = 0; megaBoom(s.h, 0.6); }
       return true;
     },
-    // จบท่า: หัวทะลุจอ → รอยไฟพาดเฉียงตามทางที่พุ่ง + ระเบิดใหญ่ + ไฟลุกท่วมขอบจอ
+    // จบท่า: มังกรพุ่งทะลุจอ → รอยไฟพาดเฉียงตามทางที่โฉบ + ระเบิดใหญ่ + ไฟลุกท่วมขอบจอ
     slash(s) {
       s.end = 0;
-      const q0 = proj(s.h), back = s.hist[Math.min(s.hist.length - 1, 8)], q1 = back && proj(back);
+      const q0 = proj(V(s.h.x, s.h.y, Math.max(s.h.z, NEAR + 0.05))), back = s.hist[Math.min(s.hist.length - 1, 8)], q1 = back && proj(back);
       let a = q0 && q1 && Math.hypot(q0.x - q1.x, q0.y - q1.y) > 2 ? Math.atan2(q0.y - q1.y, q0.x - q1.x) : 0.6;
       const ca = Math.cos(a), sa = Math.sin(a), px = q0 ? q0.x : W / 2, py = q0 ? q0.y : H / 2, tc = (W / 2 - px) * ca + (H / 2 - py) * sa;
       let cx = px + ca * tc, cy = py + sa * tc; const dc = Math.hypot(cx - W / 2, cy - H / 2), lim = Math.min(W, H) * 0.18;
@@ -4440,37 +4533,100 @@ const SPI = {
       sfx.fslash();
       if (s.duel) { duelSpecialEnd(s); s.duel = null; }      // มังกรของเพื่อนตัดจอเรา: โดนตอนนี้เลย (ตั้งโล่ทันก็โดนน้อย)
     },
-    // ฉายกระดูกสันหลังลงจอ: ความหนาตัว (คอเล็ก ตัวอ้วน หางเรียว) และทิศ "หลัง" ที่ชี้ขึ้นจอเสมอ
-    frame(s) {
-      const sp = s.sp || this.spine(s), Q = [];
-      for (let i = 0; i < sp.length; i++) {
-        const q = proj(sp[i]); if (!q) { if (Q.length) break; continue; }      // ช่วงที่ทะลุจอไปแล้วไม่ต้องวาด
-        const f = i / (s.n - 1), rf = f < 0.1 ? 0.62 + 3.8 * f : 1 - 0.86 * Math.pow((f - 0.1) / 0.9, 1.3);
-        Q.push({ x: q.x, y: q.y, r: Math.min(1500, s.R * rf * q.k) });
+    // ฉายโครงลงจอ
+    project(s) {
+      const R = s.R3, U = R.U, Q = a => a.map(p => proj(p));
+      const sp = R.spine.map(o => { const q = proj(o.p); return q && { x: q.x, y: q.y, k: q.k, r: Math.min(2000, o.r * U * q.k) }; });
+      return { sp, dors: Q(R.dors), bel: Q(R.bel), flank: Q(R.flank), spikes: R.spikes.map(Q), spade: Q(R.spade), head: Q(R.head), top: Q(R.headTop),
+        horns: R.horns.map(h => [proj(h[0]), proj(h[1]), proj(h[2]), h[3]]), jaw: Q(R.jaw), mouth: proj(R.mouth), throat: proj(R.throat), chest: proj(R.chest),
+        wings: R.wings.map(w => ({ sd: w.sd, S: proj(w.S), E: proj(w.E), Wr: proj(w.Wr), T: Q(w.T), C: Q(w.C), Bf: proj(w.Bf), th: proj(w.th), z: (w.T[1].z + w.Wr.z) / 2 })),
+        legs: R.legs.map(l => ({ sd: l.sd, fore: Q(l.fore), hind: Q(l.hind) })), U, near: R.near, nNeck: R.nNeck, nBody: R.nBody,
+        side: Math.abs(dot(s.B.r, norm(mul(s.h, -1)))) > 0.3 };
+    },
+    wingPath(w) {
+      ctx.beginPath(); ctx.moveTo(w.S.x, w.S.y); ctx.lineTo(w.Wr.x, w.Wr.y); ctx.lineTo(w.T[0].x, w.T[0].y);
+      for (let i = 0; i < 4; i++) { const c = w.C[i], n = i < 3 ? w.T[i + 1] : w.Bf; ctx.quadraticCurveTo(c.x, c.y, n.x, n.y); }
+      ctx.closePath();
+    },
+    wingOk(w) { return w.S && w.E && w.Wr && w.Bf && w.th && w.T.every(Boolean) && w.C.every(Boolean); },
+    // ปีกทึบ: พังผืดสีแดงเลือดหมูโปร่งแสงนิดๆ (เข้มที่โคน ส่องไฟที่ขอบ) + กระดูกนิ้วสีดำ
+    wingSolid(w, far, U) {
+      if (!this.wingOk(w)) return;
+      const k = U * w.Wr.k, mx = (w.T[1].x + w.T[2].x) / 2, my = (w.T[1].y + w.T[2].y) / 2;
+      const g = ctx.createLinearGradient(w.Wr.x, w.Wr.y, mx, my);
+      g.addColorStop(0, far ? 'rgba(22,7,5,0.97)' : 'rgba(34,10,7,0.96)'); g.addColorStop(0.6, far ? 'rgba(48,11,6,0.92)' : 'rgba(82,18,8,0.9)'); g.addColorStop(1, far ? 'rgba(70,16,6,0.85)' : 'rgba(130,32,10,0.82)');
+      this.wingPath(w); ctx.fillStyle = g; ctx.fill();
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.strokeStyle = far ? 'rgb(14,5,3)' : 'rgb(24,9,6)';
+      ctx.lineWidth = Math.max(1.5, 0.06 * k); ctx.beginPath(); ctx.moveTo(w.S.x, w.S.y); ctx.lineTo(w.E.x, w.E.y); ctx.lineTo(w.Wr.x, w.Wr.y); ctx.stroke();
+      ctx.lineWidth = Math.max(1, 0.026 * k); ctx.beginPath();
+      for (const p of w.T) { ctx.moveTo(w.Wr.x, w.Wr.y); ctx.quadraticCurveTo((w.Wr.x * 0.6 + p.x * 0.4), (w.Wr.y * 0.6 + p.y * 0.4), p.x, p.y); }
+      ctx.stroke();
+      if (!far) { ctx.strokeStyle = 'rgba(150,70,40,0.35)'; ctx.lineWidth = Math.max(0.8, 0.012 * k); ctx.stroke(); }
+      // กรงเล็บนิ้วโป้งที่ข้อมือปีก
+      ctx.strokeStyle = 'rgb(200,170,130)'; ctx.lineWidth = Math.max(1, 0.02 * k); ctx.beginPath(); ctx.moveTo(w.Wr.x, w.Wr.y);
+      ctx.quadraticCurveTo(w.th.x, w.th.y, w.th.x + (w.th.x - w.Wr.x) * 0.4, w.th.y + (w.th.y - w.Wr.y) * 0.4 + 0.02 * k); ctx.stroke();
+    },
+    // ขา: ต้นขาหนา ปลายเรียว กรงเล็บสีงาช้าง
+    legSolid(l, far, U) {
+      ctx.lineCap = 'round'; ctx.strokeStyle = far ? 'rgb(16,6,4)' : 'rgb(36,14,8)';
+      for (const [A, w] of [[l.hind, [0.11, 0.065, 0.045]], [l.fore, [0.08, 0.055, 0.04]]]) {
+        if (!A.every(Boolean)) continue;
+        for (let i = 0; i < 3; i++) { ctx.lineWidth = Math.max(1, w[i] * U * A[i].k * 2); ctx.beginPath(); ctx.moveTo(A[i].x, A[i].y); ctx.lineTo(A[i + 1].x, A[i + 1].y); ctx.stroke(); }
+        const p = A[3], q = A[2], an = Math.atan2(p.y - q.y, p.x - q.x), cl = 0.07 * U * p.k;
+        ctx.save(); ctx.strokeStyle = far ? 'rgb(120,100,80)' : 'rgb(215,190,150)'; ctx.lineWidth = Math.max(1, 0.012 * U * p.k * 1.6); ctx.beginPath();
+        for (const c of [-0.55, 0, 0.55]) { const a = an + c; ctx.moveTo(p.x, p.y); ctx.quadraticCurveTo(p.x + Math.cos(a) * cl, p.y + Math.sin(a) * cl, p.x + Math.cos(a + 0.9) * cl * 1.2, p.y + Math.sin(a + 0.9) * cl * 1.2); }
+        ctx.stroke(); ctx.restore();
       }
-      // เกลี่ยแนวตัวบนจอให้โค้งนุ่ม ไม่หักเป็นมุม
-      for (let it = 0; it < 2; it++) { const X = Q.map(p => p.x), Y = Q.map(p => p.y); for (let i = 1; i < Q.length - 1; i++) { Q[i].x = X[i] * 0.5 + (X[i - 1] + X[i + 1]) * 0.25; Q[i].y = Y[i] * 0.5 + (Y[i - 1] + Y[i + 1]) * 0.25; } }
-      let sum = 0;
-      for (let i = 0; i < Q.length; i++) {
-        const a = Q[Math.max(0, i - 1)], b = Q[Math.min(Q.length - 1, i + 1)], dx = a.x - b.x, dy = a.y - b.y, l = Math.hypot(dx, dy), p = Q[i];
-        p.tx = l > 0.01 ? dx / l : (i ? Q[i - 1].tx : 0); p.ty = l > 0.01 ? dy / l : (i ? Q[i - 1].ty : -1);   // ทิศไปทางหัว
-        p.nx = -p.ty; p.ny = p.tx;
-        if (i && p.nx * Q[i - 1].nx + p.ny * Q[i - 1].ny < 0) { p.nx = -p.nx; p.ny = -p.ny; }
-        sum += p.ny * p.r;
+    },
+    // ลำตัว คอ หาง: เกล็ดดำไหม้ หลังรับแสงไฟ ท้องเป็นแผ่นเกล็ดสีน้ำตาลแดง
+    bodySolid(F) {
+      const sp = F.sp, n = sp.length, body = '#1c0b07';
+      ctx.fillStyle = body; ctx.beginPath();
+      for (let i = 0; i < F.nBody; i++) { const p = sp[i]; if (!p) continue; ctx.moveTo(p.x + p.r, p.y); ctx.arc(p.x, p.y, p.r, 0, TAU); }
+      for (let i = 0; i < F.nBody - 1; i++) { const a = sp[i], b = sp[i + 1]; if (!a || !b) continue; const m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, r: (a.r + b.r) / 2 }; ctx.moveTo(m.x + m.r, m.y); ctx.arc(m.x, m.y, m.r, 0, TAU); }
+      ctx.fill();
+      // หาง: แถบเรียวต่อจากสะโพก
+      const T = []; for (let i = F.nBody - 1; i < n; i++) if (sp[i]) T.push(sp[i]); else break;
+      if (T.length > 2) {
+        const L = [], Rt = [];
+        for (let i = 0; i < T.length; i++) {
+          const a = T[Math.max(0, i - 1)], b = T[Math.min(T.length - 1, i + 1)], dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l, p = T[i];
+          L.push([p.x + nx * p.r, p.y + ny * p.r]); Rt.push([p.x - nx * p.r, p.y - ny * p.r]);
+        }
+        ctx.beginPath(); ctx.moveTo(L[0][0], L[0][1]); for (const q of L) ctx.lineTo(q[0], q[1]); for (let i = Rt.length - 1; i >= 0; i--) ctx.lineTo(Rt[i][0], Rt[i][1]); ctx.closePath(); ctx.fill();
       }
-      if (sum > 0) for (const p of Q) { p.nx = -p.nx; p.ny = -p.ny; }
-      const q0 = proj(s.h), q1 = proj(add(s.h, mul(norm(s.v), 0.2)));
-      let hf = null;
-      if (q0) {
-        const L = Math.min(2500, s.R * 3.2 * q0.k), dx = q1 ? q1.x - q0.x : 0, dy = q1 ? q1.y - q0.y : -1, ml = Math.hypot(dx, dy);
-        const front = s.v.z < 0 ? clamp(1 - ml / (L * 0.9), 0, 1) : 0;
-        s.front += (front - s.front) * 0.2;
-        if (ml > 0.5) s.ang += wrapA(Math.atan2(dy, dx) - s.ang) * 0.3;          // หันหัวแบบค่อยๆ หมุน
-        const ca = Math.cos(s.ang); if (Math.abs(ca) > 0.3) s.flT = ca < 0 ? -1 : 1;     // กลับหัวเมื่อเลี้ยวชัดๆ แล้วค่อยๆ พลิก
-        s.fl += (s.flT - s.fl) * 0.2; const fl = Math.abs(s.fl) < 0.15 ? (s.fl < 0 ? -0.15 : 0.15) : s.fl;
-        hf = { x: q0.x, y: q0.y, L, ang: s.ang, flip: fl, front: s.front > 0.5, fa: clamp((s.front - 0.3) / 0.4, 0, 1), al: 1 };
+      // แรเงา: แถบท้องสีอุ่น + แนวหลังรับแสง (เส้นทีละช่วง ความหนาตามขนาดตัว)
+      const band = (A, k, col, i0, i1) => { ctx.strokeStyle = col; ctx.lineCap = 'round';
+        for (let i = i0; i < i1 - 1; i++) { const a = A[i], b = A[i + 1], p = sp[i]; if (!a || !b || !p) continue; ctx.lineWidth = Math.max(1, p.r * k); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); } };
+      band(F.bel, 0.55, 'rgb(60,22,11)', 0, F.nBody + 3);
+      band(F.dors, 0.5, 'rgba(62,26,14,0.9)', 0, n);
+      band(F.dors, 0.14, 'rgba(160,70,30,0.55)', 0, n - 2);
+      // หนามหลัง
+      ctx.fillStyle = '#140604'; ctx.beginPath();
+      for (const [a, b, c] of F.spikes) { if (!a || !b || !c) continue; ctx.moveTo(a.x, a.y); ctx.lineTo(c.x, c.y); ctx.lineTo(b.x, b.y); ctx.closePath(); }
+      ctx.fill();
+      // ปลายหางใบหอก
+      const sd = F.spade; if (sd.every(Boolean)) { ctx.beginPath(); ctx.moveTo(sd[0].x, sd[0].y); ctx.quadraticCurveTo(sd[1].x, sd[1].y, sd[2].x, sd[2].y); ctx.quadraticCurveTo(sd[3].x, sd[3].y, sd[0].x, sd[0].y); ctx.fillStyle = body; ctx.fill(); }
+    },
+    // หัว: เปลือกนอกของจุดหัว (convex hull) + หน้าผากรับแสง + เขา
+    hull(P) {
+      const pts = P.filter(Boolean).map(p => [p.x, p.y]).sort((a, b) => a[0] - b[0] || a[1] - b[1]); if (pts.length < 3) return null;
+      const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
+      for (const p of pts) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+      for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+      return lo.slice(0, -1).concat(up.slice(0, -1));
+    },
+    headSolid(F) {
+      const U = F.U;
+      for (const [b, c, t, w] of F.horns) {      // เขา: โคนหนา ปลายแหลม
+        if (!b || !c || !t) continue; const dx = c.x - b.x, dy = c.y - b.y, l = Math.hypot(dx, dy) || 1, ww = w * U * b.k, nx = -dy / l * ww, ny = dx / l * ww;
+        ctx.beginPath(); ctx.moveTo(b.x + nx, b.y + ny); ctx.quadraticCurveTo(c.x + nx * 0.5, c.y + ny * 0.5, t.x, t.y); ctx.quadraticCurveTo(c.x - nx * 0.5, c.y - ny * 0.5, b.x - nx, b.y - ny); ctx.closePath();
+        const g = ctx.createLinearGradient(b.x, b.y, t.x, t.y); g.addColorStop(0, '#2a120a'); g.addColorStop(1, '#8a6a50'); ctx.fillStyle = g; ctx.fill();
       }
-      return { Q, hf };
+      const H = this.hull(F.head); if (!H) return;
+      ctx.beginPath(); for (const p of H) ctx.lineTo(p[0], p[1]); ctx.closePath(); ctx.fillStyle = '#230d07'; ctx.fill();
+      const T2 = this.hull(F.top); if (T2) { ctx.beginPath(); for (const p of T2) ctx.lineTo(p[0], p[1]); ctx.closePath(); ctx.fillStyle = 'rgba(70,28,14,0.85)'; ctx.fill(); }
     },
     solid(s) {
       if (s.trail && s.trail.length) {           // รอยไหม้ดำบนพื้นใต้กองไฟ
@@ -4478,133 +4634,18 @@ const SPI = {
         for (const f of s.trail) { const q = proj(V(f.x, FLOOR, f.z)); if (!q || q.y > H * 1.08) continue; ctx.globalAlpha = 0.4 * (1 - f.t / f.life); ctx.beginPath(); ctx.ellipse(q.x, q.y, 0.2 * q.k, 0.055 * q.k, 0, 0, TAU); ctx.fill(); }
         ctx.globalAlpha = 1;
       }
-      const fade = s.end >= 0 ? Math.max(0, 1 - s.end / 0.4) : 1; s.fr = null;
-      if (fade <= 0) return;
-      const fr = s.fr = this.frame(s), Q = fr.Q, t = S.time;
-      ctx.save(); ctx.globalAlpha = fade; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-      if (Q.length >= 3) {
-        // ขา 4 ข้าง (ขาข้างไกลสีเข้มกว่า) วาดก่อนตัวให้ตัวบังโคนขา
-        for (const [f, fw, ph] of [[0.17, 1, 0], [0.52, -1, 2.2]]) {
-          const p = Q[Math.round(f * (s.n - 1))]; if (!p) continue;
-          for (const far of [1, 0]) {
-            const sw = Math.sin(t * 7 + ph + far * Math.PI) * 0.6, sd = far ? 1 : -1;
-            const hx = p.x - p.nx * p.r * 0.45 + p.tx * p.r * 0.3 * sd, hy = p.y - p.ny * p.r * 0.45 + p.ty * p.r * 0.3 * sd;
-            const kx = hx + (-p.nx * Math.cos(sw) + p.tx * fw * Math.sin(sw + 0.5)) * p.r * 1.5, ky = hy + (-p.ny * Math.cos(sw) + p.ty * fw * Math.sin(sw + 0.5)) * p.r * 1.5;
-            const fx = kx + p.tx * fw * p.r * 1.1 - p.nx * p.r * 0.4, fy = ky + p.ty * fw * p.r * 1.1 - p.ny * p.r * 0.4;
-            ctx.strokeStyle = far ? 'rgb(22,9,6)' : 'rgb(44,17,10)';
-            ctx.lineWidth = p.r * 0.55; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(kx, ky); ctx.stroke();
-            ctx.lineWidth = p.r * 0.38; ctx.beginPath(); ctx.moveTo(kx, ky); ctx.lineTo(fx, fy); ctx.stroke();
-            ctx.strokeStyle = far ? 'rgb(150,120,90)' : 'rgb(255,228,185)'; ctx.lineWidth = Math.max(1, p.r * 0.1); ctx.beginPath();
-            const fa = Math.atan2(fy - ky, fx - kx);
-            for (const c of [-0.6, 0, 0.6]) { const ca = fa + c; ctx.moveTo(fx, fy); ctx.quadraticCurveTo(fx + Math.cos(ca) * p.r * 0.35, fy + Math.sin(ca) * p.r * 0.35, fx + Math.cos(ca + 0.7) * p.r * 0.5, fy + Math.sin(ca + 0.7) * p.r * 0.5); }
-            ctx.stroke();
-          }
-        }
-        // ครีบหลังแหลม
-        ctx.beginPath();
-        for (let i = 2; i < Q.length - 2; i += 3) {
-          const a = Q[i - 1], b = Q[i + 2], p = Q[i], hg = p.r * (1.0 + 0.3 * Math.sin(i * 1.3));
-          ctx.moveTo(a.x + a.nx * a.r * 0.8, a.y + a.ny * a.r * 0.8);
-          ctx.lineTo(p.x + p.nx * (p.r + hg) - p.tx * p.r * 0.8, p.y + p.ny * (p.r + hg) - p.ty * p.r * 0.8);
-          ctx.lineTo(b.x + b.nx * b.r * 0.8, b.y + b.ny * b.r * 0.8); ctx.closePath();
-        }
-        ctx.fillStyle = 'rgb(20,7,4)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,130,40,0.9)'; ctx.lineWidth = Math.max(1, Q[0].r * 0.06); ctx.stroke();
-        // ลำตัว: หางแหลม
-        const tl = Q[Q.length - 1], off = (p, o) => [p.x + p.nx * p.r * o, p.y + p.ny * p.r * o];
-        const curve = (P, move) => { if (!P.length) return; move ? ctx.moveTo(P[0][0], P[0][1]) : ctx.lineTo(P[0][0], P[0][1]);
-          for (let i = 1; i < P.length - 1; i++) ctx.quadraticCurveTo(P[i][0], P[i][1], (P[i][0] + P[i + 1][0]) / 2, (P[i][1] + P[i + 1][1]) / 2);
-          ctx.lineTo(P[P.length - 1][0], P[P.length - 1][1]); };
-        const rev = Q.slice().reverse();
-        ctx.beginPath();
-        curve(Q.map(p => off(p, 1)), true);
-        ctx.lineTo(tl.x - tl.tx * tl.r * 3, tl.y - tl.ty * tl.r * 3);
-        curve(rev.map(p => off(p, -1)), false);
-        ctx.closePath(); ctx.fillStyle = 'rgb(38,14,8)'; ctx.fill(); ctx.strokeStyle = 'rgba(8,2,0,0.9)'; ctx.lineWidth = 1.5; ctx.stroke();
-        // แรเงาให้ลำตัวกลมมีมิติ: ฝั่งหลังรับแสงไฟ ฝั่งท้องมืดลง
-        const band = (o, k, col) => { ctx.strokeStyle = col; for (let i = 0; i + 1 < Q.length; i++) { const a = off(Q[i], o), b = off(Q[i + 1], o); ctx.lineWidth = Math.max(1, Q[i].r * k); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); } };
-        band(-0.05, 0.55, 'rgba(8,2,0,0.5)'); band(0.62, 0.42, 'rgba(92,32,14,0.5)'); band(0.7, 0.16, 'rgba(255,140,60,0.22)');
-        // ท้องเป็นปล้องสีทอง
-        ctx.beginPath();
-        curve(Q.map(p => off(p, -0.3)), true); curve(rev.map(p => off(p, -0.93)), false);
-        ctx.closePath(); ctx.fillStyle = 'rgb(62,20,9)'; ctx.fill();
-        ctx.beginPath();
-        for (let i = 1; i < Q.length; i++) { const p = Q[i]; ctx.moveTo(p.x - p.nx * p.r * 0.3, p.y - p.ny * p.r * 0.3); ctx.lineTo(p.x - p.nx * p.r * 0.93, p.y - p.ny * p.r * 0.93); }
-        ctx.strokeStyle = 'rgba(255,128,32,0.9)'; ctx.lineWidth = Math.max(1, Q[0].r * 0.09); ctx.stroke();
-        // เกล็ด: ครึ่งวงเรียงซ้อนกันสองแถว
-        ctx.beginPath();
-        for (let i = 1; i < Q.length - 1; i++) {
-          const p = Q[i], an = Math.atan2(p.ty, p.tx), rs = p.r * 0.3;
-          for (const o of [0.62, 0.12]) { const cx = p.x + p.nx * p.r * o + (o > 0.3 ? p.tx * rs : 0), cy = p.y + p.ny * p.r * o + (o > 0.3 ? p.ty * rs : 0);
-            ctx.moveTo(cx + Math.cos(an + Math.PI / 2) * rs, cy + Math.sin(an + Math.PI / 2) * rs); ctx.arc(cx, cy, rs, an + Math.PI / 2, an + Math.PI * 1.5); }
-        }
-        ctx.fillStyle = 'rgba(10,3,1,0.55)'; ctx.fill();
-        ctx.strokeStyle = 'rgba(255,112,28,0.8)'; ctx.lineWidth = Math.max(1, Q[0].r * 0.07); ctx.stroke();
-        ctx.beginPath(); curve(Q.map(p => off(p, 0.92)), true);
-        ctx.strokeStyle = 'rgb(255,120,45)'; ctx.lineWidth = Math.max(1, Q[0].r * 0.1); ctx.stroke();      // ขอบหลังสว่าง
-        if (Q.length > 6) { ctx.beginPath(); curve(Q.slice(1, -3).map(p => off(p, 0.5)), true);              // แสงมันวาวบนเกล็ด
-          ctx.strokeStyle = 'rgba(255,170,90,0.16)'; ctx.lineWidth = Math.max(1, Q[0].r * 0.14); ctx.stroke(); }
-      }
-      if (fr.hf) this.faces(s, fr.hf, true, fade);
-      ctx.restore();
-    },
-    // หัวด้านข้าง ↔ หัวตรง: ค่อยๆ เฟดเปลี่ยน ไม่สลับวูบ
-    faces(s, hf, solid, fade) {
-      const fa = hf.fa;
-      if (fa < 1) { hf.al = fade * (1 - fa); ctx.globalAlpha = hf.al; this.faceSide(s, hf, solid); }
-      if (fa > 0) { const L0 = hf.L; hf.L = L0 * (0.85 + 0.15 * fa); hf.al = fade * fa; ctx.globalAlpha = hf.al; this.faceFront(s, hf, solid); hf.L = L0; }
-      ctx.globalAlpha = fade;
-    },
-    // หัวด้านข้าง (ไม่มีหน้า): หัวเรียวแหลมเหมือนหัวหอก เขาโค้งไปด้านหลัง รอยลาวาเรืองตามหัว แผงไฟปลิวไปด้านหลัง
-    // วาดในหน่วย "ความยาวหัว" หันตามทิศที่บิน (กลับด้านเมื่อบินไปทางซ้าย หัวจะได้ไม่คว่ำ)
-    faceSide(s, hf, solid) {
-      const t = S.time;
-      ctx.save(); ctx.translate(hf.x, hf.y); ctx.rotate(hf.ang); ctx.scale(hf.L, hf.L * hf.flip);
-      const px = 1 / hf.L, poly = pts => { ctx.beginPath(); for (const p of pts) ctx.lineTo(p[0], p[1]); ctx.closePath(); };
-      if (solid) {
-        for (const far of [1, 0]) {          // เขาโค้งไปด้านหลัง
-          const ox = far ? 0.09 : 0, oy = far ? 0.03 : 0;
-          ctx.beginPath(); ctx.moveTo(0.1 + ox, -0.33 + oy);
-          ctx.quadraticCurveTo(-0.3 + ox, -0.7 + oy, -1.05 + ox, -0.8 + oy);
-          ctx.quadraticCurveTo(-0.35 + ox, -0.52 + oy, 0.28 + ox, -0.27 + oy); ctx.closePath();
-          ctx.fillStyle = far ? 'rgb(70,26,12)' : 'rgb(110,40,16)'; ctx.fill(); ctx.lineWidth = 1.5 * px; ctx.strokeStyle = 'rgb(30,8,2)'; ctx.stroke();
-        }
-        poly([[0.05, -0.08], [-0.36, -0.24], [-0.2, -0.04], [-0.42, 0.1], [-0.1, 0.1], [-0.3, 0.25], [0.08, 0.12]]);        // ครีบข้างหัว
-        ctx.fillStyle = 'rgb(62,20,10)'; ctx.fill(); ctx.lineWidth = 1.5 * px; ctx.strokeStyle = 'rgb(40,8,0)'; ctx.stroke();
-        poly([[-0.14, -0.26], [0.12, -0.4], [0.5, -0.34], [0.86, -0.2], [1.22, -0.03], [0.86, 0.1], [0.45, 0.19], [0.1, 0.2], [-0.14, 0.1]]);   // หัวเรียวแหลม
-        ctx.fillStyle = 'rgb(40,13,7)'; ctx.fill(); ctx.lineWidth = 1.5 * px; ctx.strokeStyle = 'rgb(20,4,0)'; ctx.stroke();
-        ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(-0.08, -0.3); ctx.quadraticCurveTo(0.55, -0.4, 1.18, -0.04);
-        ctx.lineWidth = 0.05; ctx.strokeStyle = 'rgb(255,120,45)'; ctx.stroke();                                         // สันหัวสว่าง
-        ctx.beginPath(); ctx.moveTo(0.1, 0.02); ctx.quadraticCurveTo(0.55, -0.06, 1.0, -0.02);                         // รอยลาวาเรืองตามแก้ม
-        ctx.moveTo(0.3, -0.18); ctx.lineTo(0.62, -0.15);
-        ctx.lineWidth = 0.035; ctx.strokeStyle = `rgba(255,150,40,${0.6 + 0.3 * Math.sin(t * 9)})`; ctx.stroke();
-      } else {
-        const g = (x, y, r, img, a) => { ctx.globalAlpha = a * hf.al; ctx.drawImage(img, x - r, y - r, r * 2, r * 2); };
-        for (let i = 0; i < 8; i++) { const fl = Math.abs(Math.sin(t * 9 + i * 1.3)); g(-0.05 - i * 0.14, -0.34 + i * 0.05 - 0.14 * fl, 0.22 + 0.1 * fl, SPR[1], 0.6); }     // แผงคอเปลวไฟ
-        for (let i = 0; i < 5; i++) { const f = i / 4, fl = Math.abs(Math.sin(t * 11 + i * 2.1)); g(0.1 + f * 0.95, 0.12 - f * 0.1 + 0.05 * fl, 0.12 + 0.05 * fl, SPR[1], 0.35); }   // ไฟเลียใต้หัว
-        g(0.55, -0.05, 0.5, SPR[1], 0.25);                                                                                     // หัวร้อนเรืองทั้งหัว
-        g(1.18, -0.04, 0.16 + 0.04 * Math.sin(t * 20), SPR[0], 0.8); g(1.2, -0.04, 0.06, SPR[2], 1);                          // ปลายหัวร้อนจัด
-      }
-      ctx.restore();
-    },
-    // หัวตรง (ตอนพุ่งเข้าหาจอ): เขาสองข้าง หัวลุกเป็นลูกไฟทั้งลูก ไม่มีหน้า
-    faceFront(s, hf, solid) {
-      const t = S.time, sc = hf.L * 0.9;
-      ctx.save(); ctx.translate(hf.x, hf.y); ctx.scale(sc, sc);
-      const px = 1 / sc, poly = pts => { ctx.beginPath(); for (const p of pts) ctx.lineTo(p[0], p[1]); ctx.closePath(); };
-      if (solid) {
-        for (const sd of [-1, 1]) {
-          ctx.beginPath(); ctx.moveTo(sd * 0.22, -0.4); ctx.quadraticCurveTo(sd * 0.72, -0.8, sd * 1.08, -1.25); ctx.quadraticCurveTo(sd * 0.58, -0.68, sd * 0.42, -0.26); ctx.closePath();
-          ctx.fillStyle = 'rgb(110,40,16)'; ctx.fill(); ctx.lineWidth = 1.5 * px; ctx.strokeStyle = 'rgb(30,8,2)'; ctx.stroke();
-          poly([[sd * 0.42, -0.12], [sd * 0.98, -0.34], [sd * 0.72, -0.02], [sd * 1.04, 0.16], [sd * 0.66, 0.16], [sd * 0.84, 0.36], [sd * 0.42, 0.2]]);
-          ctx.fillStyle = 'rgb(62,20,10)'; ctx.fill(); ctx.strokeStyle = 'rgb(40,8,0)'; ctx.stroke();
-        }
-        ctx.beginPath(); ctx.ellipse(0, -0.02, 0.48, 0.5, 0, 0, TAU); ctx.fillStyle = 'rgb(40,13,7)'; ctx.fill();
-      } else {
-        const g = (x, y, r, img, a) => { ctx.globalAlpha = a * hf.al; ctx.drawImage(img, x - r, y - r, r * 2, r * 2); };
-        for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + t * 2, fl = Math.abs(Math.sin(t * 9 + i * 1.7)); g(Math.cos(a) * 0.5, -0.02 + Math.sin(a) * 0.5 - 0.12 * fl, 0.24 + 0.12 * fl, SPR[1], 0.55); }
-        g(0, -0.02, 0.85, SPR[1], 0.75); g(0, -0.02, 0.42, SPR[0], 0.85); g(0, -0.02, 0.2, SPR[2], 1);                   // ลูกไฟร้อนจัดตรงกลาง
-      }
+      s.fr = null;
+      if (s.end >= 0 || !s.R3 || (s.pass && s.pass.gap != null)) return;
+      const F = s.fr = this.project(s), U = F.U;
+      ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      // ลำดับ: ปีก/ขาข้างไกล → ตัว → หัว → ขา/ปีกข้างใกล้ (มุมหน้า: ปีกทั้งสองอยู่หลังตัว)
+      const nearW = F.wings.find(w => w.sd === F.near), farW = F.wings.find(w => w.sd !== F.near);
+      const nearL = F.legs.find(l => l.sd === F.near), farL = F.legs.find(l => l.sd !== F.near);
+      this.wingSolid(farW, true, U); if (!F.side) this.wingSolid(nearW, false, U);
+      this.legSolid(farL, true, U);
+      this.bodySolid(F); this.headSolid(F);
+      this.legSolid(nearL, false, U);
+      if (F.side) this.wingSolid(nearW, false, U);
       ctx.restore();
     },
     // ไฟลากพื้น (ชั้นเรืองแสง): เส้นรอยไหม้เรืองเชื่อมกองไฟ + แสงไฟบนพื้น + ลิ้นไฟลุกขึ้นจากพื้น
@@ -4627,57 +4668,60 @@ const SPI = {
       }
       ctx.globalAlpha = 1;
     },
+    // ชั้นเรืองแสงของปีก: พังผืดส่องไฟ เส้นเลือดลาวาตามกระดูกนิ้ว ขอบปีกไหม้เป็นไฟ
+    wingGlow(w, far, U) {
+      if (!this.wingOk(w)) return;
+      const k = U * w.Wr.k, t = S.time;
+      this.wingPath(w); ctx.fillStyle = far ? 'rgba(255,60,10,0.05)' : 'rgba(255,80,16,0.11)'; ctx.fill();
+      ctx.beginPath(); for (const p of w.T) { ctx.moveTo(w.Wr.x, w.Wr.y); ctx.quadraticCurveTo((w.Wr.x * 0.6 + p.x * 0.4), (w.Wr.y * 0.6 + p.y * 0.4), p.x, p.y); }
+      glowStroke(Math.max(0.6, Math.min(4, 0.007 * k)), far ? 0.12 : 0.25);
+      ctx.beginPath(); ctx.moveTo(w.T[0].x, w.T[0].y);
+      for (let i = 0; i < 4; i++) { const c = w.C[i], n = i < 3 ? w.T[i + 1] : w.Bf; ctx.quadraticCurveTo(c.x, c.y, n.x, n.y); }
+      glowStroke(Math.max(0.8, Math.min(6, 0.014 * k)), (far ? 0.35 : 0.7) * (0.8 + 0.2 * Math.sin(t * 17)));
+      for (let i = 0; i < 4; i++) sprA(SPR[1], w.T[i].x, w.T[i].y, 0.13 * k, far ? 0.25 : 0.5);
+    },
     draw(s) {
       if (s.t < 1.2) drawSigil(s.o, V(0, 0, 1), 0.28, Math.max(0, 1 - s.t / 1.2));      // วงเวทประตูไฟตอนมังกรโผล่
       this.drawTrail(s);
-      const fr = s.fr, fade = s.end >= 0 ? Math.max(0, 1 - s.end / 0.4) : 1;
-      if (!fr || fade <= 0) return;
-      const Q = fr.Q, t = S.time, hf = fr.hf;
-      // ตอนหันหน้าเข้าจอ ตัวอยู่ข้างหลังหัว: ไม่วาดแสงของช่วงตัวที่หัวบังอยู่ · ช่วงตัวที่ใหญ่เต็มจอ (กำลังทะลุจอ) ข้ามไฟไปเลย ไม่ให้กระตุก
-      const hid = p => p.r > 320 || (hf && hf.fa > 0.5 && Math.hypot(p.x - hf.x, p.y - hf.y) < hf.L * 1.15);
-      if (Q.length >= 3) {
-        for (let i = 0; i < Q.length; i += 2) {      // ไอร้อนเรืองรอบทั้งตัว
-          if (hid(Q[i])) continue; const p = Q[i]; sprA(SPR[1], p.x, p.y, p.r * 2.6, 0.16 * fade);
+      const F = s.fr; if (!F) return;
+      const t = S.time, U = F.U, sp = F.sp, nearW = F.wings.find(w => w.sd === F.near), farW = F.wings.find(w => w.sd !== F.near);
+      this.wingGlow(farW, true, U);
+      // ไอร้อนเรืองรอบตัว
+      for (let i = 0; i < sp.length; i += 2) { const p = sp[i]; if (!p || p.r > 400) continue; sprA(SPR[1], p.x, p.y, p.r * 2.2, 0.1); }
+      // รอยแตกลาวาเรืองตามสีข้างและท้อง (เต้นเป็นจังหวะเหมือนหัวใจเตาหลอม)
+      const pul = 0.65 + 0.35 * Math.sin(t * 6);
+      const line = (A, i0, i1, gap) => { ctx.beginPath(); let pen = false; for (let i = i0; i < i1; i++) { const p = A[i]; if (!p || (gap && hash(i * 7.3 + 1) < gap)) { pen = false; continue; } pen ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); pen = true; } };
+      const r0 = sp[3] ? sp[3].r : 5;
+      line(F.flank, 1, F.nBody + 4, 0.35); glowStroke(Math.max(0.8, Math.min(5, r0 * 0.05)), 0.5 * pul);       // รอยแตกเป็นช่วงๆ
+      line(F.bel, 2, F.nBody); glowStroke(Math.max(0.8, Math.min(5, r0 * 0.04)), 0.12 + 0.55 * s.br);      // ท้องเรืองเมื่อจะพ่นไฟ
+      // ลาวาไหลเป็นจังหวะจากอกไปคอ (ก่อนพ่นไฟ)
+      for (let i = 1; i < F.nBody; i++) { const p = F.flank[i], w = Math.pow(Math.max(0, Math.sin(t * 7 + i * 0.6)), 6); if (!p || w < 0.05) continue; sprA(SPR[1], p.x, p.y, sp[i].r * 0.8, 0.5 * w); }
+      // ปลายหนามหลังร้อนแดง
+      for (const sk of F.spikes) { const c = sk[2]; if (c) sprA(SPR[1], c.x, c.y, Math.max(2, 0.05 * U * c.k), 0.4); }
+      // อก/คอเรืองเมื่อจะพ่นไฟ
+      if (F.chest) sprA(SPR[1], F.chest.x, F.chest.y, 0.3 * U * F.chest.k, 0.25 + 0.45 * s.br);
+      if (F.throat) sprA(SPR[1], F.throat.x, F.throat.y, 0.15 * U * F.throat.k, 0.2 + 0.6 * s.br);
+      // รอยปากเรืองไฟ (ไม่มีตา)
+      if (F.jaw.every(Boolean)) { ctx.beginPath(); ctx.moveTo(F.jaw[0].x, F.jaw[0].y); ctx.lineTo(F.jaw[1].x, F.jaw[1].y); ctx.lineTo(F.jaw[2].x, F.jaw[2].y); glowStroke(Math.max(0.8, Math.min(5, 0.012 * U * F.jaw[1].k)), 0.75); }
+      // ปลายหางเป็นพู่ไฟ
+      const sd = F.spade; if (sd[2] && sd[0]) { const k = U * sd[2].k, an = Math.atan2(sd[2].y - sd[0].y, sd[2].x - sd[0].x);
+        sprA(SPR[1], sd[2].x, sd[2].y, 0.25 * k, 0.5);
+        for (let j = 0; j < 2; j++) { ctx.save(); ctx.translate(sd[2].x, sd[2].y); ctx.rotate(an + Math.PI / 2 + (j - 0.5) * 0.5);
+          flameTongue(0, 0, 0.05 * k, 0.32 * k * (0.8 + 0.3 * Math.sin(t * 12 + j * 2)), Math.sin(t * 7 + j) * 0.06 * k, 0.85); ctx.restore(); } }
+      // ไฟพ่นออกจากปากเป็นกรวยเปลวไฟ
+      const m = F.mouth;
+      if (m && s.br > 0.05) {
+        const qa = s.aim && (!s.aim.r || liveT(s.aim)) ? proj(s.aim) : null, hl = 0.4 * U * m.k;
+        const an = qa ? Math.atan2(qa.y - m.y, qa.x - m.x) : 0, Lb = Math.min(hl * 6, qa ? Math.hypot(qa.x - m.x, qa.y - m.y) * 1.05 : hl * 2.5) * s.br;
+        if (qa) {
+          sprA(SPR[1], m.x + Math.cos(an) * Lb * 0.5, m.y + Math.sin(an) * Lb * 0.5, Lb * 0.55, 0.45 * s.br);
+          for (let j = 0; j < 7; j++) { const spn = (j - 3) * 0.07 + Math.sin(t * 17 + j * 2) * 0.03, h = Lb * (0.7 + 0.3 * Math.sin(t * 21 + j * 1.7));
+            ctx.save(); ctx.translate(m.x, m.y); ctx.rotate(an + spn + Math.PI / 2); flameTongue(0, 0, hl * 0.13 * (1 + Math.abs(j - 3) * 0.08), h, Math.sin(t * 11 + j) * h * 0.08, 0.85 * s.br); ctx.restore(); }
+          sprA(SPR[2], m.x, m.y, hl * 0.25, s.br);
         }
-        const tq = (t * 12) | 0;
-        for (let i = 1; i < Q.length - 1; i += 2) {   // ไฟลุกท่วมตัว: ก้อนไฟม้วนลอยขึ้นจากผิวมังกรตลอดเวลา
-          if (hid(Q[i])) continue; const p = Q[i], ph = (t * 1.3 + hash(i) ) % 1;
-          fireTex(p.x + p.nx * p.r * 0.3, p.y - p.r * (0.2 + ph * 1.6), p.r * (1 - ph * 0.4), p.r * 1.2, 1.2 + ph * 2.6, i + tq, 0.42 * (1 - ph) * fade, FBALL_TX);
-        }
-        if (Q.length > 6) for (const f of [0.2, 0.5, 0.8]) { const p = Q[Math.floor(f * (Q.length - 1))]; hazeAt(p.x, p.y - p.r * 1.5, p.r * 5, p.r * 5, 2.5); }
-        if (s.sp && Math.random() < 0.6) { const P3 = s.sp[1 + Math.floor(Math.random() * (s.sp.length - 2))];   // ควันดำลอยจากหลังมังกร
-          if (P3) addP({ x: P3.x, y: P3.y - 0.05, z: P3.z, vx: (Math.random() - 0.5) * 0.2, vy: -0.4 - Math.random() * 0.3, vz: 0, t: 0, life: 1.6 + Math.random(), s: 0.1 + Math.random() * 0.06, drag: 1, g: -0.1, grow: 1.6,
-            sh: 'smoke', sc: 'soot', vi: (Math.random() * 4) | 0, al: 0.3 * fade, rot: Math.random() * TAU, vr: (Math.random() - 0.5), dl: 0.15 }); }
-        for (let i = 1; i < Q.length - 1; i++) {      // แผงหลังเป็นเปลวไฟจริง ปลิวไปทางหาง
-          if (hid(Q[i])) continue;
-          const p = Q[i], f = i / Q.length, fl = 0.7 + 0.3 * Math.sin(t * 13 + i * 1.9) + 0.12 * Math.sin(t * 23 + i * 3.1);
-          const dx = p.nx - p.tx * 0.75, dy = p.ny - p.ty * 0.75, h = p.r * (1.5 + 1.1 * Math.sin(Math.PI * Math.min(1, f * 1.4))) * fl;
-          ctx.save(); ctx.translate(p.x + p.nx * p.r * 0.85, p.y + p.ny * p.r * 0.85); ctx.rotate(Math.atan2(dy, dx) + Math.PI / 2);
-          flameTongue(0, 0, p.r * 0.42, h, Math.sin(t * 9 + i) * p.r * 0.4, 0.85 * fade); ctx.restore();
-        }
-        for (let i = 1; i < Q.length - 1; i++) {      // ลาวาเต้นเป็นจังหวะไหลไปตามตัว (ใต้เกล็ด)
-          if (hid(Q[i])) continue;
-          const p = Q[i], w = Math.pow(Math.max(0, Math.sin(t * 7 - i * 0.45)), 6); if (w < 0.05) continue;
-          sprA(SPR[1], p.x + p.nx * p.r * 0.35, p.y + p.ny * p.r * 0.35, p.r * 0.9, 0.55 * w * fade); sprA(SPR[2], p.x + p.nx * p.r * 0.35, p.y + p.ny * p.r * 0.35, p.r * 0.25, 0.6 * w * fade);
-        }
-        ctx.globalAlpha = 1;
-        ctx.beginPath(); let pen = false;
-        for (const p of Q) { if (hid(p)) { pen = false; continue; } const x = p.x + p.nx * p.r, y = p.y + p.ny * p.r; pen ? ctx.lineTo(x, y) : ctx.moveTo(x, y); pen = true; }
-        glowStroke(Math.max(1, Math.min(6, Q[0].r * 0.06)), 0.6 * fade);
-        const tl = Q[Q.length - 1], s2 = Math.max(8, Q[0].r * 1.5), tx = tl.x - tl.tx * tl.r * 3, ty = tl.y - tl.ty * tl.r * 3;     // ไฟปลายหาง
-        ctx.globalAlpha = 0.8 * fade; ctx.drawImage(SPR[1], tx - s2, ty - s2, s2 * 2, s2 * 2); ctx.drawImage(SPR[0], tx - s2 * 0.45, ty - s2 * 0.45, s2 * 0.9, s2 * 0.9);
-        for (let j = 0; j < 3; j++) { ctx.save(); ctx.translate(tx, ty); ctx.rotate(Math.atan2(-tl.ty, -tl.tx) + Math.PI / 2 + (j - 1) * 0.35);   // หางเป็นพู่ไฟ
-          flameTongue(0, 0, s2 * 0.22, s2 * (1.3 + 0.4 * Math.sin(t * 12 + j * 2)), Math.sin(t * 7 + j) * s2 * 0.25, 0.9 * fade); ctx.restore(); }
       }
-      if (hf && s.br > 0.05 && hf.fa < 0.5) {        // ไฟพ่นออกจากปากเป็นกรวยเปลวไฟจริง
-        const ca = Math.cos(hf.ang), sa = Math.sin(hf.ang), mx = hf.x + (0.95 * ca - 0.06 * hf.flip * sa) * hf.L, my = hf.y + (0.95 * sa + 0.06 * hf.flip * ca) * hf.L;
-        const qa = s.aim && liveT(s.aim) ? proj(s.aim) : null, an = qa ? Math.atan2(qa.y - my, qa.x - mx) : hf.ang, Lb = Math.min(hf.L * 3.2, qa ? Math.hypot(qa.x - mx, qa.y - my) * 1.05 : hf.L * 2.5) * s.br;
-        sprA(SPR[1], mx + Math.cos(an) * Lb * 0.5, my + Math.sin(an) * Lb * 0.5, Lb * 0.55, 0.45 * fade * s.br);
-        for (let j = 0; j < 7; j++) { const sp = (j - 3) * 0.07 + Math.sin(t * 17 + j * 2) * 0.03, h = Lb * (0.7 + 0.3 * Math.sin(t * 21 + j * 1.7));
-          ctx.save(); ctx.translate(mx, my); ctx.rotate(an + sp + Math.PI / 2); flameTongue(0, 0, hf.L * 0.13 * (1 + Math.abs(j - 3) * 0.08), h, Math.sin(t * 11 + j) * h * 0.08, 0.85 * fade * s.br); ctx.restore(); }
-        sprA(SPR[2], mx, my, hf.L * 0.25, fade * s.br);
-      }
-      if (fr.hf) this.faces(s, fr.hf, false, fade);
+      this.wingGlow(nearW, false, U);
+      if (F.side && sp[4]) hazeAt(sp[4].x, sp[4].y - sp[4].r * 2, sp[4].r * 6, sp[4].r * 5, 2.5);
       ctx.globalAlpha = 1;
     },
   },
@@ -8197,7 +8241,7 @@ if (QS.get('room')) {
   setTimeout(() => { dEl('duelBox').scrollIntoView({ block: 'center' }); duelJoin(code); }, 300);
 }
 setLobby('idle');
-window.__hp = { hands, players, S, ROI, PERF, sfx, ESND };     // ไว้ตรวจดูสถานะเกมจากหน้าต่างนักพัฒนา
+window.__hp = { hands, players, S, ROI, PERF, sfx, ESND, SPI, specials, targets, EK };     // ไว้ตรวจดูสถานะเกมจากหน้าต่างนักพัฒนา
 </script>
 </body>
 </html>
