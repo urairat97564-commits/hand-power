@@ -839,13 +839,15 @@ const sfx = {
       this.o1.start(); this.o2.start();
     } catch (e) { this.ac = null; }
   },
+  // เสียงตอนชาร์จ: เสียงหึ่ง (ออสซิลเลเตอร์) + เนื้อเสียงประจำธาตุ (bed) + เสียงแทรกสุ่มๆ (sprinkle) · ทุกอย่างดังขึ้น/สูงขึ้นตามพลัง
   hum(level, ch) {
-    const ac = this.ac; if (!ac) return; const t = ac.currentTime;
-    this.humG.gain.setTargetAtTime(this.on ? level * 0.16 : 0, t, 0.06);
-    this.o1.frequency.setTargetAtTime(60 + ch * 240, t, 0.08);
-    this.o2.frequency.setTargetAtTime(60.6 + ch * 243, t, 0.08);
-    this.humF.frequency.setTargetAtTime(250 + ch * 2600, t, 0.08);
+    const ac = this.ac; if (!ac) return; const t = ac.currentTime, P = this.HUM[this.bedK || 'ki'], f = P.f0 + Math.min(1.5, ch) * P.fr;
+    this.humG.gain.setTargetAtTime(this.on ? level * 0.16 * P.g : 0, t, 0.06);
+    this.o1.frequency.setTargetAtTime(f, t, 0.08);
+    this.o2.frequency.setTargetAtTime(f * P.d, t, 0.08);
+    this.humF.frequency.setTargetAtTime(P.c0 + Math.min(1.5, ch) * P.cr, t, 0.08);
     this.bed?.(level, ch, t);
+    this.sprinkle?.(level, ch);
   },
   // ตั้งระดับเสียงตาม VOL (ไล่ระดับแบบหูคน: ครึ่งทาง = เบาลงชัดเจน)
   applyVol(now) {
@@ -5047,7 +5049,7 @@ Object.assign(sfx, {
   // เสียงหึ่งตอนชาร์จ: คลื่นเสียงต่างกันตามธาตุ
   humType(k) {
     if (!this.o1) return;
-    const m = { ki: ['sawtooth', 'square'], fire: ['sawtooth', 'sawtooth'], water: ['sine', 'triangle'], wind: ['triangle', 'sine'], earth: ['square', 'sawtooth'], ice: ['triangle', 'sine'], thunder: ['square', 'square'] }[k] || ['sawtooth', 'square'];
+    const m = { ki: ['sawtooth', 'square'], fire: ['sawtooth', 'sawtooth'], water: ['sine', 'sine'], wind: ['triangle', 'sine'], earth: ['square', 'sine'], ice: ['sine', 'triangle'], thunder: ['square', 'sawtooth'] }[k] || ['sawtooth', 'square'];
     this.o1.type = m[0]; this.o2.type = m[1]; this.bedK = k;
   },
   glass(n = 5, base = 2400) { for (let i = 0; i < n; i++) this.later(i * 28, () => this.tone('triangle', base + Math.random() * 2600, (base + Math.random() * 2600) * 0.8, 0.22, 0.045)); this.noise1(0.35, 'highpass', 7000, 3000, 0.28); },
@@ -5110,13 +5112,32 @@ Object.assign(sfx, {
   energy(dur, f0, f1, vol) { this.osc('sawtooth', f0, f1, dur, vol * 0.6, f0 * 0.02, 7); this.osc('sine', f0 * 1.5, f1 * 1.5, dur, vol, f0 * 0.03, 5.5); },   // พลังงานหึ่งๆ
   // เสียงพื้นหลังตอนชาร์จ: ไฟไหม้เปาะแปะ / น้ำกลั่กๆ / ลมหวีด / หินครืด / น้ำแข็งเปรี๊ยะ / ไฟฟ้าช็อต (ดังขึ้นตามพลังที่ชาร์จ)
   BED: {
-    ki: { n: 0, c: 0 },
-    fire: { n: 0.5, nt: 'lowpass', nf: 520, c: 0.75, ct: 'highpass', cf: 1400, cr: 1 },
-    water: { n: 0.25, nt: 'bandpass', nf: 380, nq: 2, c: 0.9, ct: 'bandpass', cf: 750, cq: 9, cr: 0.35 },
-    wind: { n: 0.7, nt: 'bandpass', nf: 600, nq: 7, sw: 1500, c: 0 },
-    earth: { n: 0.6, nt: 'lowpass', nf: 150, c: 0.6, ct: 'bandpass', cf: 620, cq: 0.7, cr: 0.5 },
-    ice: { n: 0.1, nt: 'highpass', nf: 6000, c: 0.45, ct: 'highpass', cf: 5200, cr: 1.6 },
-    thunder: { n: 0.08, nt: 'highpass', nf: 3000, c: 0.7, ct: 'highpass', cf: 3000, cr: 2.2 },
+    ki: { n: 0.18, nt: 'bandpass', nf: 900, nq: 3, sw: 2200, wf: 0.5, wa: 250, c: 0 },                                      // พลังงาน: ลมพลังหวีดสูงขึ้นเรื่อยๆ
+    fire: { n: 1.1, nt: 'lowpass', nf: 260, sw: 1100, pf: 2.6, pa: 0.35, c: 1, ct: 'highpass', cf: 1300, cr: 1 },            // ไฟ: ไฟลุกโหมกระพือ + เปาะแปะ
+    water: { n: 0.95, nt: 'bandpass', nf: 260, nq: 4, sw: 420, wf: 1.3, wa: 130, c: 1, ct: 'bandpass', cf: 700, cq: 9, cr: 0.35 },   // น้ำ: น้ำวนส่ายไปมา + กลั่กๆ
+    wind: { n: 1.45, nt: 'bandpass', nf: 480, nq: 8, sw: 1700, wf: 0.6, wa: 320, pf: 0.9, pa: 0.4, c: 0 },                   // ลม: ลมหวีดหวิวกระโชกเป็นระลอก
+    earth: { n: 1.1, nt: 'lowpass', nf: 110, sw: 160, pf: 1.7, pa: 0.25, c: 0.85, ct: 'bandpass', cf: 600, cq: 0.7, cr: 0.5 },     // ดิน: ดินครางสั่นสะเทือน + หินครืด
+    ice: { n: 0.22, nt: 'highpass', nf: 5500, wf: 0.4, wa: 800, c: 0.7, ct: 'highpass', cf: 5000, cr: 1.6 },                  // น้ำแข็ง: ลมเย็นแหลม + น้ำแข็งเกาะเปรี๊ยะ
+    thunder: { n: 0.25, nt: 'highpass', nf: 2600, fl: 0.9, c: 1, ct: 'highpass', cf: 2800, cr: 2.2 },                        // สายฟ้า: ไฟฟ้าซ่าแลบไม่เป็นจังหวะ
+  },
+  // เสียงหึ่ง: g = ความดัง · ความถี่ f0 + พลัง × fr · d = ตัวที่สอง (ทำเสียงตีกัน/คู่แปด) · c0 cr = ฟิลเตอร์
+  HUM: {
+    ki: { g: 1, f0: 60, fr: 240, d: 1.01, c0: 250, cr: 2600 },          // พลังงานหึ่งไต่ระดับแบบเดิม
+    fire: { g: 0.3, f0: 38, fr: 34, d: 1.02, c0: 120, cr: 260 },       // เตาไฟครางต่ำๆ
+    water: { g: 0, f0: 80, fr: 60, d: 1.01, c0: 300, cr: 300 },
+    wind: { g: 0, f0: 80, fr: 60, d: 1.01, c0: 300, cr: 300 },
+    earth: { g: 0.45, f0: 30, fr: 26, d: 1.035, c0: 110, cr: 160 },    // แผ่นดินสั่น (สองเสียงตีกันเป็นจังหวะ)
+    ice: { g: 0.3, f0: 760, fr: 1000, d: 1.006, c0: 3200, cr: 3000 },  // แก้วร้องใสๆ เย็นๆ
+    thunder: { g: 0.75, f0: 52, fr: 60, d: 2.004, c0: 700, cr: 3200 }, // ไฟฟ้าแรงสูงหึ่ง
+  },
+  SPRK: {
+    ki: [[2.2, function (c) { const f = 1300 + c * 1700; this.tone('sine', f, f * 1.25, 0.22, 0.02); }]],
+    fire: [[5, function (c) { this.crackle(0.07, 0.3 + 0.3 * c, 'highpass', 1100, 0.9); }], [0.8, function (c) { this.fwoosh(0.3 + 0.35 * c); }]],
+    water: [[5, function (c) { this.bubbles(2, 0.12, 0.045 + 0.03 * c, 420 + c * 200); }], [0.9, function () { const f = 160 + Math.random() * 120; this.tone('sine', f, f * 2.4, 0.16, 0.05); }]],
+    wind: [[1.1, function (c) { const f = 900 + c * 1300 + Math.random() * 300; this.whistle(0.5, f, f * 1.35, 0.02 + 0.015 * c); }], [0.8, function (c) { this.noise1(0.5, 'bandpass', 700, 2600, 0.12 + 0.1 * c, 5); }]],
+    earth: [[3, function (c) { this.gravel(0.14, 0.22 + 0.2 * c); }], [0.7, function (c) { this.thud(0.18 + 0.25 * c); }]],
+    ice: [[2.6, function (c) { this.chime(1, 2500 + Math.random() * 1500, 0.02 + 0.015 * c); }], [2, function (c) { this.frost(0.08, 0.2 + 0.2 * c); }]],
+    thunder: [[5, function (c) { this.spark(0.05 + Math.random() * 0.06, 0.25 + 0.25 * c); }], [0.9, function (c) { this.buzz(0.12, 0.04 + 0.04 * c, 90 + Math.random() * 60); }], [0.25, function (c) { if (c > 0.8) this.thunder(0.18); }]],
   },
   bed(level, ch, t) {
     const ac = this.ac, B = this.BED[this.bedK || 'ki'];
@@ -5124,11 +5145,19 @@ Object.assign(sfx, {
       const mk = (buf, off) => { const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; const f = ac.createBiquadFilter(), g = ac.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(this.humBus); s.start(0, off); return { s, f, g }; };
       this.bedN = mk(this.noise, 0.3); this.bedC = mk(this.crkBuf(), 0.7);
     }
-    const on = this.on && level > 0 ? 1 : 0, k = Math.min(1.5, ch);
-    if (B.n) { this.bedN.f.type = B.nt; this.bedN.f.Q.value = B.nq || 0.7; this.bedN.f.frequency.setTargetAtTime(B.nf + (B.sw || 0) * k, t, 0.1); }
-    this.bedN.g.gain.setTargetAtTime(on * (B.n || 0) * level * (0.35 + 0.65 * k) * 0.35, t, 0.08);
+    const on = this.on && level > 0 ? 1 : 0, k = Math.min(1.5, ch), T2 = Math.PI * 2;
+    // pf/pa = ความดังขึ้นลงเป็นจังหวะ (ไฟหายใจ ลมกระโชก) · wf/wa = ความถี่ส่ายไปมา (น้ำวน ลมหวีด) · fl = สั่นแบบสุ่ม (ไฟฟ้าแลบ)
+    const pul = 1 + (B.pa || 0) * Math.sin(t * T2 * (B.pf || 0)) + (B.fl ? (Math.random() - 0.5) * B.fl : 0);
+    if (B.n) { this.bedN.f.type = B.nt; this.bedN.f.Q.value = B.nq || 0.7; this.bedN.f.frequency.setTargetAtTime(Math.max(40, B.nf + (B.sw || 0) * k + (B.wa || 0) * Math.sin(t * T2 * (B.wf || 0))), t, 0.04); }
+    this.bedN.g.gain.setTargetAtTime(on * (B.n || 0) * level * (0.35 + 0.65 * k) * 0.35 * pul, t, 0.04);
     if (B.c) { this.bedC.f.type = B.ct; this.bedC.f.Q.value = B.cq || 0.8; this.bedC.f.frequency.value = B.cf; this.bedC.s.playbackRate.setTargetAtTime(B.cr * (0.8 + 0.5 * k), t, 0.1); }
-    this.bedC.g.gain.setTargetAtTime(on * (B.c || 0) * level * (0.3 + 0.7 * k) * 0.4, t, 0.08);
+    this.bedC.g.gain.setTargetAtTime(on * (B.c || 0) * level * (0.3 + 0.7 * k) * 0.4 * (B.fl ? pul : 1), t, 0.04);
+  },
+  // เสียงแทรกระหว่างชาร์จ (สุ่มตามเวลาจริง ยิ่งพลังมากยิ่งถี่): ฟองน้ำผุด ระฆังน้ำแข็ง ไฟฟ้าช็อต หินกลิ้ง ไฟพรึ่บ ลมหวีด
+  sprinkle(level, ch) {
+    const now = performance.now(), dt = Math.min(0.1, (now - (this.spLast || now)) / 1000); this.spLast = now;
+    const L = this.SPRK[this.bedK || 'ki']; if (!this.on || level <= 0 || !L) return;
+    for (const [rate, fn] of L) if (Math.random() < rate * (0.3 + Math.min(1.2, ch)) * dt) fn.call(this, Math.min(1.2, ch));
   },
 });
 const ESND = {
