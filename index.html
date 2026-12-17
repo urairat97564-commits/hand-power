@@ -627,6 +627,24 @@ void main(){
   if (uS == 0) { if (nf < fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233)))*43758.5453)) discard; }
   else o *= nf;
 }`;
+  // ภาพ 2 มิติลอยในฉาก 3 มิติ (บิลบอร์ด): ไฟ ควัน แสงนุ่ม ประกาย หิมะ · เบากว่าทรงกลมมาก (สี่เหลี่ยม 2 สามเหลี่ยม)
+  const VS_S = `#version 300 es
+layout(location=0) in vec3 aP;
+layout(location=2) in vec3 iP; layout(location=3) in vec3 iX; layout(location=4) in vec3 iY; layout(location=5) in vec3 iZ; layout(location=6) in vec4 iC;
+uniform vec4 uProj; uniform vec2 uDep;
+out vec2 vU; out vec4 vC; out float vZ;
+void main(){
+  vec3 w = iP + iX*aP.x + iY*aP.y; vU = iZ.xy + (aP.xy*0.5 + 0.5)*iZ.z; vC = iC; vZ = w.z;
+  gl_Position = vec4(w.x*uProj.x + uProj.z*w.z, -w.y*uProj.y - uProj.w*w.z, w.z*uDep.x + uDep.y, w.z);
+}`;
+  const FS_S = `#version 300 es
+precision mediump float;
+in vec2 vU; in vec4 vC; in float vZ; uniform sampler2D uA; uniform int uM;
+out vec4 o;
+void main(){
+  vec4 t = texture(uA, vU); float k = vC.a*smoothstep(0.14, 0.34, vZ);
+  o = uM == 7 ? vec4(t.rgb*vC.rgb*k, 0.0) : vec4(t.rgb*vC.rgb*k, t.a*k);
+}`;
   const VS_BG = `#version 300 es
 out vec2 vS; uniform vec2 uWH;
 void main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); vS = vec2(p.x, 1.0 - p.y)*2.0*uWH*0.5; gl_Position = vec4(p*2.0 - 1.0, 0.9999, 1.0); }`;
@@ -655,8 +673,8 @@ void main(){
     for (let i = 0; i < n; i++) { const nm = gl.getActiveUniform(p, i).name.replace(/\[0\]$/, ''); u[nm] = gl.getUniformLocation(p, nm); }
     return { p, u };
   }
-  let PI_, PT_, PB_;
-  try { PI_ = prog(VS_I, FS); PT_ = prog(VS_T, FS); PB_ = prog(VS_BG, FS_BG); } catch (e) { console.error(e); return R3stub(String(e)); }
+  let PI_, PT_, PB_, PS_;
+  try { PI_ = prog(VS_I, FS); PT_ = prog(VS_T, FS); PB_ = prog(VS_BG, FS_BG); PS_ = prog(VS_S, FS_S); } catch (e) { console.error(e); return R3stub(String(e)); }
   // ---------- รูปทรงต้นแบบ (หน่วย 1) ----------
   function icosphere(sub) {
     const t = (1 + Math.sqrt(5)) / 2; let P = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map(v => { const l = Math.hypot(...v); return v.map(x => x / l); });
@@ -715,8 +733,9 @@ void main(){
   { const v = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], T = [];
     for (const a of [0, 1]) for (const b of [2, 3]) for (const c of [4, 5]) T.push([v[a], v[b], v[c]]);
     mkGeo('oct', flat(T)); }
+  mkGeo('quad', { pos: [-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], nrm: [0, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1], idx: [0, 1, 2, 0, 2, 3] });
   // ---------- คิววาดต่อเฟรม ----------
-  const ORDER = [0, 1, 6, 4, 2, 3, 5];       // ทึบ → ใส → น้ำ → ควัน → พลัง → แสงนุ่ม → ประกาย
+  const ORDER = [0, 1, 6, 4, 8, 2, 3, 7, 5];       // ทึบ → ใส → น้ำ → ควัน → ภาพควัน → พลัง → แสงนุ่ม → ภาพแสง/ไฟ → ประกาย
   const Q = new Map();     // key `${geo}|${style}` → { geo, st, a: Float32Array, n }
   function bucket(geo, st) { const k = geo + '|' + st; let b = Q.get(k); if (!b) { b = { geo, st, a: new Float32Array(16 * 64), n: 0 }; Q.set(k, b); } return b; }
   const C = c => c;      // สีเป็น [r,g,b] 0..255
@@ -725,6 +744,7 @@ void main(){
     const b = bucket(geo, st); if ((b.n + 1) * 16 > b.a.length) { const na = new Float32Array(b.a.length * 2); na.set(b.a); b.a = na; }
     const o = b.n * 16, A = b.a; A[o] = p.x; A[o + 1] = p.y; A[o + 2] = p.z; A[o + 3] = X.x; A[o + 4] = X.y; A[o + 5] = X.z; A[o + 6] = Y.x; A[o + 7] = Y.y; A[o + 8] = Y.z; A[o + 9] = Z.x; A[o + 10] = Z.y; A[o + 11] = Z.z;
     A[o + 12] = col[0] / 255; A[o + 13] = col[1] / 255; A[o + 14] = col[2] / 255; A[o + 15] = a; b.n++; nInst++;
+    if (R.dbg && p.z > 0.05) { const q = F / p.z, r = Math.max(len(X), len(Y), len(Z)) * q * 2; R.cov[st] = (R.cov[st] || 0) + Math.min(st >= 7 ? 4 * len(X) * len(Y) * q * q : r * r, W * H * 1.5) / (W * H); }
   }
   const Xa = V(1, 0, 0), Ya = V(0, 1, 0), Za = V(0, 0, 1);
   // แกนตั้งฉากกับทิศ d (สำหรับวางของตามแนว)
@@ -779,25 +799,68 @@ void main(){
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([6, 8, 13, 255]));
   const bgVao = gl.createVertexArray();
-  let vT = -1, camOn = false, sh = [0, 0];
+  // แผ่นรวมภาพ (atlas) 8×8 ช่อง ช่องละ 128 พิกเซล: ใส่ทีหลังด้วย R.atlas(canvas) (สร้างจากเท็กซ์เจอร์นอยส์ของเกม)
+  const atex = gl.createTexture(); let SPR_OK = false, tick = 0;
+  const CU = 124 / 1024;
+  // ภาพเดียวกินพื้นที่ไม่เกิน ~1/4 จอ (ใหญ่กว่านั้นย่อลงและจางลง) · ภาพใหญ่ซ้อนกันหลายชั้นคือสาเหตุหลักที่เกมกระตุกตอนปล่อยสกิล
+  function sp(p, X, Y, cell, col, a, mode) {
+    if (a <= 0.003 || p.z < 0.13) return;
+    const q = F / p.z, A = 4 * len(X) * len(Y) * q * q / (W * H);
+    if (A > 0.25) { const k = Math.sqrt(0.25 / A); X = mul(X, k); Y = mul(Y, k); a *= k; if (a <= 0.003) return; }
+    inst('quad', mode === 'alpha' ? 8 : 7, p, X, Y, V(((cell & 7) * 128 + 2) / 1024, ((cell >> 3) * 128 + 2) / 1024, CU), col, a); }
+  const fv = () => (nInst + tick) & 3;
+  let SB = new Float32Array(16 * 64); const SI = [];
+  function sortFar(b) {      // เรียงภาพควันจากไกลไปใกล้ (ทับกันถูกลำดับ)
+    const A = b.a, n = b.n; SI.length = n; for (let i = 0; i < n; i++) SI[i] = i; SI.sort((i, j) => A[j * 16 + 2] - A[i * 16 + 2]);
+    if (SB.length < n * 16) SB = new Float32Array(b.a.length);
+    for (let i = 0; i < n; i++) SB.set(A.subarray(SI[i] * 16, SI[i] * 16 + 16), i * 16);
+    A.set(SB.subarray(0, n * 16));
+  }         // ไฟ: สลับลายทุก ~80 มิลลิวินาที (เปลวไฟพลิ้ว)
+  let vT = -1, camOn = false, sh = [0, 0], warm = 2;
   const R = {
     ok: true, gl, ST, frame,
+    atlas(cv) {
+      gl.bindTexture(gl.TEXTURE_2D, atex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      SPR_OK = true;
+    },
+    // ภาพหันหน้าเข้ากล้อง: s = ครึ่งความกว้าง (เมตร) · cell = ช่องใน atlas · mode 'add' (เรืองแสง) / 'alpha' (ควัน ฝุ่น)
+    spr(p, s, cell, col, a = 1, rot = 0, mode = 'add', sy = 1) { if (!SPR_OK || !(s > 0)) return; const c = Math.cos(rot) * s, sn = Math.sin(rot) * s; sp(p, V(c, sn, 0), V(-sn * sy, c * sy, 0), cell, col, a, mode); },
+    // ภาพยืดจาก top ถึง bot (หมุนตามแนวเส้น หันหน้าเข้ากล้องให้มากที่สุด) · w = ครึ่งความกว้าง
+    streak(top, bot, w, cell, col, a = 1, mode = 'add') {
+      if (!SPR_OK) return; const d = sub(bot, top), m = mid(top, bot); let x = cross(d, m); const l = len(x);
+      if (l < 1e-9) return R.spr(m, w, cell, col, a, 0, mode); sp(m, mul(x, w / l), mul(d, 0.5), cell, col, a, mode);
+    },
+    fire(p, r, col, a = 1) { R.spr(p, r * 1.5, 36 + fv(), col, a, ((nInst * 2.4) % TAU), 'add'); },
     stats: { inst: 0, tv: 0, dc: 0 },
     resize() { const w = Math.round(W * DPR), h = Math.round(H * DPR); if (cvs.width !== w || cvs.height !== h) { cvs.width = w; cvs.height = h; } },
     begin(sx, sy, dark, cam, tint) {
-      Q.forEach(b => { b.n = 0; }); TB.forEach(t => { t.nv = 0; t.ni = 0; }); LQ.length = 0; nInst = 0; sh = [sx, sy];
+      Q.forEach(b => { b.n = 0; }); TB.forEach(t => { t.nv = 0; t.ni = 0; }); LQ.length = 0; nInst = 0; sh = [sx, sy]; tick = (performance.now() / 80) | 0;
       R.resize(); gl.viewport(0, 0, cvs.width, cvs.height);
       camOn = cam && video.readyState >= 2;
       if (camOn && video.currentTime !== vT) { vT = video.currentTime; gl.bindTexture(gl.TEXTURE_2D, vtex); try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video); } catch (e) { } }
-      R.dark = dark; R.tint = tint; R.vig = [0, 0, 0, 0]; R.flash = 0;
+      if (R.dbg) R.cov = {}; R.dark = dark; R.tint = tint; R.vig = [0, 0, 0, 0]; R.flash = 0;
+      if (warm > 0) {          // 2 เฟรมแรก: วาดทุกแบบไว้นอกจอครั้งหนึ่ง ให้การ์ดจอเตรียมตัววาดครบก่อน (ไม่ไปเตรียมตอนปล่อยท่าครั้งแรกแล้วสะดุด)
+        warm--; const o = V(60, 0, 5), w = [255, 255, 255];
+        for (const g in GEO) if (g !== 'quad') for (const st of ORDER) if (st < 7) inst(g, st, o, Xa, Ya, Za, w, 0.01);
+        for (const st of ORDER) if (st < 7) tube([o, add(o, Xa)], 0.01, w, 0.01, Object.keys(ST).find(k => ST[k] === st));
+        if (SPR_OK) { sp(V(60, 0, 5), Xa, Ya, 0, w, 0.01, 'add'); sp(V(60, 0, 5), Xa, Ya, 16, w, 0.01, 'alpha'); }
+      }
     },
     // ขอบจอติดสี: เก็บสีที่แรงสุดของเฟรม
     vignette(col, a) { if (a > R.vig[3]) R.vig = [col[0] / 255, col[1] / 255, col[2] / 255, Math.min(0.85, a)]; },
     // ทรงกลม/ทรงรี: ax ay az = แกน (ความยาวคือรัศมีแต่ละแกน)
     ell(p, X, Y, Z, col, a = 1, style = 'energy', geo = 'sph') { if (a <= 0.003) return; inst(geo, ST[style] ?? 2, p, X, Y, Z, col, a); },
-    ball(p, r, col, a = 1, style = 'energy', geo = 'sph') { if (a <= 0.003 || !(r > 0)) return; inst(geo, ST[style] ?? 2, p, mul(Xa, r), mul(Ya, r), mul(Za, r), col, a); },
+    ball(p, r, col, a = 1, style = 'energy', geo = 'sph') {
+      if (a <= 0.003 || !(r > 0)) return;
+      if (SPR_OK && style === 'soft') return col.fire !== undefined ? R.fire(p, r, col, a) : R.spr(p, r * 1.4, 0, col, a);      // แสงนุ่ม/ก้อนไฟ → ภาพ 2 มิติ (เบา สวยกว่าทรงกลม)
+      if (SPR_OK && style === 'smoke') return R.spr(p, r * 1.5, 16 + (nInst & 3), col, a * 0.85, (nInst * 1.7) % TAU, 'alpha');
+      inst(geo, ST[style] ?? 2, p, mul(Xa, r), mul(Ya, r), mul(Za, r), col, a);
+    },
     // ทรงรียาวตามแนว a→b (เช่น เปลวไฟ ลูกศร หยดน้ำยืด) · r = รัศมีแนวขวาง
     stretch(a0, b0, r, col, a = 1, style = 'energy', geo = 'sph') {
+      if (SPR_OK && style === 'soft') return col.fire !== undefined ? R.streak(b0, a0, r * 1.6, 8 + fv(), col, a) : R.streak(a0, b0, r * 1.3, 2, col, a);   // เปลวไฟ: ปลายแหลมอยู่ที่ b0
       const d = sub(b0, a0), L = len(d); if (L < 1e-6) return R.ball(a0, r, col, a, style, geo);
       const dn = mul(d, 1 / L), [u, v] = frame(dn); inst(geo, ST[style] ?? 2, mid(a0, b0), mul(u, r), mul(dn, L / 2), mul(v, r), col, a);
     },
@@ -815,7 +878,7 @@ void main(){
       const X = add(mul(u, c), mul(v, sn)), Z = add(mul(u, -sn), mul(v, c));
       inst('rock' + ((seed | 0) % 3 + 3) % 3, ST[style] ?? 0, p, mul(X, r * (0.9 + 0.3 * s)), mul(ax, r * (0.75 + 0.3 * hash(seed + 3))), mul(Z, r), col, a);
     },
-    spark(p, s, col, a = 1, rot = 0) { const c = Math.cos(rot) * s, sn = Math.sin(rot) * s; inst('oct', 5, p, V(c, sn, 0), V(-sn, c, 0), V(0, 0, s), col, a); },
+    spark(p, s, col, a = 1, rot = 0) { if (SPR_OK) return R.spr(p, s * 2.2, 4, col, a, rot); const c = Math.cos(rot) * s, sn = Math.sin(rot) * s; inst('oct', 5, p, V(c, sn, 0), V(-sn, c, 0), V(0, 0, s), col, a); },
     tube, sheet,
     // วงแหวน (ท่อรอบวงกลม) รอบแกน n · a0..a1 = ช่วงมุม
     ring(c, n, Rr, r, col, a = 1, style = 'energy', a0 = 0, a1 = TAU, segs = 40) {
@@ -849,24 +912,31 @@ void main(){
       for (let i = 0; i < nl; i++) { const [p, c, pw, rd] = LQ[i]; LP.set([p.x, p.y, p.z, rd], i * 4); LC.set([c[0] / 255 * pw, c[1] / 255 * pw, c[2] / 255 * pw], i * 3); }
       const proj4 = [2 * F / W, 2 * F / H, 2 * sh[0] / W, 2 * sh[1] / H], nr = 0.03, fa = 120, dep = [(fa + nr) / (fa - nr), -2 * fa * nr / (fa - nr)];
       const Lk = norm(V(-0.4, -0.8, -0.45));
+      gl.useProgram(PS_.p); gl.uniform4f(PS_.u.uProj, ...proj4); gl.uniform2f(PS_.u.uDep, ...dep); gl.uniform1i(PS_.u.uA, 1);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, atex); gl.activeTexture(gl.TEXTURE0);
       for (const P of [PI_, PT_]) { gl.useProgram(P.p); gl.uniform4f(P.u.uProj, ...proj4); gl.uniform2f(P.u.uDep, ...dep); gl.uniform3f(P.u.uL, Lk.x, Lk.y, Lk.z); gl.uniform3f(P.u.uAmb, 0.42, 0.45, 0.55);
         gl.uniform1i(P.u.uNL, nl); if (nl) { gl.uniform4fv(P.u.uLP, LP); gl.uniform3fv(P.u.uLC, LC); } }
       gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.clear(gl.DEPTH_BUFFER_BIT);
       let dc = 1, tv = 0;
       for (const st of ORDER) {
         if (st === 0) { gl.disable(gl.BLEND); gl.depthMask(true); }
-        else if (st === 1 || st === 6 || st === 4) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); }
+        else if (st === 1 || st === 6 || st === 4 || st === 8) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); }
         else { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); }
+        if (st === 7 || st === 8) {           // ภาพ 2 มิติลอย: ควันเรียงไกล → ใกล้
+          const b = Q.get('quad|' + st); if (!b || !b.n) continue; const g = GEO.quad;
+          if (st === 8 && b.n > 1) sortFar(b);
+          gl.useProgram(PS_.p); gl.uniform1i(PS_.u.uM, st); gl.bindVertexArray(g.vao); gl.bindBuffer(gl.ARRAY_BUFFER, g.inst);
+          gl.bufferData(gl.ARRAY_BUFFER, b.a, gl.STREAM_DRAW, 0, b.n * 16); gl.drawElementsInstanced(gl.TRIANGLES, g.n, gl.UNSIGNED_SHORT, 0, b.n); dc++; continue;
+        }
         gl.useProgram(PI_.p); gl.uniform1i(PI_.u.uS, st);
         for (const b of Q.values()) { if (b.st !== st || !b.n) continue; const g = GEO[b.geo];
           gl.bindVertexArray(g.vao); gl.bindBuffer(gl.ARRAY_BUFFER, g.inst);
-          if (b.n * 16 > g.cap) { g.cap = Math.max(b.n * 16, g.cap * 2, 16 * 64); gl.bufferData(gl.ARRAY_BUFFER, g.cap * 4, gl.DYNAMIC_DRAW); }
-          gl.bufferSubData(gl.ARRAY_BUFFER, 0, b.a, 0, b.n * 16);
+          gl.bufferData(gl.ARRAY_BUFFER, b.a, gl.STREAM_DRAW, 0, b.n * 16);      // ที่เก็บใหม่ทุกครั้ง: ไม่ต้องรอการ์ดจอวาดของเก่าเสร็จ (มือถือสะดุดน้อยลง)
           if (g.indexed) gl.drawElementsInstanced(gl.TRIANGLES, g.n, gl.UNSIGNED_SHORT, 0, b.n); else gl.drawArraysInstanced(gl.TRIANGLES, 0, g.n, b.n); dc++; }
         const t = TB.get(st); if (t && t.ni) {
           gl.useProgram(PT_.p); gl.uniform1i(PT_.u.uS, st); gl.bindVertexArray(t.vao);
-          gl.bindBuffer(gl.ARRAY_BUFFER, t.vb); if (t.nv * 10 > t.vcap) { t.vcap = Math.max(t.nv * 10, t.vcap * 2); gl.bufferData(gl.ARRAY_BUFFER, t.vcap * 4, gl.DYNAMIC_DRAW); } gl.bufferSubData(gl.ARRAY_BUFFER, 0, t.v, 0, t.nv * 10);
-          gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, t.ib); if (t.ni > t.icap) { t.icap = Math.max(t.ni, t.icap * 2); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, t.icap * 4, gl.DYNAMIC_DRAW); } gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, 0, t.i, 0, t.ni);
+          gl.bindBuffer(gl.ARRAY_BUFFER, t.vb); gl.bufferData(gl.ARRAY_BUFFER, t.v, gl.STREAM_DRAW, 0, t.nv * 10);
+          gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, t.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, t.i, gl.STREAM_DRAW, 0, t.ni);
           gl.drawElements(gl.TRIANGLES, t.ni, gl.UNSIGNED_INT, 0); dc++; tv += t.nv; }
       }
       gl.bindVertexArray(null); gl.depthMask(true);
@@ -1111,6 +1181,33 @@ function starTex(n) {
   return c;
 }
 const STAR_SPR = starTex(128);
+// แผ่นรวมภาพสำหรับภาพ 2 มิติที่ลอยในฉาก 3 มิติ (ช่องละ 128 พิกเซล 8×8 ช่อง)
+// 0 แสงนุ่ม · 1 แสงแกนจ้า · 2 ริ้วแสงยาว · 3 วงแหวน · 4 ประกายแฉก · 5 ฟองน้ำ · 8-11 ลิ้นไฟ · 12-15 ก้อนไฟม้วน · 16-19 ควัน · 20-23 ริ้วเปลว/ลม · 24-27 เกล็ดหิมะ · 28-31 ก้อนดิน · 32-33 ไอหมอก
+function buildAtlas() {
+  const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d');
+  const put = (i, img) => g.drawImage(img, (i & 7) * 128 + 2, (i >> 3) * 128 + 2, 124, 124);
+  const cell = (i, fn) => { g.save(); g.translate((i & 7) * 128 + 64, (i >> 3) * 128 + 64); g.beginPath(); g.rect(-62, -62, 124, 124); g.clip(); fn(); g.restore(); };
+  const rad = (st) => { const gr = g.createRadialGradient(0, 0, 0, 0, 0, 60); for (const [o, a] of st) gr.addColorStop(o, `rgba(255,255,255,${a})`); g.fillStyle = gr; g.fillRect(-62, -62, 124, 124); };
+  cell(0, () => rad([[0, 1], [0.18, 0.62], [0.45, 0.2], [0.75, 0.05], [1, 0]]));
+  cell(1, () => rad([[0, 1], [0.1, 0.95], [0.25, 0.35], [0.6, 0.06], [1, 0]]));
+  cell(2, () => { g.scale(0.32, 1); rad([[0, 1], [0.3, 0.55], [0.7, 0.12], [1, 0]]); });
+  cell(3, () => { const gr = g.createRadialGradient(0, 0, 40, 0, 0, 60); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.55, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(-62, -62, 124, 124); });
+  put(4, STAR_SPR); put(5, BUBBLE_SPR);
+  for (let i = 0; i < 4; i++) { put(8 + i, MASK.flame[i]); put(12 + i, MASK.fball[i]); put(16 + i, MASK.puff[i]); put(20 + i, MASK_WISP[i]); put(24 + i, SNOW_SPR[i]); put(28 + i, CLOD_SPR[i]); }
+  put(32, MASK.mist[0]); put(33, MASK.mist[1]);
+  for (let v = 0; v < 4; v++) {           // 36-39 ก้อนไฟม้วน: แกนสว่าง ขอบขาดเป็นริ้วตามนอยส์ (ใช้แทนลูกแสงกลมของไฟ)
+    const n = 124, N = fbmGrid(n, 300 + v * 37, 4, 4), M = fbmGrid(n, 900 + v * 53, 9, 3), im = g.createImageData(n, n), d = im.data;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const i = y * n + x, dx = (x + 0.5) / n * 2 - 1, dy = (y + 0.5) / n * 2 - 1, r = Math.hypot(dx, dy), e = 0.78 + (N[i] - 0.5) * 0.7;
+      let a = Math.max(0, Math.min(1, (e - r) / 0.55)); a = a * a * (3 - 2 * a) * (0.55 + 0.45 * M[i]);      // ขอบนุ่มจางลงช้าๆ (ไม่เป็นก้อนแบนขอบแข็ง)
+      const L = Math.min(1, 0.18 + 0.95 * Math.exp(-r * r * 5) * (0.7 + 0.5 * N[i]));                   // กลางร้อนสว่าง ขอบมืดลง
+      d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = 255 * L; d[i * 4 + 3] = 255 * a;
+    }
+    g.putImageData(im, ((36 + v) & 7) * 128 + 2, ((36 + v) >> 3) * 128 + 2);
+  }
+  return c;
+}
+R3.atlas(buildAtlas());
 const ICE_L = norm(V(-0.45, -0.8, -0.4));      // ทิศแสงที่ส่องผลึกน้ำแข็ง
 // ประกายวิบวับ: ติด-ดับตามเวลา (แต่ละจุดจังหวะไม่เท่ากัน) หมุนช้าๆ
 function glint(x, y, r, a, seed = 0) {
@@ -1272,10 +1369,10 @@ function addP(p) {
 }
 // ควัน/ฝุ่น (วาดทึบ บังของข้างหลัง) และไอหมอก (เรืองจางๆ): ลอยช้า ขยายตัว หมุนเอื่อยๆ แบบของจริง
 function smk(p, sc, al, rise) {
-  p.sh = 'smoke'; p.sc = sc; p.vi = (Math.random() * 4) | 0; p.life *= 2.4; p.s = Math.max(p.s, 0.03) * 2.4; p.grow = 2.4;
+  p.sh = 'smoke'; p.sc = sc; p.vi = (Math.random() * 4) | 0; p.life *= 2.2; p.s = Math.max(p.s, 0.03) * 2.0; p.grow = 1.6;
   p.drag = Math.max(p.drag || 0, 1.6); p.g = rise; p.al = al; p.vx *= 0.25; p.vy *= 0.25; p.vz *= 0.25; p.dl = 0.1 + Math.random() * 0.2; p.rot = Math.random() * TAU; p.vr = (Math.random() - 0.5) * 1.2;
 }
-function mst(p, sc, al) { p.sh = 'mist'; p.sc = sc; p.vi = (Math.random() * 4) | 0; p.life *= 1.8; p.s = Math.max(p.s, 0.03) * 2.6; p.grow = 1.6; p.drag = Math.max(p.drag || 0, 2.2); p.g = 0.05; p.al = al; }
+function mst(p, sc, al) { p.sh = 'mist'; p.sc = sc; p.vi = (Math.random() * 4) | 0; p.life *= 1.6; p.s = Math.max(p.s, 0.03) * 1.8; p.grow = 1.0; p.drag = Math.max(p.drag || 0, 2.2); p.g = 0.05; p.al = al; }
 function flavor(p) {
   const r = Math.random();
   switch (ELEMS[p.e].k) {
@@ -3130,7 +3227,8 @@ function drawAim(o, d, ch) {
 // ลม = ริ้วเกลียวโปร่ง · ดิน = หินทึบมีแสงเงา · น้ำแข็ง = ผลึกใสเหลี่ยมคม · สายฟ้า = สายฟ้าหยักเรืองแสง
 // เน้นรูปทรงชัด ลื่น ไม่อัดอนุภาคเยอะ
 const EL3 = e => ELEMS[e];
-const FIRE_COL = h => h < 0.2 ? [255, 244, 200] : h < 0.45 ? [255, 196, 80] : h < 0.7 ? [255, 120, 30] : [210, 50, 20];   // ร้อนจัด → เย็นลง
+const FIRE_C4 = [[255, 244, 200], [255, 196, 80], [255, 120, 30], [210, 50, 20]].map((c, i) => Object.assign(c, { fire: i }));      // .fire = สีไฟ (ภาพจึงวาดเป็นเปลวไฟจริง ไม่ใช่ลูกแสงกลม)
+const FIRE_COL = h => FIRE_C4[h < 0.2 ? 0 : h < 0.45 ? 1 : h < 0.7 ? 2 : 3];   // ร้อนจัด → เย็นลง
 const lerpC = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 const ICE_C = [190, 236, 255], WATER_C = [70, 155, 245], ROCK_C = [128, 98, 72], WIND_C = [175, 255, 205];
 // ทิศกระจายสม่ำเสมอรอบทรงกลม (ใช้วางผลึก/หนาม)
@@ -3252,7 +3350,7 @@ function blast3(b) {
 // ---------- วงคลื่นกระแทก ----------
 function ring3(r) {
   const E = EL3(r.e), k = E.k, f = r.t / r.life, rr = r.r0 + (r.r1 - r.r0) * (1 - (1 - f) ** 3), a = 1 - f, w = Math.max(0.002, r.w * (1 - f * 0.7));
-  if (k === 'fire') { const m = PHONE ? 10 : 16, [u, v] = R3.frame(norm(r.n)); for (let i = 0; i < m; i++) R3.ball(onCircle(r, u, v, rr, i / m * TAU + hash(i) * 0.3), w * 2.2 + rr * 0.08, FIRE_COL(0.2 + f * 0.8), a * 0.7, 'soft'); return; }
+  if (k === 'fire') { const m = PHONE ? 9 : 12, [u, v] = R3.frame(norm(r.n)); for (let i = 0; i < m; i++) R3.ball(onCircle(r, u, v, rr, i / m * TAU + hash(i) * 0.3), w * 1.4 + rr * 0.05, FIRE_COL(0.2 + f * 0.8), a * 0.8, 'soft'); return; }
   const st = k === 'water' ? 'water' : k === 'ice' ? 'ice' : k === 'earth' ? 'smoke' : 'energy';
   const col = k === 'water' ? WATER_C : k === 'ice' ? [225, 245, 255] : k === 'earth' ? [130, 104, 80] : k === 'wind' ? WIND_C : E.main;
   R3.ring(r, r.n, rr, k === 'earth' ? w * 2.5 : w, col, a * (st === 'energy' ? 0.9 : 0.8), st, 0, TAU, PHONE ? 28 : 40);
@@ -3278,7 +3376,7 @@ function beam3(b) {
   const fade = Math.min(1, (b.dur - b.t) / 0.25), d = b.d, end = add(b, mul(d, L)), t = b.t, N = Math.max(8, Math.min(PHONE ? 26 : 40, Math.round(L * 5)));
   const P = f => add(b, mul(d, L * f)), R0 = b.cw;
   if (k === 'fire') {
-    R3.tube([P(0), P(1)], f => R0 * (0.5 + 2.5 * f * Math.min(1, L / 3)), [255, 120, 30], fade * 0.55, 'energy');
+    R3.tube([P(0), P(Math.min(1, 1.2 / L))], f => R0 * 0.35 * (1 - f), [255, 220, 150], fade * 0.5, 'energy', { seg: 5 });      // แกนร้อนสั้นๆ ที่ปากพ่น (ไม่ใช้กรวยใหญ่ ที่เห็นเป็นเหลี่ยมเวลาพ่นเข้าจอ)
     const m = PHONE ? 14 : 24; for (let i = 0; i < m; i++) { const f = ((i / m) + t * 1.6) % 1, p = add(P(f * Math.min(1, 4 / L)), mul(randUnit(), beamRad(b, f * L) * 0.4)); R3.ball(p, beamRad(b, f * Math.min(L, 4)) * 0.75, FIRE_COL(f * 0.9), fade * (1 - f) * 0.8, 'soft'); }
     R3.light(add(b, mul(d, 0.4)), [255, 140, 50], 2.2 * fade, 1.2);
   } else if (k === 'water') {
@@ -3296,8 +3394,9 @@ function beam3(b) {
     R3.tube([P(0), P(1)], R0 * 0.3, [235, 250, 255], fade * 0.7, 'soft');
     const m = PHONE ? 8 : 14; for (let i = 1; i <= m; i++) { const f = i / (m + 1) * Math.min(1, 5 / L), a = i * 2.4, o = add(mul(b.u, Math.cos(a)), mul(b.v, Math.sin(a))); R3.crystal(P(f), add(P(f + 0.012), mul(o, R0 * 3)), R0 * 0.5, ICE_C, fade, 'ice', a); }
   } else if (k === 'thunder') {
-    for (let j = 0; j < (PHONE ? 2 : 3); j++) R3.bolt(P(0), P(1), R0 * (j ? 0.25 : 0.4), E.main, fade, 0.04, 6, j === 0);
+    for (let j = 0; j < (PHONE ? 2 : 3); j++) R3.bolt(P(0), P(1), R0 * (j ? 0.16 : 0.26) * (0.45 + 0.55 * Math.min(1, Math.hypot(d.x, d.y) * 1.6)), E.main, fade * (j ? 0.75 : 1), 0.04, 6, j === 0);      // ยิงเข้าจอตรงๆ: สายฟ้าบางลง (ไม่ซ้อนเป็นก้อนขาว)
     R3.tube([P(0), P(1)], R0 * 0.8, E.deep, fade * 0.35, 'soft'); R3.light(add(b, mul(d, 0.3)), E.main, 2.2 * fade, 1.2);
+    R3.spr(b, R0 * 3.2, 1, E.main, fade * 0.9, t * 7); R3.spr(b, R0 * 2.4, 4, [255, 255, 255], fade * 0.7, t * 11);      // แสงวาบที่ปลายมือ (กลบจุดที่สายฟ้าซ้อนกัน)
   } else {
     R3.tube([P(0), P(1)], f => R0 * Math.min(1, 0.45 + f * L * 4), E.main, fade, 'energy');
     R3.tube([P(0), P(1)], R0 * 0.38, [255, 255, 255], fade, 'add', { seg: 6 });
@@ -3340,21 +3439,22 @@ function parts3() {
     if (p.dl && p.t < p.dl) continue;
     const k = p.t / p.life; let a = p.fadeIn ? Math.min(1, k * 4) * (1 - k) : 1 - k; if (p.z < NEAR + 0.25) a *= Math.max(0, (p.z - NEAR) / 0.25); if (a <= 0.01 || p.z < NEAR) continue;
     const s = p.s * Math.max(0.05, 1 + (p.grow || 0) * k), E = ELEMS[p.e], sh = p.sh;
-    const vel = V(p.vx || 0, p.vy || 0, p.vz || 0);
+    const vel = V(p.vx || 0, p.vy || 0, p.vz || 0), vi = p.vi ?? ((p.s * 1e4) | 0);
     if (p.z < 0.5) a *= Math.max(0, (p.z - NEAR) / (0.5 - NEAR)); if (a <= 0.01) continue;     // ใกล้เลนส์มาก: จางหาย (ไม่ให้เป็นแผ่นใหญ่บังจอ)
     switch (sh) {
       case 'rock': R3.rock(p, s * 0.32, ROCK_C, p.rot * 10 | 0, p.rot, 1); break;
       case 'clod': R3.rock(p, s * 0.38, [96, 70, 48], (p.vi | 0) + 1, p.rot || 0, 1); break;
-      case 'grain': R3.spark(p, Math.max(0.002, s * 0.4), (p.s * 1e4 | 0) % 3 ? [92, 62, 36] : [150, 110, 70], 1); break;
-      case 'smoke': R3.ball(p, s * 0.5, p.sc === 'soot' ? [34, 30, 28] : [128, 104, 80], a * (p.al || 0.4) * Math.min(1, k * 5), 'smoke', 'sphL'); break;
-      case 'mist': R3.ball(p, s * 0.5, p.sc === 'gust' ? [190, 255, 210] : p.sc === 'frost' ? [210, 238, 255] : [200, 230, 255], a * (p.al || 0.2) * Math.min(1, k * 5), 'soft', 'sphL'); break;
+      case 'grain': R3.spr(p, Math.max(0.003, s * 0.5), 28 + (vi & 3), [255, 255, 255], a, p.rot || 0, 'alpha'); break;
+      case 'smoke': R3.spr(p, s * 0.6, 16 + (vi & 3), p.sc === 'soot' ? [40, 36, 34] : [140, 112, 86], a * (p.al || 0.4) * Math.min(1, k * 5) * 1.2, (p.rot || 0) + k * 0.6, 'alpha'); break;
+      case 'mist': R3.spr(p, s * 0.6, 32 + (vi & 1), p.sc === 'gust' ? [190, 255, 210] : p.sc === 'frost' ? [210, 238, 255] : [200, 230, 255], a * (p.al || 0.2) * 1.3 * Math.min(1, k * 5), p.rot || 0); break;
       case 'drop': { const sp = len(vel); if (sp > 0.5) R3.stretch(sub(p, mul(vel, Math.min(0.03, s) / sp)), p, s * 0.28, WATER_C, a, 'water', 'sphL'); else R3.ball(p, s * 0.3, WATER_C, a, 'water', 'sphL'); break; }
-      case 'bubble': R3.ball(p, s * 0.5, [200, 235, 255], a * 0.6, 'water', 'sphL'); break;
-      case 'flame': case 'fwisp': R3.stretch(add(p, V(0, s * 0.25, 0)), sub(p, V(0, s * 0.35, 0)), s * 0.28, FIRE_COL((p.heat || 0) + k * 0.9), a * 0.7, 'soft', 'sphL'); break;
-      case 'ember': R3.stretch(sub(p, mul(vel, 0.03)), p, Math.max(0.002, s * 0.12), [255, 170, 60], a, 'add', 'sphL'); break;
-      case 'gust': case 'ewisp': R3.stretch(sub(p, mul(vel, 0.06)), p, s * 0.18, sh === 'gust' ? WIND_C : E.main, a * (p.al || 0.3), 'soft', 'sphL'); break;
+      case 'bubble': R3.spr(p, s * 0.5, 5, [255, 255, 255], a * 0.8); break;
+      case 'flame': R3.fire(p, s * 0.3 * (1 - k * 0.4), FIRE_COL((p.heat || 0) + k * 0.9), a * 0.65); break;
+      case 'fwisp': R3.streak(add(p, add(V(0, -s * 0.75, 0), mul(vel, 0.03))), add(p, V(0, s * 0.15, 0)), s * 0.24, 8 + (vi & 3), FIRE_COL((p.heat || 0) + k * 0.9), a * 0.7); break;      // ลิ้นไฟชี้ขึ้น
+      case 'ember': R3.streak(sub(p, mul(vel, 0.03)), p, Math.max(0.0025, s * 0.16), 2, [255, 170, 60], a); break;
+      case 'gust': case 'ewisp': R3.spr(p, s * 0.5, 20 + (vi & 3), sh === 'gust' ? WIND_C : E.main, a * (p.al || 0.3) * 1.3, (p.rot || 0) + Math.atan2(vel.y, vel.x)); break;
       case 'streak': R3.stretch(sub(p, mul(vel, 0.07)), p, Math.max(0.0015, s * 0.05), WIND_C, a * 0.6, 'soft', 'sphL'); break;
-      case 'snow': R3.ell(add(p, V(Math.sin(S.time * 2.2 + (p.wob || 0)) * s * 0.4, 0, 0)), V(s * 0.3, 0, 0), V(0, s * 0.3, 0), V(0, 0, s * 0.06), [235, 248, 255], a * 0.75, 'add', 'oct'); break;
+      case 'snow': R3.spr(add(p, V(Math.sin(S.time * 2.2 + (p.wob || 0)) * s * 0.4, 0, 0)), s * 0.42, 24 + (vi & 3), [255, 255, 255], a * 0.9, (p.rot || 0) + p.t * 0.8); break;
       case 'shard': R3.crystal(p, add(p, mul(norm(V(Math.cos(p.rot), Math.sin(p.rot), 0.4)), s * 0.6)), s * 0.16, ICE_C, a, 'ice', p.rot); break;
       case 'spark': R3.spark(p, Math.max(0.003, s * 0.18), E.main, a, S.time * 20 + p.s * 1e3); break;
       case 'wisp': R3.ball(p, s * 0.35, E.main, a * 0.8, 'soft', 'sphL'); break;
@@ -3407,6 +3507,8 @@ function flames3(c, s, t, a, seed = 0, n = 9) {
   for (let i = 0; i < m; i++) {
     const an = seed + i * 2.4, r = s * 0.55 * Math.sqrt(hash(seed + i * 3.1)), p = V(c.x + Math.cos(an) * r, c.y, c.z + Math.sin(an) * r);
     const fl = 0.75 + 0.35 * Math.sin(t * 15 + i * 2.1) * Math.sin(t * 9.3 + i), h = s * (0.5 + 0.6 * hash(seed + i)) * fl, sw = Math.sin(t * 7 + i) * s * 0.18;
+    if (R3.ok) { R3.streak(V(p.x + sw, p.y - h, p.z), V(p.x, p.y + h * 0.06, p.z), s * 0.17, 8 + ((i + ((t * 12) | 0)) & 3), FIRE_COL(0.3), a * 0.9);      // ลิ้นไฟทั้งเปลวเป็นภาพเดียว (ไม่ซ้อนหลายชั้น)
+      R3.spr(V(p.x, p.y - h * 0.18, p.z), s * 0.13, 1, [255, 190, 110], a * 0.35); continue; }
     for (let j = 0; j < 3; j++) { const f = 0.18 + j * 0.3, q = V(p.x + sw * f * f, p.y - h * f, p.z);
       R3.stretch(add(q, V(0, h * 0.16, 0)), sub(q, V(0, h * 0.2, 0)), s * (0.15 - j * 0.04), FIRE_COL(0.1 + j * 0.3), a * (0.85 - j * 0.15), 'soft', 'sphL'); }
   }
@@ -5511,11 +5613,11 @@ function drawBlast(b) {
 // ควัน/ฝุ่น/ไอน้ำ หลังระเบิด ตามธาตุ
 function boomSmoke(p, k, n) {        // ควันรวมเป็นกลุ่มก้อนเดียว ลอยขึ้นเป็นกลุ่มควันหลังไฟมอด
   const ek = T().k, sc = { fire: 'soot', earth: 'dust', wind: 'gust', water: 'spray', ice: 'frost', thunder: 'steam' }[ek] || 'ash', mist = ek === 'water' || ek === 'ice' || ek === 'thunder' || ek === 'wind';
-  if (ek === 'thunder' || ek === 'ki') n = Math.round(n * 0.5);
+  n = Math.round(n * (ek === 'thunder' || ek === 'ki' || ek === 'wind' ? 0.3 : 0.45));        // ควันน้อยลง (ควันก้อนใหญ่ซ้อนกันหนักเครื่อง)
   for (let i = 0; i < n; i++) {
     const d = randUnit(), sp = (0.12 + Math.random() * 0.35) * (0.6 + k), o = 0.1 * (0.5 + k) * Math.random();
     addP({ x: p.x + d.x * o, y: p.y + d.y * o, z: p.z + d.z * o, vx: d.x * sp, vy: d.y * sp * 0.5 - (ek === 'fire' ? 0.3 + Math.random() * 0.4 : ek === 'earth' ? 0.1 : 0.15), vz: d.z * sp, t: 0,
-      life: 1.8 + Math.random() * 1.5 + k, s: (0.09 + 0.08 * Math.random()) * (0.6 + k), drag: 1.4, g: ek === 'fire' ? -0.15 : ek === 'earth' ? 0.03 : -0.05, grow: 1.9,
+      life: 1.2 + Math.random() * 0.9 + k * 0.6, s: (0.08 + 0.06 * Math.random()) * (0.6 + k), drag: 1.4, g: ek === 'fire' ? -0.15 : ek === 'earth' ? 0.03 : -0.05, grow: 1.1,
       sh: mist ? 'mist' : 'smoke', sc, vi: (Math.random() * 4) | 0, al: mist ? (ek === 'thunder' ? 0.18 : 0.35) : ek === 'fire' ? 0.5 : ek === 'wind' ? 0.2 : ek === 'ki' ? 0.25 : 0.42, rot: Math.random() * TAU, vr: (Math.random() - 0.5) * 0.8,
       dl: ek === 'fire' ? 0.2 + Math.random() * 0.35 : Math.random() * 0.15 });
   }
@@ -6356,9 +6458,9 @@ Object.assign(SPI.water, {
 Object.assign(SPI.wind, {
   solid: null,
   draw(s) {
-    const fade = Math.max(0, Math.min(1, (s.dur - s.t) / 0.3, s.t / 0.3)), N = PHONE ? 10 : 14, M = PHONE ? 16 : 22;
+    const fade = Math.max(0, Math.min(1, (s.dur - s.t) / 0.3, s.t / 0.3)), N = PHONE ? 8 : 11, M = PHONE ? 14 : 20;
     for (let i = 0; i < N; i++) { const hy = i / (N - 1), c = this.axis(s, hy), r = this.R(s, hy);
-      for (let j = 0; j < 3; j++) { const a = s.spin * (1.2 - hy * 0.5) + j * 2.1 + i * 0.7; R3.ball(V(c.x + Math.cos(a) * r * 0.8, c.y, c.z + Math.sin(a) * r * 0.5), r * 0.5 * (0.8 + 0.2 * Math.sin(i * 1.7 + j)), hy < 0.35 ? [150, 124, 94] : [168, 166, 156], (0.4 - hy * 0.2) * fade, 'smoke', 'sphL'); } }
+      for (let j = 0; j < 2; j++) { const a = s.spin * (1.2 - hy * 0.5) + j * 3.1 + i * 0.7; R3.spr(V(c.x + Math.cos(a) * r * 0.7, c.y, c.z + Math.sin(a) * r * 0.45), r * 0.95 * (0.8 + 0.2 * Math.sin(i * 1.7 + j)), 16 + ((i + j) & 3), hy < 0.35 ? [150, 124, 94] : [168, 166, 156], (0.55 - hy * 0.25) * fade, Math.sin(a) * 0.12, 'alpha', 0.38); } }      // ริ้วฝุ่นแบนตามแนวหมุน
     for (let i = 0; i < M; i++) { const hy = i / (M - 1), c = this.axis(s, hy), r = this.R(s, hy), a0 = s.spin * (1.4 - hy * 0.6) + i * 0.8;
       R3.ring(c, V(0, 1, 0), r * 1.05, 0.004 + 0.006 * hy, [235, 248, 240], (0.25 + 0.35 * hy) * fade, 'energy', a0, a0 + 2.2, 10); }
     R3.ball(V(s.c.x, FLOOR - 0.05, s.c.z), 0.35, T().deep, 0.3 * fade, 'soft');
@@ -7212,14 +7314,10 @@ function callout(text, p) {
 }
 function drawCallouts() {
   if (S.mode === 'intro') return;
-  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for (const c of S.co) {
-    const k = c.t / 1.2, e = ELEMS[c.e], fs = Math.min(W * 0.05, 30) * (k < 0.1 ? 1.3 - 3 * k : 1);
-    ctx.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1; ctx.font = `800 ${fs}px Kanit, sans-serif`;
-    ctx.shadowColor = rgba(e.main, 1); ctx.shadowBlur = 18; ctx.lineWidth = Math.max(2, fs * 0.12); ctx.strokeStyle = rgba(e.deep, 0.95);
-    ctx.strokeText(c.text, c.x, c.y - k * 36); ctx.fillStyle = '#fff'; ctx.fillText(c.text, c.x, c.y - k * 36);
+    const k = c.t / 1.2, e = ELEMS[c.e], fs = Math.min(W * 0.05, 30);
+    glowText(c.text, c.x, c.y - k * 36, fs, 800, e, 18, Math.max(2, fs * 0.12), k > 0.7 ? (1 - k) / 0.3 : 1, k < 0.1 ? 1.3 - 3 * k : 1);
   }
-  ctx.restore();
 }
 // แท่งหนามเหลี่ยมมีแสงเงา ใช้ทั้งหินและน้ำแข็ง
 function mkSpike(x, z, h, r, o = {}) {
@@ -8587,12 +8685,14 @@ Object.assign(sigM('fire', 'claw'), {
 });
 Object.assign(sigM('fire', 'rise'), {
   draw(s) {          // เสาไฟพวยพุ่งจากพื้น: ก้อนไฟซ้อนขึ้น ร้อนขาวที่โคน → ส้ม → แดงที่ยอด ส่ายไปมา + พื้นรอบเสาลุกไฟ
-    const n = PHONE ? 9 : 13;
+    const n = PHONE ? 5 : 7;
     for (const p of s.cols) {
       if (!p.up || !p.a) continue;
-      for (let j = 0; j < n; j++) { const f = j / (n - 1), sw = Math.sin(S.time * 7 + j * 0.7 + p.x * 3) * 0.06 * f, R2 = p.r * (1.15 - 0.45 * f) * (0.85 + 0.3 * Math.abs(Math.sin(S.time * 17 + j * 1.9)));
-        R3.ball(V(p.x + sw, FLOOR - p.h * f, p.z), R2 * 0.62, FIRE_COL(0.05 + f * 0.85), 0.75 * p.a, 'soft', 'sphL'); }
-      R3.tube([V(p.x, FLOOR, p.z), V(p.x, FLOOR - p.h * 0.75, p.z)], f => p.r * 0.32 * (1 - f * 0.7), [255, 236, 180], 0.55 * p.a, 'soft', { seg: 6 });
+      const fl = (S.time * 12) | 0;
+      for (let j = 0; j < n; j++) {        // ลิ้นไฟสูงซ้อนกัน ไหลขึ้นเรื่อยๆ ร้อนขาวที่โคน → แดงที่ยอด ส่ายตามลม
+        const ph = (S.time * 1.5 + j / n + hash(p.x * 9 + j) * 0.3) % 1, y0 = p.h * 0.72 * ph, hh = p.h * (0.42 - 0.18 * ph), sw = Math.sin(S.time * 6 + j * 1.3 + p.x * 3) * p.r * 0.6 * ph;
+        R3.streak(V(p.x + sw, FLOOR - y0 - hh, p.z), V(p.x + sw * 0.4, FLOOR - y0, p.z), p.r * (1.05 - 0.5 * ph), 8 + ((fl + j) & 3), FIRE_COL(0.05 + ph * 0.85), p.a * 0.85 * Math.min(1, ph * 8) * (1 - ph * 0.5)); }
+      R3.spr(V(p.x, FLOOR - p.h * 0.32, p.z), p.r * 0.6, 1, [255, 226, 160], 0.6 * p.a, 0, 'add', 4);       // แกนร้อนเรืองกลางเสา
       flames3(V(p.x, FLOOR, p.z), p.r * 2.6, S.time, 0.8 * p.a, p.x * 7, 5);
     }
     const lit = s.cols.find(p => p.up && p.a); if (lit) R3.light(V(lit.x, FLOOR - 1, lit.z), [255, 140, 50], 3, 3);
@@ -8846,17 +8946,43 @@ function drawOverlays() {
   }
 }
 function banner(text, sub = '') { S.banner = { text: (is2P() ? `P${PL.i + 1} · ` : '') + text, sub, e: CUR_E, t: 0 }; }
+// ตัวหนังสือเรืองแสง: วาดเงาเรือง (shadowBlur ซึ่งหนักมากบนมือถือ) ครั้งเดียวลงภาพเก็บไว้ แล้วแปะภาพทุกเฟรม
+// (เดิมวาดเงาใหม่ทุกเฟรมตอนชื่อท่าเด้งขึ้น ทำให้กระตุกตอนปล่อยสกิล)
+const GT = new Map();
+if (document.fonts) document.fonts.addEventListener('loadingdone', () => GT.clear());
+function glowTextCv(txt, fs, wt, e, blur, lw, fill) {
+  const key = `${txt}|${Math.round(fs)}|${wt}|${e.k}|${blur}|${lw}|${fill}|${DPR}`; let c = GT.get(key); if (c) return c;
+  const cv = document.createElement('canvas'), g = cv.getContext('2d'), font = `${wt} ${Math.round(fs)}px Kanit, sans-serif`;
+  g.font = font; const w = Math.ceil(g.measureText(txt).width + blur * 2.4 + lw * 2 + 8), h = Math.ceil(fs * 1.5 + blur * 2.4 + 8);
+  cv.width = Math.ceil(w * DPR); cv.height = Math.ceil(h * DPR); g.scale(DPR, DPR); g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.shadowColor = rgba(e.main, 1); g.shadowBlur = blur;
+  if (lw > 0) { g.lineWidth = lw; g.strokeStyle = rgba(e.deep, 0.95); g.strokeText(txt, w / 2, h / 2); }
+  g.fillStyle = fill; g.fillText(txt, w / 2, h / 2);
+  c = { cv, w, h }; GT.set(key, c); if (GT.size > 40) GT.delete(GT.keys().next().value);
+  return c;
+}
+function glowText(txt, x, y, fs, wt, e, blur, lw, a, sc = 1, fill = '#fff') {
+  if (a <= 0.01 || !txt) return; const c = glowTextCv(txt, fs, wt, e, blur, lw, fill);
+  ctx.globalAlpha = Math.min(1, a); ctx.drawImage(c.cv, x - c.w * sc / 2, y - c.h * sc / 2, c.w * sc, c.h * sc); ctx.globalAlpha = 1;
+}
+// เตรียมภาพป้ายชื่อท่าไว้ก่อนตอนเครื่องว่าง (ป้ายเรืองแสงสร้างครั้งแรกใช้เวลา ถ้าสร้างตอนปล่อยท่าจะสะดุด)
+function warmTexts() {
+  if (S.mode === 'intro') return;
+  const fs = Math.min(W * 0.085, 78), fs2 = Math.min(W * 0.042, 24), fc = Math.min(W * 0.05, 30), big = Math.max(2, fs * 0.07);
+  for (let i = 0; i < S.np; i++) {
+    const pl = players[i], e = ELEMS[pl.el]; if (!e) continue; const pre = is2P() ? `P${pl.i + 1} · ` : '';
+    const L = [[pre + e.sp + '!', fs, 800, e, 30, big, '#fff'], [`ท่าไม้ตายธาตุ${e.name}`, fs2, 600, e, 10, 0, rgba(e.main, 1)], [`ท่าเฉพาะธาตุ${e.name}`, fs2, 600, e, 10, 0, rgba(e.main, 1)]];
+    for (const m of SIG[e.k] || []) L.push(m.big ? [pre + m.name + '!', fs, 800, e, 30, big, '#fff'] : [pre + m.name + '!', fc, 800, e, 18, Math.max(2, fc * 0.12), '#fff']);
+    for (const t of L) if (!GT.has(`${t[0]}|${Math.round(t[1])}|${t[2]}|${e.k}|${t[4]}|${t[5]}|${t[6]}|${DPR}`)) { glowTextCv(...t); return; }      // ทีละป้าย ไม่ให้เฟรมไหนหนัก
+  }
+}
+setInterval(() => { if (!document.hidden) (window.requestIdleCallback || (f => setTimeout(f, 0)))(warmTexts, { timeout: 400 }); }, 350);
 function drawBanner() {
   const b = S.banner; if (!b || S.mode === 'intro') return;
-  const k = b.t / 1.8, e = ELEMS[b.e], sc = k < 0.1 ? 1.5 - 0.5 * (k / 0.1) : 1, a = k > 0.75 ? (1 - k) / 0.25 : Math.min(1, k * 10);
-  const fs = Math.min(W * 0.085, 78) * sc, y = H * 0.3;
-  ctx.save(); ctx.globalAlpha = Math.max(0, a); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = `800 ${fs}px Kanit, sans-serif`;
-  ctx.shadowColor = rgba(e.main, 1); ctx.shadowBlur = 30;
-  ctx.lineWidth = Math.max(2, fs * 0.07); ctx.strokeStyle = rgba(e.deep, 0.95); ctx.strokeText(b.text, W / 2, y);
-  ctx.fillStyle = '#fff'; ctx.fillText(b.text, W / 2, y);
-  if (b.sub) { ctx.shadowBlur = 10; ctx.font = `600 ${Math.min(W * 0.042, 24)}px Kanit, sans-serif`; ctx.fillStyle = rgba(e.main, 1); ctx.fillText(b.sub, W / 2, y + fs * 0.78); }
-  ctx.restore();
+  const k = b.t / 1.8, e = ELEMS[b.e], sc = k < 0.1 ? 1.5 - 0.5 * (k / 0.1) : 1, a = Math.max(0, k > 0.75 ? (1 - k) / 0.25 : Math.min(1, k * 10));
+  const fs = Math.min(W * 0.085, 78), y = H * 0.3;
+  glowText(b.text, W / 2, y, fs, 800, e, 30, Math.max(2, fs * 0.07), a, sc);
+  if (b.sub) glowText(b.sub, W / 2, y + fs * sc * 0.78, Math.min(W * 0.042, 24), 600, e, 10, 0, a, 1, rgba(e.main, 1));
 }
 
 // ================= โหมดฝึกท่า: สอนทีละท่า ตรวจว่าทำสำเร็จแล้วไปท่าถัดไปเอง =================
@@ -10064,11 +10190,8 @@ function duelDrawCount() {
   if (DUEL.state === 'count') { const n = Math.ceil(DUEL.countT - 0.6); txt = n > 0 ? String(n) : 'สู้!'; k = (DUEL.countT - 0.6) % 1; }
   else if (DUEL.state === 'fight' && DUEL.countT > -0.6) { txt = 'สู้!'; k = 1 + DUEL.countT / 0.6; }
   if (!txt) return;
-  const e = ELEMS[players[0].el], fs = Math.min(W * 0.3, 150) * (1 + Math.max(0, k) * 0.3);
-  ctx.save(); ctx.globalAlpha = clamp(0.3 + k, 0, 1); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = `800 ${fs}px Kanit, sans-serif`; ctx.shadowColor = rgba(e.main, 1); ctx.shadowBlur = 40;
-  ctx.lineWidth = Math.max(3, fs * 0.06); ctx.strokeStyle = rgba(e.deep, 0.95); ctx.strokeText(txt, W / 2, H * 0.45);
-  ctx.fillStyle = '#fff'; ctx.fillText(txt, W / 2, H * 0.45); ctx.restore();
+  const e = ELEMS[players[0].el], fs = Math.min(W * 0.3, 150);
+  glowText(txt, W / 2, H * 0.45, fs, 800, e, 40, Math.max(3, fs * 0.06), clamp(0.3 + k, 0, 1), 1 + Math.max(0, k) * 0.3);
 }
 function setLobby(st) {
   dEl('dIdle').hidden = st !== 'idle';
