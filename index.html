@@ -364,7 +364,8 @@ const TAU = Math.PI * 2;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // มือถือ: เครื่องแรงน้อยกว่าคอม เริ่มที่ความละเอียดจอต่ำลง กล้องเล็กลง อนุภาคน้อยลง แล้วค่อยลดต่อเองถ้ายังกระตุก
 const PHONE = /Android|iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) || matchMedia('(pointer: coarse)').matches;
-const PERF = { dpr: PHONE ? 1.25 : 2, parts: PHONE ? 1100 : 2400, poseGap: PHONE ? 0.1 : 0.066, camW: PHONE ? 640 : 1280, camH: PHONE ? 480 : 720,
+const PERF = { dpr: PHONE ? 1 : 2, parts: PHONE ? 1100 : 2400, poseGap: PHONE ? 0.1 : 0.066, camW: 1280, camH: 720, handW: PHONE ? 640 : 1280, poseW: PHONE ? 640 : 960,   // กล้อง 720p: ยืนไกลแล้วมือ/ตัวยังมีรายละเอียดพอ (ภาพที่ส่งให้ตัวจับจะครอปรอบตัวแล้วย่อเหลือ handW/poseW)
+ 
   step: 0, slowT: 0, fdt: 1 / 60 };
 window.__PERF = PERF;
 document.body.classList.toggle('phone', PHONE);
@@ -499,17 +500,25 @@ const PERF_STEPS = [
   () => VFX.light && (VFX.light = false, true),
   () => VFX.haze && (VFX.haze = false, true),
   () => PERF.parts > 700 && (PERF.parts = 700, true),
+  () => camLow(),                                                 // กล้องลดเหลือ 640×480
+  () => PERF.poseGap < 0.14 && (PERF.poseGap = 0.14, true),     // จับท่าทั้งตัวห่างขึ้น (ท่ามือยังไวเท่าเดิม) ก่อนยอมปิดแสงฟุ้ง
   () => VFX.bloom && (VFX.bloom = false, true),
   () => PERF.dpr > 1 && (PERF.dpr = 1, resize(), true),
-  () => PERF.poseGap < 0.14 && (PERF.poseGap = 0.14, true),
   () => PERF.parts > 400 && (PERF.parts = 400, true),
+  () => PERF.dpr > 0.8 && (PERF.dpr = 0.8, resize(), true),     // เครื่องช้ามาก: ลดความละเอียดภาพอีกขั้น (ภาพนุ่มลงนิดหน่อยแต่ลื่นขึ้นชัด)
 ];
+function camLow() {
+  const tr = video.srcObject && video.srcObject.getVideoTracks && video.srcObject.getVideoTracks()[0];
+  if (!tr || PERF.camW <= 640 || !tr.applyConstraints) return false;
+  PERF.camW = 640; PERF.camH = 480; tr.applyConstraints({ width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } }).catch(() => {});
+  return true;
+}
 function perfTune(gap) {
   if (gap > 0.1 || document.hidden) return;              // สลับแอป/แท็บ: ไม่นับ
   PERF.fdt += (gap - PERF.fdt) * 0.05;
   if (!VFX.auto || S.time < 4 || S.mode === 'intro') return;
   if (PERF.fdt > 0.028) PERF.slowT += gap; else PERF.slowT = Math.max(0, PERF.slowT - gap * 0.5);
-  if (PERF.slowT > 2.5) {
+  if (PERF.slowT > (PHONE ? 1.5 : 2.5)) {          // มือถือ: ปรับเร็วขึ้น ไม่ต้องทนกระตุกนาน
     PERF.slowT = 0; PERF.fdt = 1 / 45;
     while (PERF.step < PERF_STEPS.length && !PERF_STEPS[PERF.step++]()) {}
   }
@@ -1221,6 +1230,26 @@ function setGesture(h, g) {
   if (g === 'fist' && h.flame.charge > 0.2) { if (ready('beam')) h.charge = Math.max(h.charge, h.flame.charge * 0.8); h.flame.charge = 0; } // กำลูกไฟไว้ในมือ
   h.charging = g === 'fist';
 }
+// ล็อกผู้เล่น: มือต้องเป็นของคนที่ระบบจับโครงตัวอยู่ (อยู่ใกล้ข้อมือ/ปลายแขนของโครงตัวนั้น) มือคนอื่นที่โผล่เข้ามาในภาพไม่นับ
+// มือใหม่ต้องห่างข้อมือของโครงตัวไม่เกิน ~1 ช่วงไหล่ · มือที่จับอยู่แล้วต้องหลุดไกลเกิน 1.7 ช่วงไหล่ติดกัน 0.3 วิถึงปล่อย (โครงตัวอัปเดตช้ากว่ามือนิดหน่อยตอนขยับเร็ว)
+// ไม่เห็นตัวเลย (ยืนใกล้กล้องจนเห็นแต่มือ) หรือไม่เห็นแขน: ตรวจไม่ได้ → นับทุกมือเหมือนเดิม
+const LOCK = { r: 1.0, keep: 1.7, keepT: 0.3 }, ROGUE = [];
+function ownRatio(d) {
+  const sx = W - (VR.x + d.cx * VR.w), sy = VR.y + d.cy * VR.h; d.sx = sx; d.sy = sy;
+  if (!S.body || !poseLm || S.mode !== 'cam') return -1;
+  let best = 1e9, any = false;
+  for (const pl of activePlayers()) {
+    const b = pl.body; if (!b.seen || !b.lm || b.lost > 0.4 || !(b.sw > 0)) continue;
+    for (const [w, e, f] of [[15, 13, 19], [16, 14, 20]]) {
+      const Wp = b.lm[w], E = b.lm[e], Fp = b.lm[f], cs = [];
+      if (Wp.v > 0.2) { cs.push([Wp.x, Wp.y, 0]); if (E.v > 0.2) cs.push([Wp.x + (Wp.x - E.x) * 0.4, Wp.y + (Wp.y - E.y) * 0.4, 0]); }
+      if (Fp && Fp.v > 0.2) cs.push([Fp.x, Fp.y, 0]);
+      if (!cs.length && E.v > 0.3) cs.push([E.x, E.y, 0.8]);          // เห็นแค่ศอก: เผื่อความยาวปลายแขน
+      for (const [x, y, far] of cs) { any = true; best = Math.min(best, Math.max(0, Math.hypot(x - sx, y - sy) / b.sw - far)); }
+    }
+  }
+  return any ? best : -1;
+}
 function onResults(res) {
   const now = performance.now(), dt = Math.min(0.2, Math.max(0.01, (now - detT) / 1000)); detT = now;
   const n = res.landmarks ? res.landmarks.length : 0, dets = [];
@@ -1229,17 +1258,21 @@ function onResults(res) {
     let cx = 0, cy = 0; for (const j of PALM) { cx += raw[j].x / 5; cy += raw[j].y / 5; }
     dets.push({ i, raw, cx, cy, hs: c ? (c.categoryName === 'Left' ? -1 : 1) * (c.score ?? 1) : 0, h: null });
   }
+  for (const d of dets) d.own = ownRatio(d);
   // จับคู่กับมือเดิมตามตำแหน่งที่ใกล้ที่สุด (ป้ายซ้าย/ขวาของตัวจับมือบางครั้งสลับเอง จึงใช้เป็นแค่ตัวช่วย)
   const cand = [];
   for (const d of dets) for (const h of hands.values()) {
     let dd = Math.hypot(d.cx - h.cx, d.cy - h.cy);
     if (Math.abs(h.hand) > 0.4 && d.hs * h.hand < 0) dd += 0.06;
+    if (d.own >= LOCK.keep && (h.fgnT || 0) + dt > LOCK.keepT) continue;    // หลุดห่างโครงตัวนานเกิน: ไม่ใช่มือผู้เล่นแล้ว
     if (dd < 0.3 + Math.min(0.25, (h.lost || 0) * 1.5)) cand.push([dd, d, h]);
   }
   cand.sort((a, b) => a[0] - b[0]);
   const used = new Set();
   for (const [, d, h] of cand) if (!d.h && !used.has(h)) { d.h = h; used.add(h); }
   for (const d of dets) {
+    if (d.h) d.h.fgnT = d.own >= LOCK.keep ? (d.h.fgnT || 0) + dt : 0;
+    else if (d.own >= LOCK.r) { ROGUE.push({ x: d.sx, y: d.sy, t: S.time }); if (ROGUE.length > 6) ROGUE.shift(); continue; }   // มือคนอื่น: ไม่นับ
     if (!d.h) { d.h = newHand('h' + (++handSeq), d.hs); hands.set(d.h.id, d.h); used.add(d.h); }
     assignHand(d.h, d);
     use(players[d.h.pl]);               // ท่าที่ปล่อยจากมือนี้เป็นของผู้เล่นเจ้าของมือ
@@ -1603,9 +1636,24 @@ function setMove(m) {
   if (prev === 'ult' && m !== 'ult') castSpecial(PL.ult, V(0, 0, -1));      // ลดแขนลง: ปล่อยท่าไม้ตาย
 }
 // แจกโครงร่างตัวให้ผู้เล่น: 2 คน = คนซ้ายจอคือ P1 คนขวาคือ P2 · เห็นคนเดียวให้ดูว่าใกล้ตำแหน่งเดิมของใคร
+// ขนาดตัวบนจอแบบไม่ขึ้นกับการหันตัว: เทียบความยาวบนภาพกับความยาวจริง 3 มิติ (worldLandmarks) ของหลายช่วง (ไหล่ ลำตัว ต้นแขน สะโพก)
+// ช่วงที่ตั้งฉากกับกล้องที่สุดยาวบนภาพเต็มที่ จึงใช้ค่ามาก (หันข้างแล้วไหล่ซ้อนกันก็ยังได้ขนาดตัวถูก ระยะห่างไม่กระโดด)
+// คืนค่าเป็น "ความกว้างไหล่ปกติ" (0.36 เมตร) ในหน่วยเดียวกับ P · ay = ตัวคูณแกน y (ใช้กับพิกัด 0..1 ที่ภาพไม่จัตุรัส)
+const SCALE_SEG = [[11, 12], [11, 23], [12, 24], [11, 13], [12, 14], [23, 24]];
+function poseScale(P, wl, vis = j => P[j].v ?? 1, ay = 1) {
+  const r = [];
+  if (wl) for (const [a, b] of SCALE_SEG) {
+    if (vis(a) < 0.3 || vis(b) < 0.3) continue;
+    const m = Math.hypot(wl[a].x - wl[b].x, wl[a].y - wl[b].y, wl[a].z - wl[b].z); if (m < 0.08) continue;
+    r.push(Math.hypot(P[a].x - P[b].x, (P[a].y - P[b].y) * ay) / m);
+  }
+  if (r.length) { r.sort((a, b) => b - a); return (r.length >= 3 ? r[1] : r[0]) * 0.36; }     // มีหลายช่วง: ใช้อันดับสอง กันค่าเพี้ยนช่วงเดียว
+  const d = (a, b) => vis(a) > 0.3 && vis(b) > 0.3 ? Math.hypot(P[a].x - P[b].x, (P[a].y - P[b].y) * ay) : 0;
+  return Math.max(d(11, 12), d(11, 23) * 0.72, d(12, 24) * 0.72);
+}
 function onPose(res) {
   const Ls = (res && res.landmarks) || [], Ws = (res && res.worldLandmarks) || [];
-  roiPose(Ls);
+  roiPose(Ls, Ws);
   const dets = Ls.map((L, i) => ({ L, wl: Ws[i], x: 1 - (L[11].x + L[12].x) / 2 }));
   const got = [null, null];
   if (!is2P()) got[0] = dets[0] || null;
@@ -1627,10 +1675,11 @@ function poseFor(det) {
   const fp = euroRun(body.f, L.flatMap(p => [p.x, p.y]), dt);
   body.lm = L.map((p, i) => Object.assign(toScreen({ x: fp[i * 2], y: fp[i * 2 + 1] }), { v: p.visibility ?? 1 }));
   body.missing = false; body.lost = 0;
-  const P = body.lm;
-  body.seen = P[11].v > 0.5 && P[12].v > 0.5;
+  const P = body.lm, s1 = P[11].v, s2 = P[12].v;
+  body.seen = (s1 > 0.5 && s2 > 0.5) || (Math.max(s1, s2) > 0.6 && Math.min(s1, s2) > 0.1);   // หันข้าง: ไหล่ฝั่งไกลถูกตัวบัง ความมั่นใจต่ำ แต่ยังเป็นคนเดิม
   if (!body.seen) return;
-  body.sw = Math.max(40, Math.hypot(P[11].x - P[12].x, P[11].y - P[12].y));
+  const swN = Math.max(12, poseScale(P, det.wl));     // ยืนไกล: ไหล่บนจออาจแคบกว่า 40 px
+  body.sw = body.sw > 0 && swN < body.sw * 1.8 && swN > body.sw / 1.8 ? body.sw + (swN - body.sw) * 0.5 : swN;
   body.mx = (P[11].x + P[12].x) / 2; body.my = (P[11].y + P[12].y) / 2;
   // ระยะห่างจากกล้อง: ไหล่คนกว้างราว 36 ซม.
   const z = Math.min(6, Math.max(0.6, F * 0.36 / body.sw));
@@ -1836,14 +1885,15 @@ function updateProjectiles(dt) {
 // ================= ซูมหาตัวคน: ยืนห่างกล้องแล้วมือเล็กจนตัวจับมือมองไม่เห็น =================
 // ตอนเปิดจับท่าทั้งตัว: ครอปภาพรอบตัวคน (รวมระยะเอื้อมแขน) แล้วค่อยส่งให้ตัวจับมือ
 // ทดสอบกับรูปมือจริง: มือที่เล็กในภาพจับเจอจาก 47% เป็น 92%
+const ROI_MIN = 0.3;      // กรอบจับมือเล็กสุด 30% ของภาพ (ซูมได้ ~3.3 เท่า): ยืนไกลกล้องมือยังใหญ่พอให้ตัวจับมือเห็นนิ้วชัด
 const ROI = { x: 0, y: 0, w: 1, h: 1, tx: 0, ty: 0, tw: 1, th: 1, seenT: -9, used: null, cv: null, g: null, lastT: 0 };
-function roiPose(Ls) {
+function roiPose(Ls, Ws = []) {
   const vw = video.videoWidth || 16, vh = video.videoHeight || 9, ar = vh / vw;
   let x0 = 1, y0 = 1, x1 = 0, y1 = 0, sw = 0;
-  for (const L of Ls) {
-    const ok = j => L[j] && (L[j].visibility ?? 1) > 0.3;
-    if (!ok(11) || !ok(12)) continue;
-    sw = Math.max(sw, Math.hypot(L[11].x - L[12].x, (L[11].y - L[12].y) * ar));
+  for (let i = 0; i < Ls.length; i++) {
+    const L = Ls[i], ok = j => L[j] && (L[j].visibility ?? 1) > 0.3;
+    if (!ok(11) && !ok(12)) continue;                 // หันข้าง: เห็นไหล่ข้างเดียวก็พอ
+    sw = Math.max(sw, poseScale(L, Ws[i], j => L[j].visibility ?? 1, ar));
     const pts = [0, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22].filter(ok).map(j => L[j]);
     // ระยะเอื้อม: ต่อปลายแขนออกไปอีกนิด (มือยาวกว่าข้อมือ)
     for (const [e, w] of [[13, 15], [14, 16]]) if (ok(e) && ok(w)) pts.push({ x: L[w].x + (L[w].x - L[e].x) * 0.7, y: L[w].y + (L[w].y - L[e].y) * 0.7 });
@@ -1854,7 +1904,7 @@ function roiPose(Ls) {
   const mx = sw * 0.9, my = sw * 0.9 / ar;
   let bx0 = x0 - mx, bx1 = x1 + mx, by0 = y0 - my, by1 = y1 + my * 0.6;
   // สัดส่วนเท่าภาพจริง · ซูมได้ไม่เกินราว 2.2 เท่า
-  let w = Math.max(bx1 - bx0, (by1 - by0), 0.45), h = w;
+  let w = Math.max(bx1 - bx0, (by1 - by0), ROI_MIN), h = w;
   const cx = (bx0 + bx1) / 2, cy = (by0 + by1) / 2;
   if (w >= 0.88) { w = h = 1; }
   ROI.tw = w; ROI.th = h; ROI.tx = clamp(cx - w / 2, 0, 1 - w); ROI.ty = clamp(cy - h / 2, 0, 1 - h);
@@ -1868,19 +1918,19 @@ function handSrc(draw = true) {
   let tx0 = ROI.tx, ty0 = ROI.ty, tx1 = ROI.tx + ROI.tw, ty1 = ROI.ty + ROI.th;
   // มือที่จับได้อยู่ต้องอยู่ในกรอบเสมอ (เผื่อขอบรอบมือ)
   for (const h of hands.values()) if (!h.lost && h.cx != null) { tx0 = Math.min(tx0, h.cx - 0.14); tx1 = Math.max(tx1, h.cx + 0.14); ty0 = Math.min(ty0, h.cy - 0.18); ty1 = Math.max(ty1, h.cy + 0.18); }
-  const tw = clamp(Math.max(tx1 - tx0, ty1 - ty0), 0.45, 1), tcx = (tx0 + tx1) / 2, tcy = (ty0 + ty1) / 2;
+  const tw = clamp(Math.max(tx1 - tx0, ty1 - ty0), ROI_MIN, 1), tcx = (tx0 + tx1) / 2, tcy = (ty0 + ty1) / 2;
   const T = { x0: clamp(tcx - tw / 2, 0, 1 - tw), y0: clamp(tcy - tw / 2, 0, 1 - tw) }; T.x1 = T.x0 + tw; T.y1 = T.y0 + tw;
   // ขยายกรอบเร็ว หดกรอบช้า (มือไม่หลุดกรอบ และภาพไม่กระตุก)
   const ez = (cur, tgt, grow) => cur + (tgt - cur) * (1 - Math.exp(-dt * (grow ? 12 : 1.6)));
   const x0 = ez(ROI.x, T.x0, T.x0 < ROI.x), y0 = ez(ROI.y, T.y0, T.y0 < ROI.y);
   const x1 = ez(ROI.x + ROI.w, T.x1, T.x1 > ROI.x + ROI.w), y1 = ez(ROI.y + ROI.h, T.y1, T.y1 > ROI.y + ROI.h);
-  const w = clamp(Math.max(x1 - x0, y1 - y0), 0.45, 1);
+  const w = clamp(Math.max(x1 - x0, y1 - y0), ROI_MIN, 1);
   ROI.w = ROI.h = w; ROI.x = clamp((x0 + x1) / 2 - w / 2, 0, 1 - w); ROI.y = clamp((y0 + y1) / 2 - w / 2, 0, 1 - w);
   if (w > 0.93) { ROI.used = null; return video; }
   ROI.used = { x: ROI.x, y: ROI.y, w: ROI.w, h: ROI.h };
   if (!draw) return null;
   if (!ROI.cv) { ROI.cv = document.createElement('canvas'); ROI.g = ROI.cv.getContext('2d'); }
-  const cw = Math.min(vw, PERF.camW), ch = Math.round(cw * vh / vw);
+  const cw = Math.min(vw, PERF.handW), ch = Math.round(cw * vh / vw);
   if (ROI.cv.width !== cw || ROI.cv.height !== ch) { ROI.cv.width = cw; ROI.cv.height = ch; }
   ROI.g.drawImage(video, ROI.x * vw, ROI.y * vh, ROI.w * vw, ROI.h * vh, 0, 0, cw, ch);
   return ROI.cv;
@@ -1892,6 +1942,13 @@ function handRemap(res, u = ROI.used) {
 }
 // โหมดโชว์โครงกระดูก: กรอบที่ซูมหามืออยู่
 function drawRoi() {
+  for (const r of ROGUE) {        // มือของคนอื่นที่ไม่นับ (ไม่ใช่ของคนที่ล็อกไว้)
+    const a = 1 - (S.time - r.t) / 0.4; if (a <= 0) continue;
+    ctx.save(); ctx.globalAlpha = a; ctx.setLineDash([5, 6]); ctx.strokeStyle = 'rgba(200,200,210,0.8)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(r.x, r.y, 34, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(r.x - 12, r.y - 12); ctx.lineTo(r.x + 12, r.y + 12); ctx.moveTo(r.x + 12, r.y - 12); ctx.lineTo(r.x - 12, r.y + 12); ctx.stroke(); ctx.restore();
+    label('มือคนอื่น · ไม่นับ', r.x, r.y + 52);
+  }
   const u = ROI.used; if (!u) return;
   const a = toScreen({ x: u.x, y: u.y }), b = toScreen({ x: u.x + u.w, y: u.y + u.h });
   ctx.save(); ctx.setLineDash([8, 8]); ctx.strokeStyle = 'rgba(140,220,255,.35)'; ctx.lineWidth = 1.5;
@@ -2664,10 +2721,20 @@ function drawBody() {
     ctx.strokeStyle = g.c; ctx.globalAlpha = 0.75; ctx.lineWidth = wd; ctx.beginPath();
     for (const [a, b] of g.b) if (P[a].v > 0.5 && P[b].v > 0.5) { ctx.moveTo(P[a].x, P[a].y); ctx.lineTo(P[b].x, P[b].y); }
     ctx.stroke();
+    ctx.globalAlpha = 0.32; ctx.setLineDash([6, 6]); ctx.beginPath();          // ส่วนที่ถูกบัง (เช่นแขนฝั่งไกลตอนหันข้าง): เส้นประจางๆ โครงไม่ขาดหาย
+    for (const [a, b] of g.b) { const m = Math.min(P[a].v, P[b].v); if (m <= 0.5 && m > 0.2) { ctx.moveTo(P[a].x, P[a].y); ctx.lineTo(P[b].x, P[b].y); } }
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+  // มือของคนนี้ต่อเข้ากับข้อมือของโครงตัว: เห็นเป็นโครงเดียวกันทั้งตัว (ล็อกผู้เล่น)
+  for (const h of hands.values()) {
+    if (h.lost || !h.lm || (h.pl ?? 0) !== PL.i) continue;
+    const hw = h.lm[0], sd = [[15, 13, '#4dd2ff'], [16, 14, '#ffb04d']].map(([w, e, c]) => [P[w].v > 0.2 ? P[w] : P[e].v > 0.3 ? P[e] : null, c]).filter(x => x[0]);
+    let bst = null, bd = body.sw * 1.6; for (const [p, c] of sd) { const dd = Math.hypot(p.x - hw.x, p.y - hw.y); if (dd < bd) { bd = dd; bst = [p, c]; } }
+    if (bst) { ctx.globalAlpha = 0.75; ctx.strokeStyle = bst[1]; ctx.lineWidth = wd * 0.8; ctx.beginPath(); ctx.moveTo(bst[0].x, bst[0].y); ctx.lineTo(hw.x, hw.y); ctx.stroke(); }
   }
   ctx.globalAlpha = 1;
   for (const i of [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]) {
-    if (P[i].v <= 0.5) continue;
+    if (P[i].v <= 0.5) { if (P[i].v > 0.2) { ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.arc(P[i].x, P[i].y, wd * 0.55, 0, TAU); ctx.fill(); } continue; }
     ctx.fillStyle = i % 2 ? '#4dd2ff' : '#ffb04d'; ctx.beginPath(); ctx.arc(P[i].x, P[i].y, wd * (0.7 + 0.5 * P[i].v), 0, TAU); ctx.fill();
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
   }
@@ -5665,6 +5732,146 @@ function shards(c, n, sp, size = 0.03, sh = 'shard', gr = 3) {
     addP({ x: c.x, y: c.y, z: c.z, vx: d.x * v, vy: d.y * v - sp * 0.3, vz: d.z * v, t: 0, life: 0.7 + Math.random() * 0.5, s: size * (0.6 + Math.random() * 0.8),
       spr: sh === 'rock' ? 1 : 2, drag: 0.8, g: gr, grow: 0, sh, rot: Math.random() * TAU, vr: (Math.random() - 0.5) * 12 }); }
 }
+// ================= ธนูน้ำแข็งประดับ (ท่าพิเศษ 'bow' ของธาตุน้ำแข็ง) =================
+// คันธนูแบบรีเคิร์ฟ: ด้ามหนา กิ่งเรียวโค้งไปหาคนยิง ปลายงอนไปข้างหน้า · ใบผลึกคล้ายขนนกงอกด้านนอกกวาดไปทางปลาย (ยิ่งใกล้ปลายยิ่งยาว)
+// ลายม้วนใกล้ด้าม · อัญมณีน้ำแข็งกลางคัน · สายธนูเส้นแสงบาง · ลูกศรผลึกมีขนหางและหัวเรืองแสง · เกล็ดหิมะร่วงจากใบผลึก
+// ทุกอย่างกำหนดบนระนาบคันธนู (x = ไปทางเป้า, y = ตามแนวกิ่ง) แล้วฉายลงจอ จึงหันตามมือได้ทุกมุม
+// c = ด้ามจับ, d = ทิศลูกศร, k = แรงง้าง 0..1, g = ก่อตัวแล้วแค่ไหน 0..1, nock = จุดที่นิ้วจับสาย (null = สายตึงตรง)
+function bowAxes(d) {
+  let p = cross(d, V(0, 0, 1)); if (len(p) < 0.3) p = V(0, -1, 0);
+  p = norm(sub(p, mul(d, dot(p, d)))); if (p.y > 0) p = mul(p, -1);     // แนวคันธนู ตั้งฉากกับลูกศร (กิ่ง +1 อยู่ด้านบนจอ)
+  return p;
+}
+function iceBow(c, d, pp, k, g, a, nock, ready) {
+  const ph = PHONE, M = ph ? 12 : 18, Y = 0.19 * (1 - 0.05 * k), Bk = 0.062 + 0.03 * k, R = 0.034 * (1 - 0.45 * k);
+  const X = y => { const u = Math.max(0, y - 0.03) / 0.16; let x = 0.012 * Math.sin(Math.PI * Math.min(1, y / 0.06)) - Bk * u * u; if (y > 0.15) { const v = (y - 0.15) / 0.04; x += R * v * v; } return x; };
+  const DX = y => (X(y + 0.002) - X(y - 0.002)) / 0.004;
+  const W = u => (u < 0.18 ? 0.017 + (0.0105 - 0.017) * u / 0.18 : 0.0105 + (0.003 - 0.0105) * (u - 0.18) / 0.82);
+  const P3 = (x, y, s) => add(add(c, mul(d, x)), mul(pp, s * y));
+  const tw = S.time, pulse = ready ? 0.75 + 0.25 * Math.sin(tw * 9) : 1;
+  const A = clamp(a, 0, 1), col = (r, gg, b, al) => `rgba(${r},${gg},${b},${clamp(al, 0, 1)})`;
+  const qc = proj(c); if (!qc) return null;
+  const px = m => m * qc.k;
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const limbs = [];
+  for (const s of [1, -1]) {
+    const C = [], E1 = [], E2 = [], n = Math.max(2, Math.round(M * g));
+    for (let i = 0; i <= n; i++) {
+      const u = (i / M), y = u * Y, x = X(y), dx = DX(y), l = Math.hypot(dx, 1), nx = 1 / l, ny = -dx / l, w = W(u) * (i === n && g < 1 ? 0.4 : 1) / 2;
+      C.push(proj(P3(x, y, s))); E1.push(proj(P3(x + nx * w, y + ny * w, s))); E2.push(proj(P3(x - nx * w, y - ny * w, s)));
+    }
+    if (C.some(q => !q) || E1.some(q => !q) || E2.some(q => !q)) return null;
+    limbs.push({ s, C, E1, E2 });
+  }
+  // 1) แสงฟุ้งรอบคัน (เส้นกว้างจางๆ สีฟ้าเข้ม)
+  ctx.beginPath(); for (const L of limbs) { ctx.moveTo(L.C[0].x, L.C[0].y); for (const q of L.C) ctx.lineTo(q.x, q.y); }
+  if (!ph) { ctx.strokeStyle = col(60, 130, 255, 0.16 * A * pulse); ctx.lineWidth = Math.max(4, px(0.022)); ctx.stroke(); }
+  ctx.strokeStyle = col(120, 200, 255, (ph ? 0.3 : 0.24) * A * pulse); ctx.lineWidth = Math.max(2, px(ph ? 0.016 : 0.012)); ctx.stroke();
+  // 2) ตัวคัน: รูปเรียวจากด้ามไปปลาย ผิวฟ้าใส ขอบนอกสว่าง แกนกลางขาว (สองกิ่งวาดรวดเดียว)
+  ctx.beginPath();
+  for (const L of limbs) { ctx.moveTo(L.E1[0].x, L.E1[0].y); for (const q of L.E1) ctx.lineTo(q.x, q.y); for (let i = L.E2.length - 1; i >= 0; i--) ctx.lineTo(L.E2[i].x, L.E2[i].y); ctx.closePath(); }
+  ctx.fillStyle = col(120, 195, 255, 0.5 * A); ctx.fill();
+  if (!ph) { ctx.beginPath(); for (const L of limbs) { ctx.moveTo(L.E1[0].x, L.E1[0].y); for (const q of L.E1) ctx.lineTo(q.x, q.y); }
+    ctx.strokeStyle = col(215, 245, 255, 0.85 * A); ctx.lineWidth = Math.max(1, px(0.0022)); ctx.stroke(); }
+  ctx.beginPath(); for (const L of limbs) { ctx.moveTo(L.C[0].x, L.C[0].y); for (const q of L.C) ctx.lineTo(q.x, q.y); }
+  ctx.strokeStyle = col(255, 255, 255, 0.75 * A * pulse); ctx.lineWidth = Math.max(0.8, px(0.003)); ctx.stroke();
+  // 3) ใบผลึกขนนกด้านนอก: งอกจากขอบนอกของกิ่ง ชี้ออกไปทางเป้าและกวาดไปทางปลาย ยิ่งใกล้ปลายยิ่งยาว
+  const NB = ph ? 4 : 6, tips = [], BL = [];
+  for (const L of limbs) for (let j = 0; j < NB; j++) {
+    const u = 0.3 + 0.62 * j / (NB - 1), gr = clamp((g - u) / 0.15, 0, 1); if (gr <= 0) continue;
+    const y = u * Y, x = X(y), dx = DX(y), l = Math.hypot(dx, 1), tx = dx / l, ty = 1 / l, nx = 1 / l, ny = -dx / l, w = W(u) / 2;
+    const Ln = (0.02 + 0.042 * u) * gr * (1 + 0.04 * Math.sin(tw * 3 + j + L.s)), bx = x + nx * w * 0.6, by = y + ny * w * 0.6;
+    const B2 = (a, b) => P3(bx + nx * a * Ln + tx * b * Ln, by + ny * a * Ln + ty * b * Ln, L.s);      // a = ออกด้านนอก, b = ไปทางปลาย (หน่วย = ความยาวใบ)
+    const tipP3 = B2(0.95, 0.6), q0 = proj(B2(0, -0.08)), qT = proj(tipP3), q1 = proj(B2(0.72, -0.08)), q2 = proj(B2(0.32, 0.5)), q3 = proj(B2(0, 0.3)), qv = proj(B2(0.55, 0.15));
+    if (!q0 || !qT || !q1 || !q2 || !q3 || !qv) continue;
+    BL.push([q0, q1, qT, q2, q3, qv]); tips.push({ p: tipP3, q: qT, j: j + (L.s > 0 ? 0 : 10) });
+  }
+  if (BL.length) {      // วาดทุกใบรวดเดียว (เติมสี 1 ครั้ง ขอบ 1 ครั้ง เส้นกลางใบ 1 ครั้ง) ประหยัดงานวาดบนมือถือ
+    ctx.beginPath(); for (const [q0, q1, qT, q2, q3] of BL) { ctx.moveTo(q0.x, q0.y); ctx.quadraticCurveTo(q1.x, q1.y, qT.x, qT.y); ctx.quadraticCurveTo(q2.x, q2.y, q3.x, q3.y); ctx.closePath(); }
+    ctx.fillStyle = col(135, 200, 255, 0.36 * A); ctx.fill();
+    ctx.beginPath(); for (const [q0, q1, qT] of BL) { ctx.moveTo(q0.x, q0.y); ctx.quadraticCurveTo(q1.x, q1.y, qT.x, qT.y); }
+    ctx.strokeStyle = col(225, 246, 255, 0.8 * A); ctx.lineWidth = Math.max(0.8, px(0.0016)); ctx.stroke();
+    if (!ph) { ctx.beginPath(); for (const [q0, , qT, , q3, qv] of BL) { ctx.moveTo((q0.x + q3.x) / 2, (q0.y + q3.y) / 2); ctx.quadraticCurveTo(qv.x, qv.y, q0.x + (qT.x - q0.x) * 0.9, q0.y + (qT.y - q0.y) * 0.9); }
+      ctx.strokeStyle = col(255, 255, 255, 0.5 * A); ctx.lineWidth = Math.max(0.6, px(0.001)); ctx.stroke(); }
+  }
+  // 4) ลายม้วนใกล้ด้าม (นอกใหญ่ ในเล็ก) แบบลายกนกน้ำแข็ง · มือถือวาดแค่ลายนอก
+  ctx.beginPath(); let nSc = 0;
+  for (const L of limbs) for (const [u, side, r0, turns] of ph ? [[0.15, 1, 0.014, 1.35]] : [[0.15, 1, 0.014, 1.35], [0.1, -1, 0.009, 1.2]]) {
+    if (g < u + 0.05) continue;
+    const y = u * Y, x = X(y), w = W(u) / 2, cx = x + side * (w + r0), cy = y, n = ph ? 12 : 22; let pen = false;
+    for (let i = 0; i <= n; i++) { const t = i / n, th = (side > 0 ? Math.PI : 0) - side * t * turns * TAU, r = r0 * (1 - 0.75 * t); const q = proj(P3(cx + Math.cos(th) * r, cy + Math.sin(th) * r * side, L.s)); if (!q) continue; if (pen) ctx.lineTo(q.x, q.y); else { ctx.moveTo(q.x, q.y); pen = true; } }
+    nSc++;
+  }
+  if (nSc) {
+    if (!ph) { ctx.strokeStyle = col(120, 195, 255, 0.55 * A); ctx.lineWidth = Math.max(1.4, px(0.005)); ctx.stroke(); }
+    ctx.strokeStyle = col(240, 252, 255, 0.85 * A); ctx.lineWidth = Math.max(ph ? 1.2 : 0.7, px(ph ? 0.0026 : 0.0018)); ctx.stroke();
+  }
+  // 5) ปลายคัน: หนามผลึกงอนไปข้างหน้า + ประกาย
+  const tipP = [], spk = [];
+  if (g >= 0.98) {
+    ctx.beginPath();
+    for (const L of limbs) {
+      const y = Y, x = X(y), dx = DX(y), l = Math.hypot(dx, 1), tx = dx / l, ty = 1 / l;
+      const t1 = P3(x + tx * 0.03 + 0.008, y + ty * 0.03, L.s), qa = proj(P3(x + 0.003, y - 0.004, L.s)), qb = proj(P3(x - 0.003, y + 0.002, L.s)), q1 = proj(t1);
+      tipP.push(P3(x, y, L.s)); spk.push([t1, 3 + L.s]);
+      if (qa && qb && q1) { ctx.moveTo(qa.x, qa.y); ctx.lineTo(q1.x, q1.y); ctx.lineTo(qb.x, qb.y); ctx.closePath(); }
+    }
+    ctx.fillStyle = col(225, 248, 255, 0.8 * A); ctx.fill();
+    for (const [t1, sd] of spk) glint3(t1, 0.035, A, sd);
+  }
+  // 6) อัญมณีน้ำแข็งกลางคัน
+  if (g > 0.25) {
+    const gq = [[0.034, 0], [0.014, 0.013], [-0.004, 0], [0.014, -0.013]].map(([x, y]) => proj(P3(x, y, 1))), gc = proj(P3(0.014, 0, 1));
+    if (gq.every(Boolean) && gc) {
+      const rg = ctx.createRadialGradient(gc.x, gc.y, 0, gc.x, gc.y, Math.max(2, px(0.02)));
+      rg.addColorStop(0, col(255, 255, 255, 0.95 * A)); rg.addColorStop(0.5, col(150, 215, 255, 0.6 * A)); rg.addColorStop(1, col(60, 120, 255, 0.15 * A));
+      ctx.beginPath(); ctx.moveTo(gq[0].x, gq[0].y); for (const q of gq) ctx.lineTo(q.x, q.y); ctx.closePath(); ctx.fillStyle = rg; ctx.fill();
+      ctx.strokeStyle = col(235, 250, 255, 0.8 * A); ctx.lineWidth = Math.max(0.8, px(0.0015)); ctx.stroke();
+      glint3(P3(0.02, -0.004, 1), 0.04, A * pulse, 11);
+    }
+  }
+  // 7) สายธนู: เส้นแสงบางๆ จากปลายบน → นิ้วที่ง้าง → ปลายล่าง
+  if (tipP.length === 2) {
+    const sa = A * clamp((g - 0.9) / 0.1, 0, 1), pts = nock ? [tipP[0], nock, tipP[1]] : [tipP[0], tipP[1]];
+    path3(pts); if (!ph) { ctx.strokeStyle = col(90, 170, 255, 0.3 * sa); ctx.lineWidth = Math.max(2.5, px(0.006)); ctx.stroke(); }
+    ctx.strokeStyle = col(245, 252, 255, 0.95 * sa); ctx.lineWidth = Math.max(0.8, px(0.0012)); ctx.stroke();
+  }
+  // 8) ลูกศรผลึก (ตอนง้าง): ก้าน + ขนหางผลึก + หัวลูกศรเพชรเรืองแสง
+  if (nock) {
+    const hb = add(c, mul(d, 0.045 + 0.01 * k)), ad = norm(sub(hb, nock)), ht = add(hb, mul(ad, 0.045));
+    path3([nock, hb]); ctx.strokeStyle = col(110, 190, 255, 0.45 * A); ctx.lineWidth = Math.max(2, px(0.006)); ctx.stroke();
+    ctx.strokeStyle = col(250, 253, 255, 0.95 * A); ctx.lineWidth = Math.max(0.9, px(0.0022)); ctx.stroke();
+    for (const sd of [1, -1]) {
+      const f0 = add(nock, mul(ad, 0.008)), f1 = add(nock, mul(ad, 0.055)), fw = add(add(nock, mul(ad, 0.002)), mul(pp, sd * 0.016)), fm = add(add(nock, mul(ad, 0.03)), mul(pp, sd * 0.011));
+      const qs = [f0, fw, fm, f1].map(proj); if (!qs.every(Boolean)) continue;
+      ctx.beginPath(); ctx.moveTo(qs[0].x, qs[0].y); ctx.lineTo(qs[1].x, qs[1].y); ctx.quadraticCurveTo(qs[2].x, qs[2].y, qs[3].x, qs[3].y); ctx.closePath();
+      ctx.fillStyle = col(160, 220, 255, 0.45 * A); ctx.fill(); ctx.strokeStyle = col(230, 248, 255, 0.7 * A); ctx.lineWidth = 1; ctx.stroke();
+    }
+    const hw = 0.011, hq = [hb, add(add(hb, mul(ad, 0.014)), mul(pp, hw)), ht, add(add(hb, mul(ad, 0.014)), mul(pp, -hw))].map(proj);
+    if (hq.every(Boolean)) {
+      const lg = ctx.createLinearGradient(hq[0].x, hq[0].y, hq[2].x, hq[2].y); lg.addColorStop(0, col(120, 200, 255, 0.7 * A)); lg.addColorStop(1, col(255, 255, 255, A));
+      ctx.beginPath(); ctx.moveTo(hq[0].x, hq[0].y); for (const q of hq) ctx.lineTo(q.x, q.y); ctx.closePath(); ctx.fillStyle = lg; ctx.fill();
+      ctx.strokeStyle = col(240, 252, 255, 0.9 * A); ctx.lineWidth = 1; ctx.stroke();
+    }
+    spr3(ht, 0.014 + 0.02 * k, 0, (0.4 + 0.4 * k) * A * pulse); glint3(ht, 0.04 + 0.03 * k, A, 21);
+  }
+  // 9) ประกายวิ่งตามกิ่งจากด้ามไปปลาย + ประกายที่ปลายใบผลึก + เกล็ดหิมะร่วง
+  if (g >= 1 && !ph) {
+    const up = (tw * (ready ? 1.6 : 0.8)) % 1, yy = up * Y;
+    for (const s of [1, -1]) spr3(P3(X(yy), yy, s), 0.012 + 0.01 * (1 - up), 2, 0.8 * A);
+  }
+  for (const t of tips) if (t.j % (ph ? 3 : 2) === 0) glint3(t.p, 0.03, A * 0.8, t.j * 5 + 1);
+  {
+    const nM = ph ? 3 : 8;
+    for (let i = 0; i < nM && tips.length; i++) {
+      const tt = (tw * 0.45 + hash(i + 3)) % 1, b = tips[(i * 3) % tips.length].p, sz = (0.006 + 0.004 * hash(i + 9)) * (1 - tt * 0.5);
+      const p = add(b, V(Math.sin(tw * 1.5 + i) * 0.012, 0.07 * tt, 0)), q = proj(p); if (!q) continue;
+      const r = sz * q.k; if (r < 0.6) continue;
+      ctx.globalAlpha = clamp(A * (1 - tt) * 0.9, 0, 1); ctx.drawImage(SNOW_SPR[i % 4], q.x - r, q.y - r, r * 2, r * 2); ctx.globalAlpha = 1;
+    }
+  }
+  return qc;
+}
 // ================= ชูแขนข้างเดียว: เรียกพลังจากฟ้า แต่ละธาตุมีหน้าตา เสียง และวิธีถล่มเป้าเป็นของตัวเอง =================
 // ตอนชูแขน พลังตกลงมาสะสมที่มือทีละลูก (สูงสุด 5) และวนรอบมือให้เห็นว่าสะสมไว้เท่าไร · ฟาดแขนลง = ถล่มใส่เป้าทุกอัน
 // พลังงาน = เสาแสงจากฟ้า · ไฟ = ห่าฝนลูกไฟโค้งตกแล้วไฟลุกบนพื้น · น้ำ = น้ำพุพุ่งจากพื้นใต้เป้า · ลม = ทอร์นาโดลูกเล็กกลืนเป้า
@@ -7116,19 +7323,16 @@ const SIG = {
       snd() { sfx.tone('triangle', 220, 196, 0.35, 0.14); sfx.tone('sine', 440, 392, 0.3, 0.06); sfx.noise1(0.12, 'highpass', 3000, 1500, 0.15); sfx.tone('sine', 2500, 1800, 0.45, 0.03); },
       aura(hs, st) {
         const dr = st.dr;
-        if (!dr) {    // กำลังจีบนิ้วค้างใกล้อีกมือ: คันธนูค่อยๆ ก่อตัวให้เห็นว่าระบบกำลังอ่านท่าธนู
+        if (!dr) {    // กำลังจีบนิ้วค้างใกล้อีกมือ: คันธนูค่อยๆ งอกจากด้ามออกไปปลาย ให้เห็นว่าระบบกำลังอ่านท่าธนู
           const A = hs.find(h => h.bowP && h.bowPT > 0.03), B = A && hs.find(h => h !== A);
           if (!A || !B || len(sub(A, B)) > 0.45) return;
-          const k = Math.min(1, A.bowPT / 0.2), d = norm(sub(B, A)), pp = norm(cross(d, V(0, 0, 1))), c = add(B, mul(d, 0.02));
-          gl3([add(sub(c, mul(d, 0.06)), mul(pp, 0.17 * k)), add(c, mul(pp, 0.09 * k)), c, add(c, mul(pp, -0.09 * k)), add(sub(c, mul(d, 0.06)), mul(pp, -0.17 * k))], 0.005, 0.35 + 0.4 * k);
+          const g = Math.min(1, A.bowPT / 0.2), d = norm(sub(B, A));
+          iceBow(add(B, mul(d, 0.02)), d, bowAxes(d), 0, 0.15 + 0.85 * g, 0.45 + 0.55 * g, null, false);
           return;
         }
         const A = hs.find(h => h.id === dr.a), B = hs.find(h => h.id === dr.b); if (!A || !B) return;
-        const d = norm(sub(B, A)), pp = norm(cross(d, V(0, 0, 1))), k = dr.ten, c = add(B, mul(d, 0.02)), back = mul(d, 0.06 + 0.04 * k);
-        const t1 = add(sub(c, back), mul(pp, 0.17)), t2 = add(sub(c, back), mul(pp, -0.17)), m1 = add(c, mul(d, 0.03));
-        gl3([t1, add(m1, mul(pp, 0.09)), m1, add(m1, mul(pp, -0.09)), t2], 0.008, 0.9);
-        const nock = xyz(A.p3[4]); gl3([t1, nock, t2], 0.002, 0.8);
-        gl3([nock, add(c, mul(d, 0.06))], 0.004, 0.5 + 0.5 * k); spr3(add(c, mul(d, 0.06)), 0.03 + 0.03 * k, 2, 0.9);
+        const d = norm(sub(B, A));
+        iceBow(add(B, mul(d, 0.02)), d, bowAxes(d), dr.ten, 1, 1, xyz(A.p3[4]), dr.top >= 0.3);
       },
       hint(hs, st) {
         if (!st.dr) { const A = hs.find(h => h.bowP && h.bowPT > 0.03), B = A && hs.find(h => h !== A);
@@ -7978,7 +8182,7 @@ async function loadMain(handBuf, poseBuf) {
     let pose = null;
     if (poseBuf) try {
       pose = await make(vision.PoseLandmarker, poseBuf,
-        { numPoses: S.np, minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
+        { numPoses: S.np, minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.35, minTrackingConfidence: 0.35 });
     } catch (e) { console.warn('โหลดตัวจับท่าทั้งตัวไม่สำเร็จ', e); }
     return { hand, pose };
   }
@@ -7987,7 +8191,7 @@ async function loadMain(handBuf, poseBuf) {
 // เธรดหลักวาดภาพต่อได้ลื่นๆ ส่วนเธรดแยกรับภาพจากกล้อง (ครอปแล้ว) ไปจับมือ/ท่าทาง แล้วส่งตำแหน่งจุดกลับมา
 // ส่งทีละภาพ: ภาพก่อนหน้ายังจับไม่เสร็จก็ไม่ส่งภาพใหม่ (เครื่องช้า = จับถี่น้อยลง แต่จอไม่ค้าง)
 const HAND_OPT = () => ({ numHands: S.np * 2, minHandDetectionConfidence: 0.3, minHandPresenceConfidence: 0.3, minTrackingConfidence: 0.3 });
-const POSE_OPT = () => ({ numPoses: S.np, minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
+const POSE_OPT = () => ({ numPoses: S.np, minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.35, minTrackingConfidence: 0.35 });
 const TRK_SRC = [
   "let V = null, files = null, bufs = null, opt = {}, cur = '', T = {}, st = { n: 0, sum: 0, probe: 0, k: 0 }, other = null;",
   "const plain = r => r && { landmarks: r.landmarks, worldLandmarks: r.worldLandmarks, handedness: r.handedness || r.handednesses };",
@@ -8024,6 +8228,13 @@ const TRK_SRC = [
   "  }",
   "  if (m.t === 'frame') {",
   "    const out = { t: 'res', kind: m.kind, dg: T.d };",
+  "    if (m.vf) {",
+  "      const f = m.vf, kx = (f.displayWidth || m.vw) / m.vw, ky = (f.displayHeight || m.vh) / m.vh, c = m.crop;",
+  "      try { m.img = await createImageBitmap(f, c[0] * kx, c[1] * ky, c[2] * kx, c[3] * ky, { resizeWidth: m.rw, resizeHeight: m.rh, resizeQuality: 'low' }); }",
+  "      catch (err) { out.err = String((err && err.message) || err); out.vffail = 1; }",
+  "      try { f.close(); } catch (err) {}",
+  "      if (!m.img) { postMessage(out); return; }",
+  "    }",
   "    const t0 = performance.now();",
   "    try { out.r = plain(m.kind === 'hand' ? T.hand.detectForVideo(m.img, m.ts) : T.pose ? T.pose.detectForVideo(m.img, m.ts) : null); }",
   "    catch (err) { out.err = String((err && err.message) || err); }",
@@ -8068,7 +8279,7 @@ function trkStart(handBuf, poseBuf) {
 }
 function trkOpt(o) { return new Promise(res => { TRK.optWait = res; TRK.w.postMessage({ t: 'opt', ...o }); setTimeout(res, 3000); }); }
 function trkResult(m) {
-  TRK.busy = false; TRK.n++; if (m.dg) TRK.dg = m.dg;
+  TRK.busy = false; TRK.n++; if (m.dg) TRK.dg = m.dg; if (m.vffail) TRK.vf = false;
   const i = m.kind === 'hand' ? 0 : 1; TRK.ms[i] += ((m.ms || 0) - TRK.ms[i]) * 0.1;
   if (m.err) { console.warn(m.err); return; }
   if (S.mode !== 'cam' || !m.r) return;
@@ -8098,10 +8309,16 @@ function trkDetect() {
     lastVT = video.currentTime; handSrc(false);
     const u = TRK.roi = ROI.used;
     if (u) { sx = u.x * vw; sy = u.y * vh; sw = u.w * vw; sh = u.h * vh; }
-    rw = Math.min(vw, PERF.camW);
-  } else { poseAt = S.time; rw = Math.min(vw, PHONE ? 480 : 640); }
+    rw = Math.min(vw, PERF.handW);
+  } else { poseAt = S.time; rw = Math.min(vw, PERF.poseW); }
   const rh = Math.max(1, Math.round(rw * vh / vw)), ts = performance.now();
   TRK.busy = true; TRK.kind = kind; TRK.sentT = ts;
+  // ส่งเฟรมกล้องแบบ VideoFrame (แทบไม่กินเวลาเธรดหลัก) แล้วให้เธรดแยกตัด/ย่อภาพเอง · ไม่รองรับหรือพัง → กลับไปย่อในเธรดหลักแบบเดิม
+  if (TRK.vf !== false && typeof VideoFrame === 'function') {
+    let fr = null;
+    try { fr = new VideoFrame(video, { timestamp: Math.round(ts * 1000) }); TRK.w.postMessage({ t: 'frame', kind, ts, vf: fr, vw, vh, crop: [sx, sy, sw, sh], rw, rh }, [fr]); return; }
+    catch (e) { try { fr && fr.close(); } catch (e2) {} TRK.vf = false; console.warn('VideoFrame', e); }
+  }
   createImageBitmap(video, sx, sy, sw, sh, { resizeWidth: rw, resizeHeight: rh, resizeQuality: 'low' })
     .then(img => { if (!TRK.w) { img.close(); return; } TRK.w.postMessage({ t: 'frame', kind, ts, img }, [img]); })
     .catch(e => { TRK.busy = false; console.warn(e); });
@@ -8774,7 +8991,7 @@ if (QS.get('room')) {
   setTimeout(() => { dEl('duelBox').scrollIntoView({ block: 'center' }); duelJoin(code); }, 300);
 }
 setLobby('idle');
-window.__hp = { hands, players, S, ROI, PERF, sfx, ESND, SPI, SIG, specials, targets, EK, LINK_FX, LINK_SND, linkGeo };     // ไว้ตรวจดูสถานะเกมจากหน้าต่างนักพัฒนา
+window.__hp = { hands, players, S, ROI, PERF, sfx, ESND, SPI, SIG, specials, targets, EK, LINK_FX, LINK_SND, linkGeo, LOCK, ROGUE };     // ไว้ตรวจดูสถานะเกมจากหน้าต่างนักพัฒนา
 </script>
 </body>
 </html>
