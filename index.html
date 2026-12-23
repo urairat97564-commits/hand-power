@@ -2321,6 +2321,7 @@ function onResults(res) {
   }
   use(players[0]);
   for (const h of hands.values()) if (!used.has(h)) h.missing = true;
+  flwSend();
 }
 // มือนี้เป็นของใคร: ใกล้ข้อมือ/ศอกของโครงร่างตัวคนไหน ก็เป็นของคนนั้น ถ้าไม่เห็นตัว ดูว่าอยู่ครึ่งจอซ้าย (P1) หรือขวา (P2)
 function assignHand(h, d) {
@@ -2353,8 +2354,16 @@ function sideOf(h, d, dt) {
   h.hand = clamp(h.hand + e * k, -4, 4);
   if (h.side === 'Right' && h.hand < -0.9) h.side = 'Left'; else if (h.side === 'Left' && h.hand > 0.9) h.side = 'Right';
 }
+// มือชี้เข้า/ออกจากกล้อง: ตัวจับมือบางภาพอ่านความลึกกลับด้าน (ปลายนิ้วไปอยู่ข้างหลัง) แขนกับฝ่ามือจึงสะบัด
+// แก้ที่ต้นทาง: พลิกจากหน้าเป็นหลังทันทีทั้งที่ภาพแทบไม่เปลี่ยน ต้องเห็นซ้ำ 3 ภาพจึงเชื่อ · สวนกับปลายแขนจนคนทำไม่ได้ = กลับด้านให้
+function handZ(h, raw) {
+  const k = VR.h / VR.w, x = raw[9].x - raw[0].x, y = (raw[9].y - raw[0].y) * k, z = (raw[9].z || 0) - (raw[0].z || 0), L = Math.hypot(x, y, z) || 1e-6, zn = z / L, now = S.time, old = h.zf && now - h.zf.t < 0.7 ? h.zf : null; let flip = false, arm = 0;
+  if (Math.abs(zn) > 0.5) { const b = players[h.pl || 0].body, i = h.side === 'Left' ? 0 : 1; if (b && b.seen && b.p3 && b.lm && !b.missing && b.lm[13 + i].v > 0.6 && b.lm[15 + i].v > 0.5) { const f = sub(b.p3[15 + i], b.p3[13 + i]), l = Math.max(0.2, len(f)), a = (y * f.y - x * f.x) / L / l, c = zn * f.z / l; if (Math.abs(f.z) / l > 0.45) arm = a + c < -0.3 && a - c > 0.25 ? -1 : a + c > 0.3 ? 1 : 0; }
+    if (arm < 0) flip = true; else if (old && old.z * zn < 0 && Math.abs(old.z) > 0.4 && !arm) { h.zfN = (h.zfN || 0) + 1; if (h.zfN < 3) flip = true; else h.zfN = 0; } else h.zfN = 0; } else h.zfN = 0;
+  h.zf = { z: flip ? -zn : zn, t: now }; if (!flip) return raw; const z0 = raw[0].z || 0; return raw.map(p => ({ ...p, z: 2 * z0 - (p.z || 0) }));
+}
 function trackHand(h, d, wr, dt) {
-  const raw = d.raw;
+  const raw = handZ(h, d.raw);
   // จุดบนมือแบบ 3 มิติจริง (เมตร) ถ้าไม่มีใช้ค่าประมาณจากภาพ
   wr = wr || raw.map(p => V(p.x * 0.6, p.y * 0.6 * VR.h / VR.w, p.z * 0.6));
   const gone = h.lost + (h.gh || 0); if (gone > 0.2) { h.fS.x = null; h.fW.x = null; }      // หายไปนาน: เริ่มกรองใหม่ ไม่ให้ไถลจากตำแหน่งเก่า
@@ -2368,7 +2377,7 @@ function trackHand(h, d, wr, dt) {
   const fs = euroRun(h.fS, raw.flatMap(p => [p.x, p.y]), dt);
   const fw = euroRun(h.fW, wr.flatMap(p => [p.x, p.y, p.z]), dt);
   const w = Array.from({ length: 21 }, (_, j) => V(fw[j * 3], fw[j * 3 + 1], fw[j * 3 + 2]));
-  h.lm = Array.from({ length: 21 }, (_, j) => toScreen({ x: fs[j * 2], y: fs[j * 2 + 1] }));
+  h.lm = Array.from({ length: 21 }, (_, j) => toScreen({ x: fs[j * 2], y: fs[j * 2 + 1] })); flwSeed(h.id, raw.flatMap(p => [p.x, p.y]), clamp(Math.hypot(raw[0].x - raw[9].x, (raw[0].y - raw[9].y) * VR.h / VR.w) * 0.17 + 0.004, 0.012, 0.05));
   const L = h.lm, d3 = (a, b) => len(sub(w[a], w[b])), d2 = (a, b) => Math.hypot(L[a].x - L[b].x, L[a].y - L[b].y);
   // จุดบนมือแบบ 3 มิติจากภาพ (หน่วยพิกเซลจอ): ใช้หา "ทิศ" ของฝ่ามือ นิ้วชี้ นิ้วโป้ง
   // จุด 3 มิติ (เมตร) ของตัวจับมือบางทีหมุนเพี้ยนไปทั้งชุด (เจอบ่อยตอนหันหลังมือซ้ายเข้ากล้อง) แต่จุดบนภาพแม่นเสมอ
@@ -2381,7 +2390,7 @@ function trackHand(h, d, wr, dt) {
   // (ใช้กับกำหมัดเท่านั้น เพราะตอนพลิกมือ ขนาดมือบนภาพเปลี่ยนเร็วจนดูเหมือนพุ่งเข้ากล้อง)
   const r2 = (a, b) => Math.hypot((raw[a].x - raw[b].x) * VR.w, (raw[a].y - raw[b].y) * VR.h);
   const zr = Math.min(4, Math.max(0.2, F * Math.min(d3(0, 9) / Math.max(8, r2(0, 9)), d3(5, 17) / Math.max(6, r2(5, 17)))));
-  h.depth = h.depth ? h.depth + (z - h.depth) * 0.3 : z;
+  h.depth = h.depth ? h.depth + (z - h.depth) * clamp(0.3 + (Math.abs(z / h.depth - 1) - 0.07) * 3, 0.3, 0.75) : z; h.zs = z; h.ss = palmSz(raw.flatMap(p => [p.x, p.y]));
   h.p3 = L.map((p, j) => unprojC(p.x, p.y, h.depth + (q[j].z - q[9].z) * h.depth / F));
   const pc = { x: 0, y: 0 }; for (const j of PALM) { pc.x += L[j].x / 5; pc.y += L[j].y / 5; }
   setP(h, unprojC(pc.x, pc.y, h.depth));
@@ -2790,7 +2799,7 @@ function onPose(res) {
     got[Math.min(...prev) < 0.18 ? (prev[0] <= prev[1] ? 0 : 1) : d.x < 0.5 ? 0 : 1] = d;
   }
   for (const pl of activePlayers()) { use(pl); poseFor(got[pl.i]); }
-  use(players[0]);
+  use(players[0]); flwSend();
 }
 // ================= โครงตัวที่ทนของบัง =================
 // จุดที่เห็นไม่ชัด (หมอนบัง ภาพมืด หลุดขอบ): ไม่เชื่อตำแหน่งเดาของตัวจับทั้งหมด เติมจากส่วนที่ยังเห็น
@@ -2842,12 +2851,13 @@ function poseFor(det) {
   body.sw = body.sw > 0 && swN < body.sw * 1.8 && swN > body.sw / 1.8 ? body.sw + (swN - body.sw) * (is2P() ? 0.5 : clamp((Math.min(s1, s2) - 0.55) * 1.4, 0.15, 0.5)) : swN;       // ไหล่ไม่ชัด: ขนาดตัวเปลี่ยนตามช้าๆ
   { const w0 = body.wp0, u = body.wv || (body.wv = {}); for (const j of [15, 16]) u[j] = w0 ? Math.hypot(R[j].x - w0[j].x, R[j].y - w0[j].y) / body.sw / dt : 9; body.wp0 = { 15: { x: R[15].x, y: R[15].y }, 16: { x: R[16].x, y: R[16].y } }; }      // ความเร็วข้อมือ (ช่วงไหล่/วิ)
   const P = body.lm = fixBody(R, body.sw, det.wl); leanCue(P, R, det.wl);
+  { const sw = body.sw, nx = p => (W - p.x - VR.x) / VR.w, ny = p => (p.y - VR.y) / VR.h; for (const j of LIVE_J) if (P[j].v > 0.35 && !(body.fix.hw && body.fix.hw[j])) { const o = body.l0[j], ex = o.x - R[j].x, ey = o.y - R[j].y, g = P[j].v > 0.6 ? clamp((Math.hypot(ex, ey) / sw - 0.02) / 0.08, 0, 1) : 0, q = { x: P[j].x + ex * g, y: P[j].y + ey * g }; flwSeed('b' + PL.i + '_' + j, [nx(q), ny(q)], clamp(sw / VR.w * 0.14, 0.014, 0.055)); } }
   body.mx = (P[11].x + P[12].x) / 2; body.my = (P[11].y + P[12].y) / 2;
   // ระยะห่างจากกล้อง: ไหล่คนกว้างราว 36 ซม.
   const z = Math.min(6, Math.max(0.6, F * 0.36 / body.sw));
   body.z += (z - body.z) * 0.3;
   const wl = det.wl, z0 = wl ? (wl[11].z + wl[12].z) / 2 : 0;
-  body.p3 = P.map((p, i) => unprojC(p.x, p.y, body.z + (wl ? wl[i].z - z0 : 0)));
+  body.p3 = P.map((p, i) => unprojC(p.x, p.y, body.z + (wl ? wl[i].z - z0 : 0))); body.zp = { 15: { z: body.p3[15].z }, 16: { z: body.p3[16].z } };
   let m = classifyPose(P);
   // ข้อมือหลุด (ออกนอกภาพ/ถูกบัง) ทั้งที่แขนยังยกอยู่: ค้างท่าเดิมไว้ก่อน ไม่นับว่าลดแขน
   if (m === 'none' && body.move !== 'none' && body.move !== 'together') {
@@ -3132,7 +3142,7 @@ function drawRoi() {
 let poseAt = -9;
 function detect() {
   ptWant();
-  if (landmarker && landmarker.worker) { trkDetect(); return; }
+  if (landmarker && landmarker.worker) { flwTick(); trkDetect(); return; }
   if (S.mode !== 'cam' || S.busy || video.readyState < 2) return;
   const ts = performance.now(), fresh = video.currentTime !== lastVT;
   const poseDue = poseLm && S.body && S.time - poseAt >= PERF.poseGap;
@@ -3199,7 +3209,7 @@ function update(dt) {
   }
   while (mouse.trail.length && S.time - mouse.trail[0].t > 0.5) mouse.trail.shift();
 
-  pruneHands(dt);
+  liveTick(dt); pruneHands(dt);
   for (const pl of activePlayers()) {
     use(pl);
     sigKeep();
@@ -10888,6 +10898,86 @@ const TRK_SRC = [
   "  }",
   "};",
 ].join('\n');
+// เธรดตามการเคลื่อนไหว: ดูภาพย่อทุกเฟรมกล้อง แล้วบอกว่ามือ/ข้อต่อแต่ละจุดเลื่อนและหมุนไปเท่าไร (เทียบลายภาพทีละจุดแบบหยาบ→ละเอียด)
+// ผลจับกระดูกมาช้ากว่าภาพ: เริ่มจากเฟรมที่ใช้จับจริง แล้วไล่ตามมาจนถึงเฟรมล่าสุด กระดูกจึงทาบภาพปัจจุบันเสมอ
+function flwWorker(post) {
+  const W0 = 192, R = [], G = new Map(); let H0 = 0, cv = null, cx = null;
+  const half = (a, w, h) => { const W = w >> 1, H = h >> 1, b = new Uint8Array(W * H); for (let y = 0, k = 0; y < H; y++) for (let x = 0, i = 2 * y * w; x < W; x++, i += 2) b[k++] = (a[i] + a[i + 1] + a[i + w] + a[i + w + 1] + 2) >> 2; return b; };
+  const cost = (A, B, w, h, x, y, X, Y, r, best) => { let s = 0, q = 0, n = 0; const r2 = r * r + 1; for (let j = -r; j <= r; j++) { const ya = y + j, yb = Y + j; if (ya < 0 || yb < 0 || ya >= h || yb >= h) continue; const m = Math.floor(Math.sqrt(r2 - j * j)); let i0 = Math.max(-m, -x, -X), i1 = Math.min(m, w - 1 - x, w - 1 - X); for (let i = i0, a = ya * w + x + i0, b = yb * w + X + i0; i <= i1; i++, a++, b++) { const d = A[a] - B[b]; s += d; q += d * d; n++; } } return n < r2 * 1.2 ? 1e9 : (q - s * s / n) / n; };
+  const vari = (A, w, h, x, y, r) => { let s = 0, q = 0, n = 0; for (let j = Math.max(-r, -y); j <= Math.min(r, h - 1 - y); j++) for (let i = Math.max(-r, -x); i <= Math.min(r, w - 1 - x); i++) { const v = A[(y + j) * w + x + i]; s += v; q += v * v; n++; } return n ? (q - s * s / n) / n : 0; };
+  // เลื่อนไปเท่าไรจากเฟรม P ไป Q (พิกเซลของภาพย่อ) เดาไว้ก่อนว่า (px, py) → [dx, dy, ความมั่นใจ]
+  const track = (P, Q, x, y, r, px, py) => {
+    let dx = 0, dy = 0, bc = 0; for (let l = 2; l >= 0; l--) { const k = 1 << l, w = W0 >> l, h = H0 >> l, X = Math.round(x / k), Y = Math.round(y / k), rl = l === 2 ? Math.max(2, Math.round(r / 4)) : l === 1 ? Math.max(3, Math.round(r / 2)) : r, sr = l === 2 ? 4 : l ? 2 : 1, ux = l === 2 ? Math.round(px / 4) : dx * 2, uy = l === 2 ? Math.round(py / 4) : dy * 2; let b = 1e18, bx = ux, by = uy; bc = 1e9;
+      for (let j = -sr; j <= sr; j++) for (let i = -sr; i <= sr; i++) { const c = cost(P.L[l], Q.L[l], w, h, X, Y, X + ux + i, Y + uy + j, rl), ex = (ux + i) * k - px, ey = (uy + j) * k - py, c2 = c + 0.12 * (ex * ex + ey * ey); if (c2 < b) { b = c2; bx = ux + i; by = uy + j; bc = c; } } dx = bx; dy = by; }
+    const X = Math.round(x), Y = Math.round(y), f = (i, j) => cost(P.L[0], Q.L[0], W0, H0, X, Y, X + dx + i, Y + dy + j, r), sub = (a, b, c) => { const d = a - 2 * b + c; return a > 1e8 || c > 1e8 || d < 1e-6 ? 0 : Math.max(-0.5, Math.min(0.5, 0.5 * (a - c) / d)); };
+    const tv = vari(P.L[0], W0, H0, X, Y, r); if (bc > 1e8) return [px, py, 0]; return [dx + sub(f(-1, 0), bc, f(1, 0)), dy + sub(f(0, -1), bc, f(0, 1)), tv < 12 ? 0 : Math.max(0, Math.min(1, 1.15 - bc / (0.5 * tv + 14)))];
+  };
+  const HP = [0, 5, 9, 13, 17];
+  // กลุ่มจุดหนึ่งกลุ่ม (มือ = 21 จุด, ข้อต่อตัว = 1 จุด) จากเฟรม P ไป Q → [a, b, tx, ty, มั่นใจ]: x' = a·x − b·y + tx
+  const move = (g, P, Q) => {
+    const p = g.p, n = p.length / 2; if (n < 6) { const [dx, dy, c] = track(P, Q, p[0], p[1], g.r, g.vx, g.vy); const m = c > 0.25; return [1, 0, m ? dx : g.vx * 0.7, m ? dy : g.vy * 0.7, c]; }
+    const S = []; let cx = 0, cy = 0; for (const j of HP) { cx += p[j * 2] / 5; cy += p[j * 2 + 1] / 5; } const T = (x, y, r, w) => { const q = track(P, Q, x, y, r, g.vx, g.vy); S.push([x, y, q[0], q[1], q[2] * w]); }; T(cx, cy, Math.round(g.r * 1.3), 1.6); for (const j of HP) T(p[j * 2], p[j * 2 + 1], g.r, 1); T((p[16] + p[20]) / 2, (p[17] + p[21]) / 2, g.r, 0.8);
+    const ok = S.filter(q => q[4] > 0.2); if (ok.length < 2) return [1, 0, g.vx * 0.7, g.vy * 0.7, 0]; const lim = 1.2 + g.s * 0.22; let K = [], bw = 0; for (const o of ok) { const I = ok.filter(q => Math.hypot(q[2] - o[2], q[3] - o[3]) < lim), w = I.reduce((t, q) => t + q[4], 0) - 0.01 * Math.hypot(o[2] - g.vx, o[3] - g.vy); if (w > bw) { bw = w; K = I; } } if (K.length < 2) return [1, 0, g.vx * 0.7, g.vy * 0.7, 0];       // กลุ่มที่เลื่อนไปทางเดียวกันมากที่สุด = มือ (ที่เหลือคือพื้นหลัง)
+    let w = 0, ax = 0, ay = 0, bx = 0, by = 0; for (const q of K) { w += q[4]; ax += q[0] * q[4]; ay += q[1] * q[4]; bx += (q[0] + q[2]) * q[4]; by += (q[1] + q[3]) * q[4]; } ax /= w; ay /= w; bx /= w; by /= w; let re = 0, im = 0, d = 0; for (const q of K) { const x = q[0] - ax, y = q[1] - ay, X = q[0] + q[2] - bx, Y = q[1] + q[3] - by; re += q[4] * (x * X + y * Y); im += q[4] * (x * Y - y * X); d += q[4] * (x * x + y * y); }
+    let a = 1, b = 0; if (K.length > 3 && d > 1) { const reg = d * 0.25 + 6; a = (re + reg) / (d + reg); b = im / (d + reg); const s = Math.hypot(a, b), s2 = Math.max(0.9, Math.min(1.12, s)), an = Math.max(-0.3, Math.min(0.3, Math.atan2(b, a))); a = s2 * Math.cos(an); b = s2 * Math.sin(an); }
+    return [a, b, bx - (a * ax - b * ay), by - (b * ax + a * ay), Math.min(1, w / 5) * (K.length / S.length > 0.35 ? 1 : 0.4)];
+  };
+  const step = (g, P, Q) => { const m = move(g, P, Q), [a, b, tx, ty] = m, p = g.p, n = p.length / 2; let vx = 0, vy = 0; for (let j = 0; j < n; j++) { const x = p[2 * j], y = p[2 * j + 1], X = a * x - b * y + tx, Y = b * x + a * y + ty; vx += X - x; vy += Y - y; p[2 * j] = X; p[2 * j + 1] = Y; } g.vx = vx / n; g.vy = vy / n; g.c = m[4]; return m; };
+  const comp = (m, k) => [k[0] * m[0] - k[1] * m[1], k[1] * m[0] + k[0] * m[1], k[0] * m[2] - k[1] * m[3] + k[2], k[1] * m[2] + k[0] * m[3] + k[3], Math.min(m[4], k[4] + 0.25)];
+  const api = {
+    push(rgba, w, h, vt) { H0 = h; const n = w * h, a = new Uint8Array(n); for (let i = 0, j = 0; i < n; i++, j += 4) a[i] = (rgba[j] * 77 + rgba[j + 1] * 150 + rgba[j + 2] * 29) >> 8; return api.gray(a, h, vt); },
+    gray(a, h, vt) { H0 = h; const b = half(a, W0, h), Q = { vt, L: [a, b, half(b, W0 >> 1, h >> 1)] }, P = R[R.length - 1]; if (P && P.L[0].length !== a.length) { R.length = 0; G.clear(); } const out = []; if (P && R.length) for (const [k, g] of G) { if (vt - g.vt > 1.2 || vt < g.vt - 1) { G.delete(k); continue; } out.push([k, ...step(g, P, Q)]); } R.push(Q); if (R.length > 14) R.shift(); return out; },
+    seed(vt, S) { const out = []; if (!R.length) return out; let i = R.length - 1; while (i > 0 && Math.abs(R[i - 1].vt - vt) <= Math.abs(R[i].vt - vt)) i--; for (const [k, r, q] of S) { const o = G.get(k), p = q.map((v, j) => j % 2 ? v * H0 : v * W0), g = { p, r: Math.max(3, Math.min(11, Math.round(r * W0))), s: r * W0 * 3, vx: o ? o.vx : 0, vy: o ? o.vy : 0, vt, c: 1 }; let m = [1, 0, 0, 0, 1]; for (let n = i; n < R.length - 1; n++) m = comp(m, step(g, R[n], R[n + 1])); G.set(k, g); out.push([k, ...m]); } return out; },
+    drop(k) { G.delete(k); }, W0,
+  };
+  if (!post) return api;
+  self.onmessage = async e => { const m = e.data, t0 = performance.now(); try {
+    if (m.t === 'f') { const f = m.vf, w = W0, h = Math.round(W0 * m.vh / m.vw / 4) * 4; if (!cv || cv.height !== h) { cv = new OffscreenCanvas(w, h); cx = cv.getContext('2d', { willReadFrequently: true, alpha: false }); cx.imageSmoothingQuality = 'medium'; } cx.drawImage(f, 0, 0, w, h); f.close(); const g = api.push(cx.getImageData(0, 0, w, h).data, w, h, m.vt); post({ t: 'f', vt: m.vt, h, g, ms: performance.now() - t0 }); }
+    else if (m.t === 's') post({ t: 's', g: api.seed(m.vt, m.g), h: H0, n: m.n, ms: performance.now() - t0 }); else if (m.t === 'd') api.drop(m.k); } catch (err) { try { m.vf && m.vf.close(); } catch (e2) {} post({ t: 'x', msg: String(err && err.message || err) }); } };
+}
+// ================= กระดูกเรียลไทม์ =================
+// ตัวจับกระดูกอ่านได้ไม่กี่ครั้งต่อวินาทีและผลมาช้า · ระหว่างนั้นเลื่อนกระดูกตามภาพทุกเฟรมกล้อง ผลจับใหม่ค่อยๆ ดึงให้ตรง (ไม่กระโดด)
+// เครื่องที่ใช้เธรดนี้ไม่ได้: คาดตำแหน่งจากความเร็วล่าสุดแทน
+const FLW = { w: null, off: false, sent: 0, busy: false, vt: -1, ms: 0, n: 0, L: new Map(), q: [], pend: new Map(), id: 0, hz: 0, lt: 0 };
+window.__FLW = FLW;
+function flwStart() {
+  if (FLW.w || FLW.off || QS.get('flow') === '0' || typeof Worker === 'undefined' || typeof VideoFrame !== 'function' || typeof OffscreenCanvas !== 'function') return;
+  try { const w = new Worker(URL.createObjectURL(new Blob(['(' + flwWorker + ')(m => postMessage(m))'], { type: 'text/javascript' }))); w.onmessage = e => flwMsg(e.data); w.onerror = () => flwOff('error'); FLW.w = w; } catch (e) { FLW.off = true; }
+}
+function flwOff(why) { console.warn('flow', why); FLW.off = true; try { FLW.w && FLW.w.terminate(); } catch (e) {} FLW.w = null; FLW.pend.clear(); }
+function flwTick() {
+  if (!FLW.w || S.mode !== 'cam' || video.readyState < 2 || !video.videoWidth || video.currentTime === FLW.vt) return; const now = performance.now(); if (FLW.busy && now - FLW.sent < 500) return;
+  let fr = null; try { fr = new VideoFrame(video, { timestamp: Math.round(now * 1000) }); FLW.vt = video.currentTime; FLW.busy = true; FLW.sent = now; FLW.w.postMessage({ t: 'f', vf: fr, vw: video.videoWidth, vh: video.videoHeight, vt: FLW.vt }, [fr]); } catch (e) { try { fr && fr.close(); } catch (e2) {} flwOff(String(e)); }
+}
+function flwMsg(m) {
+  if (m.t === 'x') { FLW.busy = false; if (++FLW.err > 5) flwOff(m.msg); return; } const now = performance.now(), A = (T, p) => { const [, a, b, tx, ty] = T, H = m.h, o = []; for (let i = 0; i < p.length; i += 2) { const x = p[i] * 192, y = p[i + 1] * H; o.push((a * x - b * y + tx) / 192, (b * x + a * y + ty) / H); } return o; };
+  if (m.t === 'f') {
+    FLW.busy = false; FLW.err = 0; FLW.n++; FLW.ms += (m.ms - FLW.ms) * 0.08; if (FLW.n === 60 && FLW.ms > 45) { flwOff('slow ' + FLW.ms.toFixed(0)); return; }
+    const d = clamp(m.vt - (FLW.fv ?? m.vt), 0.01, 0.2); FLW.fv = m.vt; for (const T of m.g) { const L = FLW.L.get(T[0]); if (!L) continue; const q = A(T, L.p); let vx = 0, vy = 0; for (let i = 0; i < q.length; i += 2) { vx += q[i] - L.p[i]; vy += q[i + 1] - L.p[i + 1]; } const n = q.length / 2; L.v[0] += (vx / n / d - L.v[0]) * 0.6; L.v[1] += (vy / n / d - L.v[1]) * 0.6; L.p = q; L.c = T[5]; L.t = now; }
+  } else if (m.t === 's') { const P = FLW.pend.get(m.n); FLW.pend.delete(m.n); if (P) for (const T of m.g) { const s = P.find(q => q[0] === T[0]); if (s) liveFix(T[0], A(T, s[2]), s[1], now); } }
+}
+// จุดที่ควรเป็น (M) เทียบกับที่แสดงอยู่: ต่างนิดเดียว = ภาพสั่น ขยับตามแค่บางส่วน · ต่างมาก = ตามเต็ม · ไล่เข้าหาใน ~50 มิลลิวินาที
+function liveFix(k, M, r, now) {
+  const L = FLW.L.get(k); if (!L || L.p.length !== M.length || now - L.t > 450) { FLW.L.set(k, { p: M, r: M.map(() => 0), v: [0, 0], t: now, st: now, s: r, c: 1 }); return; }
+  let e = 0; const n = M.length / 2, d = M.map((v, i) => v - L.p[i]); for (let i = 0; i < d.length; i += 2) e += Math.hypot(d[i], d[i + 1]) / n; if (e > 0.3) { L.p = M; L.r = d.map(() => 0); L.v = [0, 0]; L.t = L.st = now; return; }
+  const q = clamp((e / r - 0.12) / 0.5, 0, 1), g = 0.35 + 0.65 * q * q * (3 - 2 * q); L.r = d.map(v => v * g); L.st = L.t = now; L.s = r;
+}
+const palmSz = p => { const k = VR.h / VR.w, d = (a, b) => Math.hypot(p[a * 2] - p[b * 2], (p[a * 2 + 1] - p[b * 2 + 1]) * k); return Math.max(d(0, 9), d(5, 17) * 1.1, 1e-4); };       // ขนาดฝ่ามือบนภาพ: ใหญ่ขึ้น = มือพุ่งเข้ากล้อง
+const flwSeed = (k, p, r) => FLW.q.push([k, r, p]);
+function flwSend() {
+  const q = FLW.q; if (!q.length) return; FLW.q = []; const now = performance.now(); if (FLW.w && FLW.n > 2) { FLW.pend.set(++FLW.id, q); if (FLW.pend.size > 8) FLW.pend.delete(FLW.pend.keys().next().value); FLW.w.postMessage({ t: 's', vt: TRK.vt ?? FLW.vt, g: q, n: FLW.id }); return; }
+  const lat = TRK.w ? clamp((now - TRK.sentT) / 1000, 0, 0.16) : 0; for (const [k, r, p] of q) { const L = FLW.L.get(k), t0 = now / 1000 - lat, o = L && L.o; let v = [0, 0]; if (o && t0 - o.t > 0.02 && t0 - o.t < 0.35 && o.p.length === p.length) { const n = p.length / 2; for (let i = 0; i < p.length; i += 2) { v[0] += (p[i] - o.p[i]) / n / (t0 - o.t); v[1] += (p[i + 1] - o.p[i + 1]) / n / (t0 - o.t); } }
+    const u = L ? L.v : v, w = [(u[0] + v[0]) / 2, (u[1] + v[1]) / 2], sp = clamp((Math.hypot(...w) / r - 1.5) / 4, 0, 1) * (u[0] * v[0] + u[1] * v[1] > 0 ? 1 : 0.3), l2 = lat * 0.5 * sp; liveFix(k, p.map((x, i) => x + w[i % 2] * l2), r, now); const N = FLW.L.get(k); N.v = w.map(x => x * sp); N.o = { p, t: t0 }; N.nf = true; }
+}
+// ทุกเฟรมจอ: เอาตำแหน่งสดใส่กลับเข้ามือและโครงตัว
+function liveTick(dt) {
+  if (S.mode !== 'cam' || !FLW.L.size) return; const now = performance.now(), k = 1 - Math.exp(-dt / 0.045), at = L => { for (let i = 0; i < L.p.length; i++) { const s = L.r[i] * k; L.p[i] += s; L.r[i] -= s; } const a = (now - L.t) / 1000, ld = L.nf ? Math.min(a, 0.08) * 0.6 : Math.min(a, 0.05), o = []; for (let i = 0; i < L.p.length; i += 2) o.push(toScreen({ x: L.p[i] + L.v[0] * ld, y: L.p[i + 1] + L.v[1] * ld })); return o; };
+  for (const [q, L] of FLW.L) if (now - L.st > 900) FLW.L.delete(q);
+  for (const h of hands.values()) { const L = FLW.L.get(h.id); if (!L || !h.p3 || h.gh > 0 || (h.missing && (now - L.st > 380 || L.c < 0.3 || L.nf))) continue; const s = at(L); let cx = 0, cy = 0; for (const j of PALM) { cx += s[j].x / 5; cy += s[j].y / 5; } h.lm = s; const zl = (h.zs || h.depth) / (L.nf || !h.ss ? 1 : clamp(palmSz(L.p) / h.ss, 0.72, 1.45)); h.zl = h.zl && dt < 0.1 ? h.zl + (zl - h.zl) * (1 - Math.exp(-dt / 0.05)) : zl; const d0 = h.p3[9].z, dz = h.depth + clamp(h.zl - h.depth, -0.12, 0.12) - d0; h.p3 = s.map((p, j) => unprojC(p.x, p.y, h.p3[j].z + dz)); setP(h, unprojC(cx, cy, d0 + dz)); }
+  for (const pl of players) { const b = pl.body; if (!b.lm || !b.p3 || !b.seen || b.missing) continue; let m = 0; for (const j of LIVE_J) { const L = FLW.L.get('b' + pl.i + '_' + j); if (!L) continue; const s = at(L)[0]; b.lm[j].x = s.x; b.lm[j].y = s.y; b.p3[j] = unprojC(s.x, s.y, b.p3[j].z); m = 1; } if (b.fix && b.fix.hw && b.zp) for (const j in b.fix.hw) { const h = hands.get(b.fix.hw[j].id), q = b.zp[j]; if (!h || !h.zl || !q || h.missing) continue; if (q.id !== h.id || !q.h) { q.id = h.id; q.h = h.zl; } const e = h.zl - q.h, d = Math.sign(e) * clamp(Math.abs(e) - 0.035, 0, 0.35), l = h.lm[0]; b.p3[j] = unprojC(l.x, l.y, q.z + d); }      // ชกเข้ากล้อง: มือใหญ่ขึ้นบนภาพ = แขนเหยียดออกไปทันที ไม่รอผลจับโครงรอบหน้า
+    if (m) { b.mx = (b.lm[11].x + b.lm[12].x) / 2; b.my = (b.lm[11].y + b.lm[12].y) / 2; } }
+}
+const LIVE_J = [0, 11, 12, 13, 14, 15, 16, 23, 24];
 const TRK = { w: null, busy: false, kind: '', roi: null, sentT: 0, ms: [0, 0], n: 0, optWait: null, bufs: null, dead: false };
 window.__TRK = TRK;
 function trkStart(handBuf, poseBuf) {
@@ -10900,7 +10990,7 @@ function trkStart(handBuf, poseBuf) {
     w.onmessage = e => {
       const m = e.data;
       if (m.t === 'ready') {
-        clearTimeout(to); TRK.w = w; TRK.bufs = [handBuf, poseBuf]; TRK.dg = m.dg;
+        clearTimeout(to); flwStart(); TRK.w = w; TRK.bufs = [handBuf, poseBuf]; TRK.dg = m.dg;
         const hand = { worker: true, setOptions: o => trkOpt({ hand: o }) };
         const pose = m.pose ? { worker: true, setOptions: o => trkOpt({ pose: o }) } : null;
         ok({ hand, pose });
@@ -10925,6 +11015,7 @@ function trkResult(m) {
   if (m.err) { console.warn(m.err); return; }
   if (S.mode !== 'cam' || !m.r) return;
   if (m.kind === 'hand') onResults(handRemap(m.r, TRK.roi)); else onPose(m.r);
+  if (!paused() && !CAL.on) { flwTick(); trkDetect(); }      // ผลเสร็จปุ๊บ ส่งภาพล่าสุดไปจับต่อเลย ไม่รอเฟรมจอถัดไป
 }
 // เธรดแยกค้างหรือพัง: เปลี่ยนไปจับในเธรดหลักแบบเดิม
 async function trkDie(why) {
@@ -10954,7 +11045,7 @@ function trkDetect() {
     rw = Math.min(vw, PERF.handW);
   } else { poseAt = S.time; rw = Math.min(vw, PERF.poseW); }
   const rh = Math.max(1, Math.round(rw * vh / vw)), ts = performance.now();
-  TRK.busy = true; TRK.kind = kind; TRK.sentT = ts;
+  TRK.busy = true; TRK.kind = kind; TRK.sentT = ts; TRK.vt = video.currentTime;
   // ส่งเฟรมกล้องแบบ VideoFrame (แทบไม่กินเวลาเธรดหลัก) แล้วให้เธรดแยกตัด/ย่อภาพเอง · ไม่รองรับหรือพัง → กลับไปย่อในเธรดหลักแบบเดิม
   if (TRK.vf !== false && typeof VideoFrame === 'function') {
     let fr = null;
@@ -11429,6 +11520,7 @@ function onNet(m) {
       if (!m.blocked) { sfx.crack(); const im = +(m.imp ?? m.dmg) || 0; impactFrame(im >= 16 ? 2 : im >= 12 ? 1 : 0); if (im >= 24) arenaImpact(); }
       if (DUEL.foeHp <= 0 && DUEL.state === 'fight') duelOver(true);
       duelUI(); break;
+    case 'frz': if (DUEL.on) { freezeLegs('foe', +m.d || 0); floatTxt('แช่แข็งขา!', 'foe'); } break;
     case 'ko': if (DUEL.state === 'fight') { DUEL.foeHp = 0; duelOver(true); } break;
     case 'full': dStatus('ห้องนี้มีคนเล่นอยู่แล้ว 2 คน', 'err'); duelClose(); setLobby('idle'); break;
     case 'bye': foeGone('เพื่อนออกจากห้องแล้ว'); break;
@@ -11536,7 +11628,12 @@ function duelSpecialEnd(s) { if (s.duel && DUEL.live) land(s.duel, myCore()); }
 const CLAW_R = 1.35;
 // หลบ: คอมกด A/D หรือ ◀ ▶ · โหมดกล้องพุ่งตัวซ้าย/ขวาเร็วๆ (bodyDart) · มือถือแตะปุ่มที่ขึ้นตอนมีวงแดง
 const DODGE = { cd: 0, warn: -9 };
-function dodge(d) { if (!AR.on || S.time < DODGE.cd) return; WK.dash = d * 13; DODGE.cd = S.time + 0.9; sfx.fwoosh?.(0.35); }
+// ท่าไม้ตายน้ำแข็ง: โดนโดยตั้งโล่ไม่ทัน = น้ำแข็งเกาะขา เดิน พุ่งหลบ กระโดดไม่ได้ จนน้ำแข็งแตก (ยังร่ายเวทและตั้งโล่ได้)
+const FRZ = { me: null, foe: null, dum: null };
+const frozen = who => { const f = FRZ[who]; return !!f && S.time < f.t1; };
+function freezeLegs(who, d) { FRZ[who] = { t0: S.time, t1: S.time + clamp(d, 0.2, 4) }; if (who === 'me') { WK.vx = WK.vz = WK.vxv = WK.vzv = WK.dash = 0; if (WK.jv > 0) WK.jv = 0; floatTxt('ขาถูกแช่แข็ง!', 'me'); } sfx.crackle?.(0.5, 0.5, 'highpass', 5200, 1.5); sfx.tone('triangle', 2300, 900, 0.3, 0.12); }
+function frozenTell() { if (S.time - (FRZ.tt || -9) < 0.7) return; FRZ.tt = S.time; FRZ.sk = S.time; sfx.tone('triangle', 1500, 1100, 0.1, 0.1); floatTxt('ขาติดน้ำแข็ง', 'me'); }
+function dodge(d) { if (!AR.on || S.time < DODGE.cd) return; if (frozen('me')) { frozenTell(); return; } WK.dash = d * 13; DODGE.cd = S.time + 0.9; sfx.fwoosh?.(0.35); }
 const dodgeEl = $('#dodge'); for (const b of dodgeEl.querySelectorAll('button')) b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); dodge(+b.dataset.d); });
 // (ปุ่มเดิน/พุ่งหลบบนคีย์บอร์ดอยู่ที่ WALK_KEY)
 // ตะปบ: โล่กันไม่อยู่ โล่แตก · หลบพ้นวงแดง = ไม่โดน
@@ -12085,7 +12182,7 @@ function armLift(b, s) {       // s = 0 ซ้าย 1 ขวา → { u, f } �
   const o = (b.lift || (b.lift = [{}, {}]))[s], S0 = P[i], h = hw && hands.get(hw.id), hd = h && h.p3 && !h.lost ? handDir(h) : null, ze = P[i + 2].z, zw = P[i + 4].z, old = S.time - (o.t ?? -9) < 0.7; let best = 1e9, U = null, Fo = null;
   for (const E of rayRoots(L[i + 2], S0, ARM_L[0], ze)) for (const W3 of rayRoots(L[i + 4], E, ARM_L[1], zw + clamp(E.z - ze, -0.15, 0.15))) { const u = sub(E, S0), f = sub(W3, E); if (len(u) < 0.03 || len(f) < 0.03) continue; const un = norm(u), fn = norm(f);
     const c = 1.7 * Math.abs(E.z - ze) + 1.4 * Math.abs(W3.z - zw) + (hd ? 1.2 * (1 - dot(fn, hd)) : 0) + 6 * Math.max(0, W3.z - S0.z - (hd ? 0.03 : 0.12)) + 1.6 * Math.max(0, un.z - 0.55) + (hd ? 0.3 : 0.8) * Math.max(0, fn.z + 0.2) + 3 * Math.max(0, -dot(un, fn) - 0.78) + (old ? 0.45 * (2 - dot(un, o.u) - dot(fn, o.f)) : 0); if (c < best) { best = c; U = un; Fo = fn; } }
-  if (!U) return null;
+  if (!U) return null; const top = !hw && L[i + 2].y < L[i].y + 0.1 * b.sw ? clamp((VR.y + 0.03 * VR.h - L[i + 4].y) / (0.06 * VR.h), 0, 1) : 0; if (top) Fo = norm(lerp3(Fo, V(U.x * 0.25, -1, -0.12), 0.85 * top));       // ชูมือจนพ้นขอบบนของภาพ: มองไม่เห็นข้อมือ ปลายแขนชี้ขึ้นตามธรรมชาติ
   // ปลายแขนกับมือที่เห็นชัดต้องไปแนวเดียวกัน (ข้อมืองอได้ราว 17° สบายๆ): ทิศบนภาพคงเดิม ปรับเฉพาะความลึก
   let f = Fo; if (hd) { const r = Math.hypot(f.x, f.y) || 1e-4, x = f.x / r, y = f.y / r, k = hd.x * x + hd.y * y; if (k > 0.1 || Math.abs(hd.z) > 0.8) { const p0 = Math.atan2(-f.z, r), df = Math.atan2(-hd.z, Math.max(0.05, k)) - p0, p = p0 + (Math.abs(df) < 0.3 ? 0 : (df - Math.sign(df) * 0.3) * 0.7); f = V(x * Math.cos(p), y * Math.cos(p), -Math.sin(p)); } }
   o.u = U; o.f = Fo; o.t = S.time; return { u: V(U.x, U.y, -U.z), f: V(f.x, f.y, -f.z) };
@@ -12182,11 +12279,13 @@ function dirErr(a, b, alt) { const c = cross(a, b), s = len(c), g = Math.atan2(s
 const limV = (v, m) => { const l = len(v); return l > m ? mul(v, m / l) : v; };
 const gainW = (e, w) => { const q = clamp((e - 0.05) / 0.45, 0, 1); return w * (0.42 + 0.58 * q * q * (3 - 2 * q)); };      // เป้าขยับนิดเดียว = เฉื่อยมาก (ไม่สั่นตามกล้อง) · ขยับจริง = ตามทัน
 function sprDir(o, k, tgt, dt, w, vm = 17, alt = null) {      // ทิศทาง (เวกเตอร์หน่วย) ติดสปริงหน่วงพอดี ไม่เด้งเกินเป้า
-  if (!o[k]) { o[k] = tgt; o[k + 'w'] = V(0, 0, 0); return tgt; } let d = o[k], v = o[k + 'w']; const n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n; if (!(dt > 0)) return d;
-  for (let i = 0; i < n; i++) { const e = dirErr(d, tgt, alt), g = gainW(len(e), w); v = limV(add(v, mul(limV(sub(mul(e, g * g), mul(v, 2 * g)), 270), h)), vm); v = sub(v, mul(d, dot(v, d))); d = norm(rotV(d, mul(v, h))); } o[k] = d; o[k + 'w'] = v; return d;
+  if (!o[k]) { o[k] = o[k + 't'] = tgt; o[k + 'w'] = V(0, 0, 0); o[k + 'f'] = V(0, 0, 0); return tgt; } let d = o[k], v = o[k + 'w']; const n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n; if (!(dt > 0)) return d;
+  // รู้ว่าเป้ากำลังหมุนไปเร็วแค่ไหน แล้วหมุนนำไปด้วยกัน (ไม่ตามหลัง) · เป้ากระโดดในเฟรมเดียว = อ่านพลาด ไม่เอามานับ
+  const jt = dirErr(o[k + 't'] || tgt, tgt), jl = len(jt), ff = o[k + 'f'] = lerp3(o[k + 'f'] || V(0, 0, 0), jl > 0.3 ? V(0, 0, 0) : limV(mul(jt, 1 / dt), 11), 1 - Math.exp(-dt / 0.05)); o[k + 't'] = tgt; const fv = mul(ff, 0.8 * clamp((len(ff) - 0.4) / 1.2, 0, 1));
+  for (let i = 0; i < n; i++) { const e = dirErr(d, tgt, alt), g = gainW(len(e), w); v = limV(add(v, mul(limV(add(mul(e, g * g), mul(sub(fv, v), 2 * g)), 270), h)), vm); v = sub(v, mul(d, dot(v, d))); d = norm(rotV(d, mul(v, h))); } o[k] = d; o[k + 'w'] = v; return d;
 }
 function sprPos(o, k, tgt, dt, w) {      // ตำแหน่งติดสปริงหน่วงพอดี
-  let p = o[k], v = o[k + 'v']; const n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n; for (let i = 0; i < n && dt > 0; i++) { const e = sub(tgt, p), g = gainW(len(e) * 3, w); v = add(v, mul(sub(mul(e, g * g), mul(v, 2 * g)), h)); p = add(p, mul(v, h)); } o[k] = p; o[k + 'v'] = v; return p;
+  let p = o[k], v = o[k + 'v']; const n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n, jt = sub(tgt, o[k + 't'] || tgt), ff = o[k + 'f'] = dt > 0 ? lerp3(o[k + 'f'] || V(0, 0, 0), len(jt) > 0.1 ? V(0, 0, 0) : limV(mul(jt, 1 / dt), 3), 1 - Math.exp(-dt / 0.05)) : o[k + 'f'] || V(0, 0, 0); o[k + 't'] = tgt; const fv = mul(ff, 0.8 * clamp((len(ff) - 0.1) / 0.3, 0, 1)); for (let i = 0; i < n && dt > 0; i++) { const e = sub(tgt, p), g = gainW(len(e) * 3, w); v = add(v, mul(add(mul(e, g * g), mul(sub(fv, v), 2 * g)), h)); p = add(p, mul(v, h)); } o[k] = p; o[k + 'v'] = v; return p;
 }
 function sprHand(o, Yt, Nt, f, dt, w, vm = 15) {      // มือทั้งมือหมุนเป็นก้อนเดียว (ทิศนิ้ว + ทิศฝ่ามือ) ติดไปกับปลายแขน
   if (!o.Y) { o.Y = Yt; o.N = Nt; o.hw = V(0, 0, 0); o.pf = f; return; } let Y = o.Y, N = o.N, v = o.hw; const cr = dirErr(o.pf, f); Y = rotV(Y, cr); N = rotV(N, cr); o.pf = f; const n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n;
@@ -12200,9 +12299,9 @@ function armLimit(u, w, s, f) {
   if (U.x * S1 < 0 && U.z * f < -0.25) U = norm(V(0.04 * S1, U.y || 1, U.z));       // ศอกไม่พันไปหลังลำตัวฝั่งตรงข้าม
   const c = dot(U, w), a = Math.acos(clamp(c, -1, 1)); return [U, a > 2.58 ? turnTo(U, w, 2.58) : w];
 }
-// ฝ่ามือบิดได้ตามแนวท่อนแขน ±135° จากท่ากลาง (ปลายแขน + หัวไหล่ช่วยหมุน)
-function palmLimit(Y, N, u, w, s) {
-  const H = cross(u, w), q = len(H); if (q < 0.4) return N; const n0 = perpTo(Y, mul(H, s ? -1 : 1), N), a = Math.atan2(dot(cross(n0, N), Y), dot(n0, N)), m = 2.36; return Math.abs(a) <= m ? N : norm(rotV(n0, mul(Y, Math.sign(a) * m)));
+// ฝ่ามือบิดได้ตามแนวท่อนแขน ±124° จากท่ากลาง (ปลายแขน + หัวไหล่ช่วยหมุน) · แขนเหยียดตรง = หมุนได้อิสระ ค่อยๆ จำกัดเมื่อศอกงอ
+function palmLimit(Y, N, u, w, s, k = 1) {      // k < 1 = ค่อยๆ ดันกลับเข้าขอบเขต (ไม่สะดุด)
+  const H = cross(u, w), q = len(H); if (q < 0.22) return N; const n0 = perpTo(Y, mul(H, s ? -1 : 1), N), a = Math.atan2(dot(cross(n0, N), Y), dot(n0, N)), m = Math.PI - 0.98 * ease3((q - 0.22) / 0.26); return Math.abs(a) <= m ? N : norm(rotV(n0, mul(Y, Math.sign(a) * (m + (Math.abs(a) - m) * (1 - k)))));
 }
 // พลิกฝ่ามือไปอีกด้านต้องหมุนผ่านท่ากลางแบบแขนคน ไม่หมุนลัดผ่านด้านที่บิดไม่ได้
 function palmRoute(N0, Y, N, u, w, s) {
@@ -12224,7 +12323,8 @@ function armSolve(Sh, T, hint, s, f, Y, wY, E, A, dt, x0) {
   return armIK(Sh, add(T, mul(ray, A.q)), add(Sh, p));
 }
 // ไม่ให้ข้อมือจมลำตัว: ดันออกมาข้างหน้าแบบต่อเนื่อง (ขอบไล่ระดับ ไม่กระโดด)
-function offBody(p, Sh, f, x0) { const ix = (p.x - x0) / 0.2, y = p.y - Sh.y; if (y < 0 || y > 0.76 || Math.abs(ix) >= 1) return p; const z = 0.2 * Math.sqrt(1 - ix * ix) * clamp(y / 0.1, 0, 1) * clamp((0.76 - y) / 0.1, 0, 1), d = f * (p.z - Sh.z); return d < z && d > -0.35 ? V(p.x, p.y, Sh.z + f * z) : p; }
+function offBody(p, Sh, f, x0) { const ix = (p.x - x0) / 0.2, y = p.y - Sh.y; if (y < 0 && y > -0.62 && Math.abs(ix) < 1.15) { const q = ix / 1.15, z = 0.24 * Math.sqrt(1 - q * q) * clamp(-y / 0.1, 0, 1) * clamp((0.62 + y) / 0.12, 0, 1), d = f * (p.z - Sh.z); return d < z && d > -0.3 ? V(p.x, p.y, Sh.z + f * z) : p; }      // หน้าและหมวก: มืออ้อมมาข้างหน้า ไม่ทะลุหัว
+  if (y < 0 || y > 0.76 || Math.abs(ix) >= 1) return p; const z = 0.2 * Math.sqrt(1 - ix * ix) * clamp(y / 0.1, 0, 1) * clamp((0.76 - y) / 0.1, 0, 1), d = f * (p.z - Sh.z); return d < z && d > -0.35 ? V(p.x, p.y, Sh.z + f * z) : p; }
 // แขนตามกระดูกที่กล้องจับได้ตรงๆ: ทิศต้นแขน/ปลายแขนจริง + ความยาวแขนของตัวละคร · T = จุดที่พลังออกจากมือ (ขยับมือเข้าหานิดเดียวตามแนวสายตา แขนจึงไม่ผิดรูปและพลังยังอยู่ในมือ)
 function armTrack(Sh, D, T, f, E, A, dt, s, x0) {
   const l = 0.3, k = A.u && dt < 0.09 ? 1 - Math.exp(-dt * 12) : 1; if (D) { A.adT = 0.35; A.u = D.u; A.f = D.f; } else A.adT -= dt;
@@ -12297,7 +12397,7 @@ function drawMage(id, J0, f, el, o = {}) {      // f = 1 หันไปทา�
     const eye = id === 'me' ? V(AR.ex * iK, (AR.ey - (tf0 ? tf0.y : 0)) * iK, AR.ez * iK) : null, Tw = H0 && H0.Y && H0.c > 0.02 ? sub(w1, mul(H0.Y, 0.058 * HANDK * H0.c)) : w1;
     const [El0, Wr0] = !o.fp && J.ad && (J.ad[s] || sm_[s].adT > 0) ? armTrack(Sh, J.ad[s], tk ? Tw : null, f, eye, sm_[s], dt, s, x0, BA.low ? BA.low[s] : 0) : armSolve(Sh, Tw, s ? j.er : j.el, s, f, len(Yt) > 0.1 ? Yt : V(0, -1, 0), rz, eye, sm_[s], dt, x0);
     // แรงเฉื่อย + ขีดจำกัดข้อต่อ: กล้องอ่านกระโดดหรือพลิก แขนก็ยังหมุนไปหาอย่างนุ่มนวลด้วยความยาวกระดูกคงที่
-    const R = H0 || (HO[s] = { c: 0, wk: 15 }), live = tk || (J.ad && sm_[s].adT > 0), jump = !R.ua || dt >= 0.099, S1 = s ? 1 : -1; R.wk += ((live ? 15 : 30) - R.wk) * (1 - Math.exp(-dt * (live ? 12 : 2.5))); if (jump) R.ua = R.fa = R.Y = null; let [u0, f0] = armLimit(norm(sub(El0, Sh)), norm(sub(Wr0, El0)), s, f);
+    const R = H0 || (HO[s] = { c: 0, wk: 15 }), live = tk || (J.ad && sm_[s].adT > 0), jump = !R.ua || dt >= 0.099, S1 = s ? 1 : -1; R.wk += ((live ? (FLW.w && !o.duel ? 21 : 16) : 30) - R.wk) * (1 - Math.exp(-dt * (live ? 12 : 2.5))); if (jump) R.ua = R.fa = R.Y = null; let [u0, f0] = armLimit(norm(sub(El0, Sh)), norm(sub(Wr0, El0)), s, f);
     if (R.fa) { const a = Math.acos(clamp(dot(R.fa, f0), -1, 1)); if (a > 0.8) f0 = norm(add(f0, V(0, 0, f * Math.min(1.3, (a - 0.8) * 1.3)))); }      // ศอกเป็นบานพับ: แขนยกขึ้น/ลงไกลๆ ต้องอ้อมทางหน้าตัว ไม่ลอดผ่านลำตัว
     u0 = sprDir(R, 'ua', u0, dt, R.wk, 16, V(S1 * 0.6, 0.6, f * 0.4)); f0 = sprDir(R, 'fa', f0, dt, R.wk * 1.1, 20, V(S1 * 0.3, -0.4, f)); f0 = R.fa = armLimit(u0, f0, s, f)[1]; let El = add(Sh, mul(u0, 0.3)), Wr = add(El, mul(f0, 0.3)); if (!o.fp) { const pen = Math.max(0, f * (offBody(Wr, Sh, f, x0).z - Wr.z)); if (jump) { R.ob = pen; R.obv = 0; } spr(R, 'ob', pen, 32, 1, dt); if (R.ob > 0.002) [El, Wr] = armIK(Sh, V(Wr.x, Wr.y, Wr.z + f * R.ob), El); }
     const gp = UP && UP.g[s]; if (gp && gp.w > 0.02) { const A = umArm(Sh, gp.p, UP.d, s, f, HANDK, gp.spin), w = gp.w, W2 = lerp3(Wr, A.Wr, w), E2 = lerp3(El, A.El, w); GP[s] = { ...A, w, sp: gp.spin }; if (w > 0.5) { R.ua = norm(sub(E2, Sh)); R.fa = norm(sub(W2, E2)); R.uaw = R.faw = V(0, 0, 0); } return { Sh, El: E2, Wr: W2, h, tk: false, G1: null, w1: W2, lw: Math.max(lw, w), fd: norm(sub(W2, E2)) }; } return { Sh, El, Wr, h, tk, G1, w1, lw, fd: norm(sub(Wr, El)) }; });
@@ -12465,7 +12565,7 @@ function drawMage(id, J0, f, el, o = {}) {      // f = 1 หันไปทา�
       else if (hold > 0) { G0.Y = norm(lerp3(G0.Y, H0.Y, hold)); G0.N = norm(lerp3(G0.N, H0.N, hold)); if (H0.fm) { G0.f = G0.f.map((r, i) => r.map((v, n) => lp(v, H0.fm[i][n], hold))); G0.th = lp(G0.th, H0.tm, hold); } }      // มือหลุดกล้องชั่วครู่: ค้างรูปมือเดิมติดไปกับแขน แล้วค่อยๆ คลาย
       if (!tk) H0.T = null; const on = gq && gq.w > 0.5; if (on) G0 = { Y: gq.Y, N: gq.N, f: gq.sp > 0.5 ? HPOSE.cast.f : UMG.f, th: gq.sp > 0.5 ? 0 : UMG.th, c: 1 }; else [G0.Y, G0.N] = wristLim(G0.Y, G0.N, fd, 0.72);
       const kh = jumpT(dt) ? 1 : 1 - Math.exp(-dt * 15); H0.c += (G0.c - H0.c) * kh; H0.th += (G0.th - H0.th) * kh; H0.f.forEach((q, i) => { for (let n = 0; n < 4; n++) q[n] += (G0.f[i][n] - q[n]) * kh; });
-      if (on && gq.w > 0.92 || !H0.Y) { H0.Y = G0.Y; H0.N = norm(sub(G0.N, mul(G0.Y, dot(G0.N, G0.Y)))); H0.hw = V(0, 0, 0); H0.pf = fd; } else { const Nt = norm(sub(G0.N, mul(G0.Y, dot(G0.N, G0.Y)))); sprHand(H0, G0.Y, on ? Nt : palmRoute(H0.N, G0.Y, Nt, uA, fd, s), fd, dt, on ? 34 : tk ? 17 : 12); if (!on) [H0.Y, H0.N] = wristLim(H0.Y, H0.N, fd, 0.82); }
+      if (on && gq.w > 0.92 || !H0.Y) { H0.Y = G0.Y; H0.N = norm(sub(G0.N, mul(G0.Y, dot(G0.N, G0.Y)))); H0.hw = V(0, 0, 0); H0.pf = fd; } else { const Nt = norm(sub(G0.N, mul(G0.Y, dot(G0.N, G0.Y)))); sprHand(H0, G0.Y, on ? Nt : palmLimit(G0.Y, palmRoute(H0.N, G0.Y, Nt, uA, fd, s), uA, fd, s), fd, dt, on ? 34 : tk ? 17 : 12); if (!on) { [H0.Y, H0.N] = wristLim(H0.Y, H0.N, fd, 0.82); H0.N = palmLimit(H0.Y, H0.N, uA, fd, s, jumpT(dt) ? 1 : 1 - Math.exp(-dt * 9)); } }
       const Bw = add(Wr, mul(H0.Y, 0.008)), bc = fit === 1 ? ST : LE, bm2 = fit === 1 ? GO : LT, a0 = lerp3(El, Wr, 0.5), a1 = lerp3(El, Wr, 0.9);        // ปลอกแขนโค้งต่อเข้าโคนมือ: งอข้อมือแล้วไม่มีรอยแยก
       R3.tube(smP([a0, a1, lerp3(El, Wr, 0.985), add(Bw, mul(H0.Y, 0.012))], hi ? 4 : 2), q => 0.041 - 0.008 * q, bc, bm2, 'cloth', { seg: hi ? 12 : 9 }); for (const q of [0.35, 0.93]) R3.tube([lerp3(a0, a1, q), lerp3(a0, a1, q + 0.07)], 0.042 - 0.003 * q, G, GO, 'cloth', { seg: hi ? 12 : 9 });
       const gw = tk ? Math.max(h.charge || 0, h.disc?.charge || 0, h.flame?.charge || 0, h.spc?.charge || 0) : s && o.chg ? 0.8 : 0;
@@ -12538,10 +12638,10 @@ function drawImpact() {       // ขาวดำ 2 เฟรมแวบเด�
 // ---------- โลกเปิด: เดินทุกทิศ กระโดด กล้องตามหลัง ----------
 // สั่งเดินได้ 3 ทาง: คีย์บอร์ด WASD/ลูกศร · จอยบนจอ · ก้าวตัวจริงหน้ากล้อง (ออกจากจุดยืนเดิม = เดินทางนั้น กลับที่เดิม = หยุด)
 const WALK_KEY = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' };
-function jump() { if (AR.on && WK.j <= 0.02 && !(WK.jv > 0)) { WK.jv = 4.9; WK.j = 0.03; sfx.fwoosh?.(0.25); } }
+function jump() { if (AR.on && frozen('me')) { frozenTell(); return; } if (AR.on && WK.j <= 0.02 && !(WK.jv > 0)) { WK.jv = 4.9; WK.j = 0.03; sfx.fwoosh?.(0.25); } }
 const foeWorld = () => DUEL.on ? (DUEL.fw || (DUEL.fw = foeStart())) : { x: 0, z: 6.8, yaw: Math.PI, j: 0 };
 const foeStart = () => DUEL.host ? { x: 0, z: 7.6, yaw: Math.PI, j: 0 } : { x: 0, z: 0, yaw: 0, j: 0 };
-function walkReset() { const g = DUEL.on && !DUEL.host; Object.assign(WK, { x: g ? -AR.AX : AR.AX, z: g ? 7.6 : 0, yaw: g ? Math.PI : 0, vx: 0, vz: 0, j: 0, jv: 0, dash: 0, vxv: 0, vzv: 0, yawa: 0, yawv: 0, c: null }); WK.gy = VILLAGE.HT ? VILLAGE.HT(WK.x, WK.z) : 0; if (DUEL.on) DUEL.fw = foeStart(); AR.near = true; }
+function walkReset() { const g = DUEL.on && !DUEL.host; Object.assign(WK, { x: g ? -AR.AX : AR.AX, z: g ? 7.6 : 0, yaw: g ? Math.PI : 0, vx: 0, vz: 0, j: 0, jv: 0, dash: 0, vxv: 0, vzv: 0, yawa: 0, yawv: 0, c: null }); FRZ.me = FRZ.foe = FRZ.dum = null; WK.gy = VILLAGE.HT ? VILLAGE.HT(WK.x, WK.z) : 0; if (DUEL.on) DUEL.fw = foeStart(); AR.near = true; }
 function pushOut(p, r, jh) {        // ดันออกจากบ้าน ต้นไม้ รั้ว ตัวคู่ต่อสู้
   const cir = (x, z, q) => { const a = p.x - x, b = p.z - z, d = Math.hypot(a, b); if (d < q && d > 1e-5) { p.x = x + a / d * q; p.z = z + b / d * q; } };
   for (const o of VILLAGE.OBS) {
@@ -12596,7 +12696,7 @@ function bodyDart(B, C, N, dt) {
 }
 const angDiff = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
 function walkTick(dt) {
-  const K = WK.key, HT = VILLAGE.HT, stop = paused() || S.mode === 'intro'; let ix = (K.r ? 1 : 0) - (K.l ? 1 : 0) + WK.sx + WK.bx, iz = (K.u ? 1 : 0) - (K.d ? 1 : 0) + WK.sz + WK.bz; if (stop) ix = iz = 0; const m = Math.hypot(ix, iz); if (m > 1) { ix /= m; iz /= m; }
+  const K = WK.key, HT = VILLAGE.HT, stop = paused() || S.mode === 'intro' || frozen('me'); if (stop && frozen('me')) WK.dash = 0; let ix = (K.r ? 1 : 0) - (K.l ? 1 : 0) + WK.sx + WK.bx, iz = (K.u ? 1 : 0) - (K.d ? 1 : 0) + WK.sz + WK.bz; if (stop) ix = iz = 0; const m = Math.hypot(ix, iz); if (m > 1) { ix /= m; iz /= m; }
   const wet = Math.abs(WK.z - VILLAGE.rivZ(WK.x)) < 3.4 ? 0.5 : 1, sp = 4.6 * wet, st = WK.j > 0 ? 0.8 : 0.2; damp(WK, 'vx', ix * sp * 0.9, st, dt); damp(WK, 'vz', iz * sp * (iz < 0 ? 0.75 : 1), st, dt); WK.dash *= Math.exp(-dt * 5.5); if (Math.abs(WK.dash) < 0.05) WK.dash = 0;
   const vx = WK.vx + WK.dash, c = Math.cos(WK.yaw), n = Math.sin(WK.yaw), p = { x: WK.x + (vx * c + WK.vz * n) * dt, z: WK.z + (WK.vz * c - vx * n) * dt }; pushOut(p, 0.38, WK.j); WK.x = p.x; WK.z = p.z; WK.sp = Math.min(1.3, Math.hypot(vx, WK.vz) / 4.6);
   if (WK.jv || WK.j > 0) { WK.j += WK.jv * dt; WK.jv -= 12 * dt; if (WK.j <= 0) { WK.j = 0; WK.jv = 0; sfx.noise1?.(0.12, 'lowpass', 300, 90, 0.25); } }
@@ -12641,9 +12741,10 @@ function ultStart(s, U = ULT[s.k]) {
 // ถึงเวลาโดน: เป้าต้องยังอยู่ในระยะ R เมตรจากจุดที่ท่าลง (หลบทัน/กระโดดข้ามท่าที่วิ่งบนพื้น = ไม่โดน)
 function ultLand(s) {
   const w = s.foe ? WK : foeWorld(), k = s.key || (s.sig ? SIGK[s.i] : 'special'), hit = Math.hypot(w.x - s.tw.x, w.z - s.tw.z) < (s.um ? (s.i === 4 ? 2.6 : 1.7) : s.sig ? 1.3 : 2) && !(s.U.low && s.foe && WK.j > 0.55);
-  if (s.foe) { const m = s.duel; s.duel = null; if (!m || !DUEL.live) return; if (hit) landMulti(s.sig ? s.id : 'U' + ELEMS[m.e].k, m, myCore(), { x: s.tw.x, z: s.tw.z, r: s.um ? (s.i === 4 ? 3.2 : 2) : s.sig ? 1.7 : 2.6 }); else { floatTxt('หลบทัน!', 'me', true); sfx.fwoosh(0.6); send({ t: 'res', id: m.id, dmg: 0, blocked: true, hp: DUEL.hp }); } return; }
+  const ice = !s.sig && !s.um && (s.foe ? s.duel && s.duel.e : s.pl.el) === 5, hold = s.U.brk ? s.U.brk - s.t + 0.75 : 0;       // น้ำแข็งเกาะขา: ค้างจนผลึกใหญ่แตก + อีกนิด
+  if (s.foe) { const m = s.duel; s.duel = null; if (!m || !DUEL.live) return; if (hit && ice && players[0].shield.lvl <= 0.4) { freezeLegs('me', hold); send({ t: 'frz', d: +hold.toFixed(2) }); } if (hit) landMulti(s.sig ? s.id : 'U' + ELEMS[m.e].k, m, myCore(), { x: s.tw.x, z: s.tw.z, r: s.um ? (s.i === 4 ? 3.2 : 2) : s.sig ? 1.7 : 2.6 }); else { floatTxt('หลบทัน!', 'me', true); sfx.fwoosh(0.6); send({ t: 'res', id: m.id, dmg: 0, blocked: true, hp: DUEL.hp }); } return; }
   if (DUEL.on) { if (s.sig && !s.net) foeHit(); return; }
-  if (DUM.on) { if (hit) dumMulti(s.sig ? s.id : 'U' + ELEMS[s.pl.el].k, k, s.dm ?? Math.round(DMG[k] * (s.p > 1.2 ? 1.3 : 1)), 0, s.mx); else if (S.time - (AR.farT || -9) > 3) S.co.push({ text: 'พลาด', ...coAt(V(0, 0, NEAR)), t: 0, e: s.pl.el }); }
+  if (DUM.on) { if (hit && ice && !(DUM.downT > 0)) freezeLegs('dum', hold); if (hit) dumMulti(s.sig ? s.id : 'U' + ELEMS[s.pl.el].k, k, s.dm ?? Math.round(DMG[k] * (s.p > 1.2 ? 1.3 : 1)), 0, s.mx); else if (S.time - (AR.farT || -9) > 3) S.co.push({ text: 'พลาด', ...coAt(V(0, 0, NEAR)), t: 0, e: s.pl.el }); }
 }
 function ultUpdate(s, dt) {
   const U = s.U, dk = U.dark ?? (s.sig ? 0 : 0.5); if (s.t < U.hit - (s.sig ? 0.18 : 0)) ultAim(s, Math.min(1, dt * 10)); while (U.ev && s.ev < U.ev.length && s.t >= U.ev[s.ev][0]) sfx.go(U.ev[s.ev++][1], s);
@@ -13319,6 +13420,13 @@ function umSeg(A, from, bend) {
     const sc = c * Math.min(1.6, v) ** 0.4; if (!best || sc > best.sc) best = { sc, c, v, dx, dy, t0: p.t, t: L.t, n: n - i }; }
   return best;
 }
+// ระหว่างที่มือวิ่ง มือใหญ่ขึ้น/เล็กลงบนภาพชัดเจน = พุ่งเข้าหา/ดึงออกจากกล้อง ไม่ใช่กวาด (มือใกล้กล้อง ภาพจะดูเหมือนขยับไปข้างๆ เอง) · 1 พุ่ง −1 ดึง 0 ไม่ใช่
+function umZ(a, k) {
+  const B = a.d.filter(p => !p.h && p.t >= k.t0 - 0.25 && p.t <= k.t + 0.12); if (B.length > 1) { const m = B.length > 2 ? (B[0].z + B[1].z) / 2 : B[0].z, d = m - B[B.length - 1].z; if (Math.abs(d) > 0.2 && Math.abs(d) > 0.85 * k.c) return Math.sign(d); }      // ไม่เห็นมือ: ดูความลึกของแขน
+  const D = a.d.filter(p => p.h && p.t >= k.t0 - 0.2 && p.t <= k.t + 0.12); if (D.length < 2) return 0; const L = D[D.length - 1]; if (D[0].id !== L.id) return 0; let n = L.z, f = L.z; for (const p of D) { n = Math.min(n, p.z); f = Math.max(f, p.z); }
+  const z0 = D[0].z, d = z0 - L.z; if (d > 0 && L.z < n * 1.12 && d > 0.09 && z0 / L.z > 1.28 && d > 0.42 * k.c) return 1; if (d < 0 && L.z > f * 0.9 && -d > 0.09 && L.z / z0 > 1.28 && -d > 0.42 * k.c) return -1; return 0;
+}
+const ov2 = (o, k) => o.q.length && S.time - o.q[o.q.length - 1].t < 0.35 && (() => { const L = o.q[o.q.length - 1], p = o.q.find(r => r.t >= k.t0 - 0.05); return p && Math.hypot(L.x - p.x, L.y - p.y) > 0.6 * k.c; })();
 const umDir = (dx, dy, e) => { const a = Math.atan2(Math.abs(dx), dy) * 57.3, dg = e === 2 || e === 4; return dg ? a < 25 ? 'dn' : a < 65 ? 'dg' : a < 118 ? 'sw' : 'up' : a < 46 ? 'dn' : a < 118 ? 'sw' : 'up'; };
 function umSay(i, wait) { UM.fb = { i, t: S.time, wait }; }
 // บอกผู้เล่นว่ากล้องอ่านได้ว่าอะไร และทำไมท่ายังไม่ออก
@@ -13356,6 +13464,7 @@ function umDetect(dt) {
     if (a.h && a.h.gesture === 'open' && a.h.xs === 'open' && !isFist(a.h) && !(o.h && isFist(o.h)) && (k.c < 0.26 || k.v < 1.05)) continue;       // แบมือโบกเบาๆ ไม่นับ
     if (ov) { let od = null; for (const p of o.q) if (p.t >= k.t0 - 0.16) { const L = o.q[o.q.length - 1], dx = L.x - p.x, dy = L.y - p.y, c = Math.hypot(dx, dy); if (!od || c > od.c) od = { dx, dy, c }; }
       if (od && od.c > Math.max(0.09, 0.35 * k.c)) { const c = (od.dx * ux + od.dy * uy) / od.c; if (c > 0.65) g = '2' + g; else if (c < -0.55) { const l0 = A.q[A.q.length - 1], r0 = B.q[B.q.length - 1], sg = s ? 1 : -1; if (Math.abs(uy) > 0.75) g = 'op'; else if (k.dx * sg > 0 && r0.x - l0.x > 0.12) g = 'sp'; } } else if (od && od.c > 0.045 && !k.w && (M.sp || M.op) && g !== 'dn') { k.w = 1; a.sk = { ...k, end: 0, t1: t, c: Math.min(k.c, 0.39) }; continue; } }      // อีกมือเพิ่งเริ่มขยับ: รอดูอีกนิดว่าเป็นท่าสองมือไหม
+    { const z = umZ(a, k); if (z > 0 && M.th && !ov2(o, k)) g = 'th'; else if (z < 0 && M.pl && g !== 'dn') g = 'pl'; if (g === 'th' || g === 'pl') { if (UM.fd && UM.fg === 'th' && g === 'pl' && t < UM.lock + 0.5) continue; UM.fg = g; a.d.length = 0; if (umTry(g)) return; continue; } }
     if (g === 'up' || g === '2up') { if (M[g] && k.v > 1.0 && k.c > 0.24 && k.t0 > UM.lock - 0.35) UM.up = { g, t, dir: [ux, uy] }; continue; }      // ยกขึ้น: อาจแค่เงื้อ รอดูก่อนว่าฟาดลงต่อไหม
     if (umTry(g, [ux, uy])) return; }
   // พุ่งไม้ไปข้างหน้า / ดึงกลับ (ดูจากขนาดมือกับความลึกของแขน)
@@ -13386,7 +13495,7 @@ function umPush(a, from) {
   const q = a.q, E = q[q.length - 1]; if (!E) return null; const lat = o => { const p = q.find(p2 => p2.t >= o.t - 0.01); return p ? Math.hypot(E.x - p.x, E.y - p.y) : 9; };
   const run = (h, sg) => { const D = a.d.filter(p => p.h === h && p.t >= from), n = D.length; if (n < 3) return null; const L = D[n - 1], P = D[n - 2]; let o = null; for (const p of D) if (p !== L && L.t - p.t < 0.66 && L.t - p.t > 0.06 && (!h || p.id === L.id) && (!o || (p.z - o.z) * sg > 0) && D.some(r => r !== p && r !== L && Math.abs(r.t - p.t) < 0.45 && Math.abs(r.z - p.z) < (h ? 0.16 * p.z : 0.09))) o = p; if (!o) return null; const d = (o.z - L.z) * sg; return { d, r: sg > 0 ? o.z / L.z : L.z / o.z, T: L.t - o.t, g: L.g && o.g, o, age: S.time - L.t, two: (o.z - P.z) * sg > 0.55 * d || (P !== o && L.t - P.t > 0.05 && (o.z - P.z) * sg > 0.3 * d) }; };
   for (const [g, sg] of [['th', 1], ['pl', -1]]) { const A = run(1, sg), B = run(0, sg), ok = A && A.age < 0.1 && A.d > 0.1 && A.r > 1.25 && A.d / A.T > 0.4 && lat(A.o) < A.d * 1.1, bk = B && B.age < 0.25 && B.d > (sg > 0 ? 0.09 : 0.14);
-    if (ok && (bk || (!B && A.two)) || (B && B.age < 0.05 && B.d > 0.21 && B.g && B.two && B.d / B.T > 0.45 && lat(B.o) < B.d * (sg > 0 ? 0.9 : 0.5) && (!A || A.age > 0.3 || A.d > 0.05))) return g; }
+    if (ok && (bk || (!B && A.two)) || (B && B.age < 0.05 && B.d > (B.g ? 0.21 : 0.26) && B.two && B.d / B.T > 0.45 && lat(B.o) < B.d * (sg > 0 ? 0.9 : 0.5) && (!A || A.age > 0.3 || A.d > 0.05))) return g; }
   return null;
 }
 // ---------- ท่าถือไม้: [เวลา, จุดจับ x y z (เทียบกลางไหล่: ขวา ขึ้น หน้า), ทิศหัวไม้ x y z, โคนไม้ถึงจุดจับ, มือขวา, มือซ้าย (ระยะตามแนวไม้ · null = ปล่อยมือ)] ----------
@@ -13983,14 +14092,26 @@ function arenaTick() {
 // ชาร์จ/ปล่อยท่าอยู่ไหม ใช้มือข้างไหน → ท่าทางลำตัว
 function castPose(p, J) { const L = AR.last, ct = Math.min(L ? S.time - L.t : 9, S.mode === 'cam' ? 9 : S.time - (AR.castT ?? -9) + (mouse.down ? 9 : 0)); let c = 0, cs = S.mode === 'cam' ? 0 : 1; if (S.mode === 'cam') { for (const q of [0, 1]) { const h = J.hands[q]; if (!h) continue; const a = Math.max(h.charge || 0, h.disc?.charge || 0, h.flame?.charge || 0, h.spc?.charge || 0, h.gesture === 'gun' ? 0.3 : 0); if (a > c + 0.05) { c = a; cs = q ? 1 : -1; } else if (a > 0.05) cs = 0; } if (c > 0.05) AR.cs = cs; else cs = AR.cs || 0; } else if (mouse.down) c = Math.max(0.35, S.maxCharge || 0); return { ch: c, ct, cs, gd: p.shield.lvl > 0.4 }; }
 function foeMove(f, M, d, dt) { const A = M || {}, c = Math.cos(f.yaw), n = Math.sin(f.yaw), wx = (f.x - (A.wx ?? f.x)) / dt / 4.6, wz = (f.z - (A.wz ?? f.z)) / dt / 4.6, vx = clamp(wx * c - wz * n, -3, 3), vz = clamp(wx * n + wz * c, -3, 3), over = Math.max(0, Math.abs(vx) - 1.05), jv = (f.j - (A.wj ?? f.j)) / dt; if (M) M.wj = f.j; if (DUEL.foeEv !== A.ev && M) { M.ev = DUEL.foeEv; M.ct = S.time; } return { sp: Math.min(1.2, d / dt / 4.6), vx: clamp(vx, -1, 1), vz: clamp(vz, -1, 1), dash: Math.sign(vx) * clamp(over / 1.2, 0, 1), jv, ct: S.time - (A.ct ?? -9), cs: 0, gd: DUEL.foeSh > 0.05 }; }
+// น้ำแข็งเกาะขา: ผลึกงอกจากพื้นรัดขา + เปลือกน้ำแข็งใสหุ้มชายเสื้อ + ไอเย็น · หมดเวลา = แตกกระจาย
+function legIce(F, x, y, sd = 0, r0 = 1) {
+  if (!F) return; const a = S.time - F.t0, b = S.time - F.t1; if (b > 0.9) return; const sp = ULT.ice.spike, n = LO ? 9 : 14, c = V(x, y, 0);
+  if (b < 0) { const g0 = seg3(a, 0, 0.3), sk = S.time - (FRZ.sk || -9), jit = sk < 0.3 ? 0.012 * Math.sin(sk * 70) * (1 - sk / 0.3) : 0, crk = seg3(b, -0.45, 0);
+    R3.decal(V(x, y - 0.02, 0), 1.05 * g0 * r0, 16, [210, 238, 255], 0.9, sd, 'alpha'); R3.decal(V(x, y - 0.03, 0), 0.85 * g0 * r0, 0, [150, 215, 255], 0.55 * g0, 0);
+    R3.ell(V(x + jit, y - 0.2, 0), V(0.34 * r0 * g0, 0, 0), V(0, 0.34 * g0, 0), V(0, 0, 0.32 * r0 * g0), [190, 230, 255], 1.4, 'cloth', 'cry');
+    for (let i = 0; i < n; i++) { const q = hash(i * 3.1 + sd), q2 = hash(i * 7.7 + sd), at = i / n * TAU + q * 0.4, k = outB(clamp((a - 0.02 - 0.14 * q) / 0.28, 0, 1)); if (k <= 0) continue; const inn = i % 3 === 0, R = (inn ? 0.2 : 0.33 + 0.1 * q2) * r0, h = (inn ? 0.62 + 0.2 * q : 0.3 + 0.34 * q2) * k, ln = inn ? -0.12 : 0.34 + 0.25 * q, bx = V(x + Math.cos(at) * R, y + 0.05, Math.sin(at) * R), tp = V(bx.x + Math.cos(at) * h * ln + jit, y - h, bx.z + Math.sin(at) * h * ln); sp(bx, tp, (inn ? 0.1 : 0.085) * (0.6 + 0.4 * k) * (0.8 + 0.5 * q2), i); if (!LO && i % 3 === 1) R3.spr(tp, 0.1, 4, [225, 245, 255], 0.35 + 0.5 * Math.abs(Math.sin(S.time * 3 + i * 2)), i); }
+    if (a < 0.45) shockRing(c, a, 0.45, 1.3 * r0, [170, 230, 255], 1); puffs(V(x, y - 0.05, 0), LO ? 3 : 5, (S.time * 0.4 + sd) % 1, 1, 0.55 * r0, 0.22, 0.3, 16, [225, 242, 255], 0.35, sd); R3.light(V(x, y - 0.5, -0.4), [140, 215, 255], 1.1 + 1.6 * crk, 1.4); if (crk > 0) R3.spr(V(x, y - 0.35, 0), 0.75 * crk, 0, [170, 225, 255], 0.6 * crk); }
+  else { debris(V(x, y - 0.25, 0), LO ? 9 : 18, b, 0.85, 2.4, sd + 3, (p, i, r) => { const L = 0.12 + 0.2 * hash(i * 1.7), d = norm(V(Math.sin(r), Math.cos(r * 0.8), Math.sin(r * 1.3 + i))); sp(sub(p, mul(d, L * 0.5)), add(p, mul(d, L)), L * 0.3, i); }); shockRing(c, b, 0.4, 1.4 * r0, [190, 236, 255], 0.9); puffs(V(x, y - 0.1, 0), LO ? 4 : 7, b, 0.8, 0.8, 0.4, 0.4, 16, [230, 244, 255], 0.7, sd + 9); if (!F.bk) { F.bk = 1; sfx.crack(); sfx.tone('triangle', 2600, 700, 0.35, 0.12); } }
+}
 function drawArena() {
   const p = players[0], J = meJoints(); AR.raw = true; if (WK.j > 0.01) AR.tf = { c: 1, s: 0, x: 0, y: -WK.j, z: 0 }; drawMage('me', J, 1, p.el, { fp: AR.fp, chg: mouse.down && S.mode !== 'cam', sp: WK.sp, vx: WK.vx / 4.6, vz: WK.vz / 4.6, dash: WK.dash / 9, air: WK.j, jv: WK.jv, hands: J.hands, um: UM.on || S.time - UM.t1 < 0.6 ? UM : null, lnx: S.mode === 'cam' ? clamp(LN.x / 57.3, -0.4, 0.4) * 0.8 : 0, lnz: S.mode === 'cam' ? clamp(LN.z, -0.3, 0.3) * 0.7 : 0, ...castPose(p, J) }); AR.tf = null;
   if (UM.on || S.time - UM.t1 < 0.5) umAura(p.el, AR.AX, WK.j > 0.01 ? -WK.j : 0, UM, S.time);
   { use(p); const cam = S.mode === 'cam', q = castPose(p, J), cv = UM.on || p.shield.lvl > 0.3 ? 0 : Math.max(cam ? (q.ch > 0.06 ? q.ch : 0) : mouse.charge || 0, giant.charge || 0, comp.charge || 0, p.ult.charge || 0), two = q.cs === 0 || giant.charge > 0.05 || comp.charge > 0.05, H = two ? V((J.wl.x + J.wr.x) / 2, Math.min(J.wl.y, J.wr.y), Math.max(J.wl.z, J.wr.z)) : q.cs < 0 ? J.wl : J.wr, D = WK.lk ? norm(V(AR.fx - AR.AX, 0, AR.fz)) : V(0, 0, 1); AR.cv = cv; castFx('me', p.el, AR.AX, -WK.j, cv, V(H.x, H.y - WK.j, H.z), D, AR.fp); }
   R3.decal(V(AR.AX + 0.14, -0.015, 0.08), 0.72 * (1 - 0.35 * Math.min(1, WK.j)), 0, [0, 0, 0], 0.7 * (1 - 0.5 * Math.min(1, WK.j)), 0, 'alpha');
+  if (FRZ.me) legIce(FRZ.me, AR.AX + 0.02, -WK.j, 1.3);
   const f = foeWorld(), r = (DUEL.on ? f.yaw : 0) - WK.yaw, T = { c: Math.cos(r), s: Math.sin(r), x: AR.fx, y: AR.fy, z: AR.fz };
   if (DUEL.on) { const M = MG.foe, d = Math.hypot(f.x - (M?.wx ?? f.x), f.z - (M?.wz ?? f.z)), dt = M ? Math.max(0.004, S.time - (M.t || 0)) : 1; AR.tf = T; if (FUM.on || S.time - FUM.t1 < 0.5) umAura(DUEL.foeEl, 0, -(f.j || 0), FUM, S.time); drawMage('foe', foeJoints(), 1, DUEL.foeEl, { look: foeLook(), face: true, air: f.j, um: FUM.on || S.time - FUM.t1 < 0.6 ? FUM : null, ...foeMove(f, M, d, dt) }); MG.foe.wx = f.x; MG.foe.wz = f.z; { const j = foeJoints(), H = j && j.wr || V(0.35, -1.5, 0.4); castFx('foe', DUEL.foeEl, 0, -(f.j || 0), FUM.on ? 0 : DUEL.foeCh || 0, V(H.x, H.y, H.z), V(0, 0, 1), false); } AR.tf = null; R3.decal(fPt(0.1, -0.015 + (f.j || 0)), 0.72, 0, [0, 0, 0], 0.7, 0, 'alpha'); }
-  else if (DUM.on) { AR.tf = T; drawDummy3(); AR.tf = null; }
+  else if (DUM.on) { AR.tf = T; drawDummy3(); if (FRZ.dum) legIce(FRZ.dum, 0, 0, 2.6, 0.8); AR.tf = null; }
+  if (DUEL.on && FRZ.foe) { AR.tf = T; legIce(FRZ.foe, 0, -(f.j || 0), 4.1); AR.tf = null; }
   if (WK.lk) { const c = fPt(0, AR_OP * AR.K2, -0.45), a = S.time * 0.9, e = ELEMS[p.el].main; for (let i = 0; i < 3; i++) R3.ring(c, V(0, 0, 1), 0.72, 0.012, e, 0.55, 'energy', a + i * TAU / 3, a + i * TAU / 3 + 1.1, 40); }       // วงล็อกเป้า
   if (DUEL.on && DUEL.foeSh > 0.05) { AR.tf = T; if (FUM.on) umDome(DUEL.foeEl, 0, -(f.j || 0), DUEL.foeSh, S.time, umHit(DUEL.foeShT)); else shieldArena(DUEL.foeEl, DUEL.foeSh, DUEL.foeShT, 0, -(f.j || 0)); AR.tf = null; }
   if (p.shield.lvl > 0.02) if (UM.on) umDome(p.el, AR.AX, -WK.j, p.shield.lvl, S.time, umHit(p.shield.ht)); else shieldArena(p.el, p.shield.lvl, p.shield.ht, AR.AX, -WK.j);
