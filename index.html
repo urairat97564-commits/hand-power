@@ -71,6 +71,21 @@ body.intro .brand{visibility:hidden}
 .pdesc b{color:#fff;font-weight:600}
 #elPanel{position:fixed;z-index:3;right:12px;top:calc(var(--hb,72px) + 8px);width:min(470px,calc(100vw - 24px));max-height:calc(100vh - var(--hb,72px) - 24px);overflow-y:auto;background:var(--panel);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:12px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 #elPanel[hidden]{display:none}
+/* ---- ตั้งค่าการใช้พลัง ---- */
+#setPanel{position:fixed;z-index:4;right:12px;top:calc(var(--hb,72px) + 8px);width:min(430px,calc(100vw - 24px));max-height:calc(100vh - var(--hb,72px) - 24px);overflow-y:auto;background:rgba(9,12,19,.985);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:14px 16px}
+#setPanel[hidden]{display:none}
+#setPanel h3{font:600 15px/1.3 Kanit,system-ui,sans-serif;color:#fff;margin:18px 0 8px}
+#setEls{display:flex;flex-wrap:wrap;gap:6px}
+#setEls button{padding:8px 12px;min-height:40px}
+#setEls button[aria-selected=true]{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
+#setEls .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-inline-end:7px}
+#setMoves{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+#setMoves button{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:start;min-height:46px;padding:7px 11px;font-size:14px;line-height:1.25}
+#setMoves button small{display:block;font:400 12px/1.3 Sarabun,system-ui,sans-serif;color:var(--dim)}
+#setMoves button::after{content:'เปิด';font:600 12px/1 Kanit,system-ui,sans-serif;color:var(--acc);flex:none}
+#setMoves button[aria-pressed=false]{color:#8a93a0;border-style:dashed}
+#setMoves button[aria-pressed=false]::after{content:'ปิด';color:#ff8a7a}
+#setPanel .row{margin-top:14px}#setPanel .row button{flex:1}
 /* ---- ปรับเสียง ---- */
 #sndPanel{position:fixed;z-index:3;right:12px;top:calc(var(--hb,72px) + 8px);width:min(380px,calc(100vw - 24px));max-height:calc(100vh - var(--hb,72px) - 24px);overflow-y:auto;background:var(--panel);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:14px 16px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 #sndPanel[hidden]{display:none}
@@ -223,6 +238,7 @@ body.phone .tools button,body.phone #duelHud,body.phone #hint{background:rgba(8,
   <div class="tools">
     <button id="tElem" aria-expanded="false" aria-controls="elPanel" hidden><i class="dot"></i><span id="tElemTxt">ธาตุ</span></button>
     <button id="tSound" aria-expanded="false" aria-controls="sndPanel" aria-label="ปรับเสียง"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span id="tSoundTxt">เสียง</span></button>
+    <button id="tSet" aria-expanded="false" aria-controls="setPanel">ตั้งค่า</button>
     <button id="tTarget" aria-pressed="true">เป้า</button>
     <button id="tBody" aria-pressed="true" hidden>ทั้งตัว</button>
     <button id="tBones" aria-pressed="true" hidden>โครงร่าง</button>
@@ -319,6 +335,20 @@ body.phone .tools button,body.phone #duelHud,body.phone #hint{background:rgba(8,
     <input id="vHum" type="range" min="0" max="100" step="5"></div>
   <div class="row"><button id="sndReset">ค่าเริ่มต้น</button><button id="sndClose">ปิด</button></div>
   <p class="note">ปุ่มลัด: <kbd>−</kbd> <kbd>+</kbd> เบา/ดัง · <kbd>M</kbd> ปิด/เปิดเสียง · ระบบจำค่าไว้ให้ครั้งหน้า</p>
+</section>
+
+<section id="setPanel" hidden aria-label="ตั้งค่าการใช้พลัง">
+  <div class="pHead"><h2>ตั้งค่าการใช้พลัง</h2><button id="setClose">ปิด</button></div>
+  <div class="vrow"><label for="vCd">คูลดาวน์<small>เวลาพักหลังใช้ท่า · 0% = ใช้ต่อได้ทันที</small></label><output id="oCd" for="vCd"></output>
+    <input id="vCd" type="range" min="0" max="300" step="10"></div>
+  <div class="vrow"><label for="vHp">เลือดผู้เล่น<small>ตอนดวล ใช้ค่าของคนสร้างห้องทั้งสองฝ่าย</small></label><output id="oHp" for="vHp"></output>
+    <input id="vHp" type="range" min="50" max="1000" step="50"></div>
+  <div class="vrow"><label for="vDum">เลือดหุ่นทดสอบ<small>หุ่นล้มเมื่อเลือดหมด แล้วตั้งขึ้นใหม่</small></label><output id="oDum" for="vDum"></output>
+    <input id="vDum" type="range" min="50" max="2000" step="50"></div>
+  <h3>เปิด/ปิดทีละท่า</h3>
+  <div id="setEls" role="tablist" aria-label="เลือกธาตุ"></div>
+  <div id="setMoves"></div>
+  <div class="row"><button id="setAll">เปิดทุกท่าของธาตุนี้</button><button id="setReset">ค่าเริ่มต้นทั้งหมด</button></div>
 </section>
 
 <section id="elPanel" hidden aria-label="เลือกธาตุและจำนวนผู้เล่น">
@@ -590,31 +620,27 @@ const R3 = (() => {
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN;
 layout(location=2) in vec3 iP; layout(location=3) in vec3 iX; layout(location=4) in vec3 iY; layout(location=5) in vec3 iZ; layout(location=6) in vec4 iC;
 uniform vec4 uProj; uniform vec2 uDep;
-out vec3 vW; out vec3 vN; out vec4 vC; out vec3 vO; out vec3 vR; out float vSz;
+out vec3 vW; out vec3 vN; out vec4 vC; out vec3 vO; out vec2 vE; out float vSz;
 void main(){
   vec3 w = iP + iX*aP.x + iY*aP.y + iZ*aP.z;
   vec3 ix = iX/max(dot(iX,iX),1e-12), iy = iY/max(dot(iY,iY),1e-12), iz = iZ/max(dot(iZ,iZ),1e-12);
-  vN = ix*aN.x + iy*aN.y + iz*aN.z; vR = ix*aP.x + iy*aP.y + iz*aP.z;
+  vN = ix*aN.x + iy*aN.y + iz*aN.z;
   vec3 ls = vec3(length(iX), length(iY), length(iZ)); vSz = max(ls.x, max(ls.y, ls.z)); vO = aP*ls/vSz;     // พิกัดบนตัววัตถุ (ลายหินติดไปกับก้อน)
+  vE = vec2(length(aN), fract(float(gl_InstanceID)*0.37));
   vW = w; vC = iC;
   gl_Position = vec4(w.x*uProj.x + uProj.z*w.z, -w.y*uProj.y - uProj.w*w.z, w.z*uDep.x + uDep.y, w.z);
 }`;
   const VS_T = `#version 300 es
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec4 aC;
 uniform vec4 uProj; uniform vec2 uDep;
-out vec3 vW; out vec3 vN; out vec4 vC; out vec3 vO; out vec3 vR; out float vSz;
-void main(){ vW = aP; vN = aN; vC = aC; vO = aP*12.0; vR = aN; vSz = 0.08;
+out vec3 vW; out vec3 vN; out vec4 vC; out vec3 vO; out vec2 vE; out float vSz;
+void main(){ vW = aP; vN = aN; vC = aC; vO = aP*12.0; vE = vec2(1.0, 0.0); vSz = 0.08;
   gl_Position = vec4(aP.x*uProj.x + uProj.z*aP.z, -aP.y*uProj.y - uProj.w*aP.z, aP.z*uDep.x + uDep.y, aP.z); }`;
   const FS = `#version 300 es
 precision highp float;
-in vec3 vW; in vec3 vN; in vec4 vC; in vec3 vO; in vec3 vR; in float vSz;
-uniform int uS; uniform vec3 uL; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform int uNL; uniform vec3 uAmb; uniform float uSoft;
+in vec3 vW; in vec3 vN; in vec4 vC; in vec3 vO; in vec2 vE; in float vSz;
+uniform int uS; uniform vec3 uL; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform int uNL; uniform vec3 uAmb; uniform sampler2D uR; uniform float uTm; uniform float uFq;
 out vec4 o;
-float h3(vec3 p){ p = fract(p*vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y)*p.z); }
-float vn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0 - 2.0*f);
-  return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
-             mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
-const mat3 RM = mat3(0.0, 0.8, 0.6, -0.8, 0.36, -0.48, -0.6, -0.48, 0.64);      // หมุนแต่ละชั้นลาย ไม่ให้เป็นตารางตรงแกน
 vec3 env(vec3 r){ float s = smoothstep(-0.35, 0.75, -r.y);
   vec3 c = mix(vec3(0.04,0.05,0.08), vec3(0.62,0.76,0.95), s);
   return c + vec3(1.6)*pow(max(dot(r, uL), 0.0), 28.0); }
@@ -627,15 +653,14 @@ void sh(){
   if (uS == 3) { o = vec4(c*a*pow(ndv, 1.6)*0.55, 0.0); return; }
   if (uS == 4) { float k = a*pow(ndv, 1.8)*0.6; o = vec4(c*k, k); return; }
   if (uS == 5) { o = vec4(c*a*(0.6 + 0.6*ndv)*0.55, 0.0); return; }
-  float hR = 0.0, n1 = 0.0, n3 = 0.0;
-  if (uS == 9) {   // หิน: ลายนอยส์ติดก้อน + นูนต่ำตามลาย (ไม่เห็นเหลี่ยมเป็นเส้น) + ร่องมืด เกล็ดแร่ ชั้นหิน
-    if (uSoft > 0.0) { vec3 Rn = normalize(vR); if (dot(Rn, vN) < 0.0) Rn = -Rn; N = normalize(mix(N, Rn, uSoft)); }
-    float fq = 3.2 + min(vSz, 2.0)*3.0; vec3 q = vO*fq;
-    n1 = vn(q); float n2 = vn(RM*q*2.7 + 3.1); n3 = mix(0.5, vn(RM*RM*q*7.3 + 7.7), 1.0 - smoothstep(0.25, 0.7, length(fwidth(q*7.3))));     // ลายละเอียดที่เล็กกว่าจุดภาพ: จางออก (ไม่เป็นตารางสี่เหลี่ยม)     // ก้อนใหญ่ลายละเอียดขึ้น
-    hR = n1*0.55 + n2*0.3 + n3*0.15; float hB = n1*0.65 + n2*0.35;      // นูนต่ำใช้เฉพาะลายหยาบ (ลายละเอียดทำให้เงาเป็นบล็อก)
-    vec3 dpx = dFdx(vW), dpy = dFdy(vW), r1 = cross(dpy, N), r2 = cross(N, dpx); float det = dot(dpx, r1);
-    vec3 gr = sign(det)*(dFdx(hB)*r1 + dFdy(hB)*r2);
-    N = normalize(abs(det)*N - gr*0.5*vSz/fq); ndv = abs(dot(N, Vd)); fr = 1.0 - ndv;
+  vec4 tx = vec4(0.0); float glow = 0.0;
+  if (uS == 9) {   // หิน: ภาพพื้นผิวหินแปะตามหน้าที่ตัด (ชุดเดียว 1 ครั้งต่อจุด เบา) · rg = นูนต่ำ b = ความสว่างเนื้อหิน a = แนวรอยแตก
+    vec3 gn = abs(cross(dFdx(vO), dFdy(vO))); float fq = (0.42 + 0.3*min(vSz, 1.6))*uFq;
+    vec2 uv = (gn.x > gn.y && gn.x > gn.z ? vO.zy : gn.y > gn.z ? vO.xz : vO.xy)*fq + vE.y;
+    tx = texture(uR, uv); glow = texture(uR, uv, 3.0).a;
+    vec3 p1 = dFdx(vW), p2 = dFdy(vW), q2 = cross(p2, N), q1 = cross(N, p1); vec2 d1 = dFdx(uv), d2 = dFdy(uv);
+    vec3 T = q2*d1.x + q1*d2.x, B = q2*d1.y + q1*d2.y; float im = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-20));
+    vec2 nn = tx.rg*2.0 - 1.0; N = normalize(T*im*nn.x + B*im*nn.y + N*1.0); ndv = max(dot(N, Vd), 0.0); fr = 1.0 - ndv;
   }
   vec3 lit = uAmb*(0.75 - 0.25*N.y);
   lit += vec3(1.0, 0.96, 0.9)*max(dot(N, uL), 0.0)*0.85;
@@ -645,13 +670,13 @@ void sh(){
   float sp = pow(max(dot(N, normalize(uL + Vd)), 0.0), 60.0);
   if (uS == 0) { o = vec4(c*lit + vec3(0.25*sp), 1.0); return; }
   if (uS == 9) {
-    float fq = 3.2 + min(vSz, 2.0)*3.0, cav = smoothstep(0.22, 0.68, hR);
-    vec3 b = c*(0.6 + 0.5*cav)*(0.88 + 0.24*n3)*(0.93 + 0.1*sin(vO.y*fq*2.2 + n1*4.0));     // ร่องมืด นูนสว่าง ชั้นหินจางๆ
-    float rc = abs(vn(RM*vO*fq*0.8 + 5.0) - 0.5), rw = max(0.05, fwidth(rc)*1.5);          // รอยร้าวมืดในเนื้อหิน (ขอบนุ่ม ไม่กะพริบ)
-    b *= 1.0 - 0.38*(1.0 - smoothstep(0.0, rw, rc))*(0.05/rw);
-    vec3 col = b*lit + vec3(0.07*sp) + c*0.3*pow(fr, 3.0);
-    if (vC.a > 1.0) { float cr = 1.0 - smoothstep(0.0, 0.07, abs(vn(vO*fq*1.5 + 11.0) - 0.5)), ht = vC.a - 1.0;     // หินร้อน: รอยแตกลาวาเรืองในเนื้อหิน
-      col = mix(col, col*0.55, ht*0.5) + vec3(1.0, 0.42, 0.1)*cr*ht*(1.4 + 0.8*n1); }
+    float ed = clamp((1.0 - vE.x)*2.0, 0.0, 1.0), wear = smoothstep(0.5, 0.95, ed*0.95 + (tx.b - 0.5)*0.8), ht = vC.a - 1.0;     // สันหินถลอก: สว่างกว่าเนื้อ
+    vec3 b = mix(c*(0.28 + 0.95*tx.b), vec3(0.80, 0.66, 0.50), wear*0.5);
+    float key = max(dot(N, uL), 0.0);                                     // แสงตัดเข้ม: ด้านรับแสงสีครีม ด้านเงาเกือบดำ
+    vec3 col = b*(uAmb*(0.42 - 0.2*N.y) + vec3(1.25, 1.12, 0.95)*key*1.25 + (lit - uAmb*(0.75 - 0.25*N.y) - vec3(1.0, 0.96, 0.9)*key*0.85));
+    col = col*(1.0 - 0.7*tx.a) + vec3(0.10*sp) + vec3(1.0, 0.66, 0.30)*0.42*pow(fr, 3.0);      // ขอบเรืองทองจางๆ
+    if (ht > 0.0) { float pl = 0.72 + 0.28*sin(uTm*3.0 + vO.y*5.0 + vE.y*40.0), k = smoothstep(0.05, 0.75, tx.a);     // พลังทองในรอยแตก: แกนขาวเหลือง ขอบส้ม + แสงฟุ้งรอบรอย
+      col += (vec3(1.0, 0.55, 0.16)*1.6*k + vec3(1.0, 0.95, 0.75)*1.3*k*k*k + vec3(1.0, 0.5, 0.14)*glow*0.9)*ht*pl; }
     o = vec4(col, 1.0); return; }
   vec3 R = reflect(-Vd, N); float f = 0.06 + 0.94*pow(fr, 3.0);
   if (uS == 6) {   // น้ำ: ใสอมฟ้า สะท้อนท้องฟ้า ขอบสว่าง
@@ -737,11 +762,36 @@ void main(){
       T.push([[0, 0, 0], R(i, 0.82, 0.12), R(j, 0.82, 0.12)], [R(i, 0.82, 0.12), R(i, 1, 0.68), R(j, 0.82, 0.12)], [R(j, 0.82, 0.12), R(i, 1, 0.68), R(j, 1, 0.68)], [R(i, 1, 0.68), [0, 1, 0], R(j, 1, 0.68)]); }
     return flat(T);
   }
-  function rockGeo(seed) {  // ก้อนหิน: ทรงสิบสองหน้าบิดเบี้ยว เหลี่ยมหยาบ
-    const s = icosphere(1); let r = seed * 9301 + 49297; const rnd = () => ((r = (r * 233280 + 49297) % 233280) / 233280);
-    const P = []; for (let i = 0; i < s.pos.length; i += 3) { const k = 0.78 + rnd() * 0.36; P.push([s.pos[i] * k, s.pos[i + 1] * k * 0.9, s.pos[i + 2] * k]); }
-    const T = []; for (let i = 0; i < s.idx.length; i += 3) T.push([P[s.idx[i]], P[s.idx[i + 1]], P[s.idx[i + 2]]]);
-    return flat(T);
+  // หินสกัด: ตัดเนื้อหินด้วยระนาบหลายแผ่น (หน้าเรียบ สันคม เหมือนหินแตกจริง) · planes = [nx, ny, nz, d]
+  // แต่ละหน้า: ด้านในตั้งฉากกับหน้า ขอบเอียงเฉลี่ยกับหน้าข้างๆ (สันลบมุมรับแสง) · ความยาวเส้นตั้งฉาก 1 → 0.5 = ใกล้สันแค่ไหน (เชดเดอร์ใช้ทำสันถลอกสว่าง)
+  function cutGeo(planes, inset = 0.16) {
+    const pos = [], nrm = [], EPS = 1e-6;
+    planes.forEach(([a, b, c, d], i) => {
+      const n = V(a, b, c), [u, v] = basis(n), o = mul(n, d); let poly = [[-9, -9], [9, -9], [9, 9], [-9, 9]].map(([x, y]) => add(o, add(mul(u, x), mul(v, y))));
+      planes.forEach((q, j) => { if (j === i || poly.length < 3) return; const f = p => q[0] * p.x + q[1] * p.y + q[2] * p.z - q[3], out = [];
+        poly.forEach((p, k) => { const r = poly[(k + 1) % poly.length], fp = f(p), fr = f(r); if (fp <= EPS) out.push(p); if ((fp < -EPS && fr > EPS) || (fp > EPS && fr < -EPS)) out.push(add(p, mul(sub(r, p), fp / (fp - fr)))); }); poly = out; });
+      if (poly.length < 3) return;
+      const cen = mul(poly.reduce((m, p) => add(m, p), V()), 1 / poly.length);
+      const on = poly.map(p => { let m = V(); for (const q of planes) if (Math.abs(q[0] * p.x + q[1] * p.y + q[2] * p.z - q[3]) < 2e-3) m = add(m, V(q[0], q[1], q[2])); return mul(norm(m), 0.5); });
+      const inn = poly.map(p => add(p, mul(sub(cen, p), inset))), P = (p, m) => { pos.push(p.x, p.y, p.z); nrm.push(m.x, m.y, m.z); };
+      for (let k = 0; k < poly.length; k++) { const l = (k + 1) % poly.length;
+        P(cen, n); P(inn[k], n); P(inn[l], n); P(poly[k], on[k]); P(poly[l], on[l]); P(inn[k], n); P(inn[k], n); P(poly[l], on[l]); P(inn[l], n); }
+    });
+    return { pos, nrm };
+  }
+  const rndOf = seed => { let r = seed * 9301 + 49297; return () => ((r = (r * 9301 + 49297) % 233280) / 233280); };
+  function rockGeo(seed) {     // ก้อนหิน: ระนาบกระจายรอบทิศ ระยะไม่เท่ากัน (บางหน้าตัดลึก = เหลี่ยมใหญ่)
+    const rnd = rndOf(seed), P = [], n = 15; for (let i = 0; i < 5; i++) rnd();
+    for (let i = 0; i < n; i++) { const y = 1 - 2 * (i + 0.5) / n, a = i * 2.39996 + rnd() * 0.9, k = Math.sqrt(1 - y * y), d = norm(V(Math.cos(a) * k + (rnd() - 0.5) * 0.4, y + (rnd() - 0.5) * 0.4, Math.sin(a) * k + (rnd() - 0.5) * 0.4)); P.push([d.x, d.y, d.z, 0.68 + rnd() * 0.3]); }
+    return cutGeo(P);
+  }
+  function spireGeo(seed) {    // แท่งหินผุด: แกน y 0 → 1 โคนกว้าง ปลายบิ่นเอียง ผิวเป็นระนาบสองชั้น (ชั้นล่างชัน ชั้นบนลาด)
+    const rnd = rndOf(seed + 20), P = [[0, -1, 0, 0.02]]; for (let i = 0; i < 5; i++) rnd();
+    const face = (a, r, h) => { const l = Math.hypot(h, r); P.push([Math.cos(a) * h / l, r / l, Math.sin(a) * h / l, r * h / l]); };
+    for (let i = 0; i < 7; i++) face(i / 7 * TAU + rnd() * 0.6, 0.78 + rnd() * 0.25, 2 + rnd() * 2);
+    for (let i = 0; i < 6; i++) face(i / 6 * TAU + rnd() * 0.8, 1.0 + rnd() * 0.4, 0.92 + rnd() * 0.3);
+    const a = rnd() * TAU, t = V(Math.cos(a) * 0.75, 0.66, Math.sin(a) * 0.75); P.push([t.x, t.y, t.z, 0.66 * 0.96]);
+    return cutGeo(P, 0.12);
   }
   function lathe(prof, n) {  // หมุนเส้นรอบแกน y: prof = [[r, y], ...] (ผิวเรียบ)
     const pos = [], nrm = [], idx = [], m = prof.length;
@@ -766,7 +816,8 @@ void main(){
     GEO[name] = { vao, n, indexed: !!ib, inst, cap: 0 };
   }
   mkGeo('sph', icosphere(2)); mkGeo('sphL', icosphere(1)); mkGeo('cry', crystalGeo());
-  for (let i = 0; i < 3; i++) mkGeo('rock' + i, rockGeo(i + 1));
+  for (let i = 0; i < 5; i++) mkGeo('rock' + i, rockGeo(i + 1));
+  for (let i = 0; i < 3; i++) mkGeo('spire' + i, spireGeo(i + 1));
   mkGeo('cone', lathe([[1, 0], [0.66, 0.34], [0.33, 0.67], [0.001, 1]], PHONE ? 8 : 12));
   mkGeo('cyl', lathe([[1, 0], [1, 0.5], [1, 1]], 18));
   { const v = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], T = [];
@@ -839,6 +890,7 @@ void main(){
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([6, 8, 13, 255]));
   const bgVao = gl.createVertexArray();
   // แผ่นรวมภาพ (atlas) 8×8 ช่อง ช่องละ 128 พิกเซล: ใส่ทีหลังด้วย R.atlas(canvas) (สร้างจากเท็กซ์เจอร์นอยส์ของเกม)
+  const rtex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, rtex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([128, 128, 128, 0]));     // ภาพผิวหิน (ใส่ทีหลังด้วย R.rockTex)
   const atex = gl.createTexture(); let SPR_OK = false, tick = 0;
   const CU = 124 / 1024;
   // ภาพเดียวกินพื้นที่ไม่เกิน ~1/4 จอ (ใหญ่กว่านั้นย่อลงและจางลง) · ภาพใหญ่ซ้อนกันหลายชั้นคือสาเหตุหลักที่เกมกระตุกตอนปล่อยสกิล
@@ -872,6 +924,7 @@ void main(){
       gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       SPR_OK = true;
     },
+    rockTex(d, n) { gl.bindTexture(gl.TEXTURE_2D, rtex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, n, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, d); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); },
     // ภาพหันหน้าเข้ากล้อง: s = ครึ่งความกว้าง (เมตร) · cell = ช่องใน atlas · mode 'add' (เรืองแสง) / 'alpha' (ควัน ฝุ่น)
     spr(p, s, cell, col, a = 1, rot = 0, mode = 'add', sy = 1) { if (!SPR_OK || !(s > 0)) return; const c = Math.cos(rot) * s, sn = Math.sin(rot) * s; sp(p, V(c, sn, 0), V(-sn * sy, c * sy, 0), cell, col, a, mode); },
     // ภาพยืดจาก top ถึง bot (หมุนตามแนวเส้น หันหน้าเข้ากล้องให้มากที่สุด) · w = ครึ่งความกว้าง
@@ -924,8 +977,12 @@ void main(){
     rock(p, r, col, seed = 0, rot = 0, a = 1, style = 'rock', heat = 0) {
       const s = hash(seed * 7.1 + 1), ax = norm(V(Math.sin(seed * 3.1 + rot), Math.cos(seed * 1.7), Math.sin(seed * 2.3 - rot))), [u, v] = frame(ax), c = Math.cos(rot), sn = Math.sin(rot);
       const X = add(mul(u, c), mul(v, sn)), Z = add(mul(u, -sn), mul(v, c));
-      inst('rock' + ((seed | 0) % 3 + 3) % 3, ST[style] ?? 0, p, mul(X, r * (0.9 + 0.3 * s)), mul(ax, r * (0.75 + 0.3 * hash(seed + 3))), mul(Z, r), col, style === 'rock' ? 1 + clamp(heat, 0, 1) : a);
+      inst('rock' + ((seed | 0) % 5 + 5) % 5, ST[style] ?? 0, p, mul(X, r * (0.9 + 0.3 * s)), mul(ax, r * (0.75 + 0.3 * hash(seed + 3))), mul(Z, r), col, style === 'rock' ? 1 + clamp(heat, 0, 1) : a);
     },
+    // แท่งหินผุด: โคนที่ base ปลายที่ tip
+    spire(base, tip, r, col, seed = 0, heat = 0) { R.axial('spire' + ((seed | 0) % 3 + 3) % 3, base, tip, r, col, 1 + clamp(heat, 0, 1), 'rock', seed * 1.7); },
+    // ภาพแปะราบกับพื้น (รอยแตก วงเวท): c = จุดกลาง s = ครึ่งความกว้าง
+    decal(c, s, cell, col, a = 1, rot = 0, mode = 'add') { if (!SPR_OK) return; const cs = Math.cos(rot) * s, sn = Math.sin(rot) * s; sp(c, V(cs, 0, sn), V(-sn, 0, cs), cell, col, a, mode); },
     spark(p, s, col, a = 1, rot = 0) { if (SPR_OK) return R.spr(p, s * 2.2, 4, col, a, rot); const c = Math.cos(rot) * s, sn = Math.sin(rot) * s; inst('oct', 5, p, V(c, sn, 0), V(-sn, c, 0), V(0, 0, s), col, a); },
     tube, sheet, glowLine,
     // วงแหวน (ท่อรอบวงกลม) รอบแกน n · a0..a1 = ช่วงมุม
@@ -962,8 +1019,8 @@ void main(){
       const proj4 = [2 * F / W, 2 * F / H, 2 * sh[0] / W, 2 * sh[1] / H], nr = 0.03, fa = 120, dep = [(fa + nr) / (fa - nr), -2 * fa * nr / (fa - nr)];
       const Lk = norm(V(-0.4, -0.8, -0.45));
       gl.useProgram(PS_.p); gl.uniform4f(PS_.u.uProj, ...proj4); gl.uniform2f(PS_.u.uDep, ...dep); gl.uniform1i(PS_.u.uA, 1);
-      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, atex); gl.activeTexture(gl.TEXTURE0);
-      for (const P of [PI_, PT_]) { gl.useProgram(P.p); gl.uniform4f(P.u.uProj, ...proj4); gl.uniform2f(P.u.uDep, ...dep); gl.uniform3f(P.u.uL, Lk.x, Lk.y, Lk.z); gl.uniform3f(P.u.uAmb, 0.42, 0.45, 0.55);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, atex); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, rtex); gl.activeTexture(gl.TEXTURE0);
+      for (const P of [PI_, PT_]) { gl.useProgram(P.p); gl.uniform4f(P.u.uProj, ...proj4); gl.uniform2f(P.u.uDep, ...dep); gl.uniform3f(P.u.uL, Lk.x, Lk.y, Lk.z); gl.uniform3f(P.u.uAmb, 0.42, 0.45, 0.55); gl.uniform1i(P.u.uR, 2); gl.uniform1f(P.u.uTm, (performance.now() / 1000) % 600);
         gl.uniform1i(P.u.uNL, nl); if (nl) { gl.uniform4fv(P.u.uLP, LP); gl.uniform3fv(P.u.uLC, LC); } }
       gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.clear(gl.DEPTH_BUFFER_BIT);
       let dc = 1, tv = 0;
@@ -980,7 +1037,7 @@ void main(){
         }
         gl.useProgram(PI_.p); gl.uniform1i(PI_.u.uS, st);
         for (const b of Q.values()) { if (b.st !== st || !b.n) continue; const g = GEO[b.geo];
-          if (st === 9) gl.uniform1f(PI_.u.uSoft, b.geo[0] === 'r' ? 0.55 : 0);
+          if (st === 9) gl.uniform1f(PI_.u.uFq, b.geo[0] === 's' ? 2.3 : 1);       // แท่งหินยาว: ลายถี่ขึ้น (พิกัดเทียบกับความยาวแท่ง)
           gl.bindVertexArray(g.vao); gl.bindBuffer(gl.ARRAY_BUFFER, g.inst);
           gl.bufferData(gl.ARRAY_BUFFER, b.a, gl.STREAM_DRAW, 0, b.n * 16);      // ที่เก็บใหม่ทุกครั้ง: ไม่ต้องรอการ์ดจอวาดของเก่าเสร็จ (มือถือสะดุดน้อยลง)
           if (g.indexed) gl.drawElementsInstanced(gl.TRIANGLES, g.n, gl.UNSIGNED_SHORT, 0, b.n); else gl.drawArraysInstanced(gl.TRIANGLES, 0, g.n, b.n); dc++; }
@@ -1004,12 +1061,18 @@ const S = { mode: 'intro', time: 0, shake: 0, flash: 0, targets: true, bones: tr
   loading: '', loadErr: '', notice: '', noticeT: 0, nextTarget: 1, frame: 0, maxCharge: 0,
   light: -1, lightT: 0, tip: '', tipCand: '', tipT: 0, dark: 0, banner: null, ovl: [] };
 // ---- พักพลัง (แยกของใครของมัน ตามผู้เล่นที่กำลังทำงานอยู่ PL) ----
+// ตั้งค่าการใช้พลัง (ปุ่ม ตั้งค่า): cd = คูณคูลดาวน์ · hp = เลือดผู้เล่นตอนดวล · dum = เลือดหุ่น · off = ท่าที่ปิดไว้ { 'fire:beam': 1 }
+const CFG_KEY = 'hp_power_cfg', CFG_DEF = { cd: 1, hp: 100, dum: 100, off: {} };
+const CFG = (() => { try { const c = Object.assign({}, CFG_DEF, JSON.parse(localStorage.getItem(CFG_KEY) || '{}')); c.off = Object.assign({}, c.off); return c; } catch (e) { return { ...CFG_DEF, off: {} }; } })();
+const isOff = k => !!CFG.off[ELEMS[PL.el].k + ':' + k];
+const cdMul = () => DUEL.on && DUEL.rule ? DUEL.rule.cd : CFG.cd;       // ดวล: ใช้กติกาของเจ้าของห้องทั้งสองเครื่อง
 const cdLeft = k => PL.cd[k] || 0;
+const resting = k => !isOff(k) && !ready(k);
 // ตั้งโล่อยู่ (ไขว้แขน หรือกดปุ่มโล่/Space ค้างตอนดวล): ใช้ท่าอื่นไม่ได้เลยทุกธาตุ จนกว่าจะลดโล่
 const shieldBusy = () => shield.lvl > 0.3 || body.move === 'cross' || (PL === players[0] && DUEL.on && DUEL.guard);
-const ready = k => cdLeft(k) <= 0 && (k === 'shield' || !shieldBusy());
+const ready = k => !isOff(k) && cdLeft(k) <= 0 && (k === 'shield' || !shieldBusy());
 const auraOn = () => PL.auraT > 0;
-function startCD(k) { PL.cd[k] = PL.cdMax[k] = COOLDOWN[k] * (auraOn() && k !== 'aura' ? AURA_CD : 1); PL.calm = S.time + ACT_CALM; if (k !== 'gun') foeCast(k); }
+function startCD(k) { PL.cd[k] = PL.cdMax[k] = Math.max(0.05, COOLDOWN[k] * cdMul() * (auraOn() && k !== 'aura' ? AURA_CD : 1)); PL.calm = S.time + ACT_CALM; if (k !== 'gun') foeCast(k); }
 const parts = [], beams = [], rings = [], targets = [], strikes = [], meteors = [], discs = [], bullets = [], balls = [], blasts = [], specials = [];
 // วงคลื่น สายฟ้า ระเบิด จำสีธาตุตอนที่เกิดไว้เอง
 for (const a of [rings, strikes, blasts, beams, meteors, discs, bullets, balls]) a.push = function (...xs) { for (const x of xs) if (x.e == null) x.e = CUR_E; return Array.prototype.push.apply(this, xs); };
@@ -1264,9 +1327,37 @@ function buildAtlas() {
     }
     g.putImageData(im, ((36 + v) & 7) * 128 + 2, ((36 + v) >> 3) * 128 + 2);
   }
+  for (let v = 0; v < 2; v++) cell(40 + v, () => {      // 40-41 รอยแตกบนพื้นเรืองแสง: แตกกิ่งจากกลางออกไป
+    let r = 77 + v * 191; const rnd = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
+    const gr = g.createRadialGradient(0, 0, 0, 0, 0, 44); gr.addColorStop(0, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(-62, -62, 124, 124); g.lineCap = 'round'; g.lineJoin = 'round';
+    const crack = (x, y, a, L, w) => { const P = [[x, y]]; let n = 0; while (L > 0 && n++ < 12) { const st = 6 + rnd() * 7; a += (rnd() - 0.5) * 1.1; x += Math.cos(a) * st; y += Math.sin(a) * st; if (Math.hypot(x, y) > 58) break; P.push([x, y]); L -= st; if (w > 1 && rnd() < 0.4) crack(x, y, a + (rnd() < 0.5 ? -1 : 1) * (0.6 + rnd() * 0.5), L * 0.6, w * 0.6); }
+      for (const [k, al] of [[3.6, 0.16], [1.9, 0.35], [0.8, 1]]) { g.lineWidth = w * k; g.strokeStyle = `rgba(255,255,255,${al})`; g.beginPath(); P.forEach(p => g.lineTo(p[0], p[1])); g.stroke(); } };
+    for (let i = 0; i < 7; i++) crack(0, 0, i / 7 * Math.PI * 2 + rnd() * 0.5, 40 + rnd() * 22, 2 + rnd() * 1.2);
+  });
   return c;
 }
 R3.atlas(buildAtlas());
+// ภาพผิวหิน 256×256 ต่อขอบได้: แผ่นหินแตกเป็นเหลี่ยม (แต่ละแผ่นเอียงคนละทิศ) + เกรนหยาบ + แนวรอยแตก
+// rg = ทิศผิว (นูนต่ำ) · b = ความสว่างเนื้อหิน · a = รอยแตก (ใช้เรืองพลังทอง)
+if (R3.ok) {
+  const hash = q => { const x = Math.sin(q * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const n = 256, H1 = new Float32Array(n * n), AL = new Float32Array(n * n), CR = new Float32Array(n * n), out = new Uint8Array(n * n * 4);
+  const F1 = fbmGrid(n, 977, 4, 5), F2 = fbmGrid(n, 1201, 24, 3), F3 = fbmGrid(n, 541, 3, 3), WX = fbmGrid(n, 71, 6, 4), WY = fbmGrid(n, 137, 6, 4);
+  const voro = (g, sd) => { const C = []; for (let i = 0; i < g * g; i++) C.push([hash(i * 1.7 + sd), hash(i * 2.9 + sd + 5), hash(i * 4.3 + sd + 9), hash(i * 5.1 + sd + 13)]);
+    return (x, y) => { const X = x * g, Y = y * g, cx = Math.floor(X), cy = Math.floor(Y); let a = 9, b = 9, m = null, dx = 0, dy = 0;
+      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const c = C[((cy + j + g) % g) * g + (cx + i + g) % g], ex = cx + i + c[0] - X, ey = cy + j + c[1] - Y, d = Math.hypot(ex, ey); if (d < a) { b = a; a = d; m = c; dx = ex; dy = ey; } else if (d < b) b = d; }
+      return [b - a, m, dx, dy]; }; };
+  const big = voro(4, 3), sml = voro(11, 40);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x, wx = (WX[i] - 0.5) * 0.1, wy = (WY[i] - 0.5) * 0.1, u = (x / n + wx + 1) % 1, v = (y / n + wy + 1) % 1;
+    const [e1, c1, dx1, dy1] = big(u, v), [e2, c2, dx2, dy2] = sml(u, v);
+    const tilt1 = (dx1 * (c1[2] - 0.5) + dy1 * (c1[3] - 0.5)) * 1.2, tilt2 = (dx2 * (c2[2] - 0.5) + dy2 * (c2[3] - 0.5)) * 0.34;      // แผ่นหินเอียง = เหลี่ยมเล็กๆ บนหน้าใหญ่
+    const w1 = 0.035 + 0.05 * F3[i], crk = Math.exp(-((e1 / w1) ** 2)) * clamp((F3[i] - 0.3) * 4, 0, 1), fine = Math.exp(-((e2 / 0.06) ** 2)) * clamp((F1[i] - 0.52) * 6, 0, 1);
+    H1[i] = F1[i] * 0.35 + tilt1 + tilt2 + F2[i] * 0.10 - crk * 0.22 - fine * 0.07;
+    AL[i] = clamp(0.2 + F1[i] * 0.5 + (c1[2] - 0.5) * 0.18 + (c2[3] - 0.5) * 0.16 + (F2[i] - 0.5) * 0.35 - fine * 0.2, 0, 1); CR[i] = Math.min(1, crk + fine * 0.18); }
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x, h = (a, b) => H1[((y + b + n) % n) * n + (x + a + n) % n], gx = (h(1, 0) - h(-1, 0)) * 7, gy = (h(0, 1) - h(0, -1)) * 7, l = 1 / Math.sqrt(gx * gx + gy * gy + 1);
+    out[i * 4] = 127.5 - gx * l * 127; out[i * 4 + 1] = 127.5 - gy * l * 127; out[i * 4 + 2] = AL[i] * 255; out[i * 4 + 3] = CR[i] * 255; }
+  R3.rockTex(out, n);
+}
 const ICE_L = norm(V(-0.45, -0.8, -0.4));      // ทิศแสงที่ส่องผลึกน้ำแข็ง
 // ประกายวิบวับ: ติด-ดับตามเวลา (แต่ละจุดจังหวะไม่เท่ากัน) หมุนช้าๆ
 function glint(x, y, r, a, seed = 0) {
@@ -1949,6 +2040,7 @@ function updateHands(dt) {
   PL.wantHs = {};
   if (pair && (ready('comp') || comp.charging || comp.lock) && !actWant('comp', pair, comp.charging || comp.lock ? 0 : PAIR_IN.comp)) { PL.wantHs.comp = pair; pair = null; }
   if (PL.lightning && !PL.link && !calm2(PL.lightning, LINK_IN.spd)) { PL.want.zap = null; PL.lightning = null; }
+  if (PL.lightning && isOff('zap')) PL.lightning = null;
   if (PL.lightning && !actWant('zap', PL.lightning, PL.link ? 0 : PAIR_IN.zap)) { PL.wantHs.zap = PL.lightning; PL.lightning = null; }
   if (auraHands && S.mode === 'cam' && actLive()?.k !== 'beam') auraHands = null;
   if (auraHands && ready('aura') && !auraOn()) {
@@ -3047,7 +3139,7 @@ function drawComp() {
 }
 function blockedKey(h) {
   const k = h.gesture === 'fist' ? 'beam' : h.gesture === 'point' ? 'disc' : h.gesture === 'peace' ? 'gun' : h.gesture === 'horns' ? 'special' : h.gesture === 'open' && h.up ? 'fire' : '';
-  return k && !ready(k) ? k : '';
+  return k && resting(k) ? k : '';
 }
 // วงบอกสถานะรอบมือ (ชาร์จ/พักท่า/อ่านท่า/เล็ง) แบบ 3 มิติ: ท่อแสงบางๆ ลอยรอบมือ หันหน้าเข้ากล้อง
 function arc3(p, rPx, wPx, a0, a1, col, a, n = 28) {
@@ -3293,7 +3385,25 @@ const EL3 = e => ELEMS[e];
 const FIRE_C4 = [[255, 244, 200], [255, 196, 80], [255, 120, 30], [210, 50, 20]].map((c, i) => Object.assign(c, { fire: i }));      // .fire = สีไฟ (ภาพจึงวาดเป็นเปลวไฟจริง ไม่ใช่ลูกแสงกลม)
 const FIRE_COL = h => FIRE_C4[h < 0.2 ? 0 : h < 0.45 ? 1 : h < 0.7 ? 2 : 3];   // ร้อนจัด → เย็นลง
 const lerpC = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
-const ICE_C = [190, 236, 255], WATER_C = [70, 155, 245], ROCK_C = [128, 98, 72], WIND_C = [175, 255, 205];
+// ดิน: ก้อนหินแตกเป็นชิ้นลอยประกบกัน แสงทองลอดตามรอยแยก · open 0 = ประกบสนิท → 1 = กระจายออก · heat = ความเรืองของรอยแตก
+function earthCore3(c, R, open, spin, heat = 0.6, seed = 0) {
+  const n = PHONE ? 9 : 12, ax = norm(V(0.3, 1, 0.2)), [u, v] = R3.frame(ax), cs = Math.cos(spin), sn = Math.sin(spin), X = add(mul(u, cs), mul(v, sn)), Z = add(mul(u, -sn), mul(v, cs));
+  R3.spr(c, R * (1.5 + open * 0.5), 1, GOLD_C, 0.5 + 0.4 * heat);
+  R3.rock(c, R * 0.52, [70, 50, 36], seed + 2, spin * 0.6, 1, 'rock', 1);                                 // แกนหินร้อนด้านใน
+  for (let i = 0; i < n; i++) { const d0 = DIRS12[(i * 5) % 12], d = add(mul(X, d0.x), add(mul(ax, d0.y), mul(Z, d0.z))), k = 0.56 + open * (0.5 + 0.35 * hash(i + seed)) + 0.03 * Math.sin(S.time * 5 + i * 2);
+    R3.rock(add(c, mul(d, R * k)), R * (0.44 + 0.12 * hash(i + 3)) * (1 - open * 0.35), ROCK_C, i + seed, spin * 0.5 + i * 1.3, 1, 'rock', heat * 0.8); }
+  R3.light(c, [255, 170, 80], 0.8 + 1.2 * heat, Math.max(0.5, R * 5));
+}
+// ฝุ่นดิน: ก้อนฝุ่นหนา ด้านบนรับแสงสว่างกว่า (สองชั้น) · เศษหินเล็กปลิวในฝุ่น
+const DUST_A = [122, 96, 72], DUST_B = [186, 154, 118];
+function dust3(p, r, a, i = 0, rot = 0) { R3.spr(p, r, 16 + (i & 3), DUST_A, a, rot, 'alpha'); R3.spr(add(p, V(r * 0.12, -r * 0.22, -0.02)), r * 0.72, 16 + ((i + 1) & 3), DUST_B, a * 0.6, rot + 1, 'alpha'); }
+// สายพลังทองแบบรอยแตก (หยักเหมือนสายฟ้า แต่สีทอง ช้ากว่า): เปลี่ยนรูปราว 14 ครั้ง/วิ
+function goldBolt3(a0, b0, w, al = 1, sd = 0) {
+  const n = 7, tq = Math.floor(S.time * 14) + sd * 31, L = len(sub(b0, a0)), [u, v] = R3.frame(norm(sub(b0, a0))), P = [];
+  for (let i = 0; i <= n; i++) { const f = i / n, e = Math.sin(Math.PI * f) * L * 0.13; P.push(add(add(a0, mul(sub(b0, a0), f)), add(mul(u, (hash(tq + i * 3.1) - 0.5) * 2 * e), mul(v, (hash(tq + i * 5.7 + 2) - 0.5) * 2 * e)))); }
+  ribbon3(P, w * 3.2, GOLD_C, al * 0.45); ribbon3(P, w, [255, 236, 180], al);
+}
+const ICE_C = [190, 236, 255], WATER_C = [70, 155, 245], ROCK_C = [112, 84, 62], GOLD_C = [255, 176, 78], WIND_C = [175, 255, 205];
 // ทิศกระจายสม่ำเสมอรอบทรงกลม (ใช้วางผลึก/หนาม)
 const DIRS12 = (() => { const t = (1 + Math.sqrt(5)) / 2; return [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map(v => norm(V(...v))); })();
 function rotY(v, a) { const c = Math.cos(a), s = Math.sin(a); return V(v.x * c + v.z * s, v.y, -v.x * s + v.z * c); }
@@ -3322,9 +3432,12 @@ function orb3(c, R, ch = 1, vel = null, e = CUR_E) {
       for (let i = 0; i <= 14; i++) { const u = i / 14, a = ax + u * 4.2, r = R * (0.35 + 0.8 * u); pts.push(add(c, rotX(V(Math.cos(a) * r, (u - 0.5) * R * 0.5, Math.sin(a) * r), j * 0.9))); }
       R3.tube(pts, f => R * 0.06 * (1 - f * 0.7), WIND_C, f => 0.55 * Math.sin(Math.PI * f), 'energy', { seg: 5 }); }
   } else if (k === 'earth') {
-    R3.rock(c, R * 0.78, ROCK_C, 7 + (seed | 0), t * 0.8, 1, 'rock', 0.15 + 0.6 * ch);
-    if (!vel) for (let i = 0; i < 4; i++) { const a = t * 2.2 + i / 4 * TAU; R3.rock(add(c, V(Math.cos(a) * R * 1.45, Math.sin(a * 2) * R * 0.35, Math.sin(a) * R * 1.45)), R * 0.2, [112, 86, 62], i, t * 3 + i); }
-    if (ch < 1 && !vel) R3.ball(c, R * 0.95, [255, 150, 70], 0.25 * ch, 'soft');
+    earthCore3(c, R * 0.85, vel ? 0.08 : 0.9 * (1 - ch) * (1 - ch) + 0.06, t * (vel ? 4 : 1.1), 0.35 + 0.65 * ch, seed | 0);
+    if (!vel) {        // ตอนชาร์จ: เศษหินวนรอบ สายพลังทองดูดเข้าแกน ฝุ่นหมุนใต้ก้อน
+      const m = PHONE ? 4 : 6; for (let i = 0; i < m; i++) { const a = t * 2.2 + i / m * TAU, rr = R * (1.5 + 0.25 * Math.sin(t * 2 + i * 2)); R3.rock(add(c, V(Math.cos(a) * rr, Math.sin(a * 2 + i) * R * 0.35, Math.sin(a) * rr)), R * (0.12 + 0.08 * hash(i)), ROCK_C, i, t * 3 + i, 1, 'rock', 0.3); }
+      for (let j = 0; j < 2; j++) { const a = Math.floor(t * 9 + j * 0.5) * 2.4 + j * 3; goldBolt3(add(c, V(Math.cos(a) * R * 1.7, Math.sin(a * 1.7) * R * 1.2, Math.sin(a) * R)), c, R * 0.035, 0.5 + 0.5 * ch, j); }
+      for (let i = 0; i < 3; i++) { const a = -t * 1.4 + i * 2.1; dust3(add(c, V(Math.cos(a) * R * 1.1, R * 0.9, Math.sin(a) * R * 0.6)), R * 0.75, 0.22 + 0.2 * ch, i, a); }
+    } else if (back) for (let i = 1; i <= (PHONE ? 4 : 6); i++) dust3(add(c, mul(back, R * (0.7 + i * 0.75))), R * (0.7 + i * 0.16), 0.5 * (1 - i / 7), i, t + i);      // หางฝุ่น
   } else if (k === 'ice') {
     R3.ball(c, R * 0.42, [215, 245, 255], 0.85, 'soft');
     const rot = t * 0.6 + seed;
@@ -3361,8 +3474,10 @@ function disc3(c, n, R, spin, a = 1, e = CUR_E) {
       R3.tube(pts, f => R * 0.07 * Math.sin(Math.PI * Math.min(1, f * 1.2)) + 0.002, WIND_C, f => 0.7 * a * Math.sin(Math.PI * f), 'energy', { seg: 5 }); }
     R3.ball(c, R * 0.25, [220, 255, 230], 0.4 * a, 'soft');
   } else if (k === 'earth') {
-    R3.rock(c, R * 0.45, ROCK_C, 3, spin, a);
-    for (let i = 0; i < 8; i++) R3.cone(P(R * 0.4, i / 8 * TAU), P(R * 1.05, i / 8 * TAU + 0.25), R * 0.16, [120, 92, 68], a, 'rock', i);
+    R3.spr(c, R * 0.9, 1, GOLD_C, 0.4 * a);            // จักรหิน: ใบหินแตกเหลี่ยมหมุนรอบวงพลังทอง
+    for (let i = 0; i < 7; i++) { const th = i / 7 * TAU; R3.spire(P(R * 0.34, th), P(R * 1.1, th + 0.42), R * 0.22, ROCK_C, i, 0.5); }
+    for (let i = 0; i < 4; i++) R3.rock(P(R * 0.2, i / 4 * TAU), R * 0.2, ROCK_C, i, spin + i, 1, 'rock', 0.8);
+    R3.ring(c, nn, R * 0.62, R * 0.025, GOLD_C, 0.8 * a, 'energy', 0, TAU, 24);
   } else if (k === 'ice') {
     R3.ball(c, R * 0.2, [220, 245, 255], 0.7 * a, 'soft');
     for (let i = 0; i < 6; i++) { const th = i / 6 * TAU, tip = P(R * 1.05, th);
@@ -3381,7 +3496,7 @@ function disc3(c, n, R, spin, a = 1, e = CUR_E) {
 // ---------- กระสุน (สองนิ้ว) ----------
 function bullet3(b) {
   const E = EL3(b.e), k = E.k, sp = len(b.v) || 1, d = mul(b.v, 1 / sp), tail = sub(b, mul(d, 0.12));
-  if (k === 'earth') { R3.rock(b, 0.024, ROCK_C, 5, b.t * 9); return; }
+  if (k === 'earth') { R3.rock(b, 0.026, ROCK_C, (b.x * 50) | 0, b.t * 9, 1, 'rock', 0.8); R3.spr(b, 0.05, 0, GOLD_C, 0.5); return; }
   if (k === 'ice') { R3.crystal(sub(b, mul(d, 0.05)), add(b, mul(d, 0.04)), 0.012, ICE_C, 1, 'ice', b.t * 8); return; }
   if (k === 'water') { R3.stretch(sub(b, mul(d, 0.05)), add(b, mul(d, 0.015)), 0.014, WATER_C, 0.95, 'water'); return; }
   if (k === 'fire') { R3.stretch(tail, b, 0.018, [255, 150, 50], 0.9, 'soft'); R3.ball(b, 0.012, [255, 240, 200], 1, 'soft'); return; }
@@ -3400,7 +3515,12 @@ function blast3(b) {
   } else if (k === 'water') {
     R3.ball(b, R * 0.85, WATER_C, a * 0.7, 'water');
   } else if (k === 'earth') {
-    R3.ball(b, R * 0.9, [120, 96, 74], a * 0.6, 'smoke');
+    const m = PHONE ? 7 : 11;       // หินแตกกระจาย + ฝุ่นตลบ + วาบทองตรงกลาง + รอยแตกทองแผ่ออก
+    if (f < 0.35) R3.spr(b, R * 1.5, 1, [255, 205, 120], (1 - f / 0.35) * 0.9);
+    for (let i = 0; i < m; i++) { const d = DIRS12[i]; dust3(add(b, mul(d, R * 0.6)), R * (0.45 + 0.25 * f), a * 0.5, i, i + f); }
+    for (let i = 0; i < m; i++) { const d = DIRS12[(i * 7) % 12]; R3.rock(add(b, add(mul(d, R * (0.5 + 0.75 * f)), V(0, R * 0.5 * f * f, 0))), R * (0.1 + 0.12 * hash(i)) * (1 - f * 0.4), ROCK_C, i, f * 7 + i, 1, 'rock', 0.9 * a); }
+    if (f < 0.6) for (let i = 0; i < 3; i++) goldBolt3(b, add(b, mul(DIRS12[(i * 5 + 1) % 12], R * 1.4)), R * 0.02, 1 - f / 0.6, i);
+    R3.light(b, [255, 170, 80], 2 * a, R * 3);
   } else if (k === 'ice') {
     for (let i = 0; i < 12; i++) { const d = DIRS12[i]; R3.crystal(add(b, mul(d, R * 0.2)), add(b, mul(d, R * (0.6 + 0.4 * hash(i)))), R * 0.09, ICE_C, a, 'ice', i); }
     R3.ball(b, R * 0.7, [220, 245, 255], a * 0.4, 'soft');
@@ -3417,8 +3537,9 @@ function ring3(r) {
   if (k === 'earth') {      // ดิน: ฝุ่นตลบเป็นวง + เศษหินกระเด็น (ภาพ 2 มิติ ไม่เป็นห่วงยาง)
     const m = PHONE ? 8 : 14, [u, v] = R3.frame(norm(r.n));
     for (let i = 0; i < m; i++) { const th = i / m * TAU + hash(i) * 0.4, p = onCircle(r, u, v, rr * (0.92 + 0.16 * hash(i + 3)), th); if (p.z < 0.5) continue;     // ใกล้กล้องมาก: ไม่วาด (ฝุ่นก้อนใหญ่เต็มจอ = กระตุก)
-      R3.spr(p, Math.min(0.35, w * 2 + rr * 0.09), 16 + (i & 3), [140, 112, 86], a * 0.45, th + f, 'alpha');
-      if (i % 3 === 0) R3.spr(add(p, V(0, -rr * 0.15 * Math.sin(Math.PI * f), 0)), w * 0.8 + rr * 0.03, 28 + (i & 3), [255, 255, 255], a, th * 3 + f * 6, 'alpha'); }
+      dust3(p, Math.min(0.35, w * 2 + rr * 0.1), a * 0.5, i, th + f);
+      if (i % 3 === 0) R3.rock(add(p, V(0, -rr * 0.15 * Math.sin(Math.PI * f), 0)), w * 0.8 + rr * 0.03, ROCK_C, i, th * 3 + f * 6, 1, 'rock', 0.5 * a); }
+    if (f < 0.5) for (let i = 0; i < 4; i++) { const th = i / 4 * TAU + hash(i + 5); goldBolt3(onCircle(r, u, v, rr * 0.35, th), onCircle(r, u, v, rr, th + 0.3), 0.004 + rr * 0.006, 1 - f * 2, i); }
     return; }
   const st = k === 'water' ? 'water' : k === 'ice' ? 'ice' : 'energy';
   const col = k === 'water' ? WATER_C : k === 'ice' ? [225, 245, 255] : k === 'earth' ? [130, 104, 80] : k === 'wind' ? WIND_C : E.main;
@@ -3436,8 +3557,8 @@ function link3(a0, b0, scale = 1, al = 1, e = CUR_E) {
   if (k === 'ice') { R3.tube(pts, r * 1.3, ICE_C, al * 0.8, 'ice'); for (let i = 2; i < n; i += 3) R3.crystal(pts[i], add(pts[i], mul(norm(add(mul(u, Math.cos(i)), mul(v, Math.sin(i)))), r * 4)), r * 0.8, ICE_C, al, 'ice'); return; }
   if (k === 'earth') {     // ดิน: รอยแตกเรืองสีทองหยักกระตุก + เศษหินลอยตามสาย (ไม่เป็นท่อ)
     const tq = Math.floor(t * 12), jp = pts.map((p, i) => i && i < n ? add(p, mul(add(mul(u, hash(i + tq * 7) - 0.5), mul(v, hash(i + tq * 7 + 3) - 0.5)), r * 3)) : p);
-    ribbon3(jp, r * 4, [255, 160, 60], al * 0.3); ribbon3(jp, r * 1.1, [255, 225, 150], al * 0.95);
-    for (let i = 2; i < n; i += 4) R3.spr(pts[i], r * 2.4, 28 + (i & 3), [255, 255, 255], al, t * 2 + i, 'alpha');
+    ribbon3(jp, r * 4, GOLD_C, al * 0.35); ribbon3(jp, r * 1.1, [255, 236, 180], al);
+    for (let i = 2; i < n; i += 4) R3.rock(add(pts[i], mul(u, r * 3 * Math.sin(t * 3 + i))), r * 1.8, ROCK_C, i, t * 2 + i, 1, 'rock', 0.7);
     return; }
   if (k === 'wind') { ribbon3(pts, r * 1.8, WIND_C, al * 0.6); return; }
   if (k === 'fire') { ribbon3(pts, r * 3, [255, 130, 40], al * 0.5); ribbon3(pts, r * 0.9, [255, 230, 170], al); for (let i = 1; i < n; i += 2) R3.ball(pts[i], r * (2 + Math.sin(t * 20 + i)), FIRE_COL(0.3 + 0.4 * hash(i)), al * 0.6, 'soft'); return; }
@@ -3460,8 +3581,12 @@ function beam3(b) {
     for (let j = 0; j < 3; j++) { const pts = []; for (let i = 0; i <= N; i++) { const f = i / N, s = L * f, a = s * 7 - t * 22 + j * 2.1, rr = beamRad(b, s) * 0.8; pts.push(add(P(f), add(mul(b.u, Math.cos(a) * rr), mul(b.v, Math.sin(a) * rr)))); }
       R3.tube(pts, R0 * 0.18, WIND_C, f => fade * 0.55 * Math.min(1, f * 8), 'energy', { seg: 5 }); }
   } else if (k === 'earth') {
-    const md = PHONE ? 5 : 8; for (let i = 0; i < md; i++) { const f = ((i / md) + t * 1.5) % 1; R3.spr(add(P(f * Math.min(1, 5 / L)), mul(b.v, R0 * 0.3 * Math.sin(i * 2.1))), R0 * (0.8 + 1.0 * f), 16 + (i & 3), [140, 112, 86], fade * 0.38 * (1 - f) * Math.min(1, f * 6), t + i, 'alpha'); }   // ฝุ่นตามแนว
-    const m = PHONE ? 8 : 12; for (let i = 0; i < m; i++) { const f = ((i / m) + t * 2.2) % 1; R3.rock(add(P(f * Math.min(1, 5 / L)), mul(b.u, (hash(i) - 0.5) * R0)), R0 * (0.7 + 0.5 * hash(i + 2)), ROCK_C, i, t * 6 + i, 1, 'rock', 0.35); }
+    // ปืนใหญ่หิน: กระแสหินเหลี่ยมหมุนพุ่ง + แกนพลังทองหยัก + ฝุ่นม้วนเป็นลำ
+    const Lm = Math.min(1, 5 / L), md = PHONE ? 6 : 9, m = PHONE ? 9 : 14;
+    for (let i = 0; i < md; i++) { const f = ((i / md) + t * 1.5) % 1, a = i * 2.4 + t * 6; dust3(add(P(f * Lm), add(mul(b.u, Math.cos(a) * R0 * 0.6), mul(b.v, Math.sin(a) * R0 * 0.6))), R0 * (0.8 + 1.1 * f), fade * 0.42 * (1 - f) * Math.min(1, f * 6), i, a); }
+    for (let i = 0; i < m; i++) { const f = ((i / m) + t * 2.2) % 1, a = i * 2.4 + t * 9, rr = R0 * (0.25 + 0.6 * hash(i)); R3.rock(add(P(f * Lm), add(mul(b.u, Math.cos(a) * rr), mul(b.v, Math.sin(a) * rr))), Math.min(R0 * (0.35 + 0.55 * hash(i + 2)) * fade, P(f * Lm).z * 0.13), ROCK_C, i, t * 8 + i, 1, 'rock', 0.7); }
+    { const side = Math.min(1, Math.hypot(d.x, d.y) * 1.6); if (side > 0.25) { goldBolt3(P(0), P(Lm), R0 * 0.2, fade * side, 0); goldBolt3(P(0), P(Lm), R0 * 0.12, fade * 0.8 * side, 1); } }      // พุ่งเข้าจอตรงๆ: ไม่วาดสายทอง (จะกลายเป็นแฉกแหลม)
+    R3.spr(b, R0 * 2.6, 1, GOLD_C, fade * 0.8); R3.light(add(b, mul(d, 0.3)), [255, 170, 80], 1.8 * fade, 1);
   } else if (k === 'ice') {
     R3.tube([P(0), P(1)], R0 * 0.8, ICE_C, fade * 0.75, 'ice');
     R3.tube([P(0), P(1)], R0 * 0.3, [235, 250, 255], fade * 0.7, 'soft');
@@ -3519,8 +3644,8 @@ function parts3() {
     const vel = V(p.vx || 0, p.vy || 0, p.vz || 0), vi = p.vi ?? ((p.s * 1e4) | 0);
     if (p.z < 0.5) a *= Math.max(0, (p.z - NEAR) / (0.5 - NEAR)); if (a <= 0.01) continue;     // ใกล้เลนส์มาก: จางหาย (ไม่ให้เป็นแผ่นใหญ่บังจอ)
     switch (sh) {
-      case 'rock': R3.rock(p, s * 0.32, ROCK_C, p.rot * 10 | 0, p.rot, 1); break;
-      case 'clod': R3.rock(p, s * 0.38, [96, 70, 48], (p.vi | 0) + 1, p.rot || 0, 1); break;
+      case 'rock': R3.rock(p, s * 0.36, ROCK_C, (p.sd ?? (p.sd = (Math.random() * 97) | 0)), p.rot, 1, 'rock', 0.12 * a); break;
+      case 'clod': R3.rock(p, s * 0.4, [92, 68, 48], (p.vi | 0) + 1, p.rot || 0, 1); break;
       case 'grain': R3.spr(p, Math.max(0.003, s * 0.5), 28 + (vi & 3), [255, 255, 255], a, p.rot || 0, 'alpha'); break;
       case 'smoke': if (p.z < 0.3) break; R3.spr(p, Math.min(s * 0.6, p.z * 0.15), 16 + (vi & 3), p.sc === 'soot' ? [40, 36, 34] : [140, 112, 86], a * (p.al || 0.4) * Math.min(1, k * 5) * 1.2, (p.rot || 0) + k * 0.6, 'alpha'); break;
       case 'mist': R3.spr(p, s * 0.6, 32 + (vi & 1), p.sc === 'gust' ? [190, 255, 210] : p.sc === 'frost' ? [210, 238, 255] : [200, 230, 255], a * (p.al || 0.2) * 1.3 * Math.min(1, k * 5), p.rot || 0); break;
@@ -3563,6 +3688,16 @@ function star3(p, s, col, a, rot = 0) {             // ประกายแฉ�
   R3.ball(p, s * 0.16, col, a, 'soft', 'sphL');
 }
 // หนามผุดจากพื้น: น้ำแข็ง = ผลึกใสหกเหลี่ยม + ผลึกเล็กเกาะโคน · ดิน = แท่งหินเหลี่ยมแหลม + ก้อนหินที่โคน
+// กลุ่มแท่งหิน: แท่งใหญ่ + แท่งเล็กเอียงแนบข้าง + หินกองที่โคน + รอยแตกทองแผ่บนพื้น (จางเองหลังผุด)
+function spireCluster3(base, apex, r, rot, k = 1, age = 9) {
+  const ax = sub(apex, base), h = len(ax), hot = 0.35 + 0.65 * Math.max(0, 1 - age / 0.9), sd = Math.floor(rot * 10);
+  R3.spire(base, apex, r * 0.95, ROCK_C, sd, hot);
+  for (let i = 0; i < 3; i++) { const a = rot + i * 2.2 + 0.6, o = V(Math.cos(a) * r * 0.85, 0, Math.sin(a) * r * 0.75), b2 = add(base, o), hh = 0.34 + 0.22 * hash(sd + i); R3.spire(b2, add(b2, add(mul(o, 0.55), mul(ax, hh))), r * (0.42 + 0.14 * hash(sd + i + 4)), ROCK_C, sd + i + 1, hot * 0.8); }
+  for (let i = 0; i < 4; i++) { const a = rot * 2 + i * 1.7; R3.rock(add(base, V(Math.cos(a) * r * 1.25, -r * 0.08, Math.sin(a) * r * 1.05)), r * (0.16 + 0.14 * hash(sd + i + 9)), ROCK_C, sd + i, a, 1, 'rock', hot * 0.5); }
+  R3.decal(V(base.x, base.y - 0.03, base.z), r * 3.4, 40 + (sd & 1), [255, 190, 100], hot * 0.95 * k, rot);
+  if (age < 1.1) for (let i = 0; i < 3; i++) { const a = rot + i * 2.1, g = age / 1.1; dust3(add(base, V(Math.cos(a) * r * (0.9 + g * 1.2), -r * (0.25 + g * 0.8), Math.sin(a) * r * 0.8 - r * 0.4)), r * (0.7 + g * 0.8), 0.55 * (1 - g), i, a + g); }
+  if (hot > 0.5) R3.light(add(base, V(0, -h * 0.2, -r * 1.6)), [255, 180, 100], hot * 0.7, 0.7);
+}
 function spikes3(list, ice) {
   for (const p of list) {
     if (p.k <= 0.01) continue;
@@ -3572,8 +3707,7 @@ function spikes3(list, ice) {
       for (let i = 0; i < 2; i++) { const a = p.rot + i * 2.6 + 1, o = V(Math.cos(a) * p.r * 0.85, 0, Math.sin(a) * p.r * 0.85), b2 = add(base, o);
         R3.crystal(b2, add(b2, add(mul(o, 0.5), V(0, -hh * 0.38 * p.j[i], 0))), r * 0.36, ICE_C, 0.9, 'ice', a); }
     } else {
-      R3.axial('cry', base, apex, r, [118, 88, 62], 1, 'rock', p.rot, r * 0.8);
-      R3.rock(add(base, V(Math.cos(p.rot) * p.r * 0.75, -p.r * 0.12, Math.sin(p.rot) * p.r * 0.75)), p.r * 0.34, ROCK_C, p.n, p.rot);
+      spireCluster3(base, apex, p.r, p.rot, p.k, p.age ?? 9);
     }
   }
 }
@@ -3897,7 +4031,7 @@ function draw() {
       if (h.gesture === 'horns') drawChargeRing(h.spc, h.spc.charge * 2, 0.2);     // ครึ่งวง = ปล่อยได้ · เต็มวง = แรงสุด
       const am = aimOf(h); if (am) drawAim(...am);
     }
-    if (PL.pair && !ready('comp') && !comp.lock) drawCdRing(mid(PL.pair[0], PL.pair[1]), 1 - cdLeft('comp') / PL.cdMax.comp);
+    if (PL.pair && resting('comp') && !comp.lock) drawCdRing(mid(PL.pair[0], PL.pair[1]), 1 - cdLeft('comp') / PL.cdMax.comp);
     for (const k of ['comp', 'zap']) { const w2 = PL.wantHs && PL.wantHs[k]; if (w2) drawReadRing(mid(w2[0], w2[1]), wantProg(k, PAIR_IN[k]), 0.09); }
     if (body.gConf > 0 && body.p3 && body.seen && S.body) drawReadRing(mid(body.p3[11], body.p3[12]), body.gConf, 0.1);
     if (shield.lvl > 0.01) drawShield();
@@ -3905,7 +4039,7 @@ function draw() {
   }
   use(players[0]);
   if (mouse.down && mouse.charging) drawChargeRing(mouse, mouse.charge, 0.1);
-  if (mouse.down && !ready('beam')) drawCdRing(mouse, 1 - cdLeft('beam') / PL.cdMax.beam);
+  if (mouse.down && resting('beam')) drawCdRing(mouse, 1 - cdLeft('beam') / PL.cdMax.beam);
   for (const d of discs) { useX(d); X.disc(d, d.n, d.R, d.spin); }
   for (const b of bullets) { useX(b); X.bullet(b); }
   for (const b of balls) { useX(b); X.orb(b, b.R, 1, b.v); }
@@ -4804,7 +4938,7 @@ function ballImpact(b, g, screen) {
 
 // ---- ของทึบในท่าธาตุดิน: ก้อนหิน จักรหิน กำแพงหิน ----
 function boulder(c, R, rot = 0, a = 1, heat = 0.2) {
-  if (R3.ok) return R3.rock(c, R, ROCK_C, 7, rot, a, 'rock', heat);
+  if (R3.ok) return R > 0.09 ? earthCore3(c, R * 0.92, 0.05, rot, 0.4 + 0.6 * heat, 3) : R3.rock(c, R, ROCK_C, 7, rot, a, 'rock', heat);
   const q = proj(c); if (!q) return; const r = Math.min(3000, R * q.k); if (r < 0.6) return;
   const pts = []; for (let i = 0; i < 9; i++) { const t = rot + i / 9 * TAU, rr = r * (0.8 + 0.26 * hash(i * 7.3 + 1)); pts.push([q.x + Math.cos(t) * rr, q.y + Math.sin(t) * rr]); }
   ctx.beginPath(); for (const p of pts) ctx.lineTo(p[0], p[1]); ctx.closePath();
@@ -4832,7 +4966,7 @@ function stoneSaw(o, n, R, spin, a = 1) {
 function shieldP(sh) { const ct = Math.cos(sh.tilt), st = Math.sin(sh.tilt); return (x, y) => { const d2 = (x * x + y * y) / (0.42 * 0.42); return V(sh.x + x * ct, sh.y + y, sh.z + x * st + 0.12 * d2); }; }
 // ก้อนดินตอนชาร์จ: ก้อนหลัก + ก้อนดินเล็กโคจรรอบ + เม็ดดินร่วงพรูจากใต้ก้อน (เหมือนกองดินที่ถูกยกขึ้นมา)
 function soilBall(c, R, ch, rot) {
-  if (R3.ok) { R3.rock(c, R, ROCK_C, 7, rot); const t = S.time; for (let i = 0; i < 5; i++) { const a = t * (1.1 + 0.2 * hash(i)) + i / 5 * TAU; R3.rock(V(c.x + Math.cos(a) * R * 1.55, c.y + Math.sin(a * 2 + i) * R * 0.25, c.z + Math.sin(a) * R * 1.55), R * 0.2 * Math.min(1, ch * 1.6), [104, 76, 52], i + 1, t * 2 + i); } return; }
+  if (R3.ok) return orb3(c, R, ch, null, EK.earth);
   boulder(c, R, rot);
   const q = proj(c); if (!q) return; const rk = Math.min(3000, R * q.k), t = S.time; if (rk < 2) return;
   for (let i = 0; i < 7; i++) {
@@ -6607,10 +6741,7 @@ Object.assign(SPI.earth, {
     for (const p of s.sp) {
       if (!p.up || p.k <= 0) continue;
       const { apex } = this.geo(p), base = V(p.x, FLOOR + 0.05, p.z);
-      R3.axial('cry', base, apex, p.r * 0.78, [124, 88, 58], 1, 'rock', p.rot, p.r * 0.66);
-      const b = V(p.x, FLOOR, p.z - p.r * 0.75), [u] = basis(norm(sub(apex, b)));
-      path3(p.cr.map((o, i) => add(add(b, mul(sub(apex, b), i / 6 * 0.9)), mul(u, o * p.r)))); glowStroke(4, 0.8 * p.k);
-      const age = s.t - p.at; if (age < 0.6) R3.ball(b, p.r * 1.2, [255, 140, 60], 0.5 * (1 - age / 0.6), 'soft');
+      spireCluster3(base, apex, p.r, p.rot, p.k, s.t - p.at);
     }
   },
 });
@@ -7648,7 +7779,7 @@ function castSig(i, data = {}) {
   if (!s.o) s.o = V(0, 0.15, 0.9);
   if (!s.d) s.d = V(0, 0, -1);
   if (m.start(s) === false) return false;
-  PL.cd[key] = PL.cdMax[key] = m.cd * (auraOn() ? AURA_CD : 1); foeCast(key);
+  PL.cd[key] = PL.cdMax[key] = Math.max(0.05, m.cd * cdMul() * (auraOn() ? AURA_CD : 1)); foeCast(key);
   specials.push(s);
   sigLock(data.h, m.id); sigLock(data.h2, m.id); actHold(0.35);
   if (m.snd) m.snd(s);
@@ -7675,7 +7806,7 @@ function sigClaim(h, hs) {
   let c = '';
   if (h.postG) { if (h.gesture !== h.postG) h.postG = S.time - h.postT < 0.35 ? h.gesture : null; if (h.postG) c += 'cdfp'; }
   const L = sigOf(PL);
-  for (let i = 0; i < 3; i++) if (L[i].claim) c += L[i].claim(h, hs) || '';
+  for (let i = 0; i < 3; i++) if (L[i].claim && !isOff(SIGK[i])) c += L[i].claim(h, hs) || '';
   if (PL.claim.has(h.id)) c += 'cdfpgs';      // c ลำแสง d วงแหวน f ลูกพลัง p สองมือ g ยิงรัว s ท่าไม้ตาย
   return c;
 }
@@ -9391,13 +9522,13 @@ function hintPlayer() {
   if (sp) return [sp.spc.charge >= 0.5 ? `วงเวท${sp.spc.charge >= 1 ? 'เต็ม' : 'พร้อม'}! กำมือหรือแบมือเพื่อปล่อย${E.sp}` : 'กำลังร่ายวงเวท ' + pct(sp.spc.charge), sp.spc.charge];
   if (PL.handAura > 0.05) return ['กำสองมือค้างไว้… กำลังปลุกออร่า', PL.handAura];
   // กำลังทำท่าที่ยังพักพลังอยู่
-  const bk = (PL.pair || body.move === 'together') && !ready('comp') ? 'comp'
-    : body.move === 'overhead' && !ready('giant') ? 'giant'
-    : body.move === 'raise' && !ready('storm') ? 'storm'
-    : body.move === 'cross' && !ready('shield') ? 'shield'
-    : body.move === 'ult' && !ready('special') ? 'special'
-    : body.move === 'tpose' && !auraOn() && !ready('aura') ? 'aura'
-    : hs.map(blockedKey).find(Boolean) || (PL === players[0] && mouse.down && !ready('beam') ? 'beam' : '');
+  const bk = (PL.pair || body.move === 'together') && resting('comp') ? 'comp'
+    : body.move === 'overhead' && resting('giant') ? 'giant'
+    : body.move === 'raise' && resting('storm') ? 'storm'
+    : body.move === 'cross' && resting('shield') ? 'shield'
+    : body.move === 'ult' && resting('special') ? 'special'
+    : body.move === 'tpose' && !auraOn() && resting('aura') ? 'aura'
+    : hs.map(blockedKey).find(Boolean) || (PL === players[0] && mouse.down && resting('beam') ? 'beam' : '');
   if (bk) {
     const left = cdLeft(bk).toFixed(1);
     return [bk === 'gun' ? `ปืนร้อนเกิน! พักยิงรัวอีก ${left} วิ` : `${cdName(PL, bk)}ยังไม่พร้อม · พักพลังอีก ${left} วิ`, 1 - cdLeft(bk) / PL.cdMax[bk]];
@@ -9450,7 +9581,7 @@ function updateSigBar() {
   const on = S.mode !== 'intro'; if (sigBar.hidden !== !on) sigBar.hidden = !on; if (!on) return;
   const pl = players[0], L = sigOf(pl);
   for (let i = 0; i < 3; i++) {
-    const c = sigBtns[i], m = L[i], left = pl.cd[SIGK[i]] || 0, dis = left > 0;
+    const c = sigBtns[i], m = L[i], off = !!CFG.off[ELEMS[pl.el].k + ':' + SIGK[i]], left = pl.cd[SIGK[i]] || 0, dis = left > 0 || off; if (c.b.hidden !== off) c.b.hidden = off;      // ท่าที่ปิดไว้: ซ่อนปุ่ม
     if (c.name !== m.name) { c.name = m.name; c.nm.textContent = m.name; c.b.title = `${m.name}: ${m.gest} · ปุ่ม ${'QWE'[i]}`; c.b.setAttribute('aria-label', `${m.name} (ปุ่ม ${'QWE'[i]})`); }
     if (dis !== c.dis) { c.dis = dis; c.b.setAttribute('aria-disabled', String(dis)); }
     const w = dis ? Math.round((1 - left / pl.cdMax[SIGK[i]]) * 100) : 100;
@@ -9508,7 +9639,7 @@ cv.addEventListener('pointerdown', e => {
   if (now - mouse.tapT < 330 && Math.hypot(e.clientX - mouse.tapX, e.clientY - mouse.tapY) < 50) {
     mouse.tapT = 0; mouse.down = false; mouse.charging = false; mouse.charge = 0;
     use(players[0]);
-    if (!castSpecial(Object.assign(unproj(e.clientX, e.clientY, Z0), { charge: 1, id: 'mouse' }), V(0, 0, 1)) && !ready('special')) { S.notice = `${T().sp}ยังไม่พร้อม · พักอีก ${cdLeft('special').toFixed(1)} วิ`; S.noticeT = 1.5; }
+    if (!castSpecial(Object.assign(unproj(e.clientX, e.clientY, Z0), { charge: 1, id: 'mouse' }), V(0, 0, 1)) && resting('special')) { S.notice = `${T().sp}ยังไม่พร้อม · พักอีก ${cdLeft('special').toFixed(1)} วิ`; S.noticeT = 1.5; }
     return;
   }
   mouse.tapT = now; mouse.tapX = e.clientX; mouse.tapY = e.clientY;
@@ -9818,6 +9949,7 @@ $('#startTut').addEventListener('click', () => startCam(true));
 $('#startFree').addEventListener('click', () => { sfx.init(); enter('free'); });
 $('#menu').addEventListener('click', () => enter('intro'));
 addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('#setPanel').hidden) { closeSetPanel(); return; }
   if (e.key === 'Escape' && !$('#sndPanel').hidden) { closeSndPanel(); return; }
   if (e.key === 'Escape' && S.mode !== 'intro') { if (!$('#elPanel').hidden) closeElPanel(); else if (TUT.on) tutStop(); else enter('intro'); }
   // ปรับเสียง: − / + (หรือ =) เบา/ดัง · M ปิด/เปิดเสียง
@@ -9869,10 +10001,37 @@ function setVol(k, v, preview = true) {
 }
 function setMute(m) { VOL.mute = m; sfx.applyVol(); syncVol(); saveVol(); if (!m) volPreview('master'); }
 function closeSndPanel() { const p = $('#sndPanel'); if (!p.hidden) { p.hidden = true; $('#tSound').setAttribute('aria-expanded', 'false'); } }
+// ---- ตั้งค่าการใช้พลัง ----
+const SET_MV = [['beam', 'กำมือแล้วปล่อย'], ['disc', 'ชี้นิ้ว'], ['gun', 'ชูสองนิ้ว'], ['fire', 'หงายมือ'], ['comp', 'อัดพลังสองมือ'], ['zap', 'แบสองมือเชื่อมกัน'], ['giant', 'ชูสองมือเหนือหัว'], ['storm', 'ชูมือเรียกฟ้า'], ['s0', 'ท่าเฉพาะธาตุ 1'], ['s1', 'ท่าเฉพาะธาตุ 2'], ['s2', 'ท่าเฉพาะธาตุ 3'], ['special', 'ท่าไม้ตาย'], ['shield', 'ไขว้แขน'], ['aura', 'กางแขน']];
+let setEl = -1;
+const setName = (E, k) => k[0] === 's' && k.length === 2 ? SIG[E.k][+k[1]].name : k === 'special' ? E.sp : k === 'fire' ? E.ball : k === 'comp' ? 'อัดพลังสองมือ' : k === 'zap' ? 'พลังเชื่อมสองมือ' : k === 'shield' ? 'โล่' + E.name : k === 'aura' ? 'ออร่า' + E.name : E.mv[k] || CD_TH[k];
+function saveCfg() { try { localStorage.setItem(CFG_KEY, JSON.stringify(CFG)); } catch (e) {} }
+function syncSet() {
+  $('#vCd').value = Math.round(CFG.cd * 100); $('#oCd').value = Math.round(CFG.cd * 100) + '%'; $('#vHp').value = CFG.hp; $('#oHp').value = CFG.hp; $('#vDum').value = CFG.dum; $('#oDum').value = CFG.dum;
+  const E = ELEMS[setEl];
+  $('#setEls').querySelectorAll('button').forEach((b, i) => { b.setAttribute('aria-selected', String(i === setEl)); const n = SET_MV.filter(([k]) => CFG.off[ELEMS[i].k + ':' + k]).length; b.lastChild.textContent = ELEMS[i].name + (n ? ` (ปิด ${n})` : ''); });
+  $('#setMoves').querySelectorAll('button').forEach((b, i) => { const [k, g] = SET_MV[i]; b.firstChild.innerHTML = ''; b.firstChild.append(setName(E, k)); const sm = document.createElement('small'); sm.textContent = k[0] === 's' && k.length === 2 ? SIG[E.k][+k[1]].gest : g; b.firstChild.append(sm); b.setAttribute('aria-pressed', String(!CFG.off[E.k + ':' + k])); });
+}
+function closeSetPanel() { const p = $('#setPanel'); if (!p.hidden) { p.hidden = true; $('#tSet').setAttribute('aria-expanded', 'false'); } }
+$('#tSet').addEventListener('click', () => {
+  const p = $('#setPanel'), open = p.hidden; p.hidden = !open; $('#tSet').setAttribute('aria-expanded', String(open)); if (!open) return;
+  closeElPanel(); closeSndPanel(); setEl = players[0].el;
+  if (!$('#setEls').childElementCount) {
+    ELEMS.forEach((E, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.style.setProperty('--c', `rgb(${E.main})`); b.innerHTML = '<i class="dot"></i>'; b.append(E.name); b.addEventListener('click', () => { setEl = i; syncSet(); }); $('#setEls').append(b); });
+    SET_MV.forEach(([k]) => { const b = document.createElement('button'); b.type = 'button'; b.append(document.createElement('span')); b.addEventListener('click', () => { const id = ELEMS[setEl].k + ':' + k; if (CFG.off[id]) delete CFG.off[id]; else CFG.off[id] = 1; saveCfg(); syncSet(); }); $('#setMoves').append(b); });
+  }
+  syncSet();
+});
+$('#vCd').addEventListener('input', e => { CFG.cd = e.target.value / 100; saveCfg(); syncSet(); });
+$('#vHp').addEventListener('input', e => { CFG.hp = +e.target.value; saveCfg(); syncSet(); });
+$('#vDum').addEventListener('input', e => { CFG.dum = +e.target.value; saveCfg(); syncSet(); DUM.max = CFG.dum; dumReset(); });
+$('#setAll').addEventListener('click', () => { for (const [k] of SET_MV) delete CFG.off[ELEMS[setEl].k + ':' + k]; saveCfg(); syncSet(); });
+$('#setReset').addEventListener('click', () => { Object.assign(CFG, CFG_DEF, { off: {} }); saveCfg(); syncSet(); DUM.max = CFG.dum; dumReset(); });
+$('#setClose').addEventListener('click', closeSetPanel);
 $('#tSound').addEventListener('click', () => {
   sfx.init(); sfx.applyVol();
   const p = $('#sndPanel'), open = p.hidden; p.hidden = !open; $('#tSound').setAttribute('aria-expanded', String(open));
-  if (open) closeElPanel();
+  if (open) { closeElPanel(); closeSetPanel(); }
 });
 for (const [k, id] of [['master', 'Master'], ['fx', 'Fx'], ['hum', 'Hum']]) $('#v' + id).addEventListener('input', e => { sfx.init(); setVol(k, e.target.value / 100); });
 $('#sndMute').addEventListener('click', () => { sfx.init(); setMute(!VOL.mute); });
@@ -9952,7 +10111,7 @@ async function applyNP() {
 function closeElPanel() { const p = $('#elPanel'); if (!p.hidden) { p.hidden = true; $('#tElem').setAttribute('aria-expanded', 'false'); } }
 picks.forEach(buildPick);
 syncPick();
-$('#tElem').addEventListener('click', () => { const p = $('#elPanel'), open = p.hidden; p.hidden = !open; $('#tElem').setAttribute('aria-expanded', String(open)); if (open) closeSndPanel(); });
+$('#tElem').addEventListener('click', () => { const p = $('#elPanel'), open = p.hidden; p.hidden = !open; $('#tElem').setAttribute('aria-expanded', String(open)); if (open) { closeSndPanel(); closeSetPanel(); } });
 $('#elClose').addEventListener('click', closeElPanel);
 $('#snap').addEventListener('click', () => {
   cv.toBlob(b => {
@@ -9967,7 +10126,7 @@ $('#snap').addEventListener('click', () => {
 // คู่ต่อสู้อยู่ "หลังจอ" ของเรา: พลังที่เราปล่อยชนจอ = โดนคู่ต่อสู้ · พลังของคู่ต่อสู้พุ่งออกจากจอมาหาตัวเรา ไขว้แขน (หรือกดปุ่มโล่) เพื่อกัน
 // เชื่อมต่อแบบเครื่องต่อเครื่อง (WebRTC ผ่าน PeerJS) ส่งแค่ข้อมูลเล็กๆ: ท่าที่ปล่อย เลือด โล่ และโครงร่างตัว ไม่ส่งภาพกล้อง
 // ใครโดนตีเป็นคนตัดสินเลือดของตัวเอง (ดูว่าตั้งโล่ทันไหม) แล้วส่งผลกลับไปให้อีกฝ่าย
-const HP_MAX = 100;
+let HP_MAX = 100;         // เลือดเต็มของรอบนี้ (เจ้าของห้องกำหนดในหน้าตั้งค่า)
 // ความแรงของแต่ละท่า (ลดเลือดเท่าไร) และหลังปล่อยท่า พลังต้องชนจอภายในกี่วินาทีถึงนับว่าโดน
 const DMG = { beam: 7, disc: 9, gun: 10, fire: 11, comp: 16, giant: 20, storm: 12, special: 26, s0: 13, s1: 13, s2: 13 };
 const DMG_WIN = { beam: 1.6, disc: 3, gun: 2.2, fire: 3, comp: 2.5, giant: 3.5, storm: 3.5, s0: 5, s1: 5, s2: 5 };
@@ -10110,7 +10269,7 @@ function onNet(m) {
       DUEL.foeReady = !!m.v;
       if (!m.v && (DUEL.state === 'fight' || DUEL.state === 'count')) { DUEL.state = 'wait'; DUEL.live = false; setNote('เพื่อนกลับไปหน้าเมนู · รอเพื่อนกลับมา…', 5); }
       duelUI(); break;
-    case 'go': startCount(); break;
+    case 'go': startCount(m); break;
     case 'cast':
       if (!DUEL.live) break;
       if (m.k === 'special') foeSpecial(m);
@@ -10145,8 +10304,9 @@ function restoreSolo() {
   DUEL.inc.length = 0; DUEL.pend.length = 0; DUEL.red = 0; DUEL.guard = false;
   $('#score').hidden = S.mode === 'intro' || !S.targets; updateScore();
 }
-function startCount() {
+function startCount(r) {
   if (!DUEL.on) return;
+  HP_MAX = clamp(Math.round(+r.hp) || 100, 50, 1000); DUEL.rule = { hp: HP_MAX, cd: Number.isFinite(+r.cd) ? clamp(+r.cd, 0, 3) : 1 };
   DUEL.state = 'count'; DUEL.countT = 3.6; DUEL.live = false;
   DUEL.hp = DUEL.foeHp = HP_MAX; DUEL.pend.length = 0; DUEL.inc.length = 0;
   for (const pl of players) { pl.cd = {}; pl.cdMax = {}; pl.auraT = 0; pl.heat = 0; }
@@ -10271,7 +10431,7 @@ function duelUpdate(dt) {
   }
   if (DUEL.state === 'fight' && DUEL.countT > -0.6) DUEL.countT -= dt;
   // เจ้าของห้องสั่งเริ่มเมื่อทั้งคู่พร้อม
-  if (DUEL.host && (DUEL.state === 'wait' || DUEL.state === 'over') && DUEL.meReady && DUEL.foeReady && S.mode !== 'intro') { send({ t: 'go' }); startCount(); }
+  if (DUEL.host && (DUEL.state === 'wait' || DUEL.state === 'over') && DUEL.meReady && DUEL.foeReady && S.mode !== 'intro') { const r = { hp: CFG.hp, cd: CFG.cd }; send({ t: 'go', ...r }); startCount(r); }
   // พลังของเพื่อนที่กำลังพุ่งมา
   const goal = myCore();
   for (let i = DUEL.inc.length - 1; i >= 0; i--) {
@@ -10428,8 +10588,8 @@ setLobby('idle');
 
 // ================= โหมดหุ่นทดลอง: ยิงพลังใส่หุ่น ดูดาเมจแต่ละท่า =================
 // ใช้กติกาเดียวกับดวล: ปล่อยท่า → จองความแรงไว้ (DMG) · พลังชนจอภายในเวลา (DMG_WIN) = โดนหุ่น · ท่าไม้ตายโดนเองหลังปล่อย
-// หุ่นมีเลือด 200 · ไม่โดน 3 วิ เลือดค่อยๆ เต็ม · เลือดหมด = หุ่นล้ม 2 วิ แล้วตั้งขึ้นใหม่ · ตีต่อเนื่องภายใน 2.5 วิ = คอมโบ
-const DUM = { on: false, want: false, max: 200, hp: 200, pend: [], orphanT: -1, hitT: -1, total: 0, hits: 0, combo: 0, best: 0, lastT: -9, ko: 0, downT: 0,
+// หุ่นมีเลือด 100 (ปรับได้ในหน้าตั้งค่า) · ไม่โดน 3 วิ เลือดค่อยๆ เต็ม · เลือดหมด = หุ่นล้ม 2 วิ แล้วตั้งขึ้นใหม่ · ตีต่อเนื่องภายใน 2.5 วิ = คอมโบ
+const DUM = { on: false, want: false, max: CFG.dum, hp: CFG.dum, pend: [], orphanT: -1, hitT: -1, total: 0, hits: 0, combo: 0, best: 0, lastT: -9, ko: 0, downT: 0,
   wob: 0, hitAt: -9, nums: [], savedTargets: null, ui: '', hudB: 0 };
 window.__DUM = DUM;
 function foeCast(k) { if (DUEL.on) duelCast(k); else if (DUM.on) dumCast(k); }
