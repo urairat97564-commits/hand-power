@@ -523,7 +523,8 @@ body.phone #startRow button{padding-left:8px;padding-right:8px;font-size:16px;li
   <div class="vrow"><label for="vMp">ความเร็วฟื้นมานา<small>ท่าแรงใช้มานามากกว่า · เลื่อนสุด = ไม่จำกัด</small></label><output id="oMp" for="vMp"></output>
     <input id="vMp" type="range" min="50" max="350" step="50"></div>
   <div class="vrow"><label for="vUm">ความเร็วเกจอันติ<small id="nUm"></small></label><output id="oUm" for="vUm"></output>
-    <input id="vUm" type="range" min="10" max="300" step="10"></div>
+    <input id="vUm" type="range" min="10" max="310" step="10"></div>
+  <div class="vrow"><label for="vUmI">อันติไม่จำกัด (คฑา)<small>เกจเต็มตลอด ถือคฑาได้ไม่หมดเวลา · จะเก็บไม้ให้กด G หรือแตะแถบอันติ หน้ากล้องเอื้อมหลังไหล่อีกครั้ง</small></label><button id="vUmI" type="button" aria-pressed="false">ปิด</button></div>
   <div class="vrow"><label for="vDum">เลือดหุ่นทดสอบ<small>หุ่นล้มเมื่อเลือดหมด แล้วตั้งขึ้นใหม่</small></label><output id="oDum" for="vDum"></output>
     <input id="vDum" type="range" min="50" max="2000" step="50"></div>
   <div class="vrow"><label for="vLock">ล็อกเป้าคู่ต่อสู้<small>พลังหันเข้าหาคู่ต่อสู้เอง · ปิด = เล็งเองทั้งหมด (เลือกของใครของมัน)</small></label><button id="vLock" aria-pressed="true"></button></div>
@@ -1484,7 +1485,8 @@ const CFG_KEY = 'hp_power_cfg', CFG_DEF = { cd: 1, hp: 100, dum: 100, mp: 100, u
 const CFG = (() => { try { const c = Object.assign({}, CFG_DEF, JSON.parse(localStorage.getItem(CFG_KEY) || '{}')); c.off = Object.assign({}, c.off); c.cds = Object.assign({}, c.cds); return c; } catch (e) { return { ...CFG_DEF, off: {}, cds: {} }; } })();
 // อันติ (โหมดไม้คฑา): g = เกจ 0-100 · on = เปิดอยู่
 // ความเร็วเกจ: เล่นคนเดียว = ค่าของตัวเอง · ห้องดวล = ค่าที่เจ้าของห้องตั้งไว้ ใช้เท่ากันทั้งสองคน (ล็อกตอนเริ่มรอบ)
-const umClamp = v => Number.isFinite(+v) && v != null ? clamp(Math.round(+v), 10, 300) : 100, umRate = () => !DUEL.on ? umClamp(CFG.um) : DUEL.live && DUEL.rule ? DUEL.rule.um : DUEL.host ? umClamp(CFG.um) : DUEL.foeCfg ? DUEL.foeCfg.um : 100;
+const UM_INF = 310, umTxt = v => v > 300 ? 'ไม่จำกัด' : v + '%', umInf = () => umRate() > 300;      // ความเร็วเกจอันติ 10–300% · 310 = ไม่จำกัด (เกจเต็มตลอด ไม่ลด เก็บไม้เองเมื่อไหร่ก็ได้)
+const umClamp = v => Number.isFinite(+v) && v != null ? (+v > 300 ? UM_INF : clamp(Math.round(+v), 10, 300)) : 100, umRate = () => !DUEL.on ? umClamp(CFG.um) : DUEL.live && DUEL.rule ? DUEL.rule.um : DUEL.host ? umClamp(CFG.um) : DUEL.foeCfg ? DUEL.foeCfg.um : 100;
 const UM = { g: 0, on: false, t0: -9, t1: -9, mv: null, lock: 0, cd: [0, 0, 0, 0, 0], ptr: null, gf: 0, chg: 0, rdy: false, ev: 0 }, umOn = () => UM.on && PL === players[0];
 const isOff = k => !!CFG.off[ELEMS[PL.el].k + ':' + k];
 const cdMul = () => DUEL.live && DUEL.rule ? DUEL.rule.cd : CFG.cd;       // ดวล: ใช้ค่าของตัวเอง (ล็อกไว้ตอนเริ่มรอบ)
@@ -11093,9 +11095,9 @@ const cdBase = (E, k) => k[0] === 's' && k.length === 2 ? SIG[E.k][+k[1]].cd : C
 function saveCfg() { try { localStorage.setItem(CFG_KEY, JSON.stringify(CFG)); } catch (e) {} }
 // เกจอันติเป็นค่าของห้อง: อยู่ในห้องดวล = เจ้าของห้องเท่านั้นที่ปรับได้ (ในหน้าตั้งค่า หรือ − / + ในห้อง)
 function umSync() {
-  const guest = DUEL.on && !DUEL.host, v = guest ? umRate() : umClamp(CFG.um); $('#vUm').value = v; $('#vUm').disabled = guest; $('#oUm').value = v + '%';
-  $('#nUm').textContent = guest ? 'เจ้าของห้องเป็นคนตั้ง ใช้เท่ากันทั้งสองคน' : 'น้อย = เกจเต็มช้า · ตีโดนหรือโดนตีเต็มไวขึ้น · ในห้องดวลใช้ค่าของเจ้าของห้องกับทั้งสองคน';
-  const h = DUEL.host || !DUEL.on; $('#dUmV').textContent = v + '%'; $('#dUmN').textContent = h ? 'ค่าเกม (คุณเป็นเจ้าของห้อง): ความเร็วเกจอันติ' : 'ค่าเกม (เจ้าของห้องตั้ง): ความเร็วเกจอันติ'; for (const b of $('#dUm').querySelectorAll('button')) b.hidden = !h;
+  const guest = DUEL.on && !DUEL.host, v = guest ? umRate() : umClamp(CFG.um); $('#vUm').value = v; $('#vUm').disabled = guest; $('#oUm').value = umTxt(v); const ib = $('#vUmI'); ib.textContent = v > 300 ? 'เปิด' : 'ปิด'; ib.setAttribute('aria-pressed', String(v > 300)); ib.disabled = guest;
+  $('#nUm').textContent = guest ? 'เจ้าของห้องเป็นคนตั้ง ใช้เท่ากันทั้งสองคน' : 'น้อย = เกจเต็มช้า · เลื่อนสุด = ไม่จำกัด · ในห้องดวลใช้ค่าของเจ้าของห้องกับทั้งสองคน';
+  const h = DUEL.host || !DUEL.on; $('#dUmV').textContent = umTxt(v); $('#dUmN').textContent = h ? 'ค่าเกม (คุณเป็นเจ้าของห้อง): ความเร็วเกจอันติ' : 'ค่าเกม (เจ้าของห้องตั้ง): ความเร็วเกจอันติ'; for (const b of $('#dUm').querySelectorAll('button')) b.hidden = !h;
 }
 function syncSet() {
   $('#vCd').value = Math.round(CFG.cd * 100); $('#oCd').value = Math.round(CFG.cd * 100) + '%'; $('#vHp').value = CFG.hp; $('#oHp').value = CFG.hp; $('#vMp').value = CFG.mp; $('#oMp').value = CFG.mp > 300 ? 'ไม่จำกัด' : CFG.mp + '%'; umSync(); $('#vLean').value = CFG.lean; $('#oLean').value = CFG.lean + '%'; $('#vDum').value = CFG.dum; $('#oDum').value = CFG.dum;
@@ -11127,6 +11129,7 @@ $('#tSet').addEventListener('click', () => {
 $('#vCd').addEventListener('input', e => { CFG.cd = e.target.value / 100; saveCfg(); syncSet(); });
 $('#vHp').addEventListener('input', e => { CFG.hp = +e.target.value; saveCfg(); syncSet(); });
 $('#vMp').addEventListener('input', e => { CFG.mp = +e.target.value; saveCfg(); syncSet(); });
+$('#vUmI').addEventListener('click', () => { if (DUEL.on && !DUEL.host) { umSync(); return; } sfx.init(); const v = umClamp(CFG.um); if (v > 300) CFG.um = umClamp(CFG.um0 > 300 ? 100 : CFG.um0); else { CFG.um0 = v; CFG.um = UM_INF; } saveCfg(); syncSet(); if (DUEL.on) duelUI(); });
 $('#vUm').addEventListener('input', e => { if (DUEL.on && !DUEL.host) { umSync(); return; } CFG.um = umClamp(e.target.value); saveCfg(); syncSet(); });
 $('#vDum').addEventListener('input', e => { CFG.dum = +e.target.value; saveCfg(); syncSet(); DUM.max = CFG.dum; dumReset(); });
 for (const id of ['#vLock', '#tLock']) $(id).addEventListener('click', () => { CFG.lock = !CFG.lock; saveCfg(); syncLock(); if (!$('#setPanel').hidden) syncSet(); });
@@ -11259,7 +11262,7 @@ $('#snap').addEventListener('click', () => {
 let HP_MAX = 100, FOE_MAX = 100;      // เลือดเต็มของเรา / ของเพื่อน (ต่างคนต่างตั้งเองในหน้าตั้งค่าของตัวเอง)
 const myRule = () => ({ look: { ch: LOOK.ch, ...myLook() }, el: players[0].el, hp: CFG.hp, cd: CFG.cd, um: umClamp(CFG.um), off: Object.keys(CFG.off).filter(k => k.startsWith(ELEMS[players[0].el].k + ':')).length });
 function setFoeRule(m) { if (!m || typeof m !== 'object') return; DUEL.foeCfg = { hp: clamp(Math.round(+m.hp) || 100, 50, 1000), cd: Number.isFinite(+m.cd) ? clamp(+m.cd, 0, 3) : 1, um: umClamp(m.um), off: clamp(m.off | 0, 0, 20) }; if (m.look) DUEL.foeLook = cleanLook(m.look); if (Number.isFinite(+m.el)) DUEL.foeEl = clamp(m.el | 0, 0, ELEMS.length - 1); }
-const foeRuleTxt = () => DUEL.foeCfg ? `เพื่อนเป็น${CHR[foeLook().ch].n} ธาตุ${ELEMS[DUEL.foeEl].name} · เลือด ${DUEL.foeCfg.hp} · คูลดาวน์ ${Math.round(DUEL.foeCfg.cd * 100)}%${DUEL.foeCfg.off ? ` · ปิดไว้ ${DUEL.foeCfg.off} ท่า` : ''} · เกจอันติห้องนี้ ${umRate()}%` : '';
+const foeRuleTxt = () => DUEL.foeCfg ? `เพื่อนเป็น${CHR[foeLook().ch].n} ธาตุ${ELEMS[DUEL.foeEl].name} · เลือด ${DUEL.foeCfg.hp} · คูลดาวน์ ${Math.round(DUEL.foeCfg.cd * 100)}%${DUEL.foeCfg.off ? ` · ปิดไว้ ${DUEL.foeCfg.off} ท่า` : ''} · เกจอันติห้องนี้ ${umTxt(umRate())}` : '';
 // ความแรงของแต่ละท่า (ลดเลือดเท่าไร) และหลังปล่อยท่า พลังต้องชนจอภายในกี่วินาทีถึงนับว่าโดน
 const DMG = { beam: 8, disc: 9, gun: 1, fire: 11, comp: 16, giant: 20, storm: 12, special: 26, s0: 13, s1: 13, s2: 13 };
 const DMG_WIN = { beam: 1.6, disc: 3, gun: 2.2, fire: 3, comp: 2.5, giant: 3.5, storm: 3.5, s0: 5, s1: 5, s2: 5 };
@@ -11747,9 +11750,9 @@ dEl('dLeave').addEventListener('click', duelLeave);
 dEl('dCam').addEventListener('click', () => startCam(false));
 dEl('dFree').addEventListener('click', () => { sfx.init(); enter('free'); });
 dEl('dAgain').addEventListener('click', () => { DUEL.meReady = true; send({ t: 'ready', v: true }); duelUI(); });
-dEl('dUm').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || (DUEL.on && !DUEL.host)) return; sfx.init(); CFG.um = clamp(umClamp(CFG.um) + +b.dataset.u, 10, 300); saveCfg(); umSync(); duelUI(); });
-dEl('umB').addEventListener('click', e => { e.stopPropagation(); sfx.init(); if (!UM.on && UM.g < 100) { S.notice = 'อันติยังไม่เต็ม · ตีโดนหรือโดนตีจะเก็บได้เร็วขึ้น'; S.noticeT = 2; } else umGo(); });
-addEventListener('keydown', e => { if (e.code === 'KeyG' && !e.repeat && !e.ctrlKey && !e.metaKey && S.mode !== 'intro' && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) umGo(); });
+dEl('dUm').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || (DUEL.on && !DUEL.host)) return; sfx.init(); CFG.um = umClamp(Math.max(10, umClamp(CFG.um) + +b.dataset.u)); saveCfg(); umSync(); duelUI(); });
+dEl('umB').addEventListener('click', e => { e.stopPropagation(); sfx.init(); if (!UM.on && UM.g < 100) { S.notice = 'อันติยังไม่เต็ม · ตีโดนหรือโดนตีจะเก็บได้เร็วขึ้น'; S.noticeT = 2; } else umPut() || umGo(); });
+addEventListener('keydown', e => { if (e.code === 'KeyG' && !e.repeat && !e.ctrlKey && !e.metaKey && S.mode !== 'intro' && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) umPut() || umGo(); });
 dEl('dQuit').addEventListener('click', () => { dEl('duelEnd').hidden = true; duelLeave(); enter('intro'); });
 {
   const g = dEl('dGuard');
@@ -13153,13 +13156,14 @@ const KBD = !PHONE && matchMedia('(any-hover:hover) and (any-pointer:fine)').mat
 const UMK = ['u0', 'u1', 'u2', 'u3', 'u4'], UM_SEC = 20, UM_GO = 1.5;
 const FUM = { on: false, t0: -9, t1: -9, mv: null, dome: 0 };       // ของเพื่อน (โหมดดวล)
 const umCan = () => AR.on && R3.ok && fightOn() && S.mode !== 'intro' && !is2P();
-function umGain(v) { if (!UM.on && umCan()) UM.g = Math.min(100, UM.g + v * umRate() / 100); }
+function umGain(v) { if (!UM.on && umCan() && !umInf()) UM.g = Math.min(100, UM.g + v * umRate() / 100); }
 function umGo() {
-  if (UM.on || UM.g < 100 || !umCan() || paused()) return false; const p = players[0]; use(p); dropCharges(); p.shield.lvl = 0; mouse.down = mouse.charging = false; mouse.charge = 0;
+  if (UM.on || UM.g < 100 || !umCan() || paused() || S.time - UM.t1 < 0.6) return false; const p = players[0]; use(p); dropCharges(); p.shield.lvl = 0; mouse.down = mouse.charging = false; mouse.charge = 0;
   Object.assign(UM, { on: true, t0: S.time, mv: null, lock: S.time + UM_GO, cd: [0, 0, 0, 0, 0], ptr: null, gf: 0, chg: 0, ev: 0 });
   S.banner = { text: 'Arcane Ascension', sub: `${T().en} Staff Unsealed`, e: p.el, t: 0 }; sfx.go?.(() => { sfx.sub(1.6, 48, 34, 0.8); sfx.swell(0.6, 300, 3600, 0.5, 1); sfx.pad([196, 294, 392, 587], 2.6, 0.06); }); return true;
 }
 function umEnd() { if (!UM.on) return; UM.on = false; UM.g = 0; UM.t1 = S.time; UM.mv = null; UM.gf = 0; UM.ptr = null; players[0].shield.lvl = 0; DUEL.guard = false; sfx.swell?.(0.5, 1800, 200, 0.3, 1); }
+const umPut = () => { if (!UM.on || !umInf() || S.time < UM.lock || paused()) return false; umEnd(); UM.rz = false; return true; };      // ไม่จำกัด: เก็บไม้เองได้
 function umCast(i) {
   const p = players[0]; use(p); if (!umOn() || !umCan() || (DUEL.on && !DUEL.live) || S.time < UM.lock || UM.cd[i] > 0 || p.shield.lvl > 0.3) return false;
   const D = UMS[p.el][i], s = { k: 'sig', sig: true, um: true, key: UMK[i], H: SGH, id: 'um' + p.el + i, i, pl: p, e: p.el, t: 0, p: 1 };
@@ -13178,13 +13182,13 @@ function umTick(dt) {
   if (!can) { if (UM.on) umEnd(); UM.g = 0; } else if (UM.on) {
     const sh = p.shield, wantD = S.time - UM.t0 > UM_GO && !(UM.mv && S.time < UM.lock) && (DUEL.guard || UM.gf > 0.3 || (S.mode === 'cam' && p.body.move === 'cross'));
     if (wantD) { if (sh.lvl < 0.02) { use(p); esnd('shield'); sfx.sub(0.7, 70, 40, 0.5); } sh.lvl = Math.min(1, sh.lvl + dt * 6); setP(sh, V(0, 0.06, 1.7)); sh.hands = null; } else sh.lvl = Math.max(0, sh.lvl - dt * 5);
-    for (let i = 0; i < 5; i++) UM.cd[i] = Math.max(0, UM.cd[i] - dt); if (S.time - UM.t0 > UM_GO) UM.g -= dt * 100 / UM_SEC * (sh.lvl > 0.4 ? 1.6 : 1); if (UM.ev < 1 && S.time - UM.t0 > 0.98) { UM.ev = 1; use(p); shake(26); flash(0.4); sfx.bigBoom(0.8); }
+    for (let i = 0; i < 5; i++) UM.cd[i] = Math.max(0, UM.cd[i] - dt); if (umInf()) UM.g = 100; else if (S.time - UM.t0 > UM_GO) UM.g -= dt * 100 / UM_SEC * (sh.lvl > 0.4 ? 1.6 : 1); if (UM.ev < 1 && S.time - UM.t0 > 0.98) { UM.ev = 1; use(p); shake(26); flash(0.4); sfx.bigBoom(0.8); }
     if (UM.ptr && !UM.ptr.done && S.time - UM.ptr.mt > 0.5 && UM.ptr.len < 46) { UM.chg = Math.min(1, UM.chg + dt * 4); if (S.time - UM.ptr.mt > 0.75) { UM.ptr.done = true; umCast(umSlot('ho')); } } else if (S.mode !== 'cam') UM.chg = 0;
     if (UM.g <= 0 && S.time > UM.lock) umEnd(); UM.g = Math.max(0, UM.g); UM.domeOn = UM.on && sh.lvl > 0.15;
-  } else { umGain(dt * (DUM.on ? 1 : 0.5)); if (UM.g >= 100 && !UM.rdy) { UM.rdy = true; sfx.full(); sfx.arp?.([523, 784, 1047, 1568], 0.08, f => sfx.fm(f, 2, 0.8, 0.8, 0.05)); } }
+  } else { if (umInf()) UM.g = 100; else umGain(dt * (DUM.on ? 1 : 0.5)); if (UM.g >= 100 && !UM.rdy) { UM.rdy = true; if (!umInf() || S.time - UM.t1 > 2) sfx.full(); if (!umInf()) sfx.arp?.([523, 784, 1047, 1568], 0.08, f => sfx.fm(f, 2, 0.8, 0.8, 0.05)); } }
   if (UM.g < 100) UM.rdy = false;
   const b = dEl('umB'); if (b.hidden === can) b.hidden = !can; const g = dEl('dGuard'); if (!DUEL.on) { const w = !(can && UM.on && S.mode !== 'cam'); if (g.hidden !== w) g.hidden = w; } if (!can) { if (UMUI.h !== '') { UMUI.h = ''; dEl('umH').hidden = true; } return; }
-  const k = (UM.on ? 'o' : UM.rdy ? 'r' : 'n') + (UM.on ? Math.ceil(UM.g * UM_SEC / 100) : Math.floor(UM.g)); if (k !== UMUI.k) { UMUI.k = k; b.classList.toggle('full', UM.rdy && !UM.on); b.classList.toggle('on', UM.on); dEl('umT').textContent = UM.on ? `ร่างไม้คฑา · ${Math.ceil(UM.g * UM_SEC / 100)} วิ` : UM.rdy ? S.mode === 'cam' ? 'อันติพร้อม! เอื้อมมือขวาไปหลังไหล่' : KBD ? 'อันติพร้อม! กด G ชักไม้คฑา' : 'อันติพร้อม! แตะตรงนี้ชักไม้คฑา' : `อันติ ${Math.floor(UM.g)}%`; }
+  const inf = umInf(), k = (UM.on ? 'o' : UM.rdy ? 'r' : 'n') + S.mode + (UM.on && inf ? 'i' : UM.on ? Math.ceil(UM.g * UM_SEC / 100) : Math.floor(UM.g)); if (k !== UMUI.k) { UMUI.k = k; b.classList.toggle('full', UM.rdy && !UM.on); b.classList.toggle('on', UM.on); dEl('umT').textContent = UM.on && inf ? 'ไม่จำกัด · ' + (S.mode === 'cam' ? 'เอื้อมหลังไหล่เพื่อเก็บไม้' : KBD ? 'กด G เก็บไม้' : 'แตะตรงนี้เก็บไม้') : UM.on ? `ร่างไม้คฑา · ${Math.ceil(UM.g * UM_SEC / 100)} วิ` : UM.rdy ? S.mode === 'cam' ? 'อันติพร้อม! เอื้อมมือขวาไปหลังไหล่' : KBD ? 'อันติพร้อม! กด G ชักไม้คฑา' : 'อันติพร้อม! แตะตรงนี้ชักไม้คฑา' : `อันติ ${Math.floor(UM.g)}%`; }
   dEl('umF').style.transform = `scaleX(${(UM.g / 100).toFixed(3)})`;
   const cam = S.mode === 'cam', hs = UM.on ? 'o' + p.el + cam + UM.cd.map(v => Math.ceil(v)).join() : ''; if (hs !== UMUI.h) { UMUI.h = hs; const h = dEl('umH'); h.hidden = !UM.on; if (UM.on) { const hk = p.el + ':' + cam; if (UMUI.hk !== hk) { UMUI.hk = hk; h.innerHTML = UMS[p.el].map(D => `<i title="${D.n}">${umIc(cam ? D.g : 'p' + D.p)}<span></span></i>`).join('') + `<i>${umIc(cam ? 'dome' : 'pdome')}<span>โดม</span></i>`; } [...h.children].forEach((c, i) => { if (i > 4) return; const v = UM.cd[i] || 0, D = UMS[p.el][i]; c.classList.toggle('cd', v > 0); c.lastChild.textContent = v > 0 ? Math.ceil(v) : cam ? UGL[D.g] : UPL[D.p]; }); } }
 }
@@ -13229,8 +13233,9 @@ function umReach(b) {
 function umDetect(dt) {
   if (S.mode !== 'cam' || PL !== players[0]) return; const hs = mineAll().filter(h => h.p3 && h.lost < 0.2 && isFist(h)), b = body, on = b.seen && b.p3, sy = on ? (b.p3[11].y + b.p3[12].y) / 2 : 0, ny = on ? b.p3[0].y : -0.22;
   if (!UM.on) {            // ชักไม้: มือขวาเอื้อมข้ามไหล่ไปหยิบไม้ข้างหลัง (ศอกยกถึงไหล่ แขนพับ ข้อมืออยู่แถวไหล่/ท้ายทอย มือโดนบังได้)
-    const ok = UM.rdy && umCan() && on && umReach(b); UM.dr = ok ? Math.min(0.5, (UM.dr || 0) + dt) : Math.max(0, (UM.dr || 0) - dt * 2); if (UM.dr > 0.4) { UM.dr = 0; umGo(); } return;
+    const rc = on && umReach(b); if (!rc && on) UM.rz = true; const ok = UM.rdy && UM.rz !== false && umCan() && rc; UM.dr = ok ? Math.min(0.5, (UM.dr || 0) + dt) : Math.max(0, (UM.dr || 0) - dt * 2); if (UM.dr > 0.4) { UM.dr = 0; UM.rz = false; umGo(); } return;
   }
+  if (umInf()) { const rc = on && umReach(b); if (!rc && on) UM.rz = true; const ok = rc && UM.rz && S.time > UM.lock; UM.dr = ok ? UM.dr + dt : Math.max(0, UM.dr - dt * 2); if (UM.dr > 0.7) { UM.dr = 0; if (umPut()) return; } } else UM.dr = 0;
   const t = S.time, A = hs[0], B = hs[1], gap = A && B ? len(sub(A, B)) : 9, near = gap < 0.17 && A.y > sy + 0.04 && B.y > sy + 0.04 && hspd(A) < 0.4 && hspd(B) < 0.4; UM.gf = near ? Math.min(0.75, UM.gf + dt) : Math.max(0, UM.gf - dt * 1.4);
   const L = UMS[players[0].el], has = g => L.findIndex(D => D.g === g), fire = g => { const i = has(g); if (i < 0) return false; if (UM.gf > 0) { UM.gf = 0; players[0].shield.lvl = Math.min(players[0].shield.lvl, 0.2); } if (!umCast(i)) return false; UM.uT = t + (g === 'hi' || g === '2hi' || g === 'sd' ? 0.6 : 0); UM.chg = 0; UM.hr = false; UM.pd = null; for (const o of hs) { if (o.umq) o.umq.length = 0; o.us = {}; } return true; };
   for (const h of hs) { const q = h.umq || (h.umq = []); if (h.reT && t - h.reT < 0.12) q.length = 0; q.push({ x: h.x, y: h.y, z: h.z, t }); while (q.length && t - q[0].t > 1.3) q.shift(); }
