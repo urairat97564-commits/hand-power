@@ -61,6 +61,11 @@ body.arena .brand{visibility:hidden}
 .tools button[aria-pressed]::after{content:"ปิด";margin-inline-start:auto;font-size:13px;color:var(--dim)}
 .tools button[aria-pressed=true]::after{content:"เปิด";color:var(--acc)}
 #menu{color:#ffb3a6}
+#gfx{margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.1)}
+#gfx h3{margin:0 0 8px;font:600 15px/1.3 Kanit,system-ui,sans-serif;color:#fff}
+#gfx .seg{display:grid;grid-template-columns:repeat(4,1fr)}
+#gfx .seg button{min-height:44px;padding:0 4px;font-size:clamp(13px,3.6vw,15px)}
+#gfx p{margin:8px 2px 0;font:400 14px/1.45 Sarabun,system-ui,sans-serif;color:var(--dim)}
 @media(max-height:520px){.pCard{width:min(720px,100%)}.tools{grid-template-columns:repeat(3,1fr)}#pPlay{min-height:44px;margin:6px 0 10px}}
 #tElem .dot{display:inline-block;width:14px;height:14px;border-radius:50%;margin-inline-end:7px;vertical-align:-2px;background:var(--acc);box-shadow:0 0 10px var(--acc)}
 
@@ -90,13 +95,21 @@ body.arena .brand{visibility:hidden}
 #setEls button{padding:8px 12px;min-height:40px}
 #setEls button[aria-selected=true]{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
 #setEls .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-inline-end:7px}
-#setMoves{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
-#setMoves button{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:start;min-height:46px;padding:7px 11px;font-size:14px;line-height:1.25}
-#setMoves button span{font-family:Cinzel,Kanit,system-ui,sans-serif}
-#setMoves button small{display:block;font:400 12px/1.3 Sarabun,system-ui,sans-serif;color:var(--dim)}
-#setMoves button::after{content:'เปิด';font:600 12px/1 Kanit,system-ui,sans-serif;color:var(--acc);flex:none}
-#setMoves button[aria-pressed=false]{color:#8a93a0;border-style:dashed}
-#setMoves button[aria-pressed=false]::after{content:'ปิด';color:#ff8a7a}
+#setPanel h3 small{display:block;font:400 13px/1.35 Sarabun,system-ui,sans-serif;color:var(--dim)}
+#setMoves{margin-top:10px}
+#setMoves .mv{display:flex;align-items:center;gap:8px;min-height:56px;padding:5px 0;border-top:1px solid rgba(255,255,255,.08)}
+#setMoves .nm{flex:1;min-width:0;font-size:14px;line-height:1.25}
+#setMoves .nm b{display:block;font:600 14px/1.25 Cinzel,Kanit,system-ui,sans-serif;overflow-wrap:anywhere}
+#setMoves .nm small{display:block;font:400 12px/1.3 Sarabun,system-ui,sans-serif;color:var(--dim)}
+#setMoves .cdn{display:grid;grid-template-columns:42px 50px 42px;align-items:center;flex:none;border-radius:12px;background:rgba(255,255,255,.06)}
+#setMoves .cdn button{min-height:42px;padding:0;border:0;background:none;font:600 20px/1 Kanit,system-ui,sans-serif;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#setMoves .cdn button:disabled{opacity:.3}
+#setMoves .cdn button[hidden]{display:block;visibility:hidden}
+#setMoves output{text-align:center;font:600 14px/42px Kanit,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--dim);white-space:nowrap}
+#setMoves output.own{color:var(--acc);cursor:pointer}
+#setMoves .on{flex:none;width:50px;min-height:42px;padding:0;font-size:14px;color:var(--acc)}
+#setMoves .off .nm,#setMoves .off .cdn{opacity:.45}
+#setMoves .on[aria-pressed=false]{color:#ff8a7a;border-style:dashed}
 #setPanel .row{margin-top:14px}#setPanel .row button{flex:1}
 /* ---- ปรับเสียง ---- */
 #sndPanel{position:fixed;z-index:3;right:12px;top:calc(var(--hb,72px) + 8px);width:min(380px,calc(100vw - 24px));max-height:calc(100vh - var(--hb,72px) - 24px);overflow-y:auto;background:var(--panel);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:14px 16px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
@@ -230,6 +243,13 @@ body.arena #duelHud{top:8px}
 #dNote{grid-column:1/-1;margin:0;text-align:center;font:600 14px/1.3 Kanit,system-ui,sans-serif;color:#ffe08a}
 #dNote[hidden]{display:none}
 #dGuard{position:fixed;z-index:2;right:14px;bottom:calc(var(--bb,96px) + 10px);width:92px;height:92px;border-radius:50%;font:700 17px/1.15 Kanit,system-ui,sans-serif;background:rgba(70,150,255,.25);border:2px solid rgba(150,210,255,.75);touch-action:none;-webkit-touch-callout:none;padding:0}
+#dodge{position:fixed;z-index:6;left:0;right:0;top:36%;display:flex;justify-content:space-between;align-items:center;padding:0 12px;pointer-events:none;animation:dgp .28s infinite alternate}
+#dodge[hidden]{display:none}
+#dodge button{pointer-events:auto;width:88px;height:88px;border-radius:50%;font:700 18px/1.15 Kanit,system-ui,sans-serif;color:#fff;background:rgba(150,20,10,.75);border:3px solid #ff8a4a;touch-action:none}
+#dodge b{text-align:center;font:800 clamp(18px,4.6vw,30px)/1.25 Kanit,system-ui,sans-serif;color:#ffd9a8;text-shadow:0 0 14px #ff3a10,0 2px 4px #000}
+#dodge i{font:600 .62em Kanit,system-ui,sans-serif}
+@keyframes dgp{to{filter:brightness(1.35)}}
+@media (prefers-reduced-motion:reduce){#dodge{animation:none}}
 #dGuard.on{background:rgba(120,200,255,.65);color:#05070b}
 #dGuard[hidden]{display:none}
 #duelEnd{position:fixed;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,calc(100vw - 32px));padding:22px;border-radius:20px;background:var(--panel);text-align:center;border:1px solid rgba(255,255,255,.15);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
@@ -285,6 +305,7 @@ body.arena #duelHud{top:8px}
       <button id="snap" hidden>ถ่ายภาพ</button>
       <button id="menu" hidden>กลับหน้าแรก</button>
     </div>
+    <div id="gfx" role="group" aria-label="ระดับกราฟิก"><h3>กราฟิก</h3><div class="seg"></div><p></p></div>
   </div>
 </div>
 
@@ -379,7 +400,7 @@ body.arena #duelHud{top:8px}
 
 <section id="setPanel" hidden aria-label="ตั้งค่าการใช้พลัง">
   <div class="pHead"><h2>ตั้งค่าการใช้พลัง</h2><button id="setClose">ปิด</button></div>
-  <div class="vrow"><label for="vCd">คูลดาวน์<small>เวลาพักหลังใช้ท่า · 0% = ใช้ต่อได้ทันที</small></label><output id="oCd" for="vCd"></output>
+  <div class="vrow"><label for="vCd">คูลดาวน์ทุกท่า<small>คูณกับท่าที่ไม่ได้ตั้งเองด้านล่าง · 0% = ใช้ต่อได้ทันที</small></label><output id="oCd" for="vCd"></output>
     <input id="vCd" type="range" min="0" max="300" step="10"></div>
   <div class="vrow"><label for="vHp">เลือดผู้เล่น<small>ตอนดวล ต่างคนต่างตั้งในเครื่องตัวเอง</small></label><output id="oHp" for="vHp"></output>
     <input id="vHp" type="range" min="50" max="1000" step="50"></div>
@@ -389,10 +410,10 @@ body.arena #duelHud{top:8px}
     <input id="vDum" type="range" min="50" max="2000" step="50"></div>
   <div class="vrow"><label for="vLock">ล็อกเป้าคู่ต่อสู้<small>พลังหันเข้าหาคู่ต่อสู้เอง · ปิด = เล็งเองทั้งหมด (เลือกของใครของมัน)</small></label><button id="vLock" aria-pressed="true"></button></div>
   <div class="vrow"><label for="vImp">อิมแพคเฟรม<small>ท่าใหญ่โดนเป้าแล้วภาพหยุดแวบเป็นขาวดำ · ปิดได้ถ้าแสบตา</small></label><button id="vImp" type="button" aria-pressed="true">เปิด</button></div>
-  <h3>เปิด/ปิดทีละท่า</h3>
+  <h3>ตั้งทีละท่า<small>คูลดาวน์เป็นวินาที · แตะตัวเลขเพื่อกลับค่าเดิม</small></h3>
   <div id="setEls" role="tablist" aria-label="เลือกธาตุ"></div>
   <div id="setMoves"></div>
-  <div class="row"><button id="setAll">เปิดทุกท่าของธาตุนี้</button><button id="setReset">ค่าเริ่มต้นทั้งหมด</button></div>
+  <div class="row"><button id="setAll">คืนค่าท่าของธาตุนี้</button><button id="setReset">ค่าเริ่มต้นทั้งหมด</button></div>
 </section>
 
 <section id="elPanel" hidden aria-label="เลือกธาตุและจำนวนผู้เล่น">
@@ -407,6 +428,7 @@ body.arena #duelHud{top:8px}
   <canvas id="foeCv" width="112" height="112" aria-label="ท่าทางของเพื่อน"></canvas>
   <p id="dNote" hidden role="status"></p>
 </div>
+<div id="dodge" hidden><button data-d="-1" aria-label="หลบซ้าย">◀<br>หลบ</button><b>มังกรจะตะปบ!<br><i>โล่กันไม่อยู่ หลบออกจากวงแดง</i></b><button data-d="1" aria-label="หลบขวา">▶<br>หลบ</button></div>
 <button id="dGuard" hidden aria-label="ตั้งโล่ (กดค้าง)">🛡<br>โล่</button>
 <div id="dumHud" hidden>
   <canvas id="dumCv" width="112" height="112" aria-label="หุ่นทดลอง"></canvas>
@@ -467,6 +489,15 @@ const PERF = { dpr: PHONE ? 1 : 2, parts: PHONE ? 1100 : 2400, poseGap: PHONE ? 
   step: 0, slowT: 0, fdt: 1 / 60 };
 window.__PERF = PERF;
 document.body.classList.toggle('phone', PHONE);
+// ระดับกราฟิก (เมนู > กราฟิก · จำไว้ในเครื่องนี้): 0 ประสิทธิภาพ 1 สมดุล (ลดเองเมื่อกระตุก) 2 คุณภาพ 3 สูงสุด · LO = วาดแบบประหยัดรายละเอียด
+const GFX = { lv: (() => { try { const v = localStorage.getItem('hp_gfx'); return v == null ? 1 : clamp0(+v | 0); } catch (e) { return 1; } })(), blades: [1200, PHONE ? 2600 : 7000, 12000, 26000], flowers: [50, PHONE ? 110 : 300, 450, 900] };
+function clamp0(v) { return Math.max(0, Math.min(3, v)); }
+let LO = GFX.lv === 0 || (GFX.lv === 1 && PHONE);
+function gfxApply(lv) {
+  GFX.lv = lv; LO = lv === 0 || (lv === 1 && PHONE);
+  PERF.dpr = [PHONE ? 0.8 : 1, PHONE ? 1 : 2, PHONE ? 1.7 : 2, 3][lv]; PERF.ss = lv === 3 ? 2 : 0; PERF.parts = [500, PHONE ? 1100 : 2400, 2400, 4200][lv];
+  PERF.step = 0; PERF.slowT = 0; PERF.fdt = 1 / 60; VFX.auto = lv < 2;
+}
 // ธาตุ: สี ท่าไม้ตาย ชื่อลูกพลัง และชื่อท่าพื้นฐาน (mv) · ท่าพื้นฐานทุกท่าหน้าตาและผลลัพธ์ต่างกันตามธาตุ (ดูหัวข้อ ท่าพื้นฐานแต่ละธาตุ)
 const ELEMS = [
   { k: 'ki', en: 'Arcane', name: 'พลังงาน', main: [70, 215, 255], deep: [40, 100, 255], sp: 'Starfall Apocalypse', ball: 'Star Core', desc: 'พลังบริสุทธิ์ ลำแสงคมชัด', comp: 'Nova Burst', link: 'Stellar Stream', shd: 'Astral Ward', aur: 'Astral Awakening', mv: { beam: 'Astral Lance', disc: 'Lunar Halo', gun: 'Star Bolts', storm: 'Heaven\'s Decree', giant: 'Dying Sun' }, perk: 'ลูกพลังพุ่งตรง แม่นยำ' },
@@ -759,6 +790,13 @@ void sh(){
   if (uS == 10) {   // ตัวละคร: a = ชนิดวัสดุ 1 ผ้า · 0.8 ทอง · 0.6 หนัง/ไม้ · 0.4 ผม · 0.2 ผิว
     float nl = dot(N, uL), wr = max((nl + 0.35)/1.35, 0.0); vec3 am = uAmb*(0.8 - 0.3*N.y), sun = vec3(1.18, 1.07, 0.92), pl = lit - uAmb*(0.75 - 0.25*N.y) - vec3(1.0, 0.96, 0.9)*max(nl, 0.0)*0.85;
     vec2 uv = abs(N.x) > 0.62 ? vW.zy : vW.xy; float hd = max(dot(N, normalize(uL + Vd)), 0.0);
+    if (a < 0.16) {   // มังกร: 0.13 เกล็ด · 0.08 พังผืดปีก · 0.03 หนังเรียบ
+      float m = texture(uR, uv*3.0).b, m2 = texture(uR, uv*0.9).b;
+      if (a < 0.1 && a > 0.05) { o = vec4(c*(am*0.7 + sun*(0.3 + 0.75*abs(nl)) + pl)*(0.55 + 0.5*m + 0.35*m2) + c*0.32 + vec3(1.0, 0.45, 0.12)*pow(fr, 3.0)*0.3, 1.0); return; }
+      vec3 R = reflect(-Vd, N), t = c; float gap = 0.0;
+      if (a > 0.1) { t = mix(c, vec3(1.0, 0.70, 0.28), smoothstep(0.62, 1.0, vO.z)*0.6); gap = smoothstep(0.30, 0.02, vO.z)*(0.75 + 0.25*sin(uTm*4.0 + vW.x*3.0 + vW.y*2.0)); }
+      vec3 col = t*(0.45 + 0.75*m)*(am*0.75 + sun*wr*wr*1.2 + pl) + env(R)*mix(t, vec3(1.0), 0.25)*(0.18 + 0.5*pow(fr, 2.0)) + vec3(1.0, 0.86, 0.62)*pow(hd, 34.0)*0.85;
+      o = vec4(col + vec3(1.0, 0.34, 0.06)*gap*1.5 + vec3(1.0, 0.36, 0.10)*pow(fr, 3.5)*0.4, 1.0); return; }
     if (a > 0.9) { float n = texture(uR, uv*1.7).b, m = texture(uR, uv*7.0).b, wv = 0.5 + 0.25*sin(uv.x*900.0 + uv.y*300.0) + 0.25*sin(uv.y*900.0); wv = mix(0.5, wv, smoothstep(4.5, 1.5, vW.z));
       c *= 0.55 + 0.45*n + 0.35*m + 0.16*(wv - 0.5); vec3 col = c*(am*0.95 + sun*wr*wr*1.25 + pl) + (c*0.9 + vec3(0.05, 0.06, 0.09))*pow(fr, 3.0)*(0.4 + 0.6*wr); o = vec4(col, 1.0); return; }
     if (a > 0.7) { vec3 R = reflect(-Vd, N); vec3 e = env(R); float m = texture(uR, uv*6.0).b; o = vec4(c*(0.75 + 0.5*m)*(am*0.55 + e*0.75 + sun*max(nl, 0.0)*0.55 + pl) + vec3(1.0, 0.9, 0.6)*pow(hd, 36.0)*0.9, 1.0); return; }
@@ -925,6 +963,7 @@ void main(){
   { const v = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], T = [];
     for (const a of [0, 1]) for (const b of [2, 3]) for (const c of [4, 5]) T.push([v[a], v[b], v[c]]);
     mkGeo('oct', flat(T)); }
+  { const A = [-1, 0, 0.08], B = [1, 0, 0.08], K = [0, 1, 0.34], T1 = [0, 0.3, 1], O = [0, 0.3, 0], D = [0, -0.25, 0.4], A2 = [-0.8, 0.12, 0.5], B2 = [0.8, 0.12, 0.5]; mkGeo('scale', flat([[A, K, A2], [A2, K, T1], [K, B, B2], [K, B2, T1], [A, O, K], [O, B, K], [A, A2, D], [A2, T1, D], [T1, B2, D], [B2, B, D]])); }       // เกล็ด: มีสันกลาง ปลายแหลม
   mkGeo('quad', { pos: [-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], nrm: [0, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1], idx: [0, 1, 2, 0, 2, 3] });
   // ---------- คิววาดต่อเฟรม ----------
   const ORDER = [0, 10, 9, 1, 6, 4, 8, 2, 3, 7, 5];       // ทึบ → หิน → ใส → น้ำ → ควัน → ภาพควัน → พลัง → แสงนุ่ม → ภาพแสง/ไฟ → ประกาย
@@ -958,7 +997,7 @@ void main(){
   // pts: จุด 3 มิติ · r: รัศมี (ตัวเลข หรือฟังก์ชัน (สัดส่วน 0..1, ลำดับ) → รัศมี) · a: ความทึบ (ตัวเลข หรือฟังก์ชัน)
   // col: สี หรือฟังก์ชัน → สี · seg: จำนวนเหลี่ยมรอบท่อ · close: ต่อปลายเป็นวง
   function tube(pts, r, col, a = 1, style = 'energy', o = {}) {
-    const n = pts.length; if (n < 2) return; const mp = AR.on; if (mp) pts = pts.map(arV); const st = ST[style] ?? 2, seg = o.seg || (PHONE ? 8 : 12), t = tb(st), close = !!o.close;
+    const n = pts.length; if (n < 2) return; const mp = AR.on; if (mp) pts = pts.map(arV); const st = ST[style] ?? 2, seg = o.seg || (LO ? 8 : 12), t = tb(st), close = !!o.close;
     grow(t, n * (seg + 1), (n - 1 + (close ? 1 : 0)) * seg * 6);
     let N0 = null, base = t.nv; const V_ = t.v;
     for (let i = 0; i < n; i++) {
@@ -1190,10 +1229,12 @@ const S = { mode: 'intro', time: 0, shake: 0, flash: 0, targets: true, bones: tr
   light: -1, lightT: 0, tip: '', tipCand: '', tipT: 0, dark: 0, banner: null, ovl: [] };
 // ---- พักพลัง (แยกของใครของมัน ตามผู้เล่นที่กำลังทำงานอยู่ PL) ----
 // ตั้งค่าการใช้พลัง (ปุ่ม ตั้งค่า): cd = คูณคูลดาวน์ · hp = เลือดผู้เล่นตอนดวล · dum = เลือดหุ่น · off = ท่าที่ปิดไว้ { 'fire:beam': 1 }
-const CFG_KEY = 'hp_power_cfg', CFG_DEF = { cd: 1, hp: 100, dum: 100, mp: 100, lock: true, impact: true, view: 0, off: {} };
-const CFG = (() => { try { const c = Object.assign({}, CFG_DEF, JSON.parse(localStorage.getItem(CFG_KEY) || '{}')); c.off = Object.assign({}, c.off); return c; } catch (e) { return { ...CFG_DEF, off: {} }; } })();
+const CFG_KEY = 'hp_power_cfg', CFG_DEF = { cd: 1, hp: 100, dum: 100, mp: 100, lock: true, impact: true, view: 0, off: {}, cds: {} };
+const CFG = (() => { try { const c = Object.assign({}, CFG_DEF, JSON.parse(localStorage.getItem(CFG_KEY) || '{}')); c.off = Object.assign({}, c.off); c.cds = Object.assign({}, c.cds); return c; } catch (e) { return { ...CFG_DEF, off: {}, cds: {} }; } })();
 const isOff = k => !!CFG.off[ELEMS[PL.el].k + ':' + k];
 const cdMul = () => DUEL.live && DUEL.rule ? DUEL.rule.cd : CFG.cd;       // ดวล: ใช้ค่าของตัวเอง (ล็อกไว้ตอนเริ่มรอบ)
+// คูลดาวน์ของท่า k (วินาที): ตั้งเองรายท่า = ใช้ค่านั้นตรงๆ · ไม่ได้ตั้ง = ค่าเดิม × ตัวคูณรวม
+const cdSec = (k, base, ek = ELEMS[PL.el].k) => { const v = (DUEL.live && DUEL.rule ? DUEL.rule.cds : CFG.cds)[ek + ':' + k]; return v == null ? base * cdMul() : v; };
 const cdLeft = k => PL.cd[k] || 0;
 const resting = k => !isOff(k) && !ready(k);
 // ตั้งโล่อยู่ (ไขว้แขน หรือกดปุ่มโล่/Space ค้างตอนดวล): ใช้ท่าอื่นไม่ได้เลยทุกธาตุ จนกว่าจะลดโล่
@@ -1203,7 +1244,7 @@ const MP_COST = { beam: 7, disc: 9, gun: 1, fire: 10, comp: 18, giant: 24, storm
 const mpInf = () => CFG.mp > 300, noMana = k => fightOn() && PL === players[0] && !mpInf() && MP.v < (k === 'gun' ? 3 : MP_COST[k] || 0);
 const ready = k => !isOff(k) && cdLeft(k) <= 0 && (k === 'shield' || !shieldBusy()) && !noMana(k);
 const auraOn = () => PL.auraT > 0;
-function startCD(k) { PL.cd[k] = PL.cdMax[k] = Math.max(0.05, COOLDOWN[k] * cdMul() * (auraOn() && k !== 'aura' ? AURA_CD : 1)); PL.calm = S.time + ACT_CALM; if (k !== 'gun') foeCast(k); }
+function startCD(k) { PL.cd[k] = PL.cdMax[k] = Math.max(0.05, cdSec(k, COOLDOWN[k]) * (auraOn() && k !== 'aura' ? AURA_CD : 1)); PL.calm = S.time + ACT_CALM; if (k !== 'gun') foeCast(k); }
 const parts = [], beams = [], rings = [], targets = [], strikes = [], meteors = [], discs = [], bullets = [], balls = [], blasts = [], specials = [];
 // วงคลื่น สายฟ้า ระเบิด จำสีธาตุตอนที่เกิดไว้เอง
 for (const a of [rings, strikes, blasts, beams, meteors, discs, bullets, balls]) a.push = function (...xs) { for (const x of xs) if (x.e == null) x.e = CUR_E; return Array.prototype.push.apply(this, xs); };
@@ -1251,13 +1292,13 @@ const is2P = () => S.np === 2 && S.mode === 'cam';
 
 // ================= ขนาดจอ =================
 function resize() {
-  DPR = Math.min(devicePixelRatio || 1, PERF.dpr);
+  DPR = Math.max(PERF.ss || 0, Math.min(devicePixelRatio || 1, PERF.dpr));
   W = innerWidth; H = innerHeight;
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
   fxResize(); if (R3.ok) R3.resize();
 }
 addEventListener('resize', resize);
-resize();
+gfxApply(GFX.lv); resize();
 
 // ================= สีและภาพแสงเรือง =================
 const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
@@ -3081,11 +3122,11 @@ const SHIELD_FX = {
     },
     tick(sh, dt) {
       const P = shieldP(sh), R = SH_R * sh.lvl;
-      for (let n = spawnN(sh, '_e', PHONE ? 20 : 36, dt); n > 0; n--) {                               // สะเก็ดไฟสะบัดออกตามแรงหมุน
+      for (let n = spawnN(sh, '_e', LO ? 20 : 36, dt); n > 0; n--) {                               // สะเก็ดไฟสะบัดออกตามแรงหมุน
         const th = Math.random() * TAU, p = P(Math.cos(th) * R, Math.sin(th) * R), v = 0.8 + Math.random() * 0.8;
         addP({ x: p.x, y: p.y, z: p.z, vx: (Math.sin(th) + Math.cos(th) * 0.4) * v, vy: (-Math.cos(th) + Math.sin(th) * 0.4) * v - 0.3, vz: (Math.random() - 0.5) * 0.3, t: 0, life: 0.4 + Math.random() * 0.5, s: 0.005 + Math.random() * 0.004, spr: 1, drag: 1.2, g: -0.6, grow: -0.5, sh: 'ember' });
       }
-      for (let n = spawnN(sh, '_f', PHONE ? 20 : 34, dt); n > 0; n--) {                               // เปลวไฟลุกขึ้นจากครึ่งบนของวง (ไฟลอยขึ้นเสมอ)
+      for (let n = spawnN(sh, '_f', LO ? 20 : 34, dt); n > 0; n--) {                               // เปลวไฟลุกขึ้นจากครึ่งบนของวง (ไฟลอยขึ้นเสมอ)
         const th = -Math.PI * (0.08 + 0.84 * Math.random()), r = R * (0.75 + 0.25 * Math.random()), p = P(Math.cos(th) * r, Math.sin(th) * r), fw = Math.random() < 0.55;
         addP({ x: p.x, y: p.y, z: p.z - 0.01, vx: (Math.random() - 0.5) * 0.15 + Math.sin(th) * 0.3, vy: -0.5 - Math.random() * 0.4, vz: 0, t: 0, life: 0.35 + Math.random() * 0.3, s: (fw ? 0.06 : 0.045) * (0.7 + 0.6 * Math.random()), spr: 1, drag: 1.5, g: -1.2, grow: 0.6, sh: fw ? 'fwisp' : 'flame', vi: (Math.random() * 4) | 0, heat: 0.6 + Math.random() * 0.8 });
       }
@@ -3138,7 +3179,7 @@ const SHIELD_FX = {
       const Rk = R * c.k, C = causticTex();
       sprA(SPR[0], c.x, c.y, Math.min(1500, Rk * 1.3), 0.08 * lv);
       ctx.save(); ctx.beginPath(); for (const q of rim) ctx.lineTo(q.x, q.y); ctx.closePath(); ctx.clip();   // ลายแสงใต้น้ำ (caustics) สองชั้นหมุนสวนกัน
-      for (const [sp, sc, al] of PHONE ? [[0.5, 1.15, 0.4]] : [[0.5, 1.15, 0.3], [-0.8, 0.8, 0.22]]) { ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(t * sp); ctx.globalAlpha = al * lv; ctx.drawImage(C, -Rk * sc, -Rk * sc, Rk * sc * 2, Rk * sc * 2); ctx.restore(); }
+      for (const [sp, sc, al] of LO ? [[0.5, 1.15, 0.4]] : [[0.5, 1.15, 0.3], [-0.8, 0.8, 0.22]]) { ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(t * sp); ctx.globalAlpha = al * lv; ctx.drawImage(C, -Rk * sc, -Rk * sc, Rk * sc * 2, Rk * sc * 2); ctx.restore(); }
       ctx.restore();
       for (let j = 0; j < 8; j++) {                                                     // แสงแดดวิบวับบนผิวน้ำ
         const tw = Math.pow(Math.max(0, Math.sin(t * 3 + j * 2.1)), 8); if (tw < 0.05) continue;
@@ -3147,7 +3188,7 @@ const SHIELD_FX = {
     },
     tick(sh, dt) {
       const P = shieldP(sh), R = SH_R * sh.lvl;
-      for (let n = spawnN(sh, '_d', PHONE ? 18 : 30, dt); n > 0; n--) {                               // ละอองน้ำสะบัดออกจากขอบที่หมุน แล้วร่วงลง
+      for (let n = spawnN(sh, '_d', LO ? 18 : 30, dt); n > 0; n--) {                               // ละอองน้ำสะบัดออกจากขอบที่หมุน แล้วร่วงลง
         const th = Math.random() * TAU, p = P(Math.cos(th) * R, Math.sin(th) * R), v = 0.8 + Math.random() * 0.7;
         addP({ x: p.x, y: p.y, z: p.z, vx: (Math.sin(th) + Math.cos(th) * 0.4) * v, vy: (-Math.cos(th) + Math.sin(th) * 0.4) * v, vz: (Math.random() - 0.5) * 0.3, t: 0, life: 0.6 + Math.random() * 0.3, s: 0.01 + Math.random() * 0.012, spr: 0, drag: 0.6, g: 4, grow: 0, sh: 'drop' });
       }
@@ -3529,7 +3570,7 @@ const FIRE_COL = h => FIRE_C4[h < 0.2 ? 0 : h < 0.45 ? 1 : h < 0.7 ? 2 : 3];   /
 const lerpC = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 // ดิน: ก้อนหินแตกเป็นชิ้นลอยประกบกัน แสงทองลอดตามรอยแยก · open 0 = ประกบสนิท → 1 = กระจายออก · heat = ความเรืองของรอยแตก
 function earthCore3(c, R, open, spin, heat = 0.6, seed = 0) {
-  const n = PHONE ? 9 : 12, ax = norm(V(0.3, 1, 0.2)), [u, v] = R3.frame(ax), cs = Math.cos(spin), sn = Math.sin(spin), X = add(mul(u, cs), mul(v, sn)), Z = add(mul(u, -sn), mul(v, cs));
+  const n = LO ? 9 : 12, ax = norm(V(0.3, 1, 0.2)), [u, v] = R3.frame(ax), cs = Math.cos(spin), sn = Math.sin(spin), X = add(mul(u, cs), mul(v, sn)), Z = add(mul(u, -sn), mul(v, cs));
   R3.spr(c, R * (1.5 + open * 0.5), 1, GOLD_C, 0.5 + 0.4 * heat);
   R3.rock(c, R * 0.52, [70, 50, 36], seed + 2, spin * 0.6, 1, 'rock', 1);                                 // แกนหินร้อนด้านใน
   for (let i = 0; i < n; i++) { const d0 = DIRS12[(i * 5) % 12], d = add(mul(X, d0.x), add(mul(ax, d0.y), mul(Z, d0.z))), k = 0.56 + open * (0.5 + 0.35 * hash(i + seed)) + 0.03 * Math.sin(S.time * 5 + i * 2);
@@ -3556,7 +3597,7 @@ function orb3(c, R, ch = 1, vel = null, e = CUR_E) {
   const sp = vel ? len(vel) : 0, back = sp > 0.3 ? mul(vel, -1 / sp) : null;
   if (k === 'fire') {
     R3.ball(c, R * 0.42, [255, 236, 190], 1, 'soft'); R3.ball(c, R * 0.85, [255, 130, 35], 0.9, 'soft');
-    const n = PHONE ? 6 : 9;
+    const n = LO ? 6 : 9;
     for (let i = 0; i < n; i++) { const ph = (t * 1.7 + i / n + seed) % 1, a = i * 2.39 + t * 0.7, rr = R * 0.45 * (1 - ph * 0.5);
       const up = back ? mul(back, R * (0.3 + ph * 2.2)) : V(0, -R * (0.15 + ph * 1.5), 0);
       const p = add(add(c, V(Math.cos(a) * rr, 0, Math.sin(a) * rr)), up), s = R * (0.42 - ph * 0.22);
@@ -3576,10 +3617,10 @@ function orb3(c, R, ch = 1, vel = null, e = CUR_E) {
   } else if (k === 'earth') {
     earthCore3(c, R * 0.85, vel ? 0.08 : 0.9 * (1 - ch) * (1 - ch) + 0.06, t * (vel ? 4 : 1.1), 0.35 + 0.65 * ch, seed | 0);
     if (!vel) {        // ตอนชาร์จ: เศษหินวนรอบ สายพลังทองดูดเข้าแกน ฝุ่นหมุนใต้ก้อน
-      const m = PHONE ? 4 : 6; for (let i = 0; i < m; i++) { const a = t * 2.2 + i / m * TAU, rr = R * (1.5 + 0.25 * Math.sin(t * 2 + i * 2)); R3.rock(add(c, V(Math.cos(a) * rr, Math.sin(a * 2 + i) * R * 0.35, Math.sin(a) * rr)), R * (0.12 + 0.08 * hash(i)), ROCK_C, i, t * 3 + i, 1, 'rock', 0.3); }
+      const m = LO ? 4 : 6; for (let i = 0; i < m; i++) { const a = t * 2.2 + i / m * TAU, rr = R * (1.5 + 0.25 * Math.sin(t * 2 + i * 2)); R3.rock(add(c, V(Math.cos(a) * rr, Math.sin(a * 2 + i) * R * 0.35, Math.sin(a) * rr)), R * (0.12 + 0.08 * hash(i)), ROCK_C, i, t * 3 + i, 1, 'rock', 0.3); }
       for (let j = 0; j < 2; j++) { const a = Math.floor(t * 9 + j * 0.5) * 2.4 + j * 3; goldBolt3(add(c, V(Math.cos(a) * R * 1.7, Math.sin(a * 1.7) * R * 1.2, Math.sin(a) * R)), c, R * 0.035, 0.5 + 0.5 * ch, j); }
       for (let i = 0; i < 3; i++) { const a = -t * 1.4 + i * 2.1; dust3(add(c, V(Math.cos(a) * R * 1.1, R * 0.9, Math.sin(a) * R * 0.6)), R * 0.75, 0.22 + 0.2 * ch, i, a); }
-    } else if (back) for (let i = 1; i <= (PHONE ? 4 : 6); i++) dust3(add(c, mul(back, R * (0.7 + i * 0.75))), R * (0.7 + i * 0.16), 0.5 * (1 - i / 7), i, t + i);      // หางฝุ่น
+    } else if (back) for (let i = 1; i <= (LO ? 4 : 6); i++) dust3(add(c, mul(back, R * (0.7 + i * 0.75))), R * (0.7 + i * 0.16), 0.5 * (1 - i / 7), i, t + i);      // หางฝุ่น
   } else if (k === 'ice') {
     R3.ball(c, R * 0.42, [215, 245, 255], 0.85, 'soft');
     const rot = t * 0.6 + seed;
@@ -3606,7 +3647,7 @@ function disc3(c, n, R, spin, a = 1, e = CUR_E) {
   const u = add(mul(u0, cs), mul(v0, sn)), v = add(mul(u0, -sn), mul(v0, cs)), P = (r, th) => onCircle(c, u, v, r, th);
   if (k === 'fire') {
     R3.ring(c, nn, R, R * 0.05, [255, 170, 60], a, 'energy', 0, TAU, 32);
-    const m = PHONE ? 8 : 12; for (let i = 0; i < m; i++) { const th = i / m * TAU, p = P(R, th), s = R * (0.2 + 0.06 * Math.sin(S.time * 14 + i)); R3.ball(p, s, FIRE_COL(0.25 + 0.4 * hash(i)), 0.8 * a, 'soft'); }
+    const m = LO ? 8 : 12; for (let i = 0; i < m; i++) { const th = i / m * TAU, p = P(R, th), s = R * (0.2 + 0.06 * Math.sin(S.time * 14 + i)); R3.ball(p, s, FIRE_COL(0.25 + 0.4 * hash(i)), 0.8 * a, 'soft'); }
     R3.ball(c, R * 0.3, [255, 200, 120], 0.5 * a, 'soft'); R3.light(c, [255, 140, 50], a, 0.6);
   } else if (k === 'water') {
     R3.ring(c, nn, R, R * 0.14, WATER_C, 0.95 * a, 'water', 0, TAU, 32);
@@ -3651,13 +3692,13 @@ function blast3(b) {
   const E = EL3(b.e), k = E.k, f = b.t / b.life, a = 1 - f;
   const R = Math.min(b.R0 + (b.R1 - b.R0) * (1 - (1 - f) ** 3), Math.max(0.04, (b.z - NEAR) * 0.6));   // ไม่ให้ลูกระเบิดครอบกล้อง (จอขาวทั้งจอ)
   if (k === 'fire') {
-    for (let i = 0; i < (PHONE ? 7 : 11); i++) { const d = DIRS12[i], p = add(b, mul(d, R * 0.45)); R3.ball(p, R * 0.55 * (0.7 + 0.3 * hash(i)), FIRE_COL(0.1 + f * 0.9), a * 0.8, 'soft'); }
+    for (let i = 0; i < (LO ? 7 : 11); i++) { const d = DIRS12[i], p = add(b, mul(d, R * 0.45)); R3.ball(p, R * 0.55 * (0.7 + 0.3 * hash(i)), FIRE_COL(0.1 + f * 0.9), a * 0.8, 'soft'); }
     if (f > 0.35) R3.ball(add(b, V(0, -R * f * 0.6, 0)), R * 0.9, [40, 34, 30], (1 - f) * 0.55, 'smoke');
     R3.light(b, [255, 140, 50], 2.5 * a, R * 3);
   } else if (k === 'water') {
     R3.ball(b, R * 0.85, WATER_C, a * 0.7, 'water');
   } else if (k === 'earth') {
-    const m = PHONE ? 7 : 11;       // หินแตกกระจาย + ฝุ่นตลบ + วาบทองตรงกลาง + รอยแตกทองแผ่ออก
+    const m = LO ? 7 : 11;       // หินแตกกระจาย + ฝุ่นตลบ + วาบทองตรงกลาง + รอยแตกทองแผ่ออก
     if (f < 0.35) R3.spr(b, R * 1.5, 1, [255, 205, 120], (1 - f / 0.35) * 0.9);
     for (let i = 0; i < m; i++) { const d = DIRS12[i]; dust3(add(b, mul(d, R * 0.6)), R * (0.45 + 0.25 * f), a * 0.5, i, i + f); }
     for (let i = 0; i < m; i++) { const d = DIRS12[(i * 7) % 12]; R3.rock(add(b, add(mul(d, R * (0.5 + 0.75 * f)), V(0, R * 0.5 * f * f, 0))), R * (0.1 + 0.12 * hash(i)) * (1 - f * 0.4), ROCK_C, i, f * 7 + i, 1, 'rock', 0.9 * a); }
@@ -3675,9 +3716,9 @@ function blast3(b) {
 // ---------- วงคลื่นกระแทก ----------
 function ring3(r) {
   const E = EL3(r.e), k = E.k, f = r.t / r.life, rr = r.r0 + (r.r1 - r.r0) * (1 - (1 - f) ** 3), a = 1 - f, w = Math.max(0.002, r.w * (1 - f * 0.7));
-  if (k === 'fire') { const m = PHONE ? 9 : 12, [u, v] = R3.frame(norm(r.n)); for (let i = 0; i < m; i++) R3.ball(onCircle(r, u, v, rr, i / m * TAU + hash(i) * 0.3), w * 1.4 + rr * 0.05, FIRE_COL(0.2 + f * 0.8), a * 0.8, 'soft'); return; }
+  if (k === 'fire') { const m = LO ? 9 : 12, [u, v] = R3.frame(norm(r.n)); for (let i = 0; i < m; i++) R3.ball(onCircle(r, u, v, rr, i / m * TAU + hash(i) * 0.3), w * 1.4 + rr * 0.05, FIRE_COL(0.2 + f * 0.8), a * 0.8, 'soft'); return; }
   if (k === 'earth') {      // ดิน: ฝุ่นตลบเป็นวง + เศษหินกระเด็น (ภาพ 2 มิติ ไม่เป็นห่วงยาง)
-    const m = PHONE ? 8 : 14, [u, v] = R3.frame(norm(r.n));
+    const m = LO ? 8 : 14, [u, v] = R3.frame(norm(r.n));
     for (let i = 0; i < m; i++) { const th = i / m * TAU + hash(i) * 0.4, p = onCircle(r, u, v, rr * (0.92 + 0.16 * hash(i + 3)), th); if (p.z < 0.5) continue;     // ใกล้กล้องมาก: ไม่วาด (ฝุ่นก้อนใหญ่เต็มจอ = กระตุก)
       dust3(p, Math.min(0.35, w * 2 + rr * 0.1), a * 0.5, i, th + f);
       if (i % 3 === 0) R3.rock(add(p, V(0, -rr * 0.15 * Math.sin(Math.PI * f), 0)), w * 0.8 + rr * 0.03, ROCK_C, i, th * 3 + f * 6, 1, 'rock', 0.5 * a); }
@@ -3685,7 +3726,7 @@ function ring3(r) {
     return; }
   const st = k === 'water' ? 'water' : k === 'ice' ? 'ice' : 'energy';
   const col = k === 'water' ? WATER_C : k === 'ice' ? [225, 245, 255] : k === 'earth' ? [130, 104, 80] : k === 'wind' ? WIND_C : E.main;
-  R3.ring(r, r.n, rr, k === 'earth' ? w * 2.5 : w, col, a * (st === 'energy' ? 0.9 : 0.8), st, 0, TAU, PHONE ? 28 : 40);
+  R3.ring(r, r.n, rr, k === 'earth' ? w * 2.5 : w, col, a * (st === 'energy' ? 0.9 : 0.8), st, 0, TAU, LO ? 28 : 40);
 }
 // ---------- เส้นพลังเชื่อมสองจุด (ฟ้าผ่า/สายพลังเข้ามือ/โล่) ----------
 function link3(a0, b0, scale = 1, al = 1, e = CUR_E) {
@@ -3709,11 +3750,11 @@ function link3(a0, b0, scale = 1, al = 1, e = CUR_E) {
 // ---------- ลำพลัง (กำมือแล้วปล่อย) ----------
 function beam3(b) {
   const E = EL3(b.e), k = E.k; let L = b.len; if (b.d.z < -0.05) L = Math.min(L, Math.max(0, (b.z - 0.32) / -b.d.z)); if (L < 0.01) return;   // พุ่งเข้ากล้อง: ตัดปลายก่อนถึงเลนส์ (ไม่ให้กลายเป็นก้อนใหญ่บังจอ)
-  const fade = Math.min(1, (b.dur - b.t) / 0.25), d = b.d, end = add(b, mul(d, L)), t = b.t, N = Math.max(8, Math.min(PHONE ? 26 : 40, Math.round(L * 5)));
+  const fade = Math.min(1, (b.dur - b.t) / 0.25), d = b.d, end = add(b, mul(d, L)), t = b.t, N = Math.max(8, Math.min(LO ? 26 : 40, Math.round(L * 5)));
   const P = f => add(b, mul(d, L * f)), R0 = b.cw;
   if (k === 'fire') {
     R3.tube([P(0), P(Math.min(1, 1.2 / L))], f => R0 * 0.35 * (1 - f), [255, 220, 150], fade * 0.5, 'energy', { seg: 5 });      // แกนร้อนสั้นๆ ที่ปากพ่น (ไม่ใช้กรวยใหญ่ ที่เห็นเป็นเหลี่ยมเวลาพ่นเข้าจอ)
-    const m = PHONE ? 14 : 24; for (let i = 0; i < m; i++) { const f = ((i / m) + t * 1.6) % 1, p = add(P(f * Math.min(1, 4 / L)), mul(randUnit(), beamRad(b, f * L) * 0.4)); R3.ball(p, beamRad(b, f * Math.min(L, 4)) * 0.75, FIRE_COL(f * 0.9), fade * (1 - f) * 0.8, 'soft'); }
+    const m = LO ? 14 : 24; for (let i = 0; i < m; i++) { const f = ((i / m) + t * 1.6) % 1, p = add(P(f * Math.min(1, 4 / L)), mul(randUnit(), beamRad(b, f * L) * 0.4)); R3.ball(p, beamRad(b, f * Math.min(L, 4)) * 0.75, FIRE_COL(f * 0.9), fade * (1 - f) * 0.8, 'soft'); }
     R3.light(add(b, mul(d, 0.4)), [255, 140, 50], 2.2 * fade, 1.2);
   } else if (k === 'water') {
     const pts = []; for (let i = 0; i <= N; i++) { const f = i / N, s = L * f, o = R0 * 0.25 * Math.sin(s * 9 - t * 30); pts.push(add(P(f), mul(b.u, o))); }
@@ -3724,7 +3765,7 @@ function beam3(b) {
       R3.tube(pts, R0 * 0.18, WIND_C, f => fade * 0.55 * Math.min(1, f * 8), 'energy', { seg: 5 }); }
   } else if (k === 'earth') {
     // ปืนใหญ่หิน: กระแสหินเหลี่ยมหมุนพุ่ง + แกนพลังทองหยัก + ฝุ่นม้วนเป็นลำ
-    const Lm = Math.min(1, 5 / L), md = PHONE ? 6 : 9, m = PHONE ? 9 : 14;
+    const Lm = Math.min(1, 5 / L), md = LO ? 6 : 9, m = LO ? 9 : 14;
     for (let i = 0; i < md; i++) { const f = ((i / md) + t * 1.5) % 1, a = i * 2.4 + t * 6; dust3(add(P(f * Lm), add(mul(b.u, Math.cos(a) * R0 * 0.6), mul(b.v, Math.sin(a) * R0 * 0.6))), R0 * (0.8 + 1.1 * f), fade * 0.42 * (1 - f) * Math.min(1, f * 6), i, a); }
     for (let i = 0; i < m; i++) { const f = ((i / m) + t * 2.2) % 1, a = i * 2.4 + t * 9, rr = R0 * (0.25 + 0.6 * hash(i)); R3.rock(add(P(f * Lm), add(mul(b.u, Math.cos(a) * rr), mul(b.v, Math.sin(a) * rr))), Math.min(R0 * (0.35 + 0.55 * hash(i + 2)) * fade, P(f * Lm).z * 0.13), ROCK_C, i, t * 8 + i, 1, 'rock', 0.7); }
     { const side = Math.min(1, Math.hypot(d.x, d.y) * 1.6); if (side > 0.25) { goldBolt3(P(0), P(Lm), R0 * 0.2, fade * side, 0); goldBolt3(P(0), P(Lm), R0 * 0.12, fade * 0.8 * side, 1); } }      // พุ่งเข้าจอตรงๆ: ไม่วาดสายทอง (จะกลายเป็นแฉกแหลม)
@@ -3732,14 +3773,14 @@ function beam3(b) {
   } else if (k === 'ice') {
     R3.tube([P(0), P(1)], R0 * 0.8, ICE_C, fade * 0.75, 'ice');
     R3.tube([P(0), P(1)], R0 * 0.3, [235, 250, 255], fade * 0.7, 'soft');
-    const m = PHONE ? 8 : 14; for (let i = 1; i <= m; i++) { const f = i / (m + 1) * Math.min(1, 5 / L), a = i * 2.4, o = add(mul(b.u, Math.cos(a)), mul(b.v, Math.sin(a))); R3.crystal(P(f), add(P(f + 0.012), mul(o, R0 * 3)), R0 * 0.5, ICE_C, fade, 'ice', a); }
+    const m = LO ? 8 : 14; for (let i = 1; i <= m; i++) { const f = i / (m + 1) * Math.min(1, 5 / L), a = i * 2.4, o = add(mul(b.u, Math.cos(a)), mul(b.v, Math.sin(a))); R3.crystal(P(f), add(P(f + 0.012), mul(o, R0 * 3)), R0 * 0.5, ICE_C, fade, 'ice', a); }
   } else if (k === 'thunder') {
-    for (let j = 0; j < (PHONE ? 2 : 3); j++) R3.bolt(P(0), P(1), R0 * (j ? 0.16 : 0.26) * (0.45 + 0.55 * Math.min(1, Math.hypot(d.x, d.y) * 1.6)), E.main, fade * (j ? 0.75 : 1), 0.04, 6, j === 0);      // ยิงเข้าจอตรงๆ: สายฟ้าบางลง (ไม่ซ้อนเป็นก้อนขาว)
+    for (let j = 0; j < (LO ? 2 : 3); j++) R3.bolt(P(0), P(1), R0 * (j ? 0.16 : 0.26) * (0.45 + 0.55 * Math.min(1, Math.hypot(d.x, d.y) * 1.6)), E.main, fade * (j ? 0.75 : 1), 0.04, 6, j === 0);      // ยิงเข้าจอตรงๆ: สายฟ้าบางลง (ไม่ซ้อนเป็นก้อนขาว)
     R3.tube([P(0), P(1)], R0 * 0.8, E.deep, fade * 0.35, 'soft'); R3.light(add(b, mul(d, 0.3)), E.main, 2.2 * fade, 1.2);
     R3.spr(b, R0 * 3.2, 1, E.main, fade * 0.9, t * 7); R3.spr(b, R0 * 2.4, 4, [255, 255, 255], fade * 0.7, t * 11);      // แสงวาบที่ปลายมือ (กลบจุดที่สายฟ้าซ้อนกัน)
   } else {
     // ลำแสง: ริบบิ้นแสงหลายช่วง (ช่วงใกล้เลนส์ถี่ขึ้น ความหนาไล่ตามระยะเนียน) + หัวลำเป็นดวงแสง ไม่มีปากท่อให้เห็น
-    const n = PHONE ? 12 : 16, z0 = Math.max(0.15, b.z), z1 = Math.max(0.15, end.z), pts = [];
+    const n = LO ? 12 : 16, z0 = Math.max(0.15, b.z), z1 = Math.max(0.15, end.z), pts = [];
     for (let i = 0; i <= n; i++) { const g = i / n; pts.push(P(Math.abs(z1 - z0) < 0.1 ? g : (1 / (1 / z0 + (1 / z1 - 1 / z0) * g) - z0) / (z1 - z0))); }
     for (let i = 1; i <= n; i++) { const A = pts[i - 1], B = pts[i], h = mul(sub(B, A), 0.5), a0 = sub(A, h), b0 = add(B, h), w = R0 * Math.min(1, 0.5 + i / n * 2);
       R3.streak(a0, b0, w * 3, 6, E.main, fade * 0.6); R3.streak(a0, b0, w * 1.5, 6, E.main, fade); R3.streak(a0, b0, w * 0.7, 6, [255, 255, 255], fade); }
@@ -3856,11 +3897,11 @@ function spikes3(list, ice) {
 // กองไฟบนพื้น: ลิ้นไฟหลายลิ้น แต่ละลิ้น = ก้อนไฟซ้อนเรียวขึ้น (ร้อนขาวที่โคน → ส้ม → แดงที่ปลาย)
 function flames3(c, s, t, a, seed = 0, n = 9) {
   if (a <= 0.01 || s <= 0) return;
-  const m = PHONE ? Math.min(n, 6) : n;
+  const m = LO ? Math.min(n, 6) : n;
   for (let i = 0; i < m; i++) {
     const an = seed + i * 2.4, r = s * 0.55 * Math.sqrt(hash(seed + i * 3.1)), p = V(c.x + Math.cos(an) * r, c.y, c.z + Math.sin(an) * r);
     const fl = 0.75 + 0.35 * Math.sin(t * 15 + i * 2.1) * Math.sin(t * 9.3 + i), h = s * (0.5 + 0.6 * hash(seed + i)) * fl, sw = Math.sin(t * 7 + i) * s * 0.18;
-    if (R3.ok) { R3.streak(V(p.x + sw, p.y - h, p.z), V(p.x, p.y + h * 0.06, p.z), s * 0.17, 8 + ((i + ((t * 12) | 0)) & 3), FIRE_COL(0.3), a * 0.9);      // ลิ้นไฟทั้งเปลวเป็นภาพเดียว (ไม่ซ้อนหลายชั้น)
+    if (R3.ok) { R3.streak(V(p.x + sw, p.y - h, p.z), V(p.x, p.y + h * 0.06, p.z), s * 0.17, 8 + ((i + ((t * 12) | 0)) & 3), FIRE_COL(AR.on ? 0.5 : 0.3), a * 0.9);      // ลิ้นไฟทั้งเปลวเป็นภาพเดียว (ไม่ซ้อนหลายชั้น)
       R3.spr(V(p.x, p.y - h * 0.18, p.z), s * 0.13, 1, [255, 190, 110], a * 0.35); continue; }
     for (let j = 0; j < 3; j++) { const f = 0.18 + j * 0.3, q = V(p.x + sw * f * f, p.y - h * f, p.z);
       R3.stretch(add(q, V(0, h * 0.16, 0)), sub(q, V(0, h * 0.2, 0)), s * (0.15 - j * 0.04), FIRE_COL(0.1 + j * 0.3), a * (0.85 - j * 0.15), 'soft', 'sphL'); }
@@ -3871,7 +3912,7 @@ function flames3(c, s, t, a, seed = 0, n = 9) {
 function bloom3(c, s, t, a, seed = 0) {
   if (a <= 0.01 || s <= 0) return;
   R3.ball(c, s * 0.55, [255, 170, 70], a * 0.7, 'soft');
-  for (let i = 0; i < (PHONE ? 7 : 11); i++) {
+  for (let i = 0; i < (LO ? 7 : 11); i++) {
     const an = -Math.PI / 2 + (i / 10 - 0.5) * 2.7 + (hash(seed + i) - 0.5) * 0.3, fl = 0.75 + 0.35 * Math.sin(t * 14 + i * 1.9);
     const d = norm(V(Math.cos(an), Math.sin(an), (hash(seed + i * 3) - 0.5) * 1.2)), L = s * (0.9 + 0.5 * hash(seed + i)) * fl;
     R3.stretch(add(c, mul(d, s * 0.2)), add(c, mul(d, s * 0.2 + L)), s * 0.16, FIRE_COL(0.25 + 0.35 * hash(i)), a * 0.7, 'soft', 'sphL');
@@ -3882,7 +3923,7 @@ function bloom3(c, s, t, a, seed = 0) {
 // สว่าน/ทอร์นาโด: ริ้วเกลียวขึ้นจากปลายแหลม
 function drill3(tip, H, R, t, a, nb = 7) {
   if (H < 0.02 || a <= 0) return;
-  const E = T(), Rf = f => R * Math.pow(f, 0.8), m = Math.min(nb, PHONE ? 4 : 6);
+  const E = T(), Rf = f => R * Math.pow(f, 0.8), m = Math.min(nb, LO ? 4 : 6);
   for (let j = 0; j < m; j++) {
     const pts = [], ph = j / m * TAU - t * 14;
     for (let i = 0; i <= 16; i++) { const s = i / 16, f = 0.03 + 0.97 * s; pts.push(onCircle(V(tip.x, tip.y - H * f, tip.z), V(1, 0, 0), V(0, 0, 1), Rf(f), ph + s * 7)); }
@@ -3936,7 +3977,7 @@ function ovl3() {
       const w = 0.03 * (0.8 + 0.3 * hot) * (1 - 0.35 * cool);
       R3.tube(pts, w, [255, 110, 25], fade * 0.75, 'energy', { seg: 6 });
       R3.tube(pts, w * 0.35, [255, 240, 200], fade * (0.45 + 0.55 * hot), 'add', { seg: 5 });
-      const n = PHONE ? 8 : 12;
+      const n = LO ? 8 : 12;
       for (let i = 0; i < n; i++) {
         const u = (i + 0.5) / n; if (u * Lt > Lg) break;
         const hs = hash(i + (o.sd || 0)), p = scr3(x0 + ca * Lt * u, y0 + sa * Lt * u, Z), fl = 0.7 + 0.3 * Math.sin(o.t * 13 + i * 2.3), h = 0.09 * (0.6 + hs) * fl * (0.4 + 0.6 * life);
@@ -3946,7 +3987,7 @@ function ovl3() {
       if (gk < 1) R3.ball(B, w * 2.2, [255, 200, 120], 1, 'soft');
       R3.light(lerp3(A, B, 0.5), [255, 120, 40], 3 * fade, 1.5); R3.vignette([255, 60, 10], 0.3 * fade);
     } else if (o.k === 'gust') {                    // ลมกรรโชก: ริ้วลมโค้งพัดผ่านหน้าเลนส์หลายระยะ
-      if (!o.ls3) o.ls3 = Array.from({ length: PHONE ? 10 : 16 }, () => ({ y: Math.random() * H, x: Math.random(), l: 80 + Math.random() * 260, v: 0.9 + Math.random() * 1.6, z: 0.5 + Math.random() * 0.8 }));
+      if (!o.ls3) o.ls3 = Array.from({ length: LO ? 10 : 16 }, () => ({ y: Math.random() * H, x: Math.random(), l: 80 + Math.random() * 260, v: 0.9 + Math.random() * 1.6, z: 0.5 + Math.random() * 0.8 }));
       for (const L of o.ls3) {
         const x = ((L.x + o.t * L.v) % 1.3 - 0.15) * W, y = L.y + Math.sin(o.t * 4 + L.y) * 20, dir = o.dir || 1, X = dir > 0 ? x : W - x, pts = [];
         for (let i = 0; i <= 5; i++) { const f = i / 5; pts.push(scr3(X - dir * L.l * f, y - 12 * Math.sin(Math.PI * f) + 4 * f, L.z)); }
@@ -3969,7 +4010,7 @@ function shield3(sh) {
   const at = (r, a) => P(Math.cos(a) * r, Math.sin(a) * r);
   if (k === 'fire') {                                // วังวนไฟ: เกลียวไฟ 3 แขน + ขอบไฟหมุน + แกนร้อนขาว
     for (let arm = 0; arm < 3; arm++) for (let j = 0; j < 5; j++) { const f = (j + 0.5) / 5, th = arm * TAU / 3 + f * 2.4 - t * 2.8; R3.ball(at(R * (0.12 + 0.88 * f), th), R * (0.1 + 0.1 * f), FIRE_COL(0.15 + 0.6 * f), 0.75 * lv, 'soft', 'sphL'); }
-    const m = PHONE ? 12 : 18; for (let j = 0; j < m; j++) { const th = j / m * TAU - t * 2.2, p = at(R * (0.92 + 0.06 * Math.sin(t * 5 + j)), th); R3.stretch(p, add(p, V(0, -R * (0.18 + 0.1 * Math.sin(t * 11 + j * 1.7)), 0)), R * 0.09, FIRE_COL(0.45 + 0.3 * hash(j)), 0.7 * lv, 'soft', 'sphL'); }
+    const m = LO ? 12 : 18; for (let j = 0; j < m; j++) { const th = j / m * TAU - t * 2.2, p = at(R * (0.92 + 0.06 * Math.sin(t * 5 + j)), th); R3.stretch(p, add(p, V(0, -R * (0.18 + 0.1 * Math.sin(t * 11 + j * 1.7)), 0)), R * 0.09, FIRE_COL(0.45 + 0.3 * hash(j)), 0.7 * lv, 'soft', 'sphL'); }
     R3.ball(c, R * 0.22, [255, 240, 200], lv, 'soft'); R3.ell(c, mul(u, R), mul(v, R), mul(n, R * 0.08), [255, 110, 30], 0.35 * lv, 'energy');
     R3.light(c, [255, 140, 50], 2.2 * lv, 1.2);
   } else if (k === 'water') {                        // แผ่นน้ำใสกระเพื่อม ขอบน้ำหนาหมุนวน หยดน้ำวิ่งรอบ
@@ -4025,7 +4066,7 @@ function ribbon3(P, w, col, a) {
 }
 function linkFx3(L, G, al) {
   const E = T(), k = E.k, t = S.time, g = G.g, Lm = G.Lm, LK = LINK_LOOK[k] || LINK_LOOK.ki, full = g >= 0.999;
-  const c0 = LK.c[0] || E.main, c1 = LK.c[1], n = PHONE ? 10 : 14, ns = PHONE ? 2 : 3;
+  const c0 = LK.c[0] || E.main, c1 = LK.c[1], n = LO ? 10 : 14, ns = LO ? 2 : 3;
   const parts = full ? [[0, 1]] : [[0, g * 0.5], [1, 1 - g * 0.5]];
   const env = f => Math.sqrt(Math.sin(Math.PI * clamp(f, 0, 1)));          // พองกลางสาย บีบเข้าหาฝ่ามือ
   const tq = Math.floor(t * 12);
@@ -4041,7 +4082,7 @@ function linkFx3(L, G, al) {
     ribbon3(pts(f0, f1, f => G.at(f, jag(f, 9), jag(f, 11))), 0.0035, LK.core, al);   // แกนกลางจ้า
   }
   // พลังหมุนวนรอบฝ่ามือทั้งสองข้าง แล้วไหลเข้าสาย (เหมือนพันข้อมือในรูปตัวอย่าง)
-  const m = PHONE ? 8 : 12;
+  const m = LO ? 8 : 12;
   for (const s of [0, 1]) {
     const p = s ? G.b : G.a, dIn = s ? mul(G.dn, -1) : G.dn, dir = s ? -1 : 1;
     for (let arm = 0; arm < 2; arm++) {
@@ -4053,13 +4094,13 @@ function linkFx3(L, G, al) {
     R3.spr(p, 0.04, 0, c0, 0.4 * al);
   }
   // ประกายวิ่งตามสาย (สลับทิศ)
-  const mp = PHONE ? 6 : 10;
+  const mp = LO ? 6 : 10;
   for (let i = 0; i < mp; i++) {
     const f0 = (i / mp + t * 0.55) % 1, f = i % 2 ? 1 - f0 : f0; if (fromEnds(G, f) <= 0) continue;
     R3.spr(strand(f, i % ns), 0.008 + 0.004 * env(f), k === 'ki' || k === 'thunder' ? 4 : 1, LK.core, al * 0.9 * env(f), t * 3 + i);
   }
   if (k === 'fire') {                    // ลิ้นไฟเลียขึ้นจากสาย + ประกายไฟลอย
-    const mf = PHONE ? 6 : 10;
+    const mf = LO ? 6 : 10;
     for (let i = 0; i < mf; i++) { const f = ((i / mf) + t * 0.6) % 1; if (fromEnds(G, f) <= 0) continue; const p = G.at(f, (hash(i) - 0.5) * 0.02, (hash(i + 5) - 0.5) * 0.02);
       R3.stretch(p, add(p, V(0, -0.04 - 0.025 * Math.sin(t * 11 + i), 0)), 0.016, FIRE_COL(0.2 + 0.5 * hash(i + 2)), al * 0.7 * env(f), 'soft'); }
     for (let i = 0; i < 5; i++) { const u = (t * 0.8 + hash(i + 20)) % 1, f = hash(i + 9 + Math.floor(t * 0.8 + hash(i + 20)) * 3); if (fromEnds(G, f) <= 0) continue;
@@ -5403,7 +5444,7 @@ function waterTube(W, al = 1, flow = 0) {
   let rs = 0; for (const p of pts) rs += p.r; const rm = rs / n; if (rm < 0.6) return;
   ctx.globalAlpha = al;
   tubeFill(W, [[1, [70, 152, 212], 0.24]]);
-  if (PHONE) {             // มือถือ: แรเงาชั้นเดียว + แสงสะท้อนเส้นเดียว (ประหยัดการวาด)
+  if (LO) {             // มือถือ: แรเงาชั้นเดียว + แสงสะท้อนเส้นเดียว (ประหยัดการวาด)
     tubeBand(W, 0.7, 1, 'rgba(10,50,100,0.26)'); tubeBand(W, -1, -0.7, 'rgba(10,50,100,0.26)');
     ctx.beginPath(); for (let i = 0; i < n; i++) { const p = pts[i], d = 0.5 * (nx[i] * -0.34 + ny[i] * -0.94); ctx.lineTo(p.x + nx[i] * p.r * d, p.y + ny[i] * p.r * d); }
     ctx.lineWidth = Math.max(0.7, rm * 0.14); ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.stroke(); ctx.globalAlpha = 1; return;
@@ -5516,18 +5557,18 @@ const LINK_FX = {
         const f = i / 8, m = fromEnds(G, f), q = m > 0 && proj(G.at(f)); if (!q) continue;
         sprAt(SPR[1], q.x, q.y, Math.min(400, (0.035 + 0.03 * Math.sin(Math.PI * f)) * q.k * m), 0.2 * al);
       }
-      const nF = PHONE ? 2 : 4;
+      const nF = LO ? 2 : 4;
       for (let i = 0; i < nF; i++) {           // เปลวไฟลุกขึ้นจากสาย (ไฟจริงลอยขึ้นด้านบนเสมอ ไม่ว่าสายจะเอียงทางไหน)
         const f = (i + 0.5) / nF, m = fromEnds(G, f), q = m > 0 && proj(G.at(f)); if (!q) continue;
         const h = Math.min(220, 0.075 * q.k * m * (0.75 + 0.25 * Math.sin(t * 6 + i * 2.3))), w = Math.min(70, 0.017 * q.k * m);
         flameTongue(q.x, q.y - w * 0.3, w, h, Math.sin(t * 3 + i * 1.7) * w * 0.8, 0.5 * al);
       }
-      const nR = PHONE ? 5 : 7;
+      const nR = LO ? 5 : 7;
       for (let i = 0; i < nR; i++) {           // เนื้อไฟม้วนตัวตามแนวสาย
         const f = (i + 0.5) / nR, m = fromEnds(G, f), q = m > 0 && proj(G.at(f)); if (!q) continue;
         const s = (0.018 + 0.016 * Math.sin(Math.PI * f)) * q.k * m; fireTex(q.x, q.y, s, s, 1.5 + 0.8 * hash(i + L.seed) + 0.3 * Math.sin(t * 9 + i), i + tq, 0.4 * al, FBALL_TX);
       }
-      const nS = PHONE ? 9 : 12;
+      const nS = LO ? 9 : 12;
       for (let st = 0; st < 2; st++) for (let i = 0; i < nS; i++) {   // เกลียวไฟสองสาย: ไฟพุ่งออกจากฝ่ามือทั้งสองข้าง บิดเป็นเกลียวเข้าหากลาง
         const f = (i + 0.5) / nS, m = fromEnds(G, f); if (m <= 0) continue;
         const back = f < 0.5 ? -0.05 : 0.05, an = f * TAU * 1.6 - t * 7 + st * Math.PI;
@@ -5544,7 +5585,7 @@ const LINK_FX = {
       for (const e of [G.a, G.b]) {            // ฝ่ามือลุกเป็นไฟ
         const p = proj(e); if (!p) continue; const s = Math.min(200, 0.035 * p.k);
         fireTex(p.x, p.y, s, s, 0.9, tq + 5, 0.5 * al, FBALL_TX);
-        for (let j = 0; j < (PHONE ? 2 : 4); j++) { const h = Math.min(260, 0.05 * p.k * (0.7 + 0.3 * Math.sin(t * 13 + j * 2))); fireDir(p.x + (j - 1.5) * 0.012 * p.k, p.y - h * 0.35, h * 0.45, h * 0.7, -Math.PI / 2 + Math.sin(t * 6 + j) * 0.25, 0.9 + 0.3 * j, tq + j, 0.6 * al, WISP_TX); }
+        for (let j = 0; j < (LO ? 2 : 4); j++) { const h = Math.min(260, 0.05 * p.k * (0.7 + 0.3 * Math.sin(t * 13 + j * 2))); fireDir(p.x + (j - 1.5) * 0.012 * p.k, p.y - h * 0.35, h * 0.45, h * 0.7, -Math.PI / 2 + Math.sin(t * 6 + j) * 0.25, 0.9 + 0.3 * j, tq + j, 0.6 * al, WISP_TX); }
       }
       ctx.globalAlpha = 1;
     },
@@ -5559,7 +5600,7 @@ const LINK_FX = {
   // ---------- น้ำแข็ง: สะพานผลึกน้ำแข็งจริง แท่งผลึกหกเหลี่ยมใสงอกจากสองฝ่ามือมาชนกันกลางทาง ผลึกกิ่งแตกออกรอบแกน ดอกผลึกตรงรอยต่อ ไอเย็นไหลลง ----------
   ice: {
     gems(L) {          // ผลึกกิ่งรอบแกน (สุ่มครั้งเดียวต่อการเชื่อม)
-      if (!L.gm) { L.gm = []; const n = PHONE ? 10 : 16;
+      if (!L.gm) { L.gm = []; const n = LO ? 10 : 16;
         for (let j = 0; j < n; j++) { const r = k => hash(L.seed * 7 + j * 11 + k);
           L.gm.push({ f: 0.1 + 0.8 * (j + r(1)) / n, ph: r(2) * TAU, tilt: (r(3) - 0.5) * 1.3, len: 0.026 + 0.05 * r(4) * r(4) + 0.01, w: 0.0045 + 0.005 * r(5), sp: r(6) * TAU, n: r(7) < 0.5 ? 5 : 6 }); } }
       return L.gm;
@@ -5570,7 +5611,7 @@ const LINK_FX = {
       for (let n = spawnN(L, '_n', 5, dt); n > 0; n--) { const p = G.at(Math.random(), (Math.random() - 0.5) * 0.06, 0);   // เกล็ดหิมะร่วงจากสะพาน
         addP({ x: p.x, y: p.y, z: p.z, vx: (Math.random() - 0.5) * 0.1, vy: 0.05, vz: 0, t: 0, life: 1.4, s: 0.012 + Math.random() * 0.012, drag: 2.4, g: 0.3, grow: 0, sh: 'snow', vi: (Math.random() * 4) | 0, rot: Math.random() * TAU, vr: (Math.random() - 0.5) * 2, wob: Math.random() * TAU }); }
       for (let n = spawnN(L, '_m', 5, dt); n > 0; n--) { const p0 = G.at(Math.random()), p = { x: p0.x, y: p0.y + 0.01, z: p0.z, vx: (Math.random() - 0.5) * 0.1, vy: 0.08, vz: 0, t: 0, life: 0.9, s: 0.03, drag: 1, g: 0.05, grow: 1 }; mst(p, 'frost', 0.26); addP(p); }   // ไอเย็นไหลลง
-      for (let n = spawnN(L, '_h', PHONE ? 7 : 11, dt); n > 0; n--) {   // หิมะโปรยจากรอบมือทั้งสองข้าง + ผงน้ำแข็งระยิบ
+      for (let n = spawnN(L, '_h', LO ? 7 : 11, dt); n > 0; n--) {   // หิมะโปรยจากรอบมือทั้งสองข้าง + ผงน้ำแข็งระยิบ
         const e = Math.random() < 0.5 ? G.a : G.b, a = Math.random() * TAU, r = 0.05 + Math.random() * 0.05, p = { x: e.x + Math.cos(a) * r, y: e.y - 0.02 + Math.random() * 0.06, z: e.z + Math.sin(a) * r };
         if (Math.random() < 0.5) addP({ ...p, vx: -Math.sin(a) * 0.12, vy: 0.04, vz: Math.cos(a) * 0.12, t: 0, life: 1.1 + Math.random() * 0.5, s: 0.007 + Math.random() * 0.008, drag: 2.2, g: 0.25, grow: 0, sh: 'snow', vi: (Math.random() * 4) | 0, rot: Math.random() * TAU, vr: (Math.random() - 0.5) * 2.5, wob: Math.random() * TAU });
         else addP({ ...p, vx: (Math.random() - 0.5) * 0.1, vy: 0.03, vz: 0, t: 0, life: 0.8 + Math.random() * 0.5, s: 0.003 + Math.random() * 0.004, spr: 2, drag: 0.8, g: 0.15, grow: 0, plain: true });
@@ -5589,7 +5630,7 @@ const LINK_FX = {
     },
     // หิมะหมุนวนเป็นเกลียวรอบมือแต่ละข้าง: ลอยวนขึ้นรอบข้อมือแล้วจางหาย ด้านหลังมือจางและเล็กกว่า (มีระยะลึกจริง)
     snow(L, G) {
-      const t = S.time, out = [], n = PHONE ? 9 : 15, gw = clamp(L.t / 0.45, 0, 1); if (gw <= 0) return out;
+      const t = S.time, out = [], n = LO ? 9 : 15, gw = clamp(L.t / 0.45, 0, 1); if (gw <= 0) return out;
       for (const [e, sg] of [[G.a, -1], [G.b, 1]]) for (let j = 0; j < n; j++) {
         const r1 = hash(L.seed + j * 3.7 + sg), r2 = hash(j * 5.3 + sg * 2.1), h = (t * (0.16 + 0.1 * r2) + r1) % 1;
         const a = t * (1.6 + 1.2 * r2) * sg + r1 * TAU, rad = (0.06 + 0.045 * h + 0.015 * r2) * (0.6 + 0.4 * gw);
@@ -5600,7 +5641,7 @@ const LINK_FX = {
       return out;
     },
     snowWind(L, G, al, back) {    // ริ้วลมหิมะสีขาวโค้งรอบมือ หัวชัด หางจาง (ส่วนที่อยู่หลังมือวาดจางกว่า)
-      const t = S.time, gw = clamp(L.t / 0.45, 0, 1), m = PHONE ? 2 : 3, K = 12; if (gw <= 0) return;
+      const t = S.time, gw = clamp(L.t / 0.45, 0, 1), m = LO ? 2 : 3, K = 12; if (gw <= 0) return;
       ctx.lineCap = 'round';
       for (const [e, sg] of [[G.a, -1], [G.b, 1]]) { const qe = proj(e); if (!qe) continue; const lw = Math.max(1, 0.003 * qe.k);
         for (let j = 0; j < m; j++) {
@@ -5622,12 +5663,12 @@ const LINK_FX = {
       // มองทะลุแท่งผลึกเห็นภาพข้างหลังกลับด้านและย่อ เหมือนแท่งแก้วใสจริง
       const wC = 0.0045 + 0.0072 * Math.min(1, G.Lm / 0.35), spin = L.seed, fz = L.t >= 0.5;
       if (fz) {
-        const nP = PHONE ? 9 : 14, P3 = []; for (let i = 0; i <= nP; i++) P3.push(G.at(i / nP));
-        tubeRefract(linkTube(P3, (i, q) => Math.min(60, wC * q.k * 0.92 * (i && i < nP ? 1 : 0.5))), 0.62, PHONE ? 3 : 4);
+        const nP = LO ? 9 : 14, P3 = []; for (let i = 0; i <= nP; i++) P3.push(G.at(i / nP));
+        tubeRefract(linkTube(P3, (i, q) => Math.min(60, wC * q.k * 0.92 * (i && i < nP ? 1 : 0.5))), 0.62, LO ? 3 : 4);
         list.push({ tip: G.at(1), back: G.at(0.035), w: wC, o: { n: 6, spin, cap: 0.965, taper: 1, bt: 0.035, see: true }, z: G.c.z, core: 1 });
       } else for (const e of [0, 1]) {
         const fT = e ? 1 - 0.5 * ge - 0.012 : 0.5 * ge + 0.012, back = G.at(e), tip = G.at(fT);
-        const nP = PHONE ? 6 : 9, P3 = []; for (let i = 0; i <= nP; i++) P3.push(G.at(e + (fT - e) * i / nP));
+        const nP = LO ? 6 : 9, P3 = []; for (let i = 0; i <= nP; i++) P3.push(G.at(e + (fT - e) * i / nP));
         tubeRefract(linkTube(P3, (i, q) => { const s = i / nP; return Math.min(60, wC * q.k * 0.92 * (s < 0.88 ? 1 : (1 - s) / 0.12)); }), 0.62, 2);
         list.push({ tip, back, w: wC, o: { n: 6, spin, cap: 0.88, taper: 1, see: true }, z: (tip.z + back.z) / 2, core: 1 });
       }
@@ -5636,9 +5677,9 @@ const LINK_FX = {
         const env = 0.55 + 0.45 * Math.sin(Math.PI * s.f), base = G.at(s.f);
         const dir = norm(add(add(mul(G.u, Math.cos(s.ph)), mul(G.v, Math.sin(s.ph))), mul(G.dn, s.tilt)));
         const tip = add(base, mul(dir, s.len * env * m)), back = sub(base, mul(dir, s.len * 0.12));
-        list.push({ tip, back, w: s.w * (0.4 + 0.6 * m) * env, o: { n: s.n, spin: s.sp, cap: 0.74, see: !PHONE }, z: (tip.z + back.z) / 2 });
+        list.push({ tip, back, w: s.w * (0.4 + 0.6 * m) * env, o: { n: s.n, spin: s.sp, cap: 0.74, see: !LO }, z: (tip.z + back.z) / 2 });
       }
-      const nc = PHONE ? 3 : 5;
+      const nc = LO ? 3 : 5;
       for (const [e, sg] of [[G.a, -1], [G.b, 1]]) for (let j = 0; j < nc; j++) {   // ผลึกเกาะรอบฝ่ามือ ชี้ออกด้านนอก
         const a = j / nc * TAU + L.seed * 2 + sg, d = norm(add(add(mul(G.u, Math.cos(a)), mul(G.v, Math.sin(a))), mul(G.dn, sg * 0.55))), Lg = (0.02 + 0.018 * hash(j + L.seed * 3)) * ge;
         if (Lg < 0.002) continue; const b0 = add(e, mul(d, 0.012));
@@ -5680,7 +5721,7 @@ const LINK_FX = {
       return out;
     },
     ring(e, j, sg, t, gw) { // วงน้ำหมุนรอบฝ่ามือ เอียงเหมือนวงแหวนดาวเสาร์ (ครึ่งบนอ้อมไปหลังมือ ครึ่งล่างผ่านหน้ามือ)
-      const n = norm(V(-0.15 * sg, -1, -0.7)), [u, v] = basis(n), R = 0.066 * (0.45 + 0.55 * gw), K = PHONE ? 22 : 32, out = [];
+      const n = norm(V(-0.15 * sg, -1, -0.7)), [u, v] = basis(n), R = 0.066 * (0.45 + 0.55 * gw), K = LO ? 22 : 32, out = [];
       for (let i = 0; i <= K; i++) { const a = i / K * TAU, off = add(mul(u, Math.cos(a) * R), mul(v, Math.sin(a) * R)); out.push({ p: add(e, off), back: off.z > 0, a, tan: add(mul(u, -Math.sin(a)), mul(v, Math.cos(a))) }); }
       return out;
     },
@@ -5698,7 +5739,7 @@ const LINK_FX = {
       for (let n = spawnN(L, '_m', 4, dt); n > 0; n--) {       // ละอองน้ำฟุ้งรอบฝ่ามือ
         const e = Math.random() < 0.5 ? G.a : G.b, p = { x: e.x, y: e.y, z: e.z, vx: (Math.random() - 0.5) * 0.3, vy: -0.1, vz: 0, t: 0, life: 0.6, s: 0.03, drag: 1, g: 0, grow: 1 }; mst(p, 'spray', 0.22); addP(p);
       }
-      for (let n = spawnN(L, '_r', PHONE ? 6 : 10, dt); n > 0; n--) {   // หยดน้ำสะบัดหลุดจากวงน้ำที่หมุนรอบมือ
+      for (let n = spawnN(L, '_r', LO ? 6 : 10, dt); n > 0; n--) {   // หยดน้ำสะบัดหลุดจากวงน้ำที่หมุนรอบมือ
         const sg = Math.random() < 0.5 ? -1 : 1, e = sg < 0 ? G.a : G.b, rg = this.ring(e, 0, sg, S.time, clamp(L.t / 0.4, 0, 1)), k = rg[(Math.random() * (rg.length - 1)) | 0], v = mul(k.tan, 0.5 * sg);
         addP({ x: k.p.x, y: k.p.y, z: k.p.z, vx: v.x, vy: v.y - 0.1, vz: v.z, t: 0, life: 0.6, s: 0.01 + Math.random() * 0.006, spr: 0, drag: 0.3, g: 4.5, grow: 0, sh: 'drop' });
       }
@@ -5714,7 +5755,7 @@ const LINK_FX = {
       // สายน้ำรอง 2 เส้นพันเกลียวรอบสายหลัก + วงน้ำหมุนรอบฝ่ามือ: แบ่งช่วงที่อยู่หลัง/หน้าสายหลักตามระยะลึกจริง
       const gw = clamp(L.t / 0.4, 0, 1), back = [], front = [];
       for (let s = 0; s < 2; s++) {
-        const R3 = this.ribbon(G, s, t, PHONE ? 34 : 64), Wr = linkTube(R3.map(o => o.p), (i, q) => { const f = R3[i].f; return Math.min(40, 0.0085 * Math.pow(Math.sin(Math.PI * f), 0.6) * (1 + 0.15 * Math.sin(f * 17 - t * 9 + s)) * q.k * vis(f)); });
+        const R3 = this.ribbon(G, s, t, LO ? 34 : 64), Wr = linkTube(R3.map(o => o.p), (i, q) => { const f = R3[i].f; return Math.min(40, 0.0085 * Math.pow(Math.sin(Math.PI * f), 0.6) * (1 + 0.15 * Math.sin(f * 17 - t * 9 + s)) * q.k * vis(f)); });
         if (Wr) for (const r of tubeRuns(Wr, R3.map(o => o.back))) if (!r.f) front.push(r.W); else if (VFX.bloom) back.push(r.W);
       }
       for (const [e, sg] of [[G.a, -1], [G.b, 1]]) {
@@ -5722,24 +5763,24 @@ const LINK_FX = {
         if (Wg) for (const r of tubeRuns(Wg, rg.map(o => o.back))) (r.f ? back : front).push(r.W);
       }
       const fl = t * 60;
-      for (const w of back) if (PHONE) tubeFill(w, [[1, [70, 150, 210], 0.22 * al]]); else waterTube(w, 0.7 * al, fl);   // ช่วงหลังสายหลัก: มือถือวาดแค่เงาจางๆ ชั้นเดียว
+      for (const w of back) if (LO) tubeFill(w, [[1, [70, 150, 210], 0.22 * al]]); else waterTube(w, 0.7 * al, fl);   // ช่วงหลังสายหลัก: มือถือวาดแค่เงาจางๆ ชั้นเดียว
       const { pts, nx, ny } = W, rm = Math.max(1, pts[N >> 1].r);
       ctx.save(); ctx.lineCap = 'round';
       for (let i = 1; i < N; i += 3) { const p = pts[i], r = p.r * 2.4; if (r < 3) continue; ctx.globalAlpha = 0.1 * al; ctx.drawImage(MIST_TX.spray[(i + ((t * 8) | 0)) & 3], p.x - r, p.y - r, r * 2, r * 2); }   // ละอองฝอยรอบสาย
       ctx.globalAlpha = al;
       // สายน้ำเป็นทรงกระบอกใสจริง: มองทะลุเห็นภาพข้างหลังกลับหัวและย่อ · ขอบเข้ม (แสงสะท้อนกลับในน้ำ) กลางใส
       // แสงสะท้อนผิวน้ำเป็นแถบขาวด้านบน · แสงที่ลอดผ่านน้ำไปรวมเป็นแถบสว่างด้านล่าง (คอสติก) · ขอบบนวาวแบบกระจก
-      tubeRefract(W, 0.5, PHONE ? 3 : 5);
+      tubeRefract(W, 0.5, LO ? 3 : 5);
       tubeFill(W, [[1.0, [70, 150, 210], 0.14]]);                                                           // น้ำอมฟ้าอ่อนๆ ทั้งสาย
       // แรเงาแบบไล่ระดับ (ซ้อนแถบบางๆ หลายชั้น): ขอบมืดลงเพราะแสงสะท้อนกลับหมดในน้ำ · ซีกบนรับแสงฟ้า · คอสติกสว่างด้านล่าง
-      const BD = PHONE ? [[0.6, 1, 0.12], [0.88, 1, 0.2], [-1, -0.58, 0.14], [-1, -0.88, 0.22]] : [[0.5, 1, 0.06], [0.7, 1, 0.08], [0.84, 1, 0.1], [0.94, 1, 0.16], [-1, -0.48, 0.07], [-1, -0.68, 0.09], [-1, -0.84, 0.12], [-1, -0.94, 0.18]];
+      const BD = LO ? [[0.6, 1, 0.12], [0.88, 1, 0.2], [-1, -0.58, 0.14], [-1, -0.88, 0.22]] : [[0.5, 1, 0.06], [0.7, 1, 0.08], [0.84, 1, 0.1], [0.94, 1, 0.16], [-1, -0.48, 0.07], [-1, -0.68, 0.09], [-1, -0.84, 0.12], [-1, -0.94, 0.18]];
       for (const [m0, m1, a] of BD) tubeBand(W, m0, m1, `rgba(16,64,118,${a})`);
-      for (const [m0, m1, a] of PHONE ? [[0.2, 0.66, 0.12]] : [[0.08, 0.56, 0.05], [0.18, 0.46, 0.05], [0.3, 0.72, 0.06], [0.4, 0.62, 0.08]]) tubeBand(W, m0, m1, `rgba(230,246,255,${a})`);
-      for (const [m0, m1, a] of PHONE ? [[-0.76, -0.42, 0.16]] : [[-0.82, -0.34, 0.07], [-0.74, -0.44, 0.09], [-0.66, -0.52, 0.1]]) tubeBand(W, m0, m1, `rgba(170,230,255,${a})`);
-      if (!PHONE) tubeLine(W, -0.6, Math.max(0.8, rm * 0.06), 'rgba(235,250,255,0.5)', [rm * 3, rm * 0.9, rm * 1.4, rm * 0.7, rm * 0.6, rm * 1.3], -t * rm * 8);
-      tubeLine(W, 0.52, Math.max(1, rm * 0.08), 'rgba(255,255,255,0.78)', PHONE ? null : [rm * 5, rm * 0.6, rm * 1.6, rm * 0.5, rm * 2.8, rm * 1.2, rm * 0.7, rm * 0.4], -t * rm * 9);   // แสงสะท้อนผิวน้ำ ขาดเป็นช่วงตามระลอก
+      for (const [m0, m1, a] of LO ? [[0.2, 0.66, 0.12]] : [[0.08, 0.56, 0.05], [0.18, 0.46, 0.05], [0.3, 0.72, 0.06], [0.4, 0.62, 0.08]]) tubeBand(W, m0, m1, `rgba(230,246,255,${a})`);
+      for (const [m0, m1, a] of LO ? [[-0.76, -0.42, 0.16]] : [[-0.82, -0.34, 0.07], [-0.74, -0.44, 0.09], [-0.66, -0.52, 0.1]]) tubeBand(W, m0, m1, `rgba(170,230,255,${a})`);
+      if (!LO) tubeLine(W, -0.6, Math.max(0.8, rm * 0.06), 'rgba(235,250,255,0.5)', [rm * 3, rm * 0.9, rm * 1.4, rm * 0.7, rm * 0.6, rm * 1.3], -t * rm * 8);
+      tubeLine(W, 0.52, Math.max(1, rm * 0.08), 'rgba(255,255,255,0.78)', LO ? null : [rm * 5, rm * 0.6, rm * 1.6, rm * 0.5, rm * 2.8, rm * 1.2, rm * 0.7, rm * 0.4], -t * rm * 9);   // แสงสะท้อนผิวน้ำ ขาดเป็นช่วงตามระลอก
       tubeLine(W, 0.93, Math.max(0.8, rm * 0.05), 'rgba(235,248,255,0.6)');                                 // ขอบบนวาวแบบกระจก
-      for (let s = 0; s < (PHONE ? 0 : 2); s++) {   // ริ้วผิวน้ำบิดเป็นเกลียวตามกระแส (เห็นเฉพาะด้านหน้า · มือถือข้าม เพราะมีสายน้ำพันเกลียวแล้ว)
+      for (let s = 0; s < (LO ? 0 : 2); s++) {   // ริ้วผิวน้ำบิดเป็นเกลียวตามกระแส (เห็นเฉพาะด้านหน้า · มือถือข้าม เพราะมีสายน้ำพันเกลียวแล้ว)
         const fr = new Path2D(); let pf = null;
         for (let i = 0; i <= N; i++) {
           const f = i / N, ph = f * 14 * Math.min(1.6, G.Lm / 0.35 + 0.4) - t * 7 + s * Math.PI, p = pts[i], o = p.r * 0.72 * Math.sin(ph), x = p.x + nx[i] * o, y = p.y + ny[i] * o;
@@ -5787,7 +5828,7 @@ const LINK_FX = {
       if (L.sndT <= 0) { L.sndT = 0.5 + Math.random() * 0.5; sfx.noise1(0.6, 'bandpass', 300 + Math.random() * 200, 900 + Math.random() * 500, 0.06, 1.2); }   // ลมกระโชกเป็นระลอก (เสียงหวีดมาจากเสียงชาร์จ)
     },
     solid(L, G, al) {  // ฝุ่น ใบไม้ เศษดินที่ถูกหอบวน (ของจริงทึบ ไม่เรืองแสง) · ด้านหลังแกนพายุจางกว่าด้านหน้า
-      const t = S.time, nD = PHONE ? 14 : 22;
+      const t = S.time, nD = LO ? 14 : 22;
       for (let j = 0; j < nD; j++) {
         const f = (t * 0.28 + j / nD) % 1, an = -t * 7 + f * 11 + (j & 1) * Math.PI, R = this.R(G, f), c = G.at(f), p = onCircle(c, G.u, G.v, R * (0.85 + 0.2 * hash(j)), an), q = proj(p), qb = proj(onCircle(c, G.u, G.v, R, an + 0.35)); if (!q || !qb) continue;
         const s = Math.min(300, R * 1.1 * q.k); texDir(SMOKE_TX.dust[j & 3], q.x, q.y, s * 0.5, s * 1.3, Math.atan2(qb.y - q.y, qb.x - q.x), 0.38 * al * (p.z < c.z ? 1 : 0.5) * Math.sin(Math.PI * f));
@@ -5805,7 +5846,7 @@ const LINK_FX = {
     },
     glow(L, G, al) {   // ไอน้ำควบแน่นเป็นริ้วจางๆ หมุนรอบแกน + อากาศบิดเบี้ยว (ไม่มีเส้นขาวทึบ ลมจริงมองไม่เห็นตัวลม)
       const t = S.time, tq = (t * 9) | 0;
-      const nW = PHONE ? 10 : 14;
+      const nW = LO ? 10 : 14;
       for (let i = 0; i < nW; i++) {
         const f = (t * 0.4 + i / nW) % 1, R = this.R(G, f), an = -t * 9 + f * 11 + (i & 1) * Math.PI, c = G.at(f), p = onCircle(c, G.u, G.v, R, an), q = proj(p), qb = proj(onCircle(G.at(Math.max(0, f - 0.03)), G.u, G.v, R, an + 0.5)); if (!q || !qb) continue;
         const s = Math.min(240, R * 0.9 * q.k); texDir(WIND_TX[i & 1][(i + tq) & 3], q.x, q.y, s * 0.3, s * 1.5, Math.atan2(qb.y - q.y, qb.x - q.x), 0.42 * al * (p.z < c.z ? 1 : 0.45) * Math.sin(Math.PI * f));
@@ -6210,8 +6251,8 @@ const SPI = {
       }
       // ปีก: แขน (ไหล่-ศอก-ข้อมือ) + นิ้ว 4 นิ้วกางเป็นพัด + พังผืดขอบเว้า · ลงปีกกางสุด ยกปีกพับเข้า
       const dive = !!P.dive, low = !!P.lowNow;
-      const A = dive ? 0.12 : low ? 0.5 : 0.78, bias = dive ? 0.3 : low ? 0.22 : 0.12;
-      const a1 = bias + A * Math.sin(ph), a2 = bias + A * 1.3 * Math.sin(ph - 0.5), ext = dive ? 1 : 0.8 - 0.2 * Math.cos(ph), fold = 1 - ext;
+      const hv2 = !!P.hov, A = hv2 ? 0.52 : dive ? 0.12 : low ? 0.5 : 0.78, bias = hv2 ? 0.3 : dive ? 0.3 : low ? 0.22 : 0.12;
+      const a1 = bias + A * Math.sin(ph), a2 = bias + A * 1.3 * Math.sin(ph - 0.5), ext = dive ? 1 : hv2 ? 0.93 - 0.07 * Math.cos(ph) : 0.8 - 0.2 * Math.cos(ph), fold = 1 - ext;
       for (const sd of [-1, 1]) {
         const seg = (p, l, al, a) => [p[0] + l * Math.sin(al), p[1] + l * Math.cos(al) * Math.sin(a), p[2] + sd * l * Math.cos(al) * Math.cos(a)];
         const S0 = [0.17, 0.2, 0.12 * sd], E = seg(S0, 0.5, -0.5 - 0.5 * fold, a1), Wr = seg(E, 0.62, 0.55 - 1.4 * fold, a1 * 1.1);
@@ -6244,7 +6285,7 @@ const SPI = {
         R.horns.push([Hp(0.05, 0.08, 0.05 * z), Hp(-0.16, 0.18, 0.09 * z), Hp(-0.36, 0.14, 0.13 * z), 0.05]);
         R.horns.push([Hp(0.02, -0.02, 0.08 * z), Hp(-0.1, -0.03, 0.12 * z), Hp(-0.21, -0.07, 0.15 * z), 0.03]);
       }
-      R.jaw = [Hp(0.12, -0.035, 0.07), Hp(0.38, -0.03, 0), Hp(0.12, -0.035, -0.07)];
+      R.Hp = Hp; R.jaw = [Hp(0.12, -0.035, 0.07), Hp(0.38, -0.03, 0), Hp(0.12, -0.035, -0.07)];
       R.mouth = Hp(0.39, -0.03, 0); R.hb = hb; R.throat = Hp(-0.05, -0.07, 0);
       R.chest = L(0.22, -0.12, 0);
       return R;
@@ -6279,7 +6320,7 @@ const SPI = {
       // เลียดพื้น: พ่นไฟลงพื้นข้างหน้า วางกองไฟเป็นทาง + สะเก็ดไฟกระเด็นจากพื้น
       const vf = norm(s.v); let aim = null;
       if (P.lowNow && !P.first) {
-        const gp = V(R.mouth.x + vf.x * s.U * 0.8, FLOOR, R.mouth.z + vf.z * s.U * 0.8), gap = PHONE ? 0.26 : 0.17; aim = gp;
+        const gp = V(R.mouth.x + vf.x * s.U * 0.8, FLOOR, R.mouth.z + vf.z * s.U * 0.8), gap = LO ? 0.26 : 0.17; aim = gp;
         if (!s.lastF || len(sub(gp, s.lastF)) > gap) {
           s.lastF = gp; s.trail.push({ x: gp.x + (Math.random() - 0.5) * 0.12, z: gp.z + (Math.random() - 0.5) * 0.12, t: 0, life: 1.3 + Math.random() * 0.6, sd: Math.random() * 60, k: 0.6 + Math.random() * 0.75 });
           if (sfx.ok('ftrail', 260)) sfx.burn(0.5, 0.22);
@@ -6295,21 +6336,21 @@ const SPI = {
       s.br = aim ? Math.min(1, s.br + dt * 6) : Math.max(0, s.br - dt * 4); if (aim) s.aim = aim;
       if (aim) {
         const m = R.mouth, ad = norm(sub(aim, m));
-        for (let i = 0; i < (PHONE ? 3 : 5); i++) { const v = 4 + Math.random() * 3, j = randUnit();
+        for (let i = 0; i < (LO ? 3 : 5); i++) { const v = 4 + Math.random() * 3, j = randUnit();
           addP({ x: m.x, y: m.y, z: m.z, vx: ad.x * v + j.x * 0.5 + s.v.x * 0.6, vy: ad.y * v + j.y * 0.5, vz: ad.z * v + j.z * 0.5 + s.v.z * 0.6, t: 0, life: 0.28 + Math.random() * 0.15, s: s.U * 0.12, spr: Math.random() < 0.6 ? 1 : 0, drag: 1.2, g: -0.6, grow: 2.4 }); }
         if (sfx.ok('breath', 160)) sfx.burn(0.35, 0.35);
       }
       // ไฟลากตามปลายปีกและปลายหาง (เป็นริ้วไฟตามทางที่บิน) + ประกายไฟปลิวจากตัว + ควันดำ
       const wisp = (p, sz, life, heat) => addP({ x: p.x, y: p.y, z: p.z, vx: -s.v.x * 0.08 + (Math.random() - 0.5) * 0.3, vy: -0.5 - Math.random() * 0.4, vz: -s.v.z * 0.08, t: 0, life, s: sz, drag: 2, g: -1.2, grow: 1.1,
         sh: 'fwisp', vi: (Math.random() * 4) | 0, heat });
-      const tipN = PHONE ? 1 : 2;
+      const tipN = LO ? 1 : 2;
       for (const w of R.wings) for (let i = 0; i < tipN; i++) {
         const k = Math.random(), a = w.T[i], b = w.T[i + 1], p = add(a, mul(sub(b, a), k * 0.6));
         wisp(p, s.U * (0.1 + Math.random() * 0.08), 0.3 + Math.random() * 0.25, 0.3 + Math.random() * 1.2);
       }
-      if (Math.random() < (PHONE ? 0.5 : 0.9)) wisp(R.spade[2], s.U * 0.12, 0.35, 0.8);
-      for (let i = 0; i < (PHONE ? 1 : 2); i++) { const p = R.dors[1 + ((Math.random() * (R.nBody + 3)) | 0)]; wisp(p, s.U * (0.09 + Math.random() * 0.07), 0.3 + Math.random() * 0.2, 0.2 + Math.random() * 0.9); }    // ไฟเลียขึ้นจากแนวหลัง
-      for (let i = 0; i < (PHONE ? 1 : 2); i++) { const sp = R.spine[1 + ((Math.random() * (R.spine.length - 3)) | 0)], p = sp.p;
+      if (Math.random() < (LO ? 0.5 : 0.9)) wisp(R.spade[2], s.U * 0.12, 0.35, 0.8);
+      for (let i = 0; i < (LO ? 1 : 2); i++) { const p = R.dors[1 + ((Math.random() * (R.nBody + 3)) | 0)]; wisp(p, s.U * (0.09 + Math.random() * 0.07), 0.3 + Math.random() * 0.2, 0.2 + Math.random() * 0.9); }    // ไฟเลียขึ้นจากแนวหลัง
+      for (let i = 0; i < (LO ? 1 : 2); i++) { const sp = R.spine[1 + ((Math.random() * (R.spine.length - 3)) | 0)], p = sp.p;
         addP({ x: p.x + (Math.random() - 0.5) * s.U * 0.2, y: p.y - s.U * 0.15, z: p.z, vx: (Math.random() - 0.5) * 0.4, vy: -0.6, vz: 0, t: 0, life: 0.6, s: s.U * (0.05 + Math.random() * 0.08), spr: 1, drag: 1, g: -1.5, grow: -0.4 }); }
       if (Math.random() < 0.35) { const p = R.dors[R.nNeck + ((Math.random() * 6) | 0)];
         addP({ x: p.x, y: p.y, z: p.z, vx: (Math.random() - 0.5) * 0.2, vy: -0.4 - Math.random() * 0.3, vz: 0, t: 0, life: 1.4 + Math.random(), s: 0.1 + Math.random() * 0.06, drag: 1, g: -0.1, grow: 1.6,
@@ -6469,7 +6510,7 @@ const SPI = {
         const q = proj(V(f.x, FLOOR, f.z)); if (!q || q.y > H * 1.08 || q.x < -0.3 * q.k || q.x > W + 0.3 * q.k) continue;
         const a = al(f), g = 0.42 * q.k * a;
         ctx.globalAlpha = 0.45 * a; ctx.drawImage(SPR[1], q.x - g, q.y - g * 0.35, g * 2, g * 0.7);
-        fireOnFloor(V(f.x, FLOOR, f.z), 0.36 * f.k * (1 - 0.35 * f.t / f.life), t, 0.95 * a, f.sd, PHONE ? 3 : 4);
+        fireOnFloor(V(f.x, FLOOR, f.z), 0.36 * f.k * (1 - 0.35 * f.t / f.life), t, 0.95 * a, f.sd, LO ? 3 : 4);
       }
       ctx.globalAlpha = 1;
     },
@@ -6657,7 +6698,7 @@ const SPI = {
           for (let i = 0; i < 26; i++) { const a = Math.random() * TAU;
             addP({ x: p.x + Math.cos(a) * p.r, y: FLOOR - 0.05, z: p.z + Math.sin(a) * p.r, vx: Math.cos(a) * 1.5, vy: -1.5 - Math.random() * 2, vz: Math.sin(a) * 1.5, t: 0, life: 0.9,
               s: 0.03 + Math.random() * 0.04, spr: 1, drag: 0.8, g: 4, grow: 0, sh: Math.random() < 0.6 ? 'rock' : undefined, rot: Math.random() * TAU, vr: (Math.random() - 0.5) * 10 }); }
-          for (let i = 0; i < (PHONE ? 3 : 4); i++) { const a = Math.random() * TAU;      // ฝุ่นตลบที่โคนแท่งหิน (น้อยลง: ฝุ่นซ้อนกันเต็มจอทำให้กระตุก)
+          for (let i = 0; i < (LO ? 3 : 4); i++) { const a = Math.random() * TAU;      // ฝุ่นตลบที่โคนแท่งหิน (น้อยลง: ฝุ่นซ้อนกันเต็มจอทำให้กระตุก)
             addP({ x: p.x + Math.cos(a) * p.r, y: FLOOR - 0.1, z: p.z + Math.sin(a) * p.r, vx: Math.cos(a) * 0.8, vy: -0.3 - Math.random() * 0.4, vz: Math.sin(a) * 0.5, t: 0, life: 1.6 + Math.random(),
               s: 0.15 + p.r * 0.3, drag: 1.5, g: 0.05, grow: 1.0, sh: 'smoke', sc: 'dust', vi: (Math.random() * 4) | 0, al: 0.45, rot: Math.random() * TAU, vr: (Math.random() - 0.5) * 0.8 }); }
           if (p.g) killTarget(p.g, 0.5);
@@ -6787,63 +6828,139 @@ const SPI = {
     for (const m of s.m) if (!m.done && m.go) { R3.ball(m, 0.018, T().main, 1, 'energy'); R3.ball(m, 0.009, [255, 255, 255], 1, 'soft', 'sphL'); }
   };
 }
-// ไฟ: มังกรยุโรป 3 มิติ — ตัว/คอ/หางเป็นท่อเกล็ดดำไหม้ ปีกพังผืดแดงคล้ำมีเส้นเลือดลาวา ขา 4 ข้างมีกรงเล็บ หัวทรงลิ่มมีเขา (ไม่มีตา)
-const DRG_C = [46, 34, 30], DRG_W = [78, 24, 14];
+// ไฟ: มังกรเพลิง 3 มิติ — เกล็ดคมทีละแผ่น (ดำแดง → แดงเพลิง → ทองที่ท้อง) มีลาวาเรืองตามร่องเกล็ด เขาโค้ง ฟัน กรงเล็บ ปีกผืนใหญ่มีเส้นเลือดไฟ
+// วัสดุ 'cloth': 0.13 = เกล็ด (โคนเรืองไฟ ปลายทอง) · 0.08 = พังผืดปีก · 0.03 = หนังเรียบ
 const bez3 = (a, c, b, u) => add(add(mul(a, (1 - u) * (1 - u)), mul(c, 2 * u * (1 - u))), mul(b, u * u));
+const DS = 0.13, DM = 0.08, DH = 0.03, DGOLD = [255, 188, 84], DIVORY = [238, 218, 178], DHIDE = [72, 13, 11];
+const drgC = k => k < 0.45 ? lerpC([60, 11, 15], [176, 22, 18], k / 0.45) : lerpC([176, 22, 18], [238, 128, 34], (k - 0.45) / 0.55);       // 0 = กลางหลัง 1 = ข้างท้อง
+const wPt = (o, a, x, b, y, c, z) => V(o.x + a.x * x + b.x * y + c.x * z, o.y + a.y * x + b.y * y + c.y * z, o.z + a.z * x + b.z * y + c.z * z);
 Object.assign(SPI.fire, {
-  solid: null,
-  wing3(w, U) {
-    const E4 = [[w.T[0], w.C[0], w.T[1]], [w.T[1], w.C[1], w.T[2]], [w.T[2], w.C[2], w.T[3]], [w.T[3], w.C[3], w.Bf]];
-    for (const [a, c, b] of E4) R3.sheet((u, v) => lerp3(w.Wr, bez3(a, c, b, u), v), 4, 2, DRG_W, 1, 'lit');
-    R3.sheet((u, v) => lerp3(w.E, lerp3(w.Wr, w.Bf, u), v), 2, 1, DRG_W, 1, 'lit');
-    R3.sheet((u, v) => lerp3(w.S, lerp3(w.E, w.Bf, u), v), 2, 1, DRG_W, 1, 'lit');
-    R3.tube([w.S, w.E, w.Wr], f => U * (0.05 - 0.02 * f), DRG_C, 1, 'lit', { seg: 6 });
-    for (const p of w.T) { R3.tube([w.Wr, p], f => U * (0.025 - 0.018 * f), DRG_C, 1, 'lit', { seg: 5 }); R3.tube([w.Wr, lerp3(w.Wr, p, 0.5), p], U * 0.006, [255, 110, 30], 0.35, 'energy', { seg: 4 }); }
-    R3.cone(w.Wr, w.th, 0.015 * U, [200, 190, 170], 1, 'lit');
-    const edge = []; for (const [a, c, b] of E4) for (let i = 0; i < 4; i++) edge.push(bez3(a, c, b, i / 4)); edge.push(w.Bf);
-    R3.tube(edge, U * 0.012, [255, 120, 35], 0.55 * (0.8 + 0.2 * Math.sin(S.time * 17)), 'energy', { seg: 4 });   // ขอบปีกไหม้เป็นไฟ
-    for (const p of w.T) R3.ball(p, 0.06 * U, [255, 130, 40], 0.45, 'soft', 'sphL');
+  solid: null, hornC: f => lerpC([44, 16, 16], [255, 196, 96], f * f),
+  // เกล็ด 1 แผ่น: p = โคน · x = แนวขวาง · o = ชี้ออกจากตัว · l = แนวยาว (ไปทางหาง) · w ครึ่งกว้าง h หนา L ยาว · t = กระดกปลาย
+  scale(p, x, o, l, w, h, L, t, c, m = DS) { const ct = Math.cos(t), st = Math.sin(t), z = wPt(V(), l, ct, o, st, x, 0), y = wPt(V(), o, ct, l, -st, x, 0); R3.ell(p, mul(x, w), mul(y, h), mul(z, L), c, m, 'cloth', 'scale'); },
+  wing3(w, U, s) {
+    const P4 = [[w.T[0], w.C[0], w.T[1]], [w.T[1], w.C[1], w.T[2]], [w.T[2], w.C[2], w.T[3]], [w.T[3], w.C[3], w.Bf]], up = s.B.u, bil = U * (0.1 + 0.05 * Math.cos(s.fp)), nu = LO ? 6 : 10, nv = LO ? 6 : 9;
+    const C0 = [84, 8, 12], C1 = [206, 34, 14], C2 = [255, 150, 44], col = (q, v, u, dk) => { const vein = 0.72 + 0.28 * Math.abs(Math.sin(u * 9 + Math.sin(v * 7 + u * 5) * 1.3)), c = v < 0.6 ? lerpC(C0, C1, v / 0.6) : lerpC(C1, C2, Math.pow((v - 0.6) / 0.4, 1.7)), e = (0.55 + 0.45 * Math.sin(Math.PI * u)) * vein * dk; q[3] = c[0] * e; q[4] = c[1] * e; q[5] = c[2] * e; q[6] = DM; };
+    const pan = (f, vs) => R3.grid(nu, nv, (u, v, q) => { const p = f(u, v), b = bil * Math.sin(Math.PI * u) * Math.sin(Math.PI * Math.min(1, v * 0.62)); q[0] = p.x + up.x * b; q[1] = p.y + up.y * b; q[2] = p.z + up.z * b; col(q, vs[0] + (vs[1] - vs[0]) * v, u, 1); });
+    for (const [a, c, b] of P4) pan((u, v) => lerp3(w.Wr, bez3(a, c, b, u), v), [0, 1]);
+    pan((u, v) => lerp3(w.E, lerp3(w.Wr, w.Bf, u), v), [0, 0.45]); pan((u, v) => lerp3(w.S, lerp3(w.E, w.Bf, u), v), [0, 0.4]);
+    // แขนปีก: กล้ามเนื้อ + เกล็ดเรียงคม + นิ้วปีกโค้ง
+    R3.tube([w.S, lerp3(w.S, w.E, 0.5), w.E, lerp3(w.E, w.Wr, 0.5), w.Wr], (f, i) => U * [0.1, 0.075, 0.062, 0.05, 0.05][i], DHIDE, DH, 'cloth', { seg: 8 });
+    const na = LO ? 5 : 9; for (const [a, b, r] of [[w.S, w.E, 0.085], [w.E, w.Wr, 0.056]]) { const l = norm(sub(b, a)), o0 = norm(sub(up, mul(l, dot(up, l)))), x = cross(l, o0), L = len(sub(b, a)) / na; for (let i = 0; i < na; i++) for (const q of [-0.9, 0, 0.9]) { const o = wPt(V(), o0, Math.cos(q), x, Math.sin(q), l, 0), xx = cross(l, o); this.scale(wPt(lerp3(a, b, i / na), o, r * U * 0.8, l, 0, x, 0), xx, o, l, U * 0.038, U * 0.022, L * 2.1, 0.2, drgC(0.12 + 0.3 * Math.abs(q)), DS); } }
+    for (const p of w.T) { const m = add(lerp3(w.Wr, p, 0.5), mul(up, U * 0.05)); R3.tube([w.Wr, m, p, add(p, mul(norm(sub(p, m)), U * 0.12))], f => U * (0.036 - 0.034 * f), f => lerpC([70, 14, 14], DGOLD, f * f * f), DH, 'cloth', { seg: 6 }); }
+    const cl = norm(sub(w.Wr, w.E)); for (const k of [0, 1]) R3.tube([w.Wr, wPt(w.Wr, cl, U * 0.1, up, U * (0.12 - 0.08 * k), s.B.f, U * 0.03), wPt(w.Wr, cl, U * 0.12, up, U * (0.2 - 0.1 * k), s.B.f, U * 0.14)], f => U * 0.03 * (1 - f) + 0.001, this.hornC, DH, 'cloth', { seg: 6 });
+    // ขอบปีกลุกเป็นไฟ
+    const t = S.time, bk = mul(s.B.f, -1); P4.forEach(([a, c, b], j) => { const n = LO ? 2 : 4; for (let i = 0; i < n; i++) { const p = bez3(a, c, b, (i + 0.5) / n), h = U * (0.16 + 0.1 * Math.sin(t * 13 + i * 2 + j * 3)); R3.streak(wPt(p, bk, h * 0.8, V(0, -1, 0), h * 0.8, up, 0), wPt(p, bk, -h * 0.15, up, 0, up, 0), U * 0.07, 8 + ((i + j + ((t * 12) | 0)) & 3), FIRE_COL(0.35), 0.8); } });
   },
   body3(s) {
-    const R = s.R3, U = R.U, t = S.time, br = s.br || 0, pul = 0.65 + 0.35 * Math.sin(t * 6), sp = R.spine, n = sp.length;
-    const rOf = f => { const x = f * (n - 1), i = Math.min(n - 2, Math.floor(x)), k = x - i; return (sp[i].r + (sp[i + 1].r - sp[i].r) * k) * U; };
-    R3.tube(sp.map(o => o.p), rOf, DRG_C, 1, 'lit', { seg: PHONE ? 8 : 12 });
-    R3.tube(R.bel.slice(2, R.nBody), U * 0.03, [255, 100, 25], 0.15 + 0.6 * br, 'energy', { seg: 5 });          // ท้องเรืองเมื่อจะพ่นไฟ
-    R3.tube(R.flank.slice(1, R.nBody + 4), U * 0.012, [255, 120, 30], 0.5 * pul, 'energy', { seg: 4 });          // รอยแตกลาวาตามสีข้าง
-    for (const k of R.spikes) R3.cone(k[0], k[2], len(sub(k[2], k[0])) * 0.3, [62, 42, 34], 1, 'lit');
-    R3.cone(R.spade[0], R.spade[2], 0.09 * U, DRG_C, 1, 'lit');
-    const sd = norm(sub(R.spade[2], R.spade[0])); R3.stretch(R.spade[2], add(R.spade[2], mul(sd, 0.28 * U)), 0.06 * U, [255, 140, 40], 0.8, 'soft');   // พู่ไฟปลายหาง
-    for (const w of R.wings) this.wing3(w, U);
-    for (const l of R.legs) for (const L of [l.fore, l.hind]) {
-      R3.tube(L, f => U * (0.07 - 0.045 * f), DRG_C, 1, 'lit', { seg: 6 });
-      const e = L[3], d = norm(sub(L[3], L[2])); for (let c = -1; c <= 1; c++) R3.cone(e, add(e, mul(norm(add(d, V(c * 0.4, 0.3, 0))), 0.06 * U)), 0.012 * U, [210, 200, 180], 1, 'lit');
+    const R = s.R3, U = R.U, t = S.time, br = s.br || 0, sp = R.spine, n = sp.length, det = LO ? 1.5 : GFX.lv === 3 ? 0.8 : 1, B = s.B, puls = 0.75 + 0.25 * Math.sin(t * 5);
+    const at = x => { x = clamp(x, 0, n - 1.001); const i = x | 0, k = x - i, a = sp[i], b = sp[i + 1], p = lerp3(a.p, b.p, k), l = norm(sub(b.p, a.p)), q = lerp3(R.dors[i], R.dors[i + 1], k); let o = sub(q, p); o = norm(sub(o, mul(l, dot(o, l)))); return { p, l, o, x: cross(l, o), r: (a.r + (b.r - a.r) * k) * U, seg: len(sub(b.p, a.p)) }; };
+{ const nV = Math.round(n * (LO ? 1.6 : 3)), F = []; for (let j = 0; j <= nV; j++) F.push(at(0.02 + (n - 1.1) * j / nV));
+      R3.grid(LO ? 12 : 20, nV, (u, v, q) => { const f = F[Math.round(v * nV)], a = u * TAU, c = Math.cos(a), sn = Math.sin(a), y = v * nV / 3, b = clamp((-c - 0.2) * 3.5, 0, 1), sg = 0.62 + 0.38 * Math.abs(Math.sin(y * Math.PI * 1.5)), r = f.r * 0.96; q[0] = f.p.x + (f.o.x * c + f.x.x * sn) * r; q[1] = f.p.y + (f.o.y * c + f.x.y * sn) * r; q[2] = f.p.z + (f.o.z * c + f.x.z * sn) * r;
+        const C = lerpC(DHIDE, [214 * sg, 128 * sg, 44 * sg], b); q[3] = C[0]; q[4] = C[1]; q[5] = C[2]; q[6] = DH; }, true); }
+    // เกล็ดคลุมทั้งตัว + แผ่นท้องทอง
+    let x = 0.35, row = 0; while (x < n - 1.4) {
+      const f = at(x), Ls = clamp(f.r * 0.62, 0.05 * U, 0.17 * U) * det, w = Ls * 0.55, m = clamp(Math.round(4.3 * f.r / (w * 1.4)), 5, 17), tail = x > R.nBody;
+      for (let i = 0; i < m; i++) { const q = ((i + (row & 1 ? 0.5 : 0) + 0.25) / m * 2 - 1) * 2.2, k = Math.abs(q) / 2.2, c = Math.cos(q), sn = Math.sin(q), o = wPt(V(), f.o, c, f.x, sn, f.l, 0), xx = cross(f.l, o), v = 0.82 + 0.36 * hash(row * 7.3 + i); this.scale(wPt(f.p, o, f.r * 0.9, f.l, 0, xx, 0), xx, o, f.l, w, Ls * 0.3, Ls * 1.75, 0.2 + 0.16 * (1 - k), drgC(k * 0.95).map(z => z * v)); }
+      if (!tail || row & 1) this.scale(wPt(f.p, f.o, -f.r * 0.93, f.l, 0, f.x, 0), mul(f.x, -1), mul(f.o, -1), f.l, f.r * 0.74, Ls * 0.3, Ls * 2.2, 0.08, [226, 150, 58]);
+      x += Ls * 0.62 / Math.max(1e-4, f.seg); row++;
     }
-    const Hd = R.head, back = Hd[0], snout = Hd[10], fw = sub(snout, back), hc = mid(back, snout);
-    R3.ell(hc, mul(fw, 0.5), mul(norm(s.B.u), 0.065 * U * 1.35), mul(norm(s.B.r), 0.075 * U * 1.35), DRG_C, 1, 'lit');
-    R3.cone(hc, add(snout, mul(fw, 0.12)), 0.05 * U * 1.35, DRG_C, 1, 'lit');
-    R3.stretch(R.throat, R.jaw[1], 0.045 * U * 1.35, [36, 26, 22], 1, 'lit');
-    for (const h of R.horns) R3.tube([h[0], h[1], h[2]], f => h[3] * U * (1 - f) * 0.55 + 0.002, [84, 70, 58], 1, 'lit', { seg: 5 });
-    R3.tube(R.jaw, 0.008 * U, [255, 140, 40], 0.75, 'energy', { seg: 4 });                                     // รอยปากเรืองไฟ
-    R3.ball(R.chest, 0.16 * U, [255, 110, 30], 0.25 + 0.45 * br, 'soft'); R3.ball(R.throat, 0.08 * U, [255, 140, 40], 0.2 + 0.6 * br, 'soft');
-    if (br > 0.05 && s.aim && (!s.aim.r || liveT(s.aim))) {        // ไฟพ่นจากปาก: ธารก้อนไฟพุ่งเป็นกรวย
-      const m = R.mouth, to = xyz(s.aim), d = norm(sub(to, m)), Lb = Math.min(len(sub(to, m)) * 1.05, 2.4 * U) * br, nb = PHONE ? 6 : 9;
-      for (let j = 0; j < nb; j++) { const f = ((j / nb) + t * 2.2) % 1; R3.ball(add(add(m, mul(d, Lb * f)), mul(randUnit(), Lb * 0.05 * f)), U * (0.03 + 0.12 * f), FIRE_COL(f * 0.9), (1 - f * 0.6) * 0.8 * br, 'soft', 'sphL'); }
-      R3.tube([m, add(m, mul(d, Lb))], f => U * (0.02 + 0.1 * f), [255, 150, 50], 0.5 * br, 'soft', { seg: 6 });
-      R3.light(add(m, mul(d, Lb * 0.5)), [255, 140, 50], 2.5 * br, 1.5);
+    // ครีบหนามคมบนหลัง: ใหญ่ที่สุดตรงไหล่ เล็กลงไปทางหาง
+    for (let i = 0.6; i < n - 2; i += i < R.nNeck ? 0.8 : 1) { const f = at(i), h = U * (0.1 + 0.2 * Math.exp(-(((i - R.nNeck - 1) / 6) ** 2))) * (i > R.nBody ? 0.85 - 0.5 * (i - R.nBody) / (n - R.nBody) : 1), d = norm(wPt(V(), f.o, 1, f.l, 0.85, f.x, 0)), y = norm(cross(f.x, d)); R3.ell(wPt(f.p, f.o, f.r * 0.8, f.l, 0, f.x, 0), mul(f.l, h * 0.34), mul(f.x, h * 0.14), mul(d, h * 1.25), [120, 18, 14], DS, 'cloth', 'scale'); }
+    // ปลายหาง: ใบหอกคม 3 แฉก ลุกเป็นไฟ
+    { const e = R.spade[0], d = norm(sub(R.spade[2], e)), f = at(n - 2); for (const a of [-0.75, 0, 0.75]) { const q = norm(wPt(V(), d, Math.cos(a), f.o, Math.sin(a), f.x, 0)); R3.ell(e, mul(norm(cross(q, f.x)), U * 0.07), mul(f.x, U * 0.025), mul(q, U * (a ? 0.24 : 0.36)), [150, 24, 16], DS, 'cloth', 'scale'); }
+      for (let i = 0; i < 3; i++) R3.streak(wPt(e, d, U * (0.5 + 0.12 * i), V(0, -1, 0), U * 0.1 * i, d, 0), wPt(e, d, U * 0.05 * i, d, 0, d, 0), U * 0.1, 8 + ((i + ((t * 12) | 0)) & 3), FIRE_COL(0.25), 0.85); }
+    for (const w of R.wings) this.wing3(w, U, s);
+    // ขา: ต้นขาหนา เกล็ดคลุม กรงเล็บโค้ง 4 นิ้ว
+    for (const l of R.legs) for (const [L, tk] of [[l.fore, 0.075], [l.hind, 0.1]]) {
+      R3.tube(L, (f, i) => U * [tk, tk * 0.72, tk * 0.45, tk * 0.42][i], DHIDE, DH, 'cloth', { seg: 8 });
+      for (let g = 0; g < 2; g++) { const a = L[g], b = L[g + 1], d = norm(sub(b, a)), nn = LO ? 3 : 5, o0 = norm(sub(B.r, mul(d, dot(B.r, d)))), xx = cross(d, o0), Lk = len(sub(b, a)) / nn; for (let i = 0; i < nn; i++) for (const q of [0, 1.4, 2.8, -1.4]) { const o = wPt(V(), mul(o0, l.sd), Math.cos(q), xx, Math.sin(q), d, 0); this.scale(wPt(lerp3(a, b, i / nn), o, U * tk * (g ? 0.45 : 0.7), d, 0, d, 0), cross(d, o), o, d, U * tk * 0.62, U * 0.02, Lk * 2, 0.22, drgC(0.25 + 0.2 * hash(i + q))); } }
+      const e = L[3], d = norm(sub(L[3], L[2])), dn = mul(B.u, -1); for (let c = -1.5; c <= 1.5; c++) { const o = norm(wPt(V(), d, 1, B.r, c * 0.34, dn, 0.1)); R3.tube([e, wPt(e, o, U * 0.09, dn, -U * 0.02, d, 0), wPt(e, o, U * 0.16, dn, U * 0.06, d, 0)], f => U * 0.026 * (1 - f) + 0.001, f => lerpC([60, 22, 18], DIVORY, f), DH, 'cloth', { seg: 6 }); }
     }
-    R3.light(R.chest, [255, 120, 40], 1 + br, 1.2);
+    // หัว: กะโหลกทรงลิ่ม ขากรรไกรอ้าได้ ฟันเรียง เขาโค้งใหญ่ แผงหนามข้างแก้ม ตาเรืองไฟ
+    const H = R.Hp, o0 = H(0, 0, 0), hf = norm(sub(H(1, 0, 0), o0)), hu = norm(sub(H(0, 1, 0), o0)), hr = norm(sub(H(0, 0, 1), o0)), Q = len(sub(H(0.1, 0, 0), o0)) * 10, nu = LO ? 12 : 18, sg = (v, p) => Math.sign(v) * Math.pow(Math.abs(v), p);
+    const jo = 0.16 + 0.42 * br + (s.roarT > 0 ? 0.35 * Math.min(1, s.roarT * 4) : 0), cj = Math.cos(jo), sj = Math.sin(jo), J = (a, b, z) => { const db = b + 0.045; return H(cj * a + sj * db, -0.045 - sj * a + cj * db, z); };
+    const loft = (SE, F, c0, c1) => R3.grid(nu, (SE.length - 1) * 2, (u, v, q) => { const y = v * (SE.length - 1), i = Math.min(SE.length - 2, y | 0), k = y - i, A = SE[i], C = SE[i + 1], g = j => A[j] + (C[j] - A[j]) * k, th = u * TAU, sn = Math.sin(th), cs = Math.cos(th), p = F(g(0), (g(2) + g(3)) / 2 + (g(2) - g(3)) / 2 * sg(cs, 0.75), g(1) * sg(sn, 0.7)), c = lerpC(c0, c1, 0.5 - 0.5 * cs); q[0] = p.x; q[1] = p.y; q[2] = p.z; q[3] = c[0]; q[4] = c[1]; q[5] = c[2]; q[6] = DH; }, true);
+    loft([[-0.12, 0.05, 0.05, -0.03], [-0.05, 0.088, 0.1, -0.045], [0.05, 0.1, 0.115, -0.04], [0.12, 0.084, 0.088, -0.032], [0.21, 0.058, 0.06, -0.026], [0.3, 0.048, 0.056, -0.022], [0.37, 0.043, 0.054, -0.02], [0.41, 0.012, 0.026, -0.008]], H, [96, 14, 15], [196, 52, 24]);
+    loft([[-0.02, 0.076, -0.04, -0.09], [0.1, 0.07, -0.045, -0.086], [0.22, 0.05, -0.042, -0.075], [0.33, 0.036, -0.036, -0.066], [0.385, 0.01, -0.035, -0.05]], J, [150, 34, 18], [226, 120, 44]);
+    for (let r = 0; r < 7; r++) for (const z of [-1, 0, 1]) { const a = 0.36 - r * 0.062, k = Math.min(1, r / 4); this.scale(H(a, 0.05 + 0.06 * k, z * (0.03 + 0.045 * k)), hr, norm(wPt(V(), hu, 1, hr, z * 0.6, hf, 0)), mul(hf, -1), Q * (0.028 + 0.016 * k), Q * 0.02, Q * 0.12, 0.2, drgC(0.08 + 0.2 * Math.abs(z)).map(v => v * 1.25)); }
+    for (const z of [-1, 1]) {
+      const zr = mul(hr, z), hn = (P, r, m = 1) => R3.tube(P, (f, i) => Q * r * Math.pow(1 - f, 0.8) * (1 + 0.1 * (i & 1)) + 0.001, f => this.hornC(f * m), DH, 'cloth', { seg: 8 });
+      hn(Array.from({ length: 9 }, (_, i) => { const f = i / 8; return H(0.0 - 0.52 * f + 0.1 * f * f, 0.09 + 0.2 * Math.sin(f * 2.2), z * (0.055 + 0.17 * f - 0.05 * f * f)); }), 0.038);
+      hn(Array.from({ length: 6 }, (_, i) => { const f = i / 5; return H(-0.04 - 0.28 * f, 0.05 + 0.05 * Math.sin(f * 2.4), z * (0.085 + 0.13 * f)); }), 0.022);
+      for (let i = 0; i < 3; i++) hn([H(0.0 - i * 0.03, -0.0 - i * 0.03, z * 0.09), H(-0.08 - i * 0.035, -0.01 - i * 0.045, z * 0.14), H(-0.17 - i * 0.03, -0.005 - i * 0.06, z * 0.17)], 0.016);
+      this.scale(H(0.17, 0.066, z * 0.055), zr, norm(add(hu, mul(zr, 0.8))), mul(hf, -1), Q * 0.03, Q * 0.03, Q * 0.17, 0.32, [120, 18, 16]);      // สันคิ้ว
+      const ey = H(0.115, 0.052, z * 0.086); R3.ell(ey, mul(hf, Q * 0.021), mul(hu, Q * 0.0105), mul(hr, Q * 0.01), [255, 214, 90], 1, 'energy', 'sphL'); R3.ball(ey, Q * 0.03, [255, 150, 40], 0.75 * puls, 'soft');
+      R3.ball(H(0.385, 0.03, z * 0.026), Q * 0.009, [20, 4, 4], DH, 'cloth', 'sphL');
+      for (let i = 0; i < 7; i++) { const a = 0.385 - i * 0.04, big = i === 1 || i === 4 ? 1.8 : 1, hw = 0.03 + 0.02 * Math.min(1, i / 4), b0 = H(a, -0.012, z * hw); R3.cone(b0, H(a - 0.008, -0.012 - 0.03 * big, z * hw * 1.02), Q * 0.0085 * Math.sqrt(big), DIVORY, 1, 'lit'); if (i < 6) R3.cone(J(a - 0.02, -0.042, z * hw * 0.85), J(a - 0.026, -0.042 + 0.026 * big, z * hw * 0.88), Q * 0.0075, DIVORY, 1, 'lit'); }
+    }
+    R3.ball(H(0.2, -0.05, 0), Q * 0.1, [255, 120, 30], 0.35 + 0.65 * Math.max(br, s.roarT > 0 ? 0.6 : 0), 'soft');       // ไฟในปาก
+    R3.ball(R.chest, 0.34 * U, [255, 90, 24], (0.2 + 0.45 * br) * puls, 'soft'); R3.light(R.chest, [255, 110, 40], 1.2 + br, 1.2 * U);
+    // สะเก็ดไฟลอยจากตัว
+    for (let i = 0; i < (LO ? 14 : 34); i++) { const f = (hash(i) + t * (0.5 + 0.4 * hash(i + 9))) % 1, p = sp[(hash(i + 3) * (n - 3)) | 0].p, a = hash(i + 5) * TAU; R3.ball(V(p.x + Math.cos(a) * U * 0.35 * f, p.y - U * (0.1 + 0.9 * f), p.z + Math.sin(a) * U * 0.35 * f), U * 0.022 * (1 - f * 0.6), FIRE_COL(f * 0.7), 1 - f, 'soft'); }
+  },
+  // ไฟพ่นเป็นลำ: แกนขาวร้อน เปลวม้วนบานออก ควันท้ายลำ
+  breath3(m, c, br, U, seed = 0) {
+    const t = S.time, d = sub(c, m), L = len(d), dn = norm(d), [u, v] = R3.frame(dn), N = LO ? 30 : 64;
+    for (let i = 0; i < N; i++) { const f = ((i / N) + t * 2.1) % 1, g = f * Math.min(1, br * 1.4); if (g > br * 1.4) continue; const a = i * 2.4 + t * 3, r = L * 0.16 * Math.pow(g, 0.9) * hash(i + 2), p = wPt(lerp3(m, c, g), u, Math.cos(a) * r, v, Math.sin(a) * r, dn, 0); R3.ball(p, U * (0.05 + 0.24 * g) * (0.7 + 0.6 * hash(i)), FIRE_COL(0.05 + g * 0.85 * hash(i + 7)), 0.9 * (1 - 0.45 * g), 'soft'); }
+    R3.streak(m, lerp3(m, c, 0.95), U * 0.16, 2, [255, 214, 130], 0.9 * br); R3.streak(m, lerp3(m, c, 0.8), U * 0.07, 2, [255, 255, 235], br);
+    R3.light(lerp3(m, c, 0.5), [255, 140, 50], 2.2 * br, 1.6); R3.light(c, [255, 130, 40], 3.2 * br, 1.8);
+  },
+  // ---------- ฉากในสนาม: วงเวทเปิดกลางฟ้า → มังกรพุ่งออกมาคำราม → พ่นไฟค้างใส่ (ไหม้ทีละจังหวะ ต้องตั้งโล่) → โฉบลงตะปบ โล่แตก (ต้องหลบ) → บินข้ามหัวออกไป ----------
+  TK: { gate: 0.25, out: 0.75, hov: 1.6, br0: 1.85, br1: 4.15, ticks: [2.15, 2.6, 3.05, 3.5, 3.95], warn: 4.15, lock: 4.35, claw: 5.45, end: 6.8 }, TDMG: 4, CDMG: 14,
+  arStart(s) {
+    const foe = s.pl !== players[0], z = foe ? 4.4 : AR.DOP + 2.6; s.ar = true; s.foe = foe; s.U = (W > H ? 2.75 : 2.3) * (foe ? 0.66 : 1); s.fp = 0; s.br = 0; s.sc = 0.2; s.pass = { hov: true }; s.roarT = 0; s.tk = 0;
+    s.gate = V(0, foe ? -3.6 : -4.8, z + 5); s.hov = V(0, foe ? -2.9 : -3.9, z + (foe ? 0 : 0.6)); s.tgt = foe ? V(AR.AX, -1.1, 0) : V(0, -0.9, AR.DOP); s.h = xyz(s.gate);
+    this.arPose(s); sfx.fwoosh(1.2);
+  },
+  arPose(s) {
+    const t = s.t, K = this.TK, sm = (a, b) => { const q = clamp((t - a) / (b - a), 0, 1); return q * q * (3 - 2 * q); }, A = sm(K.out, K.hov), up = sm(K.warn, K.warn + 0.45), dv = Math.pow(clamp((t - K.claw + 0.4) / 0.4, 0, 1), 1.6), X = clamp((t - K.claw) / (K.end - K.claw), 0, 1);
+    const ck = V(s.tgt.x, -1.35 - 0.3 * s.U, s.tgt.z + 0.55 * s.U), p = lerp3(s.gate, s.hov, A); p.y -= 0.9 * Math.sin(A * Math.PI); p.y += 0.12 * Math.sin(s.fp) * (1 - dv); p.y -= 0.75 * up; p.z += 0.9 * up;      // ถอยตั้งหลักขึ้นสูงก่อนโฉบ
+    s.h = lerp3(p, ck, dv); if (X > 0) { const k = X * X * 0.8 + X * 0.2; s.h.z -= 19 * k; s.h.y -= 4.4 * Math.sin(Math.min(1, X * 1.15) * Math.PI / 2); s.h.x += 1.8 * X; }
+    s.sc = 0.25 + 0.75 * sm(K.out, K.out + 0.65); s.pass.hov = !(dv > 0.05 && X < 0.25); s.pass.dive = !s.pass.hov;
+    const lv = sm(K.claw + 0.1, K.claw + 0.6), dk = (0.15 + 0.85 * A) * (1 - lv), yaw = 0.16 * Math.sin(t * 1.3) * (1 - up), rl = 0.1 * Math.sin(t * 1.7) * (1 - dv) + 0.35 * lv, pit = 0.62 * dk + 0.3 * dv * (1 - lv);
+    const vf = V(Math.sin(yaw), 0, -Math.cos(yaw)), sd = V(Math.cos(yaw), 0, Math.sin(yaw)), u0 = norm(add(V(0, -Math.cos(rl), 0), mul(sd, Math.sin(rl)))), f = norm(add(mul(vf, Math.cos(pit)), mul(u0, Math.sin(pit)))), u = norm(sub(mul(u0, Math.cos(pit)), mul(vf, Math.sin(pit))));
+    s.B = { f, u, r: cross(f, u), dk }; s.R3 = this.rig(s);
+  },
+  arUpdate(s, dt) {
+    const t = s.t, K = this.TK; if (s.foe && t < K.lock) s.tgt.x += (AR.AX - s.tgt.x) * Math.min(1, dt * 12);      // ไล่ตามเราจนถึงจังหวะล็อกจุดตะปบ
+    s.fp += dt * (t < K.hov ? 9.5 : t > K.claw ? 11 : t > K.warn ? 8 : 6.2); s.roarT = Math.max(0, s.roarT - dt);
+    if (!s.r1 && t > K.hov - 0.35) { s.r1 = true; s.roarT = 0.7; sfx.roar(); shake(16); }
+    const br = t > K.br0 && t < K.br1; if (br && sfx.ok('breath', 170)) sfx.burn(0.4, 0.55); s.br = br ? Math.min(1, s.br + dt * 5) : Math.max(0, s.br - dt * 5); if (br && Math.random() < dt * 16) shake(4);
+    if (!s.r2 && t > K.warn) { s.r2 = true; s.roarT = 0.6; sfx.roar(); if (s.foe) { DODGE.warn = S.time + K.claw - K.warn; } }
+    while (s.tk < K.ticks.length && t >= K.ticks[s.tk]) { s.tk++; this.hit(s, this.TDMG, false); }
+    if (!s.boom && t >= K.claw) { s.boom = true; sfx.fslash?.(); sfx.boom(0.9); shake(30); this.hit(s, this.CDMG, true); }
+    S.dark = Math.max(S.dark, 0.6 * clamp(t * 1.6, 0, 1) * clamp((K.end - 0.4 - t) * 1.5, 0, 1)); this.arPose(s); return t < K.end;
+  },
+  // โดนจริง: ของเรา → หุ่น (ดวล: เครื่องเพื่อนเป็นคนตัดสินเอง) · ของเพื่อน → ตัวเรา
+  hit(s, dmg, claw) {
+    if (s.foe) { if (s.duel && DUEL.live) { const d2 = Math.max(1, Math.round(dmg * s.duel.dmg / DMG.special)); if (claw) clawLand(s.duel, d2, s.tgt.x); else land({ ...s.duel, dmg: d2, tick: true }, myCore()); if (claw) s.duel = null; } }
+    else if (DUM.on) { DUM.pend.push({ k: claw ? 'special' : 'tick', dmg: Math.round(dmg * (s.p > 1.2 ? 1.3 : 1)), at: S.time }); }
+  },
+  arDraw(s) {
+    const t = s.t, R = s.R3, U = s.U, raw = AR.raw; AR.raw = true;
+    const K = this.TK, g = clamp((t - 0.1) / 0.5, 0, 1) * clamp((2.3 - t) * 2, 0, 1); if (g > 0) { const c = s.gate, r = U * 2.1 * (0.4 + 0.6 * g); sigil3(c, V(0, 0, 1), r, g); R3.ball(c, r * 0.9, [255, 110, 30], 0.7 * g, 'soft'); const m = LO ? 16 : 30; for (let i = 0; i < m; i++) { const a = i / m * TAU + t * 1.5, h = U * (0.5 + 0.3 * Math.sin(t * 11 + i * 3)), d = V(Math.cos(a), Math.sin(a), 0); R3.streak(wPt(c, d, r * 1.02 + h, d, 0, d, 0), wPt(c, d, r * 0.92, d, 0, d, 0), U * 0.17, 8 + ((i + ((t * 12) | 0)) & 3), FIRE_COL(0.3), 0.85 * g); } }
+    if (t > K.out - 0.1) this.body3(s);
+    if (s.br > 0.02) this.breath3(R.mouth, s.tgt, s.br, U);
+    const k = clamp((t - K.br0 - 0.1) * 2, 0, 1) * clamp((K.end - t) * 1.6, 0, 1); if (k > 0) { const c = V(s.tgt.x, 0, s.tgt.z); R3.decal(V(c.x, -0.02, c.z), 1.7, 0, [10, 4, 2], 0.85 * k, 0, 'alpha'); const m = LO ? 5 : 9; for (let i = 0; i < m; i++) { const a = i * 2.4 + 0.4, r = 0.3 + 1.05 * Math.sqrt(i / m); flames3(V(c.x + Math.cos(a) * r, -0.02, c.z + Math.sin(a) * r * 0.8), (1.0 + 0.7 * hash(i)) * k, t, 0.8 * k, i * 3.3, LO ? 3 : 5); }
+      for (let i = 0; i < (LO ? 4 : 8); i++) { const f = (hash(i) + t * 0.45) % 1; R3.spr(V(c.x + Math.sin(i * 2.1) * 0.7, -0.8 - 2.4 * f, c.z + 0.4), 0.45 + 0.8 * f, 16 + (i & 3), [38, 30, 28], 0.42 * k * Math.sin(f * Math.PI), i + t * 0.4, 'alpha'); } }
+    const wn = clamp((t - K.warn) * 4, 0, 1) * clamp((K.claw + 0.1 - t) * 8, 0, 1); if (wn > 0) { const c = V(s.tgt.x, -0.05, s.tgt.z), q = clamp((t - K.warn) / (K.claw - K.warn), 0, 1), b = 0.75 + 0.25 * Math.sin(t * 26); R3.ring(c, V(0, 1, 0), CLAW_R, 0.035, [255, 60, 40], wn * b, 'energy'); R3.ring(c, V(0, 1, 0), CLAW_R * (1.02 - q), 0.02, [255, 120, 60], wn, 'energy'); R3.decal(c, CLAW_R * 1.15, 0, [255, 40, 20], 0.45 * wn * b, 0); }      // วงแดงบนพื้น = จุดที่จะโดนตะปบ
+    const cx = t - K.claw; if (cx > -0.04 && cx < 0.4) { const q = clamp((cx + 0.04) / 0.13, 0, 1), a = clamp((0.4 - cx) / 0.25, 0, 1); for (let i = 0; i < 4; i++) { const o = (i - 1.5) * 0.24, P = Array.from({ length: 9 }, (_, j) => { const f = j / 8 * q; return V(s.tgt.x + o + 0.85 - 1.7 * f, -2.25 + 2.1 * f, s.tgt.z - 0.35 - 0.35 * Math.sin(f * Math.PI)); }); if (q > 0.05) { R3.tube(P, f => 0.075 * Math.sin(Math.PI * clamp(f, 0.02, 0.98)), [255, 120, 40], a, 'energy', { seg: 5 }); R3.tube(P, f => 0.03 * Math.sin(Math.PI * clamp(f, 0.02, 0.98)), [255, 255, 235], a, 'add', { seg: 4 }); } } R3.light(V(s.tgt.x, -1, s.tgt.z - 0.4), [255, 130, 50], 5 * a, 2); }      // รอยกรงเล็บ 4 เส้น
+    R3.decal(V(s.h.x, -0.02, s.h.z), U * 1.6, 0, [0, 0, 0], 0.5 * s.sc, 0, 'alpha'); AR.raw = raw;
   },
   draw(s) {
+    if (s.ar) return this.arDraw(s);
     if (s.t < 1.2) sigil3(s.o, V(0, 0, 1), 0.28, Math.max(0, 1 - s.t / 1.2));      // วงเวทประตูไฟตอนมังกรโผล่
     if (s.trail) for (const f of s.trail) {                                         // ไฟลากพื้น: รอยไหม้ดำ + กองไฟลุก
       const k = f.t / f.life, a = Math.min(1, f.t / 0.08) * (1 - k * k);
       R3.ell(V(f.x, FLOOR - 0.004, f.z), V(0.2, 0, 0), V(0, 0.002, 0), V(0, 0, 0.12), [18, 5, 0], 0.4 * (1 - k), 'smoke', 'sphL');
-      flames3(V(f.x, FLOOR, f.z), 0.36 * f.k * (1 - 0.35 * k), S.time, 0.95 * a, f.sd, PHONE ? 2 : 3);
+      flames3(V(f.x, FLOOR, f.z), 0.36 * f.k * (1 - 0.35 * k), S.time, 0.95 * a, f.sd, LO ? 2 : 3);
     }
     if (s.end >= 0 || !s.R3 || (s.pass && s.pass.gap != null)) return;
-    this.body3(s);
+    this.body3(s); if (s.br > 0.05 && s.aim && (!s.aim.r || liveT(s.aim))) { const m = s.R3.mouth, to = xyz(s.aim), L = len(sub(to, m)); this.breath3(m, lerp3(m, to, Math.min(1, 2.4 * s.U / Math.max(0.01, L))), s.br, s.U * 0.7); }
   },
 });
+{ const st = SPI.fire.start, up = SPI.fire.update; SPI.fire.start = function (s) { if (AR.on && R3.ok) return this.arStart(s); st.call(this, s); s.U *= 1.25; }; SPI.fire.update = function (s, dt) { return s.ar ? this.arUpdate(s, dt) : up.call(this, s, dt); }; }
 // น้ำ: กำแพงคลื่นยักษ์ 3 มิติ (ผืนน้ำโค้ง สันม้วนไปข้างหน้า ฟองขาวตามสัน) ซัดเข้าหาจอ
 Object.assign(SPI.water, {
   solid: null,
@@ -6852,7 +6969,7 @@ Object.assign(SPI.water, {
     for (let L = 1; L >= 0; L--) {
       const z = s.z + L * 0.45, zt = Math.max(NEAR + 0.02, z - 0.35 - 0.1 * L), zb = z + 0.3, hw = halfW(Math.max(zb, 0.6)) * 1.4;
       const P = (u, v) => { const x = -hw + 2 * hw * u, yc = this.crest(s, x + L * 0.7) + L * 0.25; return V(x, yc + (FLOOR + 0.4 - yc) * Math.pow(v, 1.2), zt + (zb - zt) * v - 0.25 * Math.pow(1 - v, 3)); };
-      R3.sheet(P, PHONE ? 16 : 24, PHONE ? 5 : 7, (u, v) => lerpC([150, 225, 235], [18, 78, 118], Math.min(1, v * 1.4)), fade * (L ? 0.6 : 0.85), 'water');
+      R3.sheet(P, LO ? 16 : 24, LO ? 5 : 7, (u, v) => lerpC([150, 225, 235], [18, 78, 118], Math.min(1, v * 1.4)), fade * (L ? 0.6 : 0.85), 'water');
       const crest = []; for (let i = 0; i <= 16; i++) crest.push(P(i / 16, 0.02));
       R3.tube(crest, 0.05, [235, 248, 255], fade * (L ? 0.35 : 0.6), 'soft', { seg: 6 });
     }
@@ -6865,7 +6982,7 @@ Object.assign(SPI.water, {
 Object.assign(SPI.wind, {
   solid: null,
   draw(s) {
-    const fade = Math.max(0, Math.min(1, (s.dur - s.t) / 0.3, s.t / 0.3)), N = PHONE ? 8 : 11, M = PHONE ? 14 : 20;
+    const fade = Math.max(0, Math.min(1, (s.dur - s.t) / 0.3, s.t / 0.3)), N = LO ? 8 : 11, M = LO ? 14 : 20;
     for (let i = 0; i < N; i++) { const hy = i / (N - 1), c = this.axis(s, hy), r = this.R(s, hy);
       for (let j = 0; j < 2; j++) { const a = s.spin * (1.2 - hy * 0.5) + j * 3.1 + i * 0.7; R3.spr(V(c.x + Math.cos(a) * r * 0.7, c.y, c.z + Math.sin(a) * r * 0.45), r * 0.95 * (0.8 + 0.2 * Math.sin(i * 1.7 + j)), 16 + ((i + j) & 3), hy < 0.35 ? [150, 124, 94] : [168, 166, 156], (0.55 - hy * 0.25) * fade, Math.sin(a) * 0.12, 'alpha', 0.38); } }      // ริ้วฝุ่นแบนตามแนวหมุน
     for (let i = 0; i < M; i++) { const hy = i / (M - 1), c = this.axis(s, hy), r = this.R(s, hy), a0 = s.spin * (1.4 - hy * 0.6) + i * 0.8;
@@ -7188,7 +7305,7 @@ function bowAxes(d) {
 }
 // ธนูน้ำแข็งแบบ 3 มิติ: คันผลึกใสโค้งสองกิ่ง ใบผลึกขนนกงอกด้านนอก อัญมณีกลางคัน สายธนูแสง ลูกศรผลึกหัวเพชร
 function iceBow3(c, d, pp, k, g, a, nock, ready, K = 1) {
-  const ph = PHONE, M = ph ? 12 : 18, Y = 0.2 * (1 - 0.05 * k), Bk = 0.06 + 0.03 * k, R = 0.036 * (1 - 0.45 * k);
+  const ph = LO, M = ph ? 12 : 18, Y = 0.2 * (1 - 0.05 * k), Bk = 0.06 + 0.03 * k, R = 0.036 * (1 - 0.45 * k);
   const X = y => { const u = Math.max(0, y - 0.03) / 0.17; let x = 0.012 * Math.sin(Math.PI * Math.min(1, y / 0.06)) - Bk * u * u; if (y > 0.16) { const v = (y - 0.16) / 0.04; x += R * v * v; } return x; };
   const DX = y => (X(y + 0.002) - X(y - 0.002)) / 0.004;
   const Wd = u => (u < 0.15 ? 0.024 - 0.006 * u / 0.15 : 0.018 - 0.012 * Math.min(1, (u - 0.15) / 0.85));       // ด้ามหนา กิ่งเรียวลงไปปลาย
@@ -7256,7 +7373,7 @@ function iceBow3(c, d, pp, k, g, a, nock, ready, K = 1) {
 }
 function iceBow(c, d, pp, k, g, a, nock, ready, K = 1) {
   if (R3.ok) return iceBow3(c, d, pp, k, g, a, nock, ready, K);
-  const ph = PHONE, M = ph ? 12 : 18, Y = 0.19 * (1 - 0.05 * k), Bk = 0.062 + 0.03 * k, R = 0.034 * (1 - 0.45 * k);
+  const ph = LO, M = ph ? 12 : 18, Y = 0.19 * (1 - 0.05 * k), Bk = 0.062 + 0.03 * k, R = 0.034 * (1 - 0.45 * k);
   const X = y => { const u = Math.max(0, y - 0.03) / 0.16; let x = 0.012 * Math.sin(Math.PI * Math.min(1, y / 0.06)) - Bk * u * u; if (y > 0.15) { const v = (y - 0.15) / 0.04; x += R * v * v; } return x; };
   const DX = y => (X(y + 0.002) - X(y - 0.002)) / 0.004;
   const W = u => (u < 0.18 ? 0.017 + (0.0105 - 0.017) * u / 0.18 : 0.0105 + (0.003 - 0.0105) * (u - 0.18) / 0.82);
@@ -7866,7 +7983,7 @@ const OVL = {
     if (gk < 1) { const r = wB * 3; ctx.globalAlpha = 1; ctx.drawImage(fe[0], Lg - r, -r, r * 2, r * 2); ctx.drawImage(fe[2], Lg - r * 0.4, -r * 0.4, r * 0.8, r * 0.8); }   // หัวไฟที่กำลังกรีด
     ctx.restore();
     // ก้อนไฟลุกเรียงตามรอย + ลิ้นไฟพุ่งขึ้น
-    const n = PHONE ? 10 : 16, tq = (S.time * 12) | 0;
+    const n = LO ? 10 : 16, tq = (S.time * 12) | 0;
     for (let i = 0; i < n; i++) {
       const u = (i + 0.5) / n; if (u * Lt > Lg) break;
       const x = x0 + ca * Lt * u, y = y0 + sa * Lt * u, edge = 0.55 + 0.45 * Math.sin(Math.PI * u), hs = hash(i + o.sd);
@@ -7875,7 +7992,7 @@ const OVL = {
       fireTex(x, y - wB * 0.2, wB * (0.9 + 0.5 * hs), wB * (1.2 + 0.6 * hs), 0.6 + 1.6 * cool, i + tq, 0.55 * life);
       flameTongue(x + (hs - 0.5) * wB, y, wB * (0.45 + 0.3 * hs), h, Math.sin(o.t * 6 + i) * h * 0.25, 0.9 * life);
     }
-    if (!o.em) o.em = Array.from({ length: PHONE ? 30 : 50 }, () => ({ u: Math.random(), off: (Math.random() - 0.5) * wB, v: 120 + Math.random() * 380, s: (Math.random() - 0.5) * 160, r: 2 + Math.random() * 6 }));
+    if (!o.em) o.em = Array.from({ length: LO ? 30 : 50 }, () => ({ u: Math.random(), off: (Math.random() - 0.5) * wB, v: 120 + Math.random() * 380, s: (Math.random() - 0.5) * 160, r: 2 + Math.random() * 6 }));
     for (const m of o.em) {                                                                 // สะเก็ดไฟปลิวขึ้นจากรอย
       if (m.u * Lt > Lg) continue;
       const x = x0 + ca * Lt * m.u - sa * m.off + m.s * o.t, y = y0 + sa * Lt * m.u + ca * m.off - m.v * o.t + 140 * o.t * o.t;
@@ -7920,7 +8037,7 @@ function castSig(i, data = {}) {
   if (!s.o) s.o = V(0, 0.15, 0.9);
   if (!s.d) s.d = V(0, 0, -1);
   if (m.start(s) === false) return false;
-  PL.cd[key] = PL.cdMax[key] = Math.max(0.05, m.cd * cdMul() * (auraOn() ? AURA_CD : 1)); foeCast(key);
+  PL.cd[key] = PL.cdMax[key] = Math.max(0.05, cdSec(key, m.cd) * (auraOn() ? AURA_CD : 1)); foeCast(key);
   specials.push(s);
   sigLock(data.h, m.id); sigLock(data.h2, m.id); actHold(0.35);
   if (m.snd) m.snd(s);
@@ -8094,6 +8211,7 @@ function sigMouse(i, atPointer) {
   sfx.init(); use(players[0]);
   const m = SIG[T().k][i], key = SIGK[i];
   if (noMana(key) && cdLeft(key) <= 0) { S.notice = `มานาไม่พอ · ${m.name} ใช้ ${MP_COST[key]}`; S.noticeT = 1.5; return; }
+  if (isOff(key)) { S.notice = `${m.name} ปิดไว้ในหน้าตั้งค่าพลัง`; S.noticeT = 1.5; return; }
   if (!ready(key)) { S.notice = `${m.name} ยังไม่พร้อม · พักอีก ${cdLeft(key).toFixed(1)} วิ`; S.noticeT = 1.5; return; }
   const sx = atPointer && mouse.lt ? mouse.sx : W / 2, sy = atPointer && mouse.lt ? mouse.sy : H * 0.62;
   const o = unproj(sx, sy, Z0 * 0.85), g = nearestT(o), d = g ? norm(sub(g, o)) : V(0, 0, -1);
@@ -9147,9 +9265,9 @@ const polyAt = (P, u) => { const x = u * (P.length - 1), i = Math.min(P.length -
 Object.assign(sigM('fire', 'punch'), {
   draw(s) {          // หมัดไฟพุ่งเข้าจอ แล้ววงไฟระเบิดแผ่ลึกเข้าไปในฉาก
     if (!s.hit) { orb3(s.fb, s.R, 1, sub(s.to, s.from)); return; }
-    const c = unproj(s.sx, s.sy, s.wz), r = 0.25 + s.wz * 0.32, a = clamp(1 - (s.wz - 1) / 5, 0, 1), m = PHONE ? 14 : 20, sz = 0.7 + s.wz * 0.2;
+    const c = unproj(s.sx, s.sy, s.wz), r = 0.25 + s.wz * 0.32, a = clamp(1 - (s.wz - 1) / 5, 0, 1), m = LO ? 14 : 20, sz = 0.7 + s.wz * 0.2;
     for (let i = 0; i < m; i++) { const th = i / m * TAU + s.t * 0.6, rr = r * (0.9 + 0.2 * hash(i * 5)); R3.ball(add(c, V(Math.cos(th) * rr, Math.sin(th) * rr, 0)), (0.1 + 0.06 * hash(i * 3)) * sz, FIRE_COL(Math.min(0.95, 0.1 + (s.wz - 0.1) * 0.18)), 0.7 * a, 'soft', 'sphL'); }
-    for (let i = 0; i < (PHONE ? 6 : 9); i++) { const th = (i + 0.5) / (PHONE ? 6 : 9) * TAU + s.t * 0.6, p = add(c, V(Math.cos(th) * r, Math.sin(th) * r, 0));     // ลิ้นไฟพุ่งออกนอกวง + ควันจางๆ (ไม่มีวงเส้นบาง)
+    for (let i = 0; i < (LO ? 6 : 9); i++) { const th = (i + 0.5) / (LO ? 6 : 9) * TAU + s.t * 0.6, p = add(c, V(Math.cos(th) * r, Math.sin(th) * r, 0));     // ลิ้นไฟพุ่งออกนอกวง + ควันจางๆ (ไม่มีวงเส้นบาง)
       R3.stretch(p, add(p, V(Math.cos(th) * 0.12 * sz, Math.sin(th) * 0.12 * sz - 0.05, 0)), 0.05 * sz, FIRE_COL(0.3 + 0.5 * hash(i)), 0.6 * a, 'soft');
       if (s.wz > 1.2) R3.ball(add(p, V(0, -0.1 * sz, 0)), 0.14 * sz, [44, 36, 32], 0.3 * a * Math.min(1, s.wz - 1.2), 'smoke'); }
     R3.light(c, [255, 140, 50], 2.5 * a, r * 2);
@@ -9170,14 +9288,14 @@ Object.assign(sigM('fire', 'claw'), {
 });
 Object.assign(sigM('fire', 'rise'), {
   draw(s) {          // เสาไฟพวยพุ่งจากพื้น: ก้อนไฟซ้อนขึ้น ร้อนขาวที่โคน → ส้ม → แดงที่ยอด ส่ายไปมา + พื้นรอบเสาลุกไฟ
-    const n = PHONE ? 5 : 7;
+    const n = LO ? 5 : 7;
     for (const p of s.cols) {
       if (!p.up || !p.a) continue;
       const fl = (S.time * 12) | 0;
       for (let j = 0; j < n; j++) {        // ลิ้นไฟซ้อนกัน ไหลขึ้นเรื่อยๆ ร้อนขาวที่โคน → แดงที่ยอด ส่ายตามลม (สั้นลง ไม่เป็นแท่งตรง)
         const ph = (S.time * 1.5 + j / n + hash(p.x * 9 + j) * 0.3) % 1, y0 = p.h * 0.72 * ph, hh = p.h * (0.3 - 0.14 * ph), sw = Math.sin(S.time * 6 + j * 1.3 + p.x * 3) * p.r * 0.7 * ph;
         R3.streak(V(p.x + sw, FLOOR - y0 - hh, p.z), V(p.x + sw * 0.4, FLOOR - y0, p.z), p.r * (0.95 - 0.45 * ph), 8 + ((fl + j) & 3), FIRE_COL(0.05 + ph * 0.85), p.a * 0.75 * Math.min(1, ph * 8) * (1 - ph * 0.5)); }
-      const nb = PHONE ? 6 : 10;
+      const nb = LO ? 6 : 10;
       for (let j = 0; j < nb; j++) {       // ก้อนไฟม้วนลอยขึ้นตามเสา (ขอบขาดเป็นริ้ว) ทำให้ขอบเสาไม่ตรงเป็นเส้น + ควันดำที่ยอด
         const ph = (S.time * 0.9 + j / nb + hash(p.x * 5 + j) * 0.2) % 1, sw = Math.sin(S.time * 4 + j * 2.1 + p.x * 5) * p.r * (0.3 + 0.9 * ph), rr = p.r * (1.1 - 0.45 * ph) * (0.8 + 0.4 * hash(j + p.x));
         R3.fire(V(p.x + sw, FLOOR - p.h * (0.05 + 0.95 * ph), p.z), rr, FIRE_COL(0.1 + ph * 0.85), p.a * 0.8 * Math.min(1, ph * 6) * (1 - ph * 0.6));
@@ -9194,7 +9312,7 @@ Object.assign(sigM('water', 'sweep'), {
   solid: null,
   draw(s) {          // คลื่นม้วนจริงแบบ 3 มิติ: ผืนน้ำโค้งม้วน ฟองขาวที่สันคลื่น
     const d = s.dir, t = S.time, hm = this.hm, P = (u, v) => { const z = 1.3 + v * 3.6, h = 1.35 * hm(z, t), [dx, yf] = polyAt(WAVE_PROF, u); return V(s.x + d * dx, FLOOR - yf * h, z); };
-    R3.sheet(P, PHONE ? 12 : 16, PHONE ? 8 : 12, (u, v) => lerpC([40, 110, 150], [150, 225, 235], Math.min(1, polyAt(WAVE_PROF, u)[1])), 0.85, 'water');
+    R3.sheet(P, LO ? 12 : 16, LO ? 8 : 12, (u, v) => lerpC([40, 110, 150], [150, 225, 235], Math.min(1, polyAt(WAVE_PROF, u)[1])), 0.85, 'water');
     const crest = [], lip = []; for (let j = 0; j <= 10; j++) { crest.push(P(3 / 8, j / 10)); lip.push(P(5 / 8, j / 10)); }
     R3.tube(crest, 0.035, [235, 248, 255], 0.55, 'soft', { seg: 6 }); R3.tube(lip, 0.022, [235, 248, 255], 0.45, 'soft', { seg: 5 });
   },
@@ -9204,8 +9322,8 @@ Object.assign(sigM('water', 'whirl'), {
   draw(s) {          // น้ำวนจริง: แอ่งน้ำยุบเป็นกรวยหมุน แขนฟองเกลียวเข้าหากลาง กำแพงน้ำหมุนยกขึ้น
     const C = s.C, t = s.t, a = t < 0.4 ? t / 0.4 : t > 2.9 ? Math.max(0, (3.3 - t) / 0.4) : 1; if (a <= 0) return;
     const rOf = u => s.R * Math.pow(1 - u, 0.8) + 0.04, dip = u => 0.45 * u * u * a, at = (u, th, dy = 0) => V(C.x + Math.cos(th) * rOf(u), FLOOR + dip(u) + dy, C.z + Math.sin(th) * rOf(u) * 0.8);
-    R3.sheet((u, v) => at(u, v * TAU + s.spin * t * 2), PHONE ? 8 : 12, PHONE ? 20 : 28, u => lerpC([90, 170, 190], [8, 36, 60], u), 0.8 * a, 'water');
-    for (let k = 0; k < (PHONE ? 5 : 7); k++) { const pts = []; for (let i = 0; i <= 14; i++) { const u = i / 14 * 0.92; pts.push(at(u, k / 7 * TAU + s.spin * (t * 3.2 + u * 5.5), -0.012)); }
+    R3.sheet((u, v) => at(u, v * TAU + s.spin * t * 2), LO ? 8 : 12, LO ? 20 : 28, u => lerpC([90, 170, 190], [8, 36, 60], u), 0.8 * a, 'water');
+    for (let k = 0; k < (LO ? 5 : 7); k++) { const pts = []; for (let i = 0; i <= 14; i++) { const u = i / 14 * 0.92; pts.push(at(u, k / 7 * TAU + s.spin * (t * 3.2 + u * 5.5), -0.012)); }
       R3.tube(pts, f => 0.028 * (1 - f * 0.8), [232, 245, 248], f => 0.6 * a * (1 - f * 0.7), 'soft', { seg: 5 }); }
     for (let k = 0; k < 6; k++) { const y = FLOOR - k * 0.22 * Math.min(1, t * 1.5), r = 0.12 + k * 0.07, th0 = s.spin * t * (6 - k * 0.4) + k;
       R3.ring(V(C.x, y, C.z), V(0, 1, 0), r, 0.018, WATER_C, 0.7 * a * (1 - k / 7), 'water', th0, th0 + Math.PI * 1.3, 18); }
@@ -9239,7 +9357,7 @@ Object.assign(sigM('ice', 'grasp'), {
   draw(s) {          // คลื่นความเย็นแผ่เข้าไปในฉาก (ไอเย็นเป็นวง) + ผลึกน้ำแข็งงอกที่ปลายนิ้ว
     if (s.shat) return;
     const a = Math.max(0, 1 - (s.wz - s.o.z) / 6);
-    if (a > 0) { const f = s.wz / Math.max(0.2, s.o.z), c = V(s.o.x * f, s.o.y * f, s.wz), r = 0.2 + (s.wz - s.o.z) * 0.6, m = PHONE ? 14 : 20;
+    if (a > 0) { const f = s.wz / Math.max(0.2, s.o.z), c = V(s.o.x * f, s.o.y * f, s.wz), r = 0.2 + (s.wz - s.o.z) * 0.6, m = LO ? 14 : 20;
       for (let i = 0; i < m; i++) { const th = i / m * TAU + hash(i) * 0.2; R3.ball(add(c, V(Math.cos(th) * r, Math.sin(th) * r, 0)), (0.12 + 0.06 * hash(i + 3)) * (0.6 + r * 0.25), [225, 242, 255], 0.3 * a, 'smoke', 'sphL'); }
       R3.ring(c, V(0, 0, 1), r, 0.01 * (1 + r), ICE_C, 0.6 * a, 'ice', 0, TAU, 32);
       for (let i = 0; i < 8; i++) { const th = i / 8 * TAU + S.time * 0.5; glint3(add(c, V(Math.cos(th) * r, Math.sin(th) * r, 0)), 0.1, a, i * 3.3); } }
@@ -9376,7 +9494,7 @@ function drawOverlays() {
           ctx.beginPath(); ctx.moveTo(d.x + Math.sin(d.y * 0.05) * r * 0.1, d.y - d.tr); ctx.lineTo(d.x, d.y - ry * 0.5); ctx.stroke();
         }
         ctx.globalAlpha = fade;
-        if (VFX.bloom && r > 6 && nR < (PHONE ? 8 : 14)) {   // หักเหแสงจริง: ก๊อปภาพรอบๆ มากลับหัวย่อลงในหยด
+        if (VFX.bloom && r > 6 && nR < (LO ? 8 : 14)) {   // หักเหแสงจริง: ก๊อปภาพรอบๆ มากลับหัวย่อลงในหยด
           nR++;
           const X = Math.round(d.x * DPR), Y = Math.round(d.y * DPR), R = r * DPR, sr = Math.round(R * 2.6), sx = Math.max(0, X - sr), sy = Math.max(0, Y - sr), sw = Math.min(cv.width, X + sr) - sx, sh = Math.min(cv.height, Y + sr) - sy;
           if (sw > 4 && sh > 4) {
@@ -10202,13 +10320,17 @@ function closeSndPanel() { const p = $('#sndPanel'); if (!p.hidden) { p.hidden =
 const SET_MV = [['beam', 'กำมือแล้วปล่อย'], ['disc', 'ชี้นิ้ว'], ['gun', 'ชูสองนิ้ว'], ['fire', 'หงายมือ'], ['comp', 'อัดพลังสองมือ'], ['zap', 'แบสองมือเชื่อมกัน'], ['giant', 'ชูสองมือเหนือหัว'], ['storm', 'ชูมือเรียกฟ้า'], ['s0', 'ท่าเฉพาะธาตุ 1'], ['s1', 'ท่าเฉพาะธาตุ 2'], ['s2', 'ท่าเฉพาะธาตุ 3'], ['special', 'ท่าไม้ตาย'], ['shield', 'ไขว้แขน'], ['aura', 'กางแขน']];
 let setEl = -1;
 const setName = (E, k) => k[0] === 's' && k.length === 2 ? SIG[E.k][+k[1]].name : k === 'special' ? E.sp : k === 'fire' ? E.ball : k === 'comp' ? E.comp : k === 'zap' ? E.link : k === 'shield' ? E.shd : k === 'aura' ? E.aur : E.mv[k] || CD_TH[k];
+const cdBase = (E, k) => k[0] === 's' && k.length === 2 ? SIG[E.k][+k[1]].cd : COOLDOWN[k];
 function saveCfg() { try { localStorage.setItem(CFG_KEY, JSON.stringify(CFG)); } catch (e) {} }
 function syncSet() {
   $('#vCd').value = Math.round(CFG.cd * 100); $('#oCd').value = Math.round(CFG.cd * 100) + '%'; $('#vHp').value = CFG.hp; $('#oHp').value = CFG.hp; $('#vMp').value = CFG.mp; $('#oMp').value = CFG.mp > 300 ? 'ไม่จำกัด' : CFG.mp + '%'; $('#vDum').value = CFG.dum; $('#oDum').value = CFG.dum;
   $('#vLock').textContent = CFG.lock ? 'เปิด' : 'ปิด'; $('#vLock').setAttribute('aria-pressed', String(CFG.lock)); $('#vImp').textContent = CFG.impact ? 'เปิด' : 'ปิด'; $('#vImp').setAttribute('aria-pressed', String(CFG.impact));
   const E = ELEMS[setEl];
   $('#setEls').querySelectorAll('button').forEach((b, i) => { b.setAttribute('aria-selected', String(i === setEl)); const n = SET_MV.filter(([k]) => CFG.off[ELEMS[i].k + ':' + k]).length; b.lastChild.textContent = ELEMS[i].name + (n ? ` (ปิด ${n})` : ''); });
-  $('#setMoves').querySelectorAll('button').forEach((b, i) => { const [k, g] = SET_MV[i]; b.firstChild.innerHTML = ''; b.firstChild.append(setName(E, k)); const sm = document.createElement('small'); sm.textContent = k[0] === 's' && k.length === 2 ? SIG[E.k][+k[1]].gest : g; b.firstChild.append(sm); b.setAttribute('aria-pressed', String(!CFG.off[E.k + ':' + k])); });
+  [...$('#setMoves').children].forEach((r, i) => { const [k, g] = SET_MV[i], id = E.k + ':' + k, off = !!CFG.off[id], nm = r.querySelector('.nm'), base = cdBase(E, k), o = r.querySelector('output'), own = CFG.cds[id] != null, name = setName(E, k);
+    nm.firstChild.textContent = name; nm.lastChild.textContent = k[0] === 's' && k.length === 2 ? SIG[E.k][+k[1]].gest : g; r.classList.toggle('off', off);
+    const [m, p, t] = r.querySelectorAll('button'); m.hidden = p.hidden = base == null; o.classList.toggle('own', own); const v = base == null ? 0 : own ? CFG.cds[id] : base * CFG.cd; o.textContent = base == null ? '—' : (Math.round(v * 10) / 10) + ' วิ';
+    m.disabled = v <= 0; p.disabled = v >= 60; m.setAttribute('aria-label', 'ลดคูลดาวน์ ' + name); p.setAttribute('aria-label', 'เพิ่มคูลดาวน์ ' + name); t.textContent = off ? 'ปิด' : 'เปิด'; t.setAttribute('aria-pressed', String(!off)); t.setAttribute('aria-label', (off ? 'เปิดท่า ' : 'ปิดท่า ') + name); });
 }
 function closeSetPanel() { const p = $('#setPanel'); if (!p.hidden) { p.hidden = true; $('#tSet').setAttribute('aria-expanded', 'false'); } }
 $('#tSet').addEventListener('click', () => {
@@ -10216,7 +10338,14 @@ $('#tSet').addEventListener('click', () => {
   closeElPanel(); closeSndPanel(); setEl = players[0].el;
   if (!$('#setEls').childElementCount) {
     ELEMS.forEach((E, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.style.setProperty('--c', `rgb(${E.main})`); b.innerHTML = '<i class="dot"></i>'; b.append(E.name); b.addEventListener('click', () => { setEl = i; syncSet(); }); $('#setEls').append(b); });
-    SET_MV.forEach(([k]) => { const b = document.createElement('button'); b.type = 'button'; b.append(document.createElement('span')); b.addEventListener('click', () => { const id = ELEMS[setEl].k + ':' + k; if (CFG.off[id]) delete CFG.off[id]; else CFG.off[id] = 1; saveCfg(); syncSet(); }); $('#setMoves').append(b); });
+    SET_MV.forEach(([k]) => {
+      const r = document.createElement('div'); r.className = 'mv'; r.innerHTML = '<div class="nm"><b></b><small></small></div><div class="cdn"><button type="button">−</button><output></output><button type="button">+</button></div><button type="button" class="on"></button>';
+      const [m, p, t] = r.querySelectorAll('button'), id = () => ELEMS[setEl].k + ':' + k;
+      const step = d => { const v = CFG.cds[id()] ?? cdBase(ELEMS[setEl], k) * CFG.cd, q = d > 0 ? (v < 5 ? 0.5 : v < 20 ? 1 : 5) : (v <= 5 ? 0.5 : v <= 20 ? 1 : 5); CFG.cds[id()] = clamp(d > 0 ? Math.floor(v / q + 1.001) * q : Math.ceil(v / q - 1.001) * q, 0, 60); saveCfg(); syncSet(); };
+      for (const [b, d] of [[m, -1], [p, 1]]) { let h = 0, n = 0; const stop = () => { clearTimeout(h); h = 0; }, run = () => { if (b.disabled) return stop(); step(d); n++; h = setTimeout(run, n > 1 ? 90 : 420); };       // แตะ = ทีละขั้น · กดค้าง = เลื่อนไว
+        b.addEventListener('pointerdown', e => { if (e.button) return; n = 0; stop(); run(); }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, stop); b.addEventListener('contextmenu', e => e.preventDefault()); b.addEventListener('click', e => { if (!e.detail) step(d); }); }
+      r.querySelector('output').addEventListener('click', () => { delete CFG.cds[id()]; saveCfg(); syncSet(); });
+      t.addEventListener('click', () => { if (CFG.off[id()]) delete CFG.off[id()]; else CFG.off[id()] = 1; saveCfg(); syncSet(); }); $('#setMoves').append(r); });
   }
   syncSet();
 });
@@ -10228,9 +10357,14 @@ for (const id of ['#vLock', '#tLock']) $(id).addEventListener('click', () => { C
 function syncLock() { $('#tLock').setAttribute('aria-pressed', String(CFG.lock)); $('#tLock').title = CFG.lock ? 'พลังพุ่งเข้าหาเป้าเอง' : 'เล็งเองทั้งหมด พลาดได้'; }
 syncLock();
 $('#vImp').addEventListener('click', () => { CFG.impact = !CFG.impact; saveCfg(); syncSet(); });
-$('#setAll').addEventListener('click', () => { for (const [k] of SET_MV) delete CFG.off[ELEMS[setEl].k + ':' + k]; saveCfg(); syncSet(); });
-$('#setReset').addEventListener('click', () => { Object.assign(CFG, CFG_DEF, { off: {} }); saveCfg(); syncSet(); syncLock(); DUM.max = CFG.dum; dumReset(); });
+$('#setAll').addEventListener('click', () => { for (const [k] of SET_MV) { delete CFG.off[ELEMS[setEl].k + ':' + k]; delete CFG.cds[ELEMS[setEl].k + ':' + k]; } saveCfg(); syncSet(); });
+$('#setReset').addEventListener('click', () => { Object.assign(CFG, CFG_DEF, { off: {}, cds: {} }); saveCfg(); syncSet(); syncLock(); DUM.max = CFG.dum; dumReset(); });
 $('#setClose').addEventListener('click', closeSetPanel);
+// ---- ระดับกราฟิก ----
+const GFX_TH = [['ลื่น', 'เน้นประสิทธิภาพ: ลดความคมและรายละเอียด ให้ลื่นที่สุด'], ['สมดุล', 'ราบลื่นและสวยพอดี ลดรายละเอียดให้เองถ้าเครื่องเริ่มกระตุก'], ['คุณภาพ', 'เน้นสวย: ภาพคมขึ้น หญ้าแน่น รายละเอียดเต็ม'], ['สูงสุด', 'สำหรับเครื่องแรง: คมที่สุด หญ้าแน่นที่สุด ปรับทุกอย่างสุด']];
+function syncGfx() { $('#gfx').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === GFX.lv))); $('#gfx p').textContent = GFX_TH[GFX.lv][1]; }
+GFX_TH.forEach(([n], i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.addEventListener('click', () => { gfxApply(i); try { localStorage.setItem('hp_gfx', i); } catch (e) {} resize(); VILLAGE.grow?.(i); syncGfx(); }); $('#gfx .seg').append(b); });
+syncGfx();
 $('#tSound').addEventListener('click', () => {
   sfx.init(); sfx.applyVol();
   const p = $('#sndPanel'), open = p.hidden; p.hidden = !open; $('#tSound').setAttribute('aria-expanded', String(open));
@@ -10512,7 +10646,7 @@ function restoreSolo() {
 }
 function startCount() {
   if (!DUEL.on) return;
-  HP_MAX = clamp(CFG.hp, 50, 1000); FOE_MAX = DUEL.foeCfg ? DUEL.foeCfg.hp : 100; DUEL.rule = { hp: HP_MAX, cd: CFG.cd };
+  HP_MAX = clamp(CFG.hp, 50, 1000); FOE_MAX = DUEL.foeCfg ? DUEL.foeCfg.hp : 100; DUEL.rule = { hp: HP_MAX, cd: CFG.cd, cds: { ...CFG.cds } };
   DUEL.state = 'count'; DUEL.countT = 3.6; DUEL.live = false;
   DUEL.hp = HP_MAX; DUEL.foeHp = FOE_MAX; DUEL.pend.length = 0; DUEL.inc.length = 0;
   for (const pl of players) { pl.cd = {}; pl.cdMax = {}; pl.auraT = 0; pl.heat = 0; }
@@ -10585,6 +10719,23 @@ function foeSpecial(m) {
   use(players[0]);
 }
 function duelSpecialEnd(s) { if (s.duel && DUEL.live) land(s.duel, myCore()); }
+const CLAW_R = 1.35;
+// หลบ: คอมกด A/D หรือ ◀ ▶ · โหมดกล้องก้าวตัวไปข้างๆ จริงๆ · มือถือแตะปุ่มที่ขึ้นตอนมีวงแดง
+const DODGE = { x: 0, tx: 0, t: 0, cd: 0, warn: -9, bx: null }, DODGE_D = 2.3;
+function dodge(d) { if (!AR.on || S.time < DODGE.cd) return; DODGE.tx = d * DODGE_D; DODGE.t = S.time + 1; DODGE.cd = S.time + 1.5; sfx.fwoosh?.(0.35); }
+function dodgeTick(dt, gx, seen) {
+  const D = DODGE; if (S.time > D.t) D.tx = 0; D.x += (D.tx - D.x) * (1 - Math.exp(-dt * (D.tx ? 11 : 3.5)));
+  if (seen) { if (D.bx == null) D.bx = gx; const o = gx - D.bx, busy = S.time < D.cd; if (!busy && Math.abs(o) > 0.3) { dodge(Math.sign(o)); D.bx = gx; } else D.bx += o * (1 - Math.exp(-dt * (busy ? 4 : 0.5))); } else D.bx = null;
+  const w = S.time < D.warn && AR.on; if (dodgeEl.hidden === w) dodgeEl.hidden = !w;
+}
+const dodgeEl = $('#dodge'); for (const b of dodgeEl.querySelectorAll('button')) b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); dodge(+b.dataset.d); });
+addEventListener('keydown', e => { const d = { KeyA: -1, ArrowLeft: -1, KeyD: 1, ArrowRight: 1 }[e.code]; if (d && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !paused() && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) dodge(d); });
+// ตะปบ: โล่กันไม่อยู่ โล่แตก · หลบพ้นวงแดง = ไม่โดน
+function clawLand(m, dmg, x) {
+  DODGE.warn = -9; if (Math.abs(AR.AX - x) > CLAW_R - 0.1) { floatTxt('หลบทัน!', 'me', true); sfx.fwoosh(0.8); send({ t: 'res', id: m.id, dmg: 0, blocked: true, hp: DUEL.hp }); return; }
+  const sh = players[0].shield, had = sh.lvl > 0.4; if (had) { use(players[0]); breakShield(); DUEL.guard = false; sh.lvl = 0; startCD('shield'); floatTxt('โล่แตก!', 'me'); }
+  land({ ...m, dmg: had ? Math.round(dmg * 0.7) : dmg }, myCore());
+}
 // พลังของเพื่อนถึงตัวเรา: ตั้งโล่ทัน = โดนน้อย
 function land(m, pos) {
   const me = players[0], sh = me.shield, blocked = sh.lvl > 0.4;
@@ -10598,7 +10749,7 @@ function land(m, pos) {
     impactFrame(dmg >= 16 ? 2 : dmg >= 12 ? 1 : 0, m.e, false); burst3(pos, 90 + dmg * 3, 1.6 + dmg * 0.06, 0.03);
     rings.push({ x: pos.x, y: pos.y, z: pos.z, n: V(0, 0, 1), t: 0, life: 0.5, r0: 0.05, r1: 0.4 + dmg * 0.02, w: 0.03 });
     screenHit(ELEMS[m.e].k, Math.min(1, 0.3 + dmg / 30));
-    shake(12 + dmg); flash(0.15); DUEL.red = Math.min(1, 0.45 + dmg / 30); sfx.boom(Math.min(1, 0.4 + dmg / 30));
+    shake(m.tick ? 6 : 12 + dmg); if (!m.tick) flash(0.15); DUEL.red = Math.min(1, 0.45 + dmg / 30); sfx.boom(Math.min(1, 0.4 + dmg / 30));
   }
   use(players[0]); DUEL.mute = false;
   DUEL.hp = Math.max(0, DUEL.hp - dmg); DUEL.myHitT = S.time;
@@ -10818,7 +10969,7 @@ function dumCast(k) {
   if (!(k in DMG) || S.mode === 'intro') return;
   const dmg = Math.round(DMG[k] * (auraOn() ? 1.3 : 1));
   if (k === 'gun') { const g = DUM.pend.find(c => c.k === 'gun' && c.until > S.time); if (g) { g.until = S.time + DMG_WIN.gun; return; } }
-  if (k === 'special') { DUM.pend.push({ k, dmg, at: S.time + 1.6 }); return; }      // ท่าไม้ตาย: โดนเองหลังปล่อยครู่หนึ่ง
+  if (k === 'special') { if (!(AR.on && ELEMS[PL.el].k === 'fire')) DUM.pend.push({ k, dmg, at: S.time + 1.6 }); return; }      // ท่าไม้ตาย: โดนเองหลังปล่อยครู่หนึ่ง
   if (DUM.orphanT === S.time) { DUM.orphanT = -1; dumApply(k, dmg); return; }        // ชนจอในเฟรมเดียวกับที่ปล่อย
   DUM.pend.push({ k, dmg, until: S.time + DMG_WIN[k] });
 }
@@ -10832,10 +10983,10 @@ function dumHit() {
 function dumApply(k, dmg) {
   if (DUM.downT > 0) return;                           // หุ่นล้มอยู่: ไม่นับ
   const big = dmg >= 20;
-  DUM.combo = S.time - DUM.lastT < 2.5 ? DUM.combo + 1 : 1; DUM.best = Math.max(DUM.best, DUM.combo);
+  if (k !== 'tick') DUM.combo = S.time - DUM.lastT < 2.5 ? DUM.combo + 1 : 1; DUM.best = Math.max(DUM.best, DUM.combo);
   DUM.lastT = S.time; DUM.hitAt = S.time; DUM.wob = 1; impactFrame(IMPK[k]); if (k === 'special') arenaImpact();
   DUM.hp = Math.max(0, DUM.hp - dmg); DUM.total += dmg; DUM.hits++;
-  DUM.nums.push({ t: 0, v: dmg, k, x: (Math.random() - 0.5) * 0.5, big, combo: DUM.combo, e: players[0].el });
+  DUM.nums.push({ t: 0, v: dmg, k, x: (Math.random() - 0.5) * 0.5, big, combo: k === 'tick' ? 1 : DUM.combo, e: players[0].el });
   if (DUM.nums.length > 6) DUM.nums.shift();
   sfx.tone('triangle', big ? 340 : 520, big ? 140 : 260, 0.12, 0.14); if (big) sfx.boom(0.35);
   if (DUM.hp <= 0) { DUM.ko++; DUM.downT = 2.2; S.banner = { text: 'หุ่นล้ม!', sub: `ล้มครั้งที่ ${DUM.ko} · คอมโบ x${DUM.combo}`, e: players[0].el, t: 0 }; sfx.bigBoom?.(0.4); shake(10); }
@@ -11037,16 +11188,17 @@ void main(){ float c = cos(iP.w), s = sin(iP.w), t = aP.w, k = iC.w; vec3 p = aP
 precision mediump float; in vec3 vC; out vec4 o; void main(){ o = vec4(vC, 1.0); }`;
   const PG = R3.prog(VG, FG);
   const mk = (geo, ins) => { const v = gl.createVertexArray(), a = gl.createBuffer(), b = gl.createBuffer(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, a); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(geo), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 28, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 28, 16);
-    gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(ins), gl.STATIC_DRAW); for (const l of [2, 3]) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 4, gl.FLOAT, false, 32, (l - 2) * 16); gl.vertexAttribDivisor(l, 1); } gl.bindVertexArray(null); return { v, n: geo.length / 7, m: ins.length / 8 }; };
+    gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(ins), gl.STATIC_DRAW); for (const l of [2, 3]) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 4, gl.FLOAT, false, 32, (l - 2) * 16); gl.vertexAttribDivisor(l, 1); } gl.bindVertexArray(null); return { v, a, b, n: geo.length / 7, m: ins.length / 8 }; };
   const blade = []; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + rnd(), r = 0.03 + 0.09 * rnd(), x = Math.cos(a) * r, z = Math.sin(a) * r, h = 0.17 + 0.13 * rnd(), w = 0.011 + 0.006 * rnd(), lx = Math.cos(a + 0.5) * (0.04 + 0.07 * rnd()), lz = Math.sin(a + 0.5) * 0.05, wx = Math.cos(a * 2.1) * w, wz = Math.sin(a * 2.1) * w * 0.5;
     const P = [[x - wx, 0, z - wz, 0], [x + wx, 0, z + wz, 0], [x - wx * 0.75 + lx * 0.35, -h * 0.55, z - wz * 0.75 + lz * 0.35, 0.55], [x + wx * 0.75 + lx * 0.35, -h * 0.55, z + wz * 0.75 + lz * 0.35, 0.55], [x + lx, -h, z + lz, 1]], C = t => [0.13 + 0.62 * t * t + 0.1 * t, 0.27 + 0.62 * t, 0.05 + 0.13 * t];
     for (const j of [0, 1, 2, 1, 3, 2, 2, 3, 4]) blade.push(...P[j], ...C(P[j][3])); }
-  const gi = [], fi = [], nG = PHONE ? 2600 : 7000, nF = PHONE ? 110 : 300, spot = () => { for (;;) { const z = -2.6 + 21 * Math.pow(rnd(), 1.75), hw = 2.2 + (z + 3.2) * (W > H ? 1.05 : 0.7), x = rr(-hw, hw); if (Math.abs(x - pathX(z)) > 0.72 + 0.35 * rnd()) return [x, z]; } };
-  for (let i = 0; i < nG; i++) { const [x, z] = spot(), v = rnd(), q = 0.72 + 0.4 * (0.5 + 0.5 * Math.sin(x * 0.7 + Math.sin(z * 0.4) * 2) * Math.sin(z * 0.53 + x * 0.21)); let k = 1; for (const [a, b, r, d] of shade) { const e = Math.hypot(x - a, z - b) / r; if (e < 1) k = Math.min(k, 1 - d * (1 - e * e)); } gi.push(x, -HT(x, z) + 0.02, z, rnd() * TAU, (0.85 + 0.35 * v) * q * k, q * k, (0.9 - 0.2 * v) * q * k, 0.75 + 0.75 * rnd()); }
+  const spot = () => { for (;;) { const z = -2.6 + 21 * Math.pow(rnd(), 1.75), hw = 2.2 + (z + 3.2) * (W > H ? 1.05 : 0.7), x = rr(-hw, hw); if (Math.abs(x - pathX(z)) > 0.72 + 0.35 * rnd()) return [x, z]; } };
+  const grass = nG => { const gi = []; for (let i = 0; i < nG; i++) { const [x, z] = spot(), v = rnd(), q = 0.72 + 0.4 * (0.5 + 0.5 * Math.sin(x * 0.7 + Math.sin(z * 0.4) * 2) * Math.sin(z * 0.53 + x * 0.21)); let k = 1; for (const [a, b, r, d] of shade) { const e = Math.hypot(x - a, z - b) / r; if (e < 1) k = Math.min(k, 1 - d * (1 - e * e)); } gi.push(x, -HT(x, z) + 0.02, z, rnd() * TAU, (0.85 + 0.35 * v) * q * k, q * k, (0.9 - 0.2 * v) * q * k, 0.75 + 0.75 * rnd()); } return mk(blade, gi); };
   const fl = []; { const st = [0.2, 0.42, 0.1]; for (const j of [[-0.004, 0, 0, 0], [0.004, 0, 0, 0], [0.01, -0.27, 0, 1]]) fl.push(...j, ...st); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, b = a + 0.62, r = 0.042, t = -0.27; for (const [x, y, z, c] of [[0.01, t, 0, 0.6], [0.01 + Math.cos(a) * r, t - 0.01 + Math.sin(a) * r * 0.75, -0.012, 1], [0.01 + Math.cos(b) * r, t - 0.01 + Math.sin(b) * r * 0.75, -0.012, 1]]) fl.push(x, y, z, 1, c, c, c); } }
-  for (let i = 0; i < nF; i++) { const [x, z] = spot(), v = rnd(), c = v < 0.74 ? [0.16, 0.34, 1.05] : v < 0.9 ? [1.1, 1.05, 0.95] : [1.15, 0.85, 0.2]; fi.push(x, -HT(x, z), z, rr(-0.6, 0.6), ...c, 0.85 + 0.5 * rnd()); }
-  const GR = mk(blade, gi), FL = mk(fl, fi);
-  VILLAGE.tris = [nV / 3, GR.n / 3 * GR.m, FL.n / 3 * FL.m];
+  const flowers = nF => { const fi = []; for (let i = 0; i < nF; i++) { const [x, z] = spot(), v = rnd(), c = v < 0.74 ? [0.16, 0.34, 1.05] : v < 0.9 ? [1.1, 1.05, 0.95] : [1.15, 0.85, 0.2]; fi.push(x, -HT(x, z), z, rr(-0.6, 0.6), ...c, 0.85 + 0.5 * rnd()); } return mk(fl, fi); };
+  let GR = null, FL = null, gLv = -1;
+  VILLAGE.grow = lv => { if (lv === gLv) return; gLv = lv; for (const g of [GR, FL]) if (g) { gl.deleteVertexArray(g.v); gl.deleteBuffer(g.a); gl.deleteBuffer(g.b); } GR = grass(GFX.blades[lv]); FL = flowers(GFX.flowers[lv]); VILLAGE.tris = [nV / 3, GR.n / 3 * GR.m, FL.n / 3 * FL.m]; };
+  VILLAGE.grow(GFX.lv);
   R3.world = (pj, dep, Lk, nl, LP, LC) => {
     const E = [AR.ex, AR.ey, AR.ez], tm = S.time % 3600, K = 1 - 0.55 * clamp(R3.dark || 0, 0, 0.9);
     const set = P => { gl.useProgram(P.p); gl.uniform4f(P.u.uProj, ...pj); gl.uniform2f(P.u.uDep, ...dep); gl.uniform3f(P.u.uE, ...E); gl.uniform1f(P.u.uTm, tm); gl.uniform1f(P.u.uK, K); gl.uniform1i(P.u.uNL, nl); if (nl) { gl.uniform4fv(P.u.uLP, LP); gl.uniform3fv(P.u.uLC, LC); } };
@@ -11081,7 +11233,7 @@ function foeJoints() {       // เพื่อนในโหมดดวล: �
 function drawMage(id, J, f, el, o = {}) {      // f = 1 หันไปทาง +z (เห็นหลัง) · -1 หันหาเรา · ผ้าเป็นผืนมีรอยพับ ปักดิ้นทอง (วัสดุ 'cloth')
   const dt = Math.min(0.1, S.time - (MG[id]?.t ?? S.time)), M = MG[id] || (MG[id] = { j: {} }), k = 1 - Math.exp(-dt * 16); M.t = S.time;
   for (const n of ['sm', 'sl', 'sr', 'hd', 'wl', 'wr', 'el', 'er']) M.j[n] = M.j[n] && len(sub(M.j[n], J[n])) < 1.5 ? ease(xyz(M.j[n]), J[n], k || 1e-3) : xyz(J[n]);
-  const j = M.j, t = S.time, E = ELEMS[el], hi = !PHONE, zb = id === 'me' ? 0 : AR.DOP, G = [236, 186, 84], GD = [168, 116, 40], CL = o.cloth || [34, 38, 74], IN = o.inner || [58, 40, 84], RB = o.robe || [52, 56, 92], LE = [92, 58, 34], SK = [230, 180, 148], HR = o.hair || [206, 206, 218], EC = E.main;
+  const j = M.j, t = S.time, E = ELEMS[el], hi = !LO, zb = id === 'me' ? 0 : AR.DOP, G = [236, 186, 84], GD = [168, 116, 40], CL = o.cloth || [34, 38, 74], IN = o.inner || [58, 40, 84], RB = o.robe || [52, 56, 92], LE = [92, 58, 34], SK = [230, 180, 148], HR = o.hair || [206, 206, 218], EC = E.main;
   const C1 = 1, GO = 0.8, LT = 0.6, HA = 0.4, FL = 0.2, sin = Math.sin, cos = Math.cos, x0 = j.sm.x, y0 = j.sm.y, wd = sin(t * 1.3) * 0.012, sw = clamp((M.vx || 0), -1, 1);
   const set = (q, X, Y, Z, c, s, m) => { q[0] = X; q[1] = Y; q[2] = Z; q[3] = c[0] * s; q[4] = c[1] * s; q[5] = c[2] * s; q[6] = m; }, lp = (a, b, k2) => a + (b - a) * k2, sm = (a, b, v) => { const q = clamp((v - a) / (b - a), 0, 1); return q * q * (3 - 2 * q); };
   const prof = (T_, v) => { for (let i = 1; i < T_.length; i++) if (v <= T_[i][0]) { const a = T_[i - 1], b = T_[i], q = (v - a[0]) / (b[0] - a[0]), h = q * q * (3 - 2 * q); return a[1] + (b[1] - a[1]) * h; } return T_[T_.length - 1][1]; };
@@ -11199,7 +11351,8 @@ function arenaTick() {
   let gx = 0, gy = 0, gz = 1.4; if (cam && b.seen && b.p3) { gx = (b.p3[11].x + b.p3[12].x) / 2; gy = clamp((b.p3[11].y + b.p3[12].y) / 2, -0.7, 0.7); gz = clamp(b.z, 0.75, 4.5); } else if (cam) { gx = AR.PX; gy = AR.PY; gz = AR.PZ; }
   AR.PX += (gx - AR.PX) * k; AR.PY += (gy - AR.PY) * k; AR.PZ += (gz - AR.PZ) * k; AR.D0 = AR.PZ - NEAR;
   const fp = CFG.view === 1, T = fp ? { ex: 0, ey: -1.6, ez: -0.28, AX: 0, shy: -0.04 * H } : { ex: port ? -0.12 : -0.35, ey: port ? -2.45 : -2.5, ez: port ? -3.6 : -3.2, AX: port ? -0.55 : -1.35, shy: -0.16 * H };
-  for (const q in T) AR[q] += (T[q] - AR[q]) * kc; AR.fp = fp; AR.F = H * (port ? 0.74 : 0.86);
+  dodgeTick(dt > 1 ? 0 : dt, gx, cam && b.seen && b.p3); T.AX += DODGE.x; T.ex += DODGE.x * (fp ? 1 : 0.55);
+  for (const q in T) AR[q] += (T[q] - AR[q]) * (DODGE.tx || Math.abs(DODGE.x) > 0.05 ? 1 - Math.exp(-dt * 16) : kc); AR.fp = fp; AR.F = H * (port ? 0.74 : 0.86);
   if (!AR.shk) AR.shk = 0;
 }
 function drawArena() {
@@ -11210,7 +11363,7 @@ function drawArena() {
   AR.raw = false;
 }
 // พลังถึงตัวคู่ต่อสู้: ระเบิดตามธาตุที่ตัวเขา
-function arenaImpact(p) { if (!AR.on) return; const c = p ? V(clamp(p.x, -1.5, 1.5), clamp(p.y, -0.8, 1), NEAR + 0.03) : V((Math.random() - 0.5) * 0.03, (Math.random() - 0.5) * 0.05, NEAR + 0.03); use(players[0]); blasts.push({ x: c.x, y: c.y, z: c.z, t: 0, life: 0.6, R0: 0.03, R1: 0.24 }); burst3(c, PHONE ? 26 : 44, 0.7, 0.012, 0.6); rings.push({ x: c.x, y: c.y, z: c.z, n: V(0, 0, 1), t: 0, life: 0.45, r0: 0.03, r1: 0.4, w: 0.01 }); shake(5); }
+function arenaImpact(p) { if (!AR.on) return; const c = p ? V(clamp(p.x, -1.5, 1.5), clamp(p.y, -0.8, 1), NEAR + 0.03) : V((Math.random() - 0.5) * 0.03, (Math.random() - 0.5) * 0.05, NEAR + 0.03); use(players[0]); blasts.push({ x: c.x, y: c.y, z: c.z, t: 0, life: 0.6, R0: 0.03, R1: 0.24 }); burst3(c, LO ? 26 : 44, 0.7, 0.012, 0.6); rings.push({ x: c.x, y: c.y, z: c.z, n: V(0, 0, 1), t: 0, life: 0.45, r0: 0.03, r1: 0.4, w: 0.01 }); shake(5); }
 // กล้องมุมซ้ายบน + โครงกระดูก + บอกว่าอ่านท่าอะไรได้ / ใช้ท่าติดไหม
 const rrect = (x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); };
 function pipStatus() {           // [ข้อความ, สี] เขียว = อ่านติด เหลือง = กำลังอ่าน เทา = ยังไม่เห็น
