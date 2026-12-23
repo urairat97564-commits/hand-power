@@ -404,7 +404,7 @@ body:has(#dGuard:not([hidden])) #jump{bottom:calc(var(--vb,84px) + 152px)}
         </ul>
       </section>
       <section class="wide">
-        <h2>ท่าเฉพาะ<span id="sigHead">ธาตุ</span><small>แต่ละธาตุมี 3 ท่าที่ใช้มือไม่เหมือนกัน · เล่นด้วยคีย์บอร์ดกด Z X C</small></h2>
+        <h2>ท่าเฉพาะ<span id="sigHead">ธาตุ</span><small>แต่ละธาตุมี 3 ท่าที่ใช้มือไม่เหมือนกัน</small></h2>
         <ul class="moves" id="sigList"></ul>
       </section>
     </div>
@@ -474,6 +474,7 @@ body:has(#dGuard:not([hidden])) #jump{bottom:calc(var(--vb,84px) + 152px)}
   <div class="vrow"><label for="vLock">ล็อกเป้าคู่ต่อสู้<small>พลังหันเข้าหาคู่ต่อสู้เอง · ปิด = เล็งเองทั้งหมด (เลือกของใครของมัน)</small></label><button id="vLock" aria-pressed="true"></button></div>
   <div class="vrow"><label for="vImp">อิมแพคเฟรม<small>ท่าใหญ่โดนเป้าแล้วภาพหยุดแวบเป็นขาวดำ · ปิดได้ถ้าแสบตา</small></label><button id="vImp" type="button" aria-pressed="true">เปิด</button></div>
   <div class="vrow"><label for="vWalk">เดินด้วยตัวจริง<small>โหมดกล้อง: ก้าวซ้ายขวา/เข้าใกล้/ถอย = เดิน กลับที่เดิม = หยุด · กระโดดจริง = กระโดด</small></label><button id="vWalk" aria-pressed="true">เปิด</button></div>
+  <div class="vrow"><label for="vKeys">ปุ่มลัดของท่า<small>สำหรับคีย์บอร์ด · Z X C = ท่าพิเศษ · F ค้าง = โล่ตอนดวล · ปิดไว้จะไม่กดโดนตอนเดิน</small></label><button id="vKeys" type="button" aria-pressed="false">ปิด</button></div>
   <h3>ตั้งทีละท่า<small>คูลดาวน์เป็นวินาที · แตะตัวเลขเพื่อกลับค่าเดิม</small></h3>
   <div id="setEls" role="tablist" aria-label="เลือกธาตุ"></div>
   <div id="setMoves"></div>
@@ -1381,7 +1382,7 @@ const S = { mode: 'intro', time: 0, shake: 0, flash: 0, targets: true, bones: tr
   light: -1, lightT: 0, tip: '', tipCand: '', tipT: 0, dark: 0, banner: null, ovl: [] };
 // ---- พักพลัง (แยกของใครของมัน ตามผู้เล่นที่กำลังทำงานอยู่ PL) ----
 // ตั้งค่าการใช้พลัง (ปุ่ม ตั้งค่า): cd = คูณคูลดาวน์ · hp = เลือดผู้เล่นตอนดวล · dum = เลือดหุ่น · off = ท่าที่ปิดไว้ { 'fire:beam': 1 }
-const CFG_KEY = 'hp_power_cfg', CFG_DEF = { cd: 1, hp: 100, dum: 100, mp: 100, lock: true, impact: true, walk: true, view: 0, off: {}, cds: {} };
+const CFG_KEY = 'hp_power_cfg', CFG_DEF = { cd: 1, hp: 100, dum: 100, mp: 100, lock: true, impact: true, walk: true, keys: false, view: 0, off: {}, cds: {} };       // keys = ปุ่มลัดของท่าบนคีย์บอร์ด (ค่าเริ่มต้นปิด)
 const CFG = (() => { try { const c = Object.assign({}, CFG_DEF, JSON.parse(localStorage.getItem(CFG_KEY) || '{}')); c.off = Object.assign({}, c.off); c.cds = Object.assign({}, c.cds); return c; } catch (e) { return { ...CFG_DEF, off: {}, cds: {} }; } })();
 const isOff = k => !!CFG.off[ELEMS[PL.el].k + ':' + k];
 const cdMul = () => DUEL.live && DUEL.rule ? DUEL.rule.cd : CFG.cd;       // ดวล: ใช้ค่าของตัวเอง (ล็อกไว้ตอนเริ่มรอบ)
@@ -10352,8 +10353,8 @@ function hintGeneric() {
     if (players.some(p => p.body.seen) && S.body) return ['ชูสองมือ ชูมือเดียว กางแขน ไขว้แขน ประกบมือ หรือชูแขน+กางแขนร่ายท่าไม้ตาย', -1];
     return [is2P() ? 'ยืนเคียงกันหน้ากล้อง: คนซ้ายจอ = P1 คนขวาจอ = P2' : 'ยกมือขึ้นมาให้กล้องเห็น', -1];
   }
-  if (AR.on) return [document.body.matches('.touch,.phone') ? 'แตะค้าง = ชาร์จ · ปล่อย = ยิง · แตะสองที = ไม้ตาย' : 'กดค้าง = ชาร์จ · ปล่อย = ยิง · คลิกสองครั้ง = ท่าไม้ตาย · W A S D = เดิน · Space = กระโดด', -1];
-  return ['กดค้างเพื่อชาร์จ · ปล่อยเฉยๆ = พุ่งใส่จอ · สะบัด = ยิงไปทางนั้น · แตะสองครั้ง = ท่าไม้ตาย · คีย์ Z X C = ท่าเฉพาะธาตุ', -1];
+  if (AR.on) return [document.body.matches('.touch,.phone') ? 'แตะค้าง = ชาร์จ · ปล่อย = ยิง · แตะสองที = ไม้ตาย' : 'กดค้าง = ชาร์จ · ปล่อย = ยิง · คลิกสองครั้ง = ท่าไม้ตาย · W A S D = เดิน · Space = กระโดด' + (CFG.keys ? ' · Z X C = ท่าพิเศษ' : ''), -1];
+  return ['กดค้างเพื่อชาร์จ · ปล่อยเฉยๆ = พุ่งใส่จอ · สะบัด = ยิงไปทางนั้น · แตะสองครั้ง = ท่าไม้ตาย' + (CFG.keys ? ' · คีย์ Z X C = ท่าเฉพาะธาตุ' : ''), -1];
 }
 function hintNow() {
   const g = hintGlobal(); if (g) return g;
@@ -10764,8 +10765,10 @@ addEventListener('keydown', e => {
   // ปุ่มเลข 1–7 = เปลี่ยนธาตุ P1 · กด Shift ค้าง = เปลี่ยนธาตุ P2
   const n = +(e.code.match(/^Digit(\d)$/) || [])[1];
   if (n >= 1 && n <= ELEMS.length && !e.ctrlKey && !e.metaKey && !e.altKey) setElem(e.shiftKey ? 1 : 0, n - 1);
-  // Z X C = ท่าเฉพาะธาตุ 3 ท่าของ P1 (ปล่อยตรงตำแหน่งเมาส์) · Q W E ใช้ได้เฉพาะนอกสนาม (ในสนาม W = เดิน)
-  const si = (AR.on ? { KeyZ: 0, KeyX: 1, KeyC: 2, KeyQ: 0, KeyE: 2 } : { KeyZ: 0, KeyX: 1, KeyC: 2, KeyQ: 0, KeyW: 1, KeyE: 2 })[e.code];
+  // ปุ่มลัดของท่า: ปิดไว้เป็นค่าเริ่มต้น เปิดได้ในตั้งค่าพลัง (CFG.keys)
+  // Z X C = ท่าเฉพาะธาตุ 3 ท่าของ P1 (ปล่อยตรงตำแหน่งเมาส์) · Q W E ใช้ได้เฉพาะนอกสนาม (ในสนามอยู่ติดปุ่มเดิน กดพลาดง่าย)
+  if (!CFG.keys) return;
+  const si = (AR.on ? { KeyZ: 0, KeyX: 1, KeyC: 2 } : { KeyZ: 0, KeyX: 1, KeyC: 2, KeyQ: 0, KeyW: 1, KeyE: 2 })[e.code];
   if (si != null && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) sigMouse(si, true);
 });
 function toggle(id, fn) {
@@ -10812,7 +10815,7 @@ const cdBase = (E, k) => k[0] === 's' && k.length === 2 ? SIG[E.k][+k[1]].cd : C
 function saveCfg() { try { localStorage.setItem(CFG_KEY, JSON.stringify(CFG)); } catch (e) {} }
 function syncSet() {
   $('#vCd').value = Math.round(CFG.cd * 100); $('#oCd').value = Math.round(CFG.cd * 100) + '%'; $('#vHp').value = CFG.hp; $('#oHp').value = CFG.hp; $('#vMp').value = CFG.mp; $('#oMp').value = CFG.mp > 300 ? 'ไม่จำกัด' : CFG.mp + '%'; $('#vDum').value = CFG.dum; $('#oDum').value = CFG.dum;
-  $('#vLock').textContent = CFG.lock ? 'เปิด' : 'ปิด'; $('#vLock').setAttribute('aria-pressed', String(CFG.lock)); $('#vImp').textContent = CFG.impact ? 'เปิด' : 'ปิด'; $('#vImp').setAttribute('aria-pressed', String(CFG.impact)); $('#vWalk').textContent = CFG.walk ? 'เปิด' : 'ปิด'; $('#vWalk').setAttribute('aria-pressed', String(CFG.walk));
+  $('#vLock').textContent = CFG.lock ? 'เปิด' : 'ปิด'; $('#vLock').setAttribute('aria-pressed', String(CFG.lock)); $('#vImp').textContent = CFG.impact ? 'เปิด' : 'ปิด'; $('#vImp').setAttribute('aria-pressed', String(CFG.impact)); $('#vWalk').textContent = CFG.walk ? 'เปิด' : 'ปิด'; $('#vWalk').setAttribute('aria-pressed', String(CFG.walk)); $('#vKeys').textContent = CFG.keys ? 'เปิด' : 'ปิด'; $('#vKeys').setAttribute('aria-pressed', String(CFG.keys));
   const E = ELEMS[setEl];
   $('#setEls').querySelectorAll('button').forEach((b, i) => { b.setAttribute('aria-selected', String(i === setEl)); const n = SET_MV.filter(([k]) => CFG.off[ELEMS[i].k + ':' + k]).length; b.lastChild.textContent = ELEMS[i].name + (n ? ` (ปิด ${n})` : ''); });
   [...$('#setMoves').children].forEach((r, i) => { const [k, g] = SET_MV[i], id = E.k + ':' + k, off = !!CFG.off[id], nm = r.querySelector('.nm'), base = cdBase(E, k), o = r.querySelector('output'), own = CFG.cds[id] != null, name = setName(E, k);
@@ -10844,6 +10847,7 @@ $('#vDum').addEventListener('input', e => { CFG.dum = +e.target.value; saveCfg()
 for (const id of ['#vLock', '#tLock']) $(id).addEventListener('click', () => { CFG.lock = !CFG.lock; saveCfg(); syncLock(); if (!$('#setPanel').hidden) syncSet(); });
 function syncLock() { $('#tLock').setAttribute('aria-pressed', String(CFG.lock)); $('#tLock').title = CFG.lock ? 'พลังพุ่งเข้าหาเป้าเอง' : 'เล็งเองทั้งหมด พลาดได้'; }
 syncLock();
+$('#vKeys').addEventListener('click', () => { CFG.keys = !CFG.keys; saveCfg(); syncSet(); });
 $('#vWalk').addEventListener('click', () => { CFG.walk = !CFG.walk; saveCfg(); syncSet(); });
 $('#vImp').addEventListener('click', () => { CFG.impact = !CFG.impact; saveCfg(); syncSet(); });
 $('#setAll').addEventListener('click', () => { for (const [k] of SET_MV) { delete CFG.off[ELEMS[setEl].k + ':' + k]; delete CFG.cds[ELEMS[setEl].k + ':' + k]; } saveCfg(); syncSet(); });
@@ -11433,9 +11437,9 @@ dEl('dQuit').addEventListener('click', () => { dEl('duelEnd').hidden = true; due
   const on = v => e => { e.preventDefault(); DUEL.guard = v; g.classList.toggle('on', v); if (v) sfx.init(); };
   g.addEventListener('pointerdown', on(true)); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) g.addEventListener(ev, on(false));
   g.addEventListener('contextmenu', e => e.preventDefault());
-  // คอม: กด F ค้าง = ตั้งโล่ (นอกสนามใช้ Space ได้ด้วย)
-  addEventListener('keydown', e => { if ((e.code === 'KeyF' || (e.code === 'Space' && !AR.on)) && DUEL.on && S.mode !== 'intro' && !/^(INPUT|TEXTAREA|BUTTON)$/.test(e.target.tagName || '')) { e.preventDefault(); DUEL.guard = true; g.classList.add('on'); } });
-  addEventListener('keyup', e => { if (e.code === 'KeyF' || e.code === 'Space') { DUEL.guard = false; g.classList.remove('on'); } });
+  // คอม: กด F ค้าง = ตั้งโล่ (นอกสนามใช้ Space ได้ด้วย) · ใช้ได้เมื่อเปิดปุ่มลัดในตั้งค่า
+  let kg = false; addEventListener('keydown', e => { if (CFG.keys && (e.code === 'KeyF' || (e.code === 'Space' && !AR.on)) && DUEL.on && S.mode !== 'intro' && !/^(INPUT|TEXTAREA|BUTTON)$/.test(e.target.tagName || '')) { e.preventDefault(); kg = DUEL.guard = true; g.classList.add('on'); } });
+  addEventListener('keyup', e => { if (kg && (e.code === 'KeyF' || e.code === 'Space')) { kg = DUEL.guard = false; g.classList.remove('on'); } });
 }
 // ลิงก์ชวนเพื่อน ?room=ABCD: เข้าห้องให้อัตโนมัติ
 if (QS.get('room')) {
