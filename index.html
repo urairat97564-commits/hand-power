@@ -243,6 +243,16 @@ body.arena #duelHud{top:8px}
 #dNote{grid-column:1/-1;margin:0;text-align:center;font:600 14px/1.3 Kanit,system-ui,sans-serif;color:#ffe08a}
 #dNote[hidden]{display:none}
 #dGuard{position:fixed;z-index:2;right:14px;bottom:calc(var(--bb,96px) + 10px);width:92px;height:92px;border-radius:50%;font:700 17px/1.15 Kanit,system-ui,sans-serif;background:rgba(70,150,255,.25);border:2px solid rgba(150,210,255,.75);touch-action:none;-webkit-touch-callout:none;padding:0}
+#joy,#jump{display:none;position:fixed;z-index:2;touch-action:none;-webkit-user-select:none;user-select:none}
+body.arena.phone #joy,body.arena.touch #joy{display:block}
+body.arena.phone #jump,body.arena.touch #jump{display:block}
+#joy{left:14px;bottom:calc(var(--vb,84px) + 52px);width:118px;height:118px;border-radius:50%;background:radial-gradient(circle,rgba(10,14,24,.3) 58%,rgba(10,14,24,.5));border:2px solid rgba(236,196,110,.6)}
+#joy i{position:absolute;inset:32px;border-radius:50%;background:radial-gradient(circle at 36% 30%,#fff3cf,#d9a441 45%,#7a4f15);box-shadow:0 2px 10px rgba(0,0,0,.5);opacity:.85}
+#joy.on{border-color:#ffe0a0}
+#jump{right:14px;bottom:calc(var(--vb,84px) + 62px);width:80px;height:80px;border-radius:50%;padding:0;font:700 14px/1.2 Kanit,system-ui,sans-serif;color:#fff;background:rgba(10,14,24,.5);border:2px solid rgba(236,196,110,.6)}
+body.arena #dGuard{bottom:calc(var(--vb,84px) + 50px)}
+body:has(#dGuard:not([hidden])) #jump{bottom:calc(var(--vb,84px) + 152px)}
+@media(max-height:520px){#joy{bottom:calc(var(--vb,84px) + 12px)}#jump{bottom:calc(var(--vb,84px) + 18px)}body.arena #dGuard{bottom:calc(var(--vb,84px) + 8px)}body:has(#dGuard:not([hidden])) #jump{right:120px;bottom:calc(var(--vb,84px) + 14px)}}
 #dodge{position:fixed;z-index:6;left:0;right:0;top:36%;display:flex;justify-content:space-between;align-items:center;padding:0 12px;pointer-events:none;animation:dgp .28s infinite alternate}
 #dodge[hidden]{display:none}
 #dodge button{pointer-events:auto;width:88px;height:88px;border-radius:50%;font:700 18px/1.15 Kanit,system-ui,sans-serif;color:#fff;background:rgba(150,20,10,.75);border:3px solid #ff8a4a;touch-action:none}
@@ -356,7 +366,7 @@ body.arena #duelHud{top:8px}
         </ul>
       </section>
       <section class="wide">
-        <h2>ท่าเฉพาะ<span id="sigHead">ธาตุ</span><small>แต่ละธาตุมี 3 ท่าที่ใช้มือไม่เหมือนกัน · เล่นด้วยคีย์บอร์ดกด Q W E</small></h2>
+        <h2>ท่าเฉพาะ<span id="sigHead">ธาตุ</span><small>แต่ละธาตุมี 3 ท่าที่ใช้มือไม่เหมือนกัน · เล่นด้วยคีย์บอร์ดกด Z X C</small></h2>
         <ul class="moves" id="sigList"></ul>
       </section>
     </div>
@@ -410,6 +420,7 @@ body.arena #duelHud{top:8px}
     <input id="vDum" type="range" min="50" max="2000" step="50"></div>
   <div class="vrow"><label for="vLock">ล็อกเป้าคู่ต่อสู้<small>พลังหันเข้าหาคู่ต่อสู้เอง · ปิด = เล็งเองทั้งหมด (เลือกของใครของมัน)</small></label><button id="vLock" aria-pressed="true"></button></div>
   <div class="vrow"><label for="vImp">อิมแพคเฟรม<small>ท่าใหญ่โดนเป้าแล้วภาพหยุดแวบเป็นขาวดำ · ปิดได้ถ้าแสบตา</small></label><button id="vImp" type="button" aria-pressed="true">เปิด</button></div>
+  <div class="vrow"><label for="vWalk">เดินด้วยตัวจริง<small>โหมดกล้อง: ก้าวซ้ายขวา/เข้าใกล้/ถอย = เดิน กลับที่เดิม = หยุด · กระโดดจริง = กระโดด</small></label><button id="vWalk" aria-pressed="true">เปิด</button></div>
   <h3>ตั้งทีละท่า<small>คูลดาวน์เป็นวินาที · แตะตัวเลขเพื่อกลับค่าเดิม</small></h3>
   <div id="setEls" role="tablist" aria-label="เลือกธาตุ"></div>
   <div id="setMoves"></div>
@@ -428,6 +439,8 @@ body.arena #duelHud{top:8px}
   <canvas id="foeCv" width="112" height="112" aria-label="ท่าทางของเพื่อน"></canvas>
   <p id="dNote" hidden role="status"></p>
 </div>
+<div id="joy" aria-label="จอยเดิน"><i></i></div>
+<button id="jump" aria-label="กระโดด">▲<br>กระโดด</button>
 <div id="dodge" hidden><button data-d="-1" aria-label="หลบซ้าย">◀<br>หลบ</button><b>มังกรจะตะปบ!<br><i>โล่กันไม่อยู่ หลบออกจากวงแดง</i></b><button data-d="1" aria-label="หลบขวา">▶<br>หลบ</button></div>
 <button id="dGuard" hidden aria-label="ตั้งโล่ (กดค้าง)">🛡<br>โล่</button>
 <div id="dumHud" hidden>
@@ -490,7 +503,7 @@ const PERF = { dpr: PHONE ? 1 : 2, parts: PHONE ? 1100 : 2400, poseGap: PHONE ? 
 window.__PERF = PERF;
 document.body.classList.toggle('phone', PHONE);
 // ระดับกราฟิก (เมนู > กราฟิก · จำไว้ในเครื่องนี้): 0 ประสิทธิภาพ 1 สมดุล (ลดเองเมื่อกระตุก) 2 คุณภาพ 3 สูงสุด · LO = วาดแบบประหยัดรายละเอียด
-const GFX = { lv: (() => { try { const v = localStorage.getItem('hp_gfx'); return v == null ? 1 : clamp0(+v | 0); } catch (e) { return 1; } })(), blades: [1200, PHONE ? 2600 : 7000, 12000, 26000], flowers: [50, PHONE ? 110 : 300, 450, 900] };
+const GFX = { lv: (() => { try { const v = localStorage.getItem('hp_gfx'); return v == null ? 1 : clamp0(+v | 0); } catch (e) { return 1; } })(), blades: [1800, PHONE ? 3800 : 9000, 15000, 30000], flowers: [60, PHONE ? 130 : 320, 450, 900] };
 function clamp0(v) { return Math.max(0, Math.min(3, v)); }
 let LO = GFX.lv === 0 || (GFX.lv === 1 && PHONE);
 function gfxApply(lv) {
@@ -689,19 +702,37 @@ function unprojC(sx, sy, z) { return V((sx - W / 2) * z / F, (sy - H / 2) * z / 
 // พิกัดเกม: กล้องอยู่ที่จุดกำเนิด ผู้เล่นยืนที่ z ~ PZ หันเข้าหากล้อง พลังที่ชนจอ (z → NEAR) = ถึงตัวคู่ต่อสู้
 // โลกหมู่บ้าน: เรายืนที่ (AX, 0, 0) หันไปทาง +z · y ลงล่าง พื้น = 0 · คู่ต่อสู้ยืนที่ (0, 0, DOP) · ของหลังผู้เล่นในพิกัดเกม (z > PZ) พับมาอยู่ด้านหน้า
 // yaw/pitch ไม่มี: ใช้เลื่อนเลนส์ (shy) ให้ขอบฟ้าอยู่ค่อนไปทางบนของจอ
-const AR = { on: false, raw: false, side: 1, F: 900, shy: 0, ex: 0, ey: -2.2, ez: -3.2, AX: -0.5, PX: 0, PY: 0, PZ: 1.4, D0: 1.28, DOP: 6.8, SM: 3.4, view: 0, t: 0 };
+const AR = { on: false, raw: false, side: 1, F: 900, shy: 0, ex: 0, ey: -2.2, ez: -3.2, AX: -0.5, PX: 0, PY: 0, PZ: 1.4, D0: 1.28, DOP: 6.8, SM: 3.4, view: 0, t: 0,
+  OX: 0, OY: 0, JY: 0, fx: 0, fy: 0, fz: 6.8, near: true, tf: null, deep: false };       // OX OY = เป้าเยื้องจากแกนกลาง · JY = ตัวเราลอยสูงตอนกระโดด · fx fy fz = คู่ต่อสู้ · tf = หมุน/ย้ายของทั้งชิ้น (ตัวเพื่อน มังกร)
+// ตำแหน่งจริงของเราในโลก: x z = จุดยืน yaw = ทิศที่หัน gy = ความสูงพื้น j = ลอยสูงจากพื้น (กระโดด) · ox oz = จุดตั้งต้นของพิกัดหน้ากล้อง
+const WK = { x: -1.35, z: 0, yaw: 0, gy: 0, vx: 0, vz: 0, j: 0, jv: 0, ox: 0, oz: 0, sx: 0, sz: 0, bx: 0, bz: 0, dash: 0, sp: 0, key: {}, tap: {}, cam: 1, body: { t: 0, x: 0, z: 0, h: [], cd: 0 } };
+const toLocal = (x, z) => { const c = Math.cos(WK.yaw), n = Math.sin(WK.yaw), a = x - WK.ox, b = z - WK.oz; return { x: a * c - b * n, z: a * n + b * c }; };
+const toWorld = (x, z) => { const c = Math.cos(WK.yaw), n = Math.sin(WK.yaw); return { x: WK.ox + x * c + z * n, z: WK.oz - x * n + z * c }; };
+// กรอบอ้างอิงที่ตรึงไว้กับโลก (มังกร ตัวเพื่อน): วาดด้วยพิกัดของกรอบนั้น แล้วแปลงมาเป็นพิกัดหน้ากล้องตอนนี้
+const frameNow = () => ({ ox: WK.ox, oz: WK.oz, gy: WK.gy, yaw: WK.yaw });
+function frameTf(F) { const r = F.yaw - WK.yaw, q = toLocal(F.ox, F.oz); return { c: Math.cos(r), s: Math.sin(r), x: q.x, z: q.z, y: WK.gy - F.gy }; }
+const toFrame = (F, x, z) => { const c = Math.cos(F.yaw), n = Math.sin(F.yaw), a = x - F.ox, b = z - F.oz; return { x: a * c - b * n, z: a * n + b * c }; };
 const AR_SH = -1.38, AR_OP = -1.12, ARQ = { x: 0, y: 0, z: 0, s: 1, f: 1 };
 function arMap(px, py, pz, q = ARQ) {      // จุดในเกม → พิกัดกล้องสนาม (q.s = ขยายกี่เท่า q.f = ทิศแกน z)
-  if (AR.raw) { q.x = px - AR.ex; q.y = py - AR.ey; q.z = pz - AR.ez; q.s = 1; q.f = 1; return q; }
+  if (AR.raw) { q.x = px; q.y = py; q.z = pz; q.s = 1; q.f = 1; return arTf(q); }
+  if (AR.deep) {         // ท่าที่วิ่งจากในฉากออกมาหาจอ (คลื่นยักษ์ แท่งหิน): ลึกสุด = ที่ตัวคนร่าย หน้าจอ = ที่เป้า · ยืนบนพื้นจริง
+    const t = 1 - clamp((pz - NEAR) / 6.9, 0, 1) ** 1.5, P = 1.15 + 0.45 * t, fo = AR.side < 0, u = fo ? 1 - t : t; q.x = (fo ? -px : px) * P + AR.AX * (1 - u) + AR.OX * u; q.y = (py - FLOOR) * P + AR.OY * u; q.z = 0.7 + (AR.DOP - 0.7) * t; if (fo) q.z = AR.DOP - q.z; q.s = P; q.f = fo ? 1 : -1; return arTf(q); }
   const d = AR.PZ - pz; let f = -1, w, t, g, P;       // w = ระยะในสนาม t = สัดส่วนทางไปหาเป้า (โลก) g = สัดส่วนเดียวกันในเกม P = ขยายแนวขวาง
   if (d >= 0) { arF(d); w = ARK.w; t = ARK.t; g = ARK.g; P = ARK.P; }
   else { const e = -d; f = 1; g = t = Math.min(1, e / 3); w = e < 3 ? e * AR.DOP / 3 : AR.DOP + (e - 3) * 1.5; P = 1 + t; }       // หลังตัวผู้เล่นในเกม = พับมาด้านหน้าในสนาม
   const c0 = AR.PY * (1 - g), cy = AR_SH + (AR_OP - AR_SH) * t, dy = py - c0, fl = Math.max(0.3, FLOOR - c0); let y;
   if (dy > 0) { const r = Math.min(1, dy / fl), m = Math.max(P, -cy / fl); y = cy + Math.min(dy * (P + (m - P) * r * r), -cy - 0.01); } else y = cy + dy * P;
-  let x = (px - AR.PX * (1 - g)) * P + AR.AX * (1 - t);
-  if (AR.side < 0) { x = AR.AX * t - px * P; w = AR.DOP - w; f = -f; }
-  q.x = x - AR.ex; q.y = y - AR.ey; q.z = w - AR.ez; q.s = P * 1.15; q.f = f; return q;
+  let x = (px - AR.PX * (1 - g)) * P;
+  if (AR.side < 0) { x = AR.AX * t + AR.OX * (1 - t) - x; y += AR.OY * (1 - t) - AR.JY * t; w = AR.DOP - w; f = -f; }       // ท่าของเพื่อน: เริ่มที่ตัวเขา พุ่งมาหาเรา
+  else { x += AR.AX * (1 - t) + AR.OX * t; y += AR.OY * t - AR.JY * (1 - t); }
+  q.x = x; q.y = y; q.z = w; q.s = P * 1.15; q.f = f; return arTf(q);
 }
+function arTf(q) { const T = AR.tf; if (T) { const x = q.x, z = q.z; q.x = T.x + x * T.c + z * T.s; q.z = T.z - x * T.s + z * T.c; q.y += T.y; } q.x -= AR.ex; q.y -= AR.ey; q.z -= AR.ez; return q; }
+const arRot = X => { const T = AR.tf; return V(X.x * T.c + X.z * T.s, X.y, X.z * T.c - X.x * T.s); };
+// วาด/คำนวณท่าของเพื่อน: สลับมุมให้เขาเป็นคนร่าย
+const SIDE_SV = [0, 0, 0, 0];
+function foeSide(on) { if ((AR.side < 0) === !!on) return; if (on) { SIDE_SV[0] = AR.PX; SIDE_SV[1] = AR.PY; SIDE_SV[2] = AR.PZ; SIDE_SV[3] = AR.D0; AR.PX = 0; AR.PY = 0; AR.PZ = 1.4; AR.D0 = 1.28; AR.side = -1; } else { AR.PX = SIDE_SV[0]; AR.PY = SIDE_SV[1]; AR.PZ = SIDE_SV[2]; AR.D0 = SIDE_SV[3]; AR.side = 1; } }
+function arMode(m) { m = AR.on ? m | 0 : 0; foeSide(m & 1); AR.deep = !!(m & 2); }       // 1 = เพื่อนร่าย · 2 = ท่าวิ่งบนพื้นจากคนร่ายไปหาเป้า
 // ระยะจากตัวเรา (เมตรในเกม) → ระยะในสนาม: ช่วงแขน 1:1 แล้วยืดไปถึงคู่ต่อสู้ ให้เส้นตรงจากมือไปเป้ายังตรงอยู่ และพลังโตขึ้นเมื่อเข้าใกล้เป้า
 const ARK = { w: 0, t: 0, g: 0, P: 1 };
 function arF(d) {
@@ -711,14 +742,14 @@ function arF(d) {
   ARK.w = w; ARK.t = t; ARK.g = u; ARK.P = (u > 0.999 ? 1.3 : (1 - t) / (1 - u)) * (1 + (AR.SM - 1) * u * u * Math.sqrt(u)); return ARK;
 }
 const arV = p => { const q = arMap(p.x, p.y, p.z); return { x: q.x, y: q.y, z: q.z, s: q.s, f: q.f }; };
-const arWorld = p => { const r = AR.raw; AR.raw = false; const q = arMap(p.x, p.y, p.z); AR.raw = r; return V(q.x + AR.ex, q.y + AR.ey, q.z + AR.ez); };       // จุดในเกม → พิกัดโลก
+const arWorld = p => { const r = AR.raw, T = AR.tf, J = AR.JY; AR.raw = false; AR.tf = null; AR.JY = 0; const q = arMap(p.x, p.y, p.z); AR.raw = r; AR.tf = T; AR.JY = J; return V(q.x + AR.ex, q.y + AR.ey, q.z + AR.ez); };       // จุดในเกม → พิกัดโลก
 function arProj(q) { if (q.z < 0.15) return null; const k = AR.F / q.z; return { x: W / 2 + q.x * k, y: H / 2 + AR.shy + q.y * k, k: k * (q.s || 1) }; }
 const arScreen = w => arProj({ x: w.x - AR.ex, y: w.y - AR.ey, z: w.z - AR.ez, s: 1 });        // พิกัดโลก → จอ
 function proj(p) { return AR.on ? arProj(arMap(p.x, p.y, p.z)) : projC(p); }
 function unproj(sx, sy, z) {
   if (!AR.on) return unprojC(sx, sy, z);
   const d = Math.max(0, AR.PZ - z), K = arF(d), vz = K.w - AR.ez, X = (sx - W / 2) * vz / AR.F + AR.ex, Y = (sy - H / 2 - AR.shy) * vz / AR.F + AR.ey, c0 = AR.PY * (1 - K.g), cy = AR_SH + (AR_OP - AR_SH) * K.t;
-  return V((X - AR.AX * (1 - K.t)) / K.P + AR.PX * (1 - K.g), c0 + (Y - cy) / K.P, z);
+  return V((X - AR.AX * (1 - K.t) - AR.OX * K.t) / K.P + AR.PX * (1 - K.g), c0 + (Y - cy - AR.OY * K.t + AR.JY * (1 - K.t)) / K.P, z);
 }
 const halfW = z => (W / 2) * z / F, halfH = z => (H / 2) * z / F;
 
@@ -849,12 +880,12 @@ out vec2 vS; uniform vec2 uWH;
 void main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); vS = vec2(p.x, 1.0 - p.y)*2.0*uWH*0.5; gl_Position = vec4(p*2.0 - 1.0, 0.9999, 1.0); }`;
   const FS_BG = `#version 300 es
 precision highp float;
-in vec2 vS; uniform sampler2D uT; uniform vec4 uVR; uniform vec2 uWH; uniform vec2 uSh; uniform float uDark; uniform int uCam; uniform vec3 uTint; uniform vec4 uVig; uniform float uFl; uniform float uHz; uniform sampler2D uR; uniform float uTm;
+in vec2 vS; uniform sampler2D uT; uniform vec4 uVR; uniform vec2 uWH; uniform vec2 uSh; uniform float uDark; uniform int uCam; uniform vec3 uTint; uniform vec4 uVig; uniform float uFl; uniform float uHz; uniform sampler2D uR; uniform float uTm; uniform float uYaw;
 out vec4 o;
 void main(){
   vec2 s = vS - uSh; vec3 c;
   if (uCam == 2) {   // ท้องฟ้าของสนาม: ไล่สีลงมาหาหมอกที่ขอบฟ้า + เมฆบางๆ ลอยช้าๆ
-    float h = clamp((uHz - s.y)/uWH.y, 0.0, 1.0); vec2 q = vec2((s.x - uWH.x*0.5)/uWH.y, 0.0)/(h + 0.16);
+    float h = clamp((uHz - s.y)/uWH.y, 0.0, 1.0); vec2 q = vec2((s.x - uWH.x*0.5)/uWH.y + uYaw*0.8, 0.0)/(h + 0.16);
     c = mix(vec3(0.74,0.80,0.86), vec3(0.33,0.50,0.74), smoothstep(0.0, 0.62, h));
     float cl = texture(uR, vec2(q.x*0.05 + uTm*0.0012, 0.22/(h + 0.16)*0.35)).b*0.6 + texture(uR, vec2(q.x*0.11 - uTm*0.0018, 0.5/(h + 0.16)*0.35 + 0.4)).b*0.4;
     c = mix(c, vec3(0.95,0.95,0.96), smoothstep(0.48, 0.72, cl)*smoothstep(0.02, 0.25, h)*0.55)*(1.0 - uDark*0.75);
@@ -972,7 +1003,7 @@ void main(){
   const C = c => c;      // สีเป็น [r,g,b] 0..255
   let nInst = 0;
   function inst(geo, st, p, X, Y, Z, col, a) {
-    if (AR.on) { const q = arMap(p.x, p.y, p.z), k = q.s, f = k * q.f; if (q.z < 0.1) return; inst0(geo, st, V(q.x, q.y, q.z), V(X.x * k, X.y * k, X.z * f), V(Y.x * k, Y.y * k, Y.z * f), geo === 'quad' ? Z : V(Z.x * k, Z.y * k, Z.z * f), col, a); return; }
+    if (AR.on) { const q = arMap(p.x, p.y, p.z), k = q.s, f = k * q.f; if (q.z < 0.1) return; let X1 = V(X.x * k, X.y * k, X.z * f), Y1 = V(Y.x * k, Y.y * k, Y.z * f), Z1 = geo === 'quad' ? Z : V(Z.x * k, Z.y * k, Z.z * f); if (AR.tf) { X1 = arRot(X1); Y1 = arRot(Y1); if (geo !== 'quad') Z1 = arRot(Z1); } inst0(geo, st, V(q.x, q.y, q.z), X1, Y1, Z1, col, a); return; }
     inst0(geo, st, p, X, Y, Z, col, a);
   }
   function inst0(geo, st, p, X, Y, Z, col, a) {
@@ -1053,7 +1084,7 @@ void main(){
   // ภาพเดียวกินพื้นที่ไม่เกิน ~1/4 จอ (ใหญ่กว่านั้นย่อลงและจางลง) · ภาพใหญ่ซ้อนกันหลายชั้นคือสาเหตุหลักที่เกมกระตุกตอนปล่อยสกิล
   function sp(p, X, Y, cell, col, a, mode) {
     if (a <= 0.003) return;
-    if (AR.on) { const q = arV(p), k = q.s, f = k * q.f; return sp0(q, V(X.x * k, X.y * k, X.z * f), V(Y.x * k, Y.y * k, Y.z * f), cell, col, a, mode); }
+    if (AR.on) { const q = arV(p), k = q.s, f = k * q.f; let X1 = V(X.x * k, X.y * k, X.z * f), Y1 = V(Y.x * k, Y.y * k, Y.z * f); if (AR.tf && (X.z || Y.z)) { X1 = arRot(X1); Y1 = arRot(Y1); } return sp0(q, X1, Y1, cell, col, a, mode); }
     sp0(p, X, Y, cell, col, a, mode);
   }
   function sp0(p, X, Y, cell, col, a, mode) {
@@ -1176,14 +1207,14 @@ void main(){
       // พื้นหลัง
       gl.useProgram(PB_.p); gl.bindVertexArray(bgVao); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, vtex);
       gl.uniform1i(PB_.u.uT, 0); gl.uniform2f(PB_.u.uWH, W, H); gl.uniform4f(PB_.u.uVR, VR.x, VR.y, VR.w, VR.h); gl.uniform2f(PB_.u.uSh, sh[0], sh[1]);
-      gl.uniform1f(PB_.u.uDark, clamp(R.dark || 0, 0, 0.92)); gl.uniform1i(PB_.u.uCam, AR.on ? 2 : camOn ? 1 : 0); gl.uniform1f(PB_.u.uHz, H / 2 + AR.shy); gl.uniform1i(PB_.u.uR, 2); gl.uniform1f(PB_.u.uTm, S.time % 3600); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, rtex); gl.activeTexture(gl.TEXTURE0); const tc = R.tint || [70, 215, 255]; gl.uniform3f(PB_.u.uTint, tc[0] / 255, tc[1] / 255, tc[2] / 255);
+      gl.uniform1f(PB_.u.uDark, clamp(R.dark || 0, 0, 0.92)); gl.uniform1i(PB_.u.uCam, AR.on ? 2 : camOn ? 1 : 0); gl.uniform1f(PB_.u.uHz, H / 2 + AR.shy); gl.uniform1f(PB_.u.uYaw, WK.yaw); gl.uniform1i(PB_.u.uR, 2); gl.uniform1f(PB_.u.uTm, S.time % 3600); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, rtex); gl.activeTexture(gl.TEXTURE0); const tc = R.tint || [70, 215, 255]; gl.uniform3f(PB_.u.uTint, tc[0] / 255, tc[1] / 255, tc[2] / 255);
       gl.uniform4f(PB_.u.uVig, ...R.vig); gl.uniform1f(PB_.u.uFl, clamp((R.flash || 0) * 0.7, 0, 0.38));
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       // ไฟส่อง
       LQ.sort((a, b) => b[2] - a[2]); const nl = Math.min(4, LQ.length);
       for (let i = 0; i < nl; i++) { const [p, c, pw, rd] = LQ[i]; LP.set([p.x, p.y, p.z, rd], i * 4); LC.set([c[0] / 255 * pw, c[1] / 255 * pw, c[2] / 255 * pw], i * 3); }
       const F0 = AR.on ? AR.F : F, proj4 = [2 * F0 / W, 2 * F0 / H, 2 * sh[0] / W, 2 * (sh[1] + (AR.on ? AR.shy : 0)) / H], nr = AR.on ? 0.15 : 0.03, fa = AR.on ? 260 : 120, dep = [(fa + nr) / (fa - nr), -2 * fa * nr / (fa - nr)];
-      const Lk = norm(V(-0.4, -0.8, -0.45));
+      let Lk = norm(V(-0.4, -0.8, -0.45)); if (AR.on) { const c = Math.cos(WK.yaw), n = Math.sin(WK.yaw); Lk = V(Lk.x * c - Lk.z * n, Lk.y, Lk.x * n + Lk.z * c); }
       gl.useProgram(PS_.p); gl.uniform4f(PS_.u.uProj, ...proj4); gl.uniform2f(PS_.u.uDep, ...dep); gl.uniform1i(PS_.u.uA, 1);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, atex); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, rtex); gl.activeTexture(gl.TEXTURE0);
       for (const P of [PI_, PT_]) { gl.useProgram(P.p); gl.uniform4f(P.u.uProj, ...proj4); gl.uniform2f(P.u.uDep, ...dep); gl.uniform3f(P.u.uL, Lk.x, Lk.y, Lk.z); if (AR.on) gl.uniform3f(P.u.uAmb, 0.55, 0.58, 0.66); else gl.uniform3f(P.u.uAmb, 0.42, 0.45, 0.55); gl.uniform1i(P.u.uR, 2); gl.uniform1f(P.u.uTm, (performance.now() / 1000) % 600);
@@ -1229,7 +1260,7 @@ const S = { mode: 'intro', time: 0, shake: 0, flash: 0, targets: true, bones: tr
   light: -1, lightT: 0, tip: '', tipCand: '', tipT: 0, dark: 0, banner: null, ovl: [] };
 // ---- พักพลัง (แยกของใครของมัน ตามผู้เล่นที่กำลังทำงานอยู่ PL) ----
 // ตั้งค่าการใช้พลัง (ปุ่ม ตั้งค่า): cd = คูณคูลดาวน์ · hp = เลือดผู้เล่นตอนดวล · dum = เลือดหุ่น · off = ท่าที่ปิดไว้ { 'fire:beam': 1 }
-const CFG_KEY = 'hp_power_cfg', CFG_DEF = { cd: 1, hp: 100, dum: 100, mp: 100, lock: true, impact: true, view: 0, off: {}, cds: {} };
+const CFG_KEY = 'hp_power_cfg', CFG_DEF = { cd: 1, hp: 100, dum: 100, mp: 100, lock: true, impact: true, walk: true, view: 0, off: {}, cds: {} };
 const CFG = (() => { try { const c = Object.assign({}, CFG_DEF, JSON.parse(localStorage.getItem(CFG_KEY) || '{}')); c.off = Object.assign({}, c.off); c.cds = Object.assign({}, c.cds); return c; } catch (e) { return { ...CFG_DEF, off: {}, cds: {} }; } })();
 const isOff = k => !!CFG.off[ELEMS[PL.el].k + ':' + k];
 const cdMul = () => DUEL.live && DUEL.rule ? DUEL.rule.cd : CFG.cd;       // ดวล: ใช้ค่าของตัวเอง (ล็อกไว้ตอนเริ่มรอบ)
@@ -1237,7 +1268,7 @@ const cdMul = () => DUEL.live && DUEL.rule ? DUEL.rule.cd : CFG.cd;       // ด
 const cdSec = (k, base, ek = ELEMS[PL.el].k) => { const v = (DUEL.live && DUEL.rule ? DUEL.rule.cds : CFG.cds)[ek + ':' + k]; return v == null ? base * cdMul() : v; };
 const cdLeft = k => PL.cd[k] || 0;
 const resting = k => !isOff(k) && !ready(k);
-// ตั้งโล่อยู่ (ไขว้แขน หรือกดปุ่มโล่/Space ค้างตอนดวล): ใช้ท่าอื่นไม่ได้เลยทุกธาตุ จนกว่าจะลดโล่
+// ตั้งโล่อยู่ (ไขว้แขน หรือกดปุ่มโล่/F ค้างตอนดวล): ใช้ท่าอื่นไม่ได้เลยทุกธาตุ จนกว่าจะลดโล่
 const shieldBusy = () => shield.lvl > 0.3 || body.move === 'cross' || (PL === players[0] && DUEL.on && DUEL.guard);
 // มานา: ใช้ตอนสู้ (หุ่น/ดวล) ท่าแรงกินมาก แล้วค่อยๆ ฟื้นเอง · ปรับความเร็วฟื้นหรือตั้งไม่จำกัดได้ในตั้งค่า
 const MP_COST = { beam: 7, disc: 9, gun: 1, fire: 10, comp: 18, giant: 24, storm: 14, special: 35, s0: 14, s1: 14, s2: 14 }, MP = { v: 100, max: 100, lackT: -9 };
@@ -1739,7 +1770,7 @@ function fan(d, a) { const [u] = basis(d); return norm(add(mul(d, Math.cos(a)), 
 const SPREAD = () => auraOn() ? [0, -1, 1] : [0];
 // ช่วยเล็ง: ถ้ามีเป้าอยู่ใกล้แนวที่ยิง (ไม่เกินราว 11 องศา) ให้เบนเข้าหาเป้าเล็กน้อย
 // ล็อกเป้า: ตอนมีคู่ต่อสู้ (ดวล/หุ่น) พลังที่ปล่อยไปทางด้านหน้าจะหันเข้าหาคู่ต่อสู้เอง · ปิดได้ในหน้าตั้งค่า (ของใครของมัน)
-const fightOn = () => (DUEL.on && DUEL.state === 'fight') || DUM.on, lockOn = () => CFG.lock && fightOn() && PL.i === 0;
+const fightOn = () => (DUEL.on && DUEL.state === 'fight') || DUM.on, lockOn = () => CFG.lock && (!AR.on || WK.lk) && fightOn() && PL.i === 0;
 const foeAt = o => AR.on ? V(o.x * 0.06, o.y * 0.06, NEAR) : V(o.x * 0.25, o.y * 0.25, NEAR);
 function aimAssist(o, d, deg = 11) {
   if (lockOn()) { const v = norm(sub(foeAt(o), o)); if (dot(v, d) > 0.05) return norm(ease(xyz(d), v, 0.92)); }
@@ -3821,6 +3852,7 @@ function target3(g) {
 // ---------- อนุภาค: ทุกเม็ดเป็นของ 3 มิติตามชนิด ----------
 function parts3() {
   for (const p of parts) {
+    if (AR.on) arMode(p.md);
     if (p.dl && p.t < p.dl) continue;
     const k = p.t / p.life; let a = p.fadeIn ? Math.min(1, k * 4) * (1 - k) : 1 - k; if (p.z < NEAR + 0.25) a *= Math.max(0, (p.z - NEAR) / 0.25); if (a <= 0.01 || p.z < NEAR) continue;
     const s = p.s * Math.max(0.05, 1 + (p.grow || 0) * k), E = ELEMS[p.e], sh = p.sh;
@@ -3849,6 +3881,7 @@ function parts3() {
         R3.ball(p, s * 0.28, p.spr === 2 ? [255, 255, 255] : p.spr === 1 ? E.deep : E.main, a, 'soft', 'sphL');
     }
   }
+  arMode(0);
 }
 
 // ---------- ตัวช่วยวาด 3 มิติ: ตัววาดเดิม (ประกาย เส้นเรือง สายฟ้า หนาม หิน ผลึก เปลวไฟ สว่านลม) ส่งมาวาดที่นี่แทน ----------
@@ -3944,6 +3977,7 @@ function crescent3d(c, u, v, R, a0, span, a, thick = 0.32) {
 // รอยกรงเล็บไฟ / รอยฟันลม / มังกรพุ่งตัดจอ / ลมกรรโชก / แสงรุ้ง · จอร้าว รูกระสุน หยดน้ำ = ตัดออก เหลือแค่สั่น + แสงวาบ + ขอบจอติดสี
 const ZS = 0.42;                                    // ระยะหน้าเลนส์ (เมตร)
 const scr3 = (x, y, z = ZS) => unproj(x, y, z);
+const lerp1 = (a, b, t) => a + (b - a) * t;
 const lerp3 = (a, b, t) => add(a, mul(sub(b, a), t));
 function ovl3() {
   if (DUEL.red > 0.01) R3.vignette([255, 30, 30], 0.55 * DUEL.red);          // โหมดดวล: ขอบจอแดงตอนโดนตี
@@ -4221,7 +4255,7 @@ function draw() {
   for (const b of bullets) { useX(b); X.bullet(b); }
   for (const b of balls) { useX(b); X.orb(b, b.R * VK, 1, b.v); }
   for (const m of meteors) { useX(m); X.orb(m, m.R * (AR.on ? 1.35 : 1), 1, sub(m.to, m.from)); }
-  for (const b of blasts) { useE(b.e); X.blast(b); }
+  for (const b of blasts) { useE(b.e); arMode(b.md); X.blast(b); } arMode(0);
   for (const b of beams) { useX(b); const w = b.w, c = b.cw; b.w *= VK * 1.15; b.cw *= VK * 1.15; X.beam(b); b.w = w; b.cw = c; }
   for (const s of strikes) {
     useE(s.e); const al = 1 - (s.t / s.life) * 0.5;
@@ -4229,7 +4263,7 @@ function draw() {
     R3.ball(s.b, 0.06, T().main, al * 0.6, 'soft'); R3.light(s.b, T().main, 2 * al, 1);
   }
   drawStormsGlow();
-  for (const r of rings) { useE(r.e); ring3(r); }
+  for (const r of rings) { useE(r.e); arMode(r.md); ring3(r); } arMode(0);
   drawSpecials();
   duelDraw();
   use(players[0]);
@@ -6091,7 +6125,7 @@ function castSpecial(c, dir) {
   const ch = c.charge; c.charge = 0;
   if (!ready('special')) return false;
   if (ch < 0.5) { if (ch > 0.05) { burst3(c, 20, 0.8, 0.015); sfx.puff(); emit('weak', { k: 'special' }); } return false; }
-  const e = T(), s = { k: e.k, pl: PL, t: 0, o: xyz(c), d: norm(dir || V(0, 0, -1)), p: (0.75 + 0.25 * ch) * (auraOn() ? 1.5 : 1) };
+  const e = T(), s = { k: e.k, pl: PL, t: 0, md: SPI[e.k].deep ? 2 : 0, o: xyz(c), d: norm(dir || V(0, 0, -1)), p: (0.75 + 0.25 * ch) * (auraOn() ? 1.5 : 1) };
   SPI[e.k].start(s); specials.push(s);
   startCD('special'); emit('special', { k: e.k, src: c.id });
   for (const n of [V(0, 0, 1), V(0, 1, 0)]) rings.push({ x: c.x, y: c.y, z: c.z, n, t: 0, life: 0.7, r0: 0.05, r1: 1.4, w: 0.04 });
@@ -6103,11 +6137,12 @@ function updateSpecials(dt) {
   for (let i = specials.length - 1; i >= 0; i--) {
     const s = specials[i], Hd = s.H || SPI[s.k]; use(s.pl); if (s.H) useE(s.e); s.t += dt;
     if (Hd.hitAt && !s.hitD && s.t >= Hd.hitAt) { s.hitD = true; foeHit(); }      // ท่าที่ระเบิดในฉาก ไม่ได้พุ่งชนจอ: โดนคู่ต่อสู้ตอนระเบิด
-    if (!Hd.update(s, dt)) { Hd.end?.(s); specials.splice(i, 1); if (s.duel) duelSpecialEnd(s); }
+    const md = AR.on ? s.md : 0, L0 = md ? SIDE_L.map(a => a.length) : 0; if (md) arMode(md); const live = Hd.update(s, dt); if (md) { arMode(0); sideTag(L0, md); }
+    if (!live) { Hd.end?.(s); specials.splice(i, 1); if (s.duel) duelSpecialEnd(s); }
   }
   use(players[0]);
 }
-function drawSpecials() { for (const s of specials) { use(s.pl); if (s.H) useE(s.e); (s.H || SPI[s.k]).draw?.(s); } }
+function drawSpecials() { for (const s of specials) { use(s.pl); if (s.H) useE(s.e); arMode(s.md); (s.H || SPI[s.k]).draw?.(s); } arMode(0); }
 function drawLance(L) {
   const d = norm(L.v), tip = add(L, mul(d, 0.17)), tail = sub(L, mul(d, 0.22)), [u, v] = basis(d), qt = proj(tip), qe = proj(tail), qc = proj(L);
   if (R3.ok) { R3.crystal(tail, tip, 0.028, ICE_C, 1, 'ice', S.time * 2); R3.ball(tip, 0.03, [200, 235, 255], 0.5, 'soft', 'sphL'); return; }
@@ -6909,10 +6944,11 @@ Object.assign(SPI.fire, {
   // ---------- ฉากในสนาม: วงเวทเปิดกลางฟ้า → มังกรพุ่งออกมาคำราม → พ่นไฟค้างใส่ (ไหม้ทีละจังหวะ ต้องตั้งโล่) → โฉบลงตะปบ โล่แตก (ต้องหลบ) → บินข้ามหัวออกไป ----------
   TK: { gate: 0.25, out: 0.75, hov: 1.6, br0: 1.85, br1: 4.15, ticks: [2.15, 2.6, 3.05, 3.5, 3.95], warn: 4.15, lock: 4.35, claw: 5.45, end: 6.8 }, TDMG: 4, CDMG: 14,
   arStart(s) {
-    const foe = s.pl !== players[0], z = foe ? 4.4 : AR.DOP + 2.6; s.ar = true; s.foe = foe; s.U = (W > H ? 2.75 : 2.3) * (foe ? 0.66 : 1); s.fp = 0; s.br = 0; s.sc = 0.2; s.pass = { hov: true }; s.roarT = 0; s.tk = 0;
-    s.gate = V(0, foe ? -3.6 : -4.8, z + 5); s.hov = V(0, foe ? -2.9 : -3.9, z + (foe ? 0 : 0.6)); s.tgt = foe ? V(AR.AX, -1.1, 0) : V(0, -0.9, AR.DOP); s.h = xyz(s.gate);
+    const foe = s.pl !== players[0], z = foe ? 4.4 : AR.DOP + 2.6; s.ar = true; s.foe = foe; s.U = (W > H ? 2.75 : 2.3) * (foe ? 0.66 : 1); s.fp = 0; s.br = 0; s.sc = 0.2; s.pass = { hov: true }; s.roarT = 0; s.tk = 0; s.F = frameNow();
+    s.gate = V(0, foe ? -3.6 : -4.8, z + 5); s.hov = V(0, foe ? -2.9 : -3.9, z + (foe ? 0 : 0.6)); s.tw = foe ? { x: WK.x, z: WK.z } : foeWorld(); s.tgt = V(0, 0, 0); this.aimAt(s); s.h = xyz(s.gate);
     this.arPose(s); sfx.fwoosh(1.2);
   },
+  aimAt(s) { const w = s.tw, q = toFrame(s.F, w.x, w.z); s.tgt = V(q.x, s.F.gy - VILLAGE.HT(w.x, w.z) - (s.foe ? 1.1 : 0.9), q.z); },
   arPose(s) {
     const t = s.t, K = this.TK, sm = (a, b) => { const q = clamp((t - a) / (b - a), 0, 1); return q * q * (3 - 2 * q); }, A = sm(K.out, K.hov), up = sm(K.warn, K.warn + 0.45), dv = Math.pow(clamp((t - K.claw + 0.4) / 0.4, 0, 1), 1.6), X = clamp((t - K.claw) / (K.end - K.claw), 0, 1);
     const ck = V(s.tgt.x, -1.35 - 0.3 * s.U, s.tgt.z + 0.55 * s.U), p = lerp3(s.gate, s.hov, A); p.y -= 0.9 * Math.sin(A * Math.PI); p.y += 0.12 * Math.sin(s.fp) * (1 - dv); p.y -= 0.75 * up; p.z += 0.9 * up;      // ถอยตั้งหลักขึ้นสูงก่อนโฉบ
@@ -6923,7 +6959,7 @@ Object.assign(SPI.fire, {
     s.B = { f, u, r: cross(f, u), dk }; s.R3 = this.rig(s);
   },
   arUpdate(s, dt) {
-    const t = s.t, K = this.TK; if (s.foe && t < K.lock) s.tgt.x += (AR.AX - s.tgt.x) * Math.min(1, dt * 12);      // ไล่ตามเราจนถึงจังหวะล็อกจุดตะปบ
+    const t = s.t, K = this.TK; if (t < K.lock || !s.foe) { const w = s.foe ? WK : foeWorld(), q = Math.min(1, dt * 12); s.tw = { x: s.tw.x + (w.x - s.tw.x) * q, z: s.tw.z + (w.z - s.tw.z) * q }; } this.aimAt(s);      // ไล่ตามเราจนถึงจังหวะล็อกจุดตะปบ
     s.fp += dt * (t < K.hov ? 9.5 : t > K.claw ? 11 : t > K.warn ? 8 : 6.2); s.roarT = Math.max(0, s.roarT - dt);
     if (!s.r1 && t > K.hov - 0.35) { s.r1 = true; s.roarT = 0.7; sfx.roar(); shake(16); }
     const br = t > K.br0 && t < K.br1; if (br && sfx.ok('breath', 170)) sfx.burn(0.4, 0.55); s.br = br ? Math.min(1, s.br + dt * 5) : Math.max(0, s.br - dt * 5); if (br && Math.random() < dt * 16) shake(4);
@@ -6934,19 +6970,19 @@ Object.assign(SPI.fire, {
   },
   // โดนจริง: ของเรา → หุ่น (ดวล: เครื่องเพื่อนเป็นคนตัดสินเอง) · ของเพื่อน → ตัวเรา
   hit(s, dmg, claw) {
-    if (s.foe) { if (s.duel && DUEL.live) { const d2 = Math.max(1, Math.round(dmg * s.duel.dmg / DMG.special)); if (claw) clawLand(s.duel, d2, s.tgt.x); else land({ ...s.duel, dmg: d2, tick: true }, myCore()); if (claw) s.duel = null; } }
+    if (s.foe) { if (s.duel && DUEL.live) { const d2 = Math.max(1, Math.round(dmg * s.duel.dmg / DMG.special)); if (claw) clawLand(s.duel, d2, Math.hypot(WK.x - s.tw.x, WK.z - s.tw.z)); else land({ ...s.duel, dmg: d2, tick: true }, myCore()); if (claw) s.duel = null; } }
     else if (DUM.on) { DUM.pend.push({ k: claw ? 'special' : 'tick', dmg: Math.round(dmg * (s.p > 1.2 ? 1.3 : 1)), at: S.time }); }
   },
   arDraw(s) {
-    const t = s.t, R = s.R3, U = s.U, raw = AR.raw; AR.raw = true;
+    const t = s.t, R = s.R3, U = s.U, raw = AR.raw, tf0 = AR.tf; AR.raw = true; AR.tf = frameTf(s.F); const gyT = s.tgt.y + (s.foe ? 1.1 : 0.9);
     const K = this.TK, g = clamp((t - 0.1) / 0.5, 0, 1) * clamp((2.3 - t) * 2, 0, 1); if (g > 0) { const c = s.gate, r = U * 2.1 * (0.4 + 0.6 * g); sigil3(c, V(0, 0, 1), r, g); R3.ball(c, r * 0.9, [255, 110, 30], 0.7 * g, 'soft'); const m = LO ? 16 : 30; for (let i = 0; i < m; i++) { const a = i / m * TAU + t * 1.5, h = U * (0.5 + 0.3 * Math.sin(t * 11 + i * 3)), d = V(Math.cos(a), Math.sin(a), 0); R3.streak(wPt(c, d, r * 1.02 + h, d, 0, d, 0), wPt(c, d, r * 0.92, d, 0, d, 0), U * 0.17, 8 + ((i + ((t * 12) | 0)) & 3), FIRE_COL(0.3), 0.85 * g); } }
     if (t > K.out - 0.1) this.body3(s);
     if (s.br > 0.02) this.breath3(R.mouth, s.tgt, s.br, U);
-    const k = clamp((t - K.br0 - 0.1) * 2, 0, 1) * clamp((K.end - t) * 1.6, 0, 1); if (k > 0) { const c = V(s.tgt.x, 0, s.tgt.z); R3.decal(V(c.x, -0.02, c.z), 1.7, 0, [10, 4, 2], 0.85 * k, 0, 'alpha'); const m = LO ? 5 : 9; for (let i = 0; i < m; i++) { const a = i * 2.4 + 0.4, r = 0.3 + 1.05 * Math.sqrt(i / m); flames3(V(c.x + Math.cos(a) * r, -0.02, c.z + Math.sin(a) * r * 0.8), (1.0 + 0.7 * hash(i)) * k, t, 0.8 * k, i * 3.3, LO ? 3 : 5); }
+    const k = clamp((t - K.br0 - 0.1) * 2, 0, 1) * clamp((K.end - t) * 1.6, 0, 1); if (k > 0) { const c = V(s.tgt.x, gyT, s.tgt.z); R3.decal(V(c.x, gyT - 0.02, c.z), 1.7, 0, [10, 4, 2], 0.85 * k, 0, 'alpha'); const m = LO ? 5 : 9; for (let i = 0; i < m; i++) { const a = i * 2.4 + 0.4, r = 0.3 + 1.05 * Math.sqrt(i / m); flames3(V(c.x + Math.cos(a) * r, gyT - 0.02, c.z + Math.sin(a) * r * 0.8), (1.0 + 0.7 * hash(i)) * k, t, 0.8 * k, i * 3.3, LO ? 3 : 5); }
       for (let i = 0; i < (LO ? 4 : 8); i++) { const f = (hash(i) + t * 0.45) % 1; R3.spr(V(c.x + Math.sin(i * 2.1) * 0.7, -0.8 - 2.4 * f, c.z + 0.4), 0.45 + 0.8 * f, 16 + (i & 3), [38, 30, 28], 0.42 * k * Math.sin(f * Math.PI), i + t * 0.4, 'alpha'); } }
-    const wn = clamp((t - K.warn) * 4, 0, 1) * clamp((K.claw + 0.1 - t) * 8, 0, 1); if (wn > 0) { const c = V(s.tgt.x, -0.05, s.tgt.z), q = clamp((t - K.warn) / (K.claw - K.warn), 0, 1), b = 0.75 + 0.25 * Math.sin(t * 26); R3.ring(c, V(0, 1, 0), CLAW_R, 0.035, [255, 60, 40], wn * b, 'energy'); R3.ring(c, V(0, 1, 0), CLAW_R * (1.02 - q), 0.02, [255, 120, 60], wn, 'energy'); R3.decal(c, CLAW_R * 1.15, 0, [255, 40, 20], 0.45 * wn * b, 0); }      // วงแดงบนพื้น = จุดที่จะโดนตะปบ
+    const wn = clamp((t - K.warn) * 4, 0, 1) * clamp((K.claw + 0.1 - t) * 8, 0, 1); if (wn > 0) { const c = V(s.tgt.x, gyT - 0.05, s.tgt.z), q = clamp((t - K.warn) / (K.claw - K.warn), 0, 1), b = 0.75 + 0.25 * Math.sin(t * 26); R3.ring(c, V(0, 1, 0), CLAW_R, 0.035, [255, 60, 40], wn * b, 'energy'); R3.ring(c, V(0, 1, 0), CLAW_R * (1.02 - q), 0.02, [255, 120, 60], wn, 'energy'); R3.decal(c, CLAW_R * 1.15, 0, [255, 40, 20], 0.45 * wn * b, 0); }      // วงแดงบนพื้น = จุดที่จะโดนตะปบ
     const cx = t - K.claw; if (cx > -0.04 && cx < 0.4) { const q = clamp((cx + 0.04) / 0.13, 0, 1), a = clamp((0.4 - cx) / 0.25, 0, 1); for (let i = 0; i < 4; i++) { const o = (i - 1.5) * 0.24, P = Array.from({ length: 9 }, (_, j) => { const f = j / 8 * q; return V(s.tgt.x + o + 0.85 - 1.7 * f, -2.25 + 2.1 * f, s.tgt.z - 0.35 - 0.35 * Math.sin(f * Math.PI)); }); if (q > 0.05) { R3.tube(P, f => 0.075 * Math.sin(Math.PI * clamp(f, 0.02, 0.98)), [255, 120, 40], a, 'energy', { seg: 5 }); R3.tube(P, f => 0.03 * Math.sin(Math.PI * clamp(f, 0.02, 0.98)), [255, 255, 235], a, 'add', { seg: 4 }); } } R3.light(V(s.tgt.x, -1, s.tgt.z - 0.4), [255, 130, 50], 5 * a, 2); }      // รอยกรงเล็บ 4 เส้น
-    R3.decal(V(s.h.x, -0.02, s.h.z), U * 1.6, 0, [0, 0, 0], 0.5 * s.sc, 0, 'alpha'); AR.raw = raw;
+    R3.decal(V(s.h.x, -0.02, s.h.z), U * 1.6, 0, [0, 0, 0], 0.5 * s.sc, 0, 'alpha'); AR.raw = raw; AR.tf = tf0;
   },
   draw(s) {
     if (s.ar) return this.arDraw(s);
@@ -9608,7 +9644,7 @@ setInterval(() => { if (!document.hidden) (window.requestIdleCallback || (f => s
 function drawBanner() {
   const b = S.banner; if (!b || S.mode === 'intro') return;
   const k = b.t / 1.8, e = ELEMS[b.e], sc = k < 0.1 ? 1.5 - 0.5 * (k / 0.1) : 1, a = Math.max(0, k > 0.75 ? (1 - k) / 0.25 : Math.min(1, k * 10));
-  const fs = bnFs(), top = window.__DUM && window.__DUM.on ? window.__DUM.hudB : 0, hq = AR.on ? arScreen(V(0, -2.2, AR.DOP)) : null, y = hq ? Math.max(fs * 1.1 + 4, Math.min(H * 0.3, hq.y - 30 - fs * 1.9)) : top ? Math.max(H * 0.3, top + fs * 0.75) : H * 0.3;     // สนาม: ชื่อท่าอยู่เหนือแถบเลือดคู่ต่อสู้
+  const fs = bnFs(), top = window.__DUM && window.__DUM.on ? window.__DUM.hudB : 0, hq = AR.on ? arScreen(fPt(0, -2.2)) : null, y = hq ? Math.max(fs * 1.1 + 4, Math.min(H * 0.3, hq.y - 30 - fs * 1.9)) : top ? Math.max(H * 0.3, top + fs * 0.75) : H * 0.3;     // สนาม: ชื่อท่าอยู่เหนือแถบเลือดคู่ต่อสู้
   const ex = glowTextCv(b.text, fs, 800, e, 24, Math.max(2, fs * 0.07), 'magic+').ex / 2, yb = AR.on ? Math.max(y - ex, fs * 1.1 + ex + 4) : y;
   glowText(b.text, W / 2, yb, fs, 800, e, 24, Math.max(2, fs * 0.07), a, sc, 'magic+');
   if (b.sub) glowText(b.sub, W / 2, yb + ex + fs * sc * 1.28, Math.min(W * 0.036, 20), 700, e, 8, 2, a, 1, 'magic');
@@ -9803,9 +9839,10 @@ $('#tTut').addEventListener('click', () => { sfx.init(); TUT.on ? tutStop() : tu
 const layoutRO = new ResizeObserver(() => {
   const st = document.documentElement.style;
   st.setProperty('--hb', Math.round($('#hud').getBoundingClientRect().bottom) + 'px');
+  const vt = $('#vit').getBoundingClientRect(); st.setProperty('--vb', Math.round(vt.height ? innerHeight - vt.top : 60) + 'px');
   st.setProperty('--bb', Math.round(innerHeight - $('#bottom').getBoundingClientRect().top) + 'px');
 });
-layoutRO.observe($('#hud')); layoutRO.observe($('#bottom'));
+layoutRO.observe($('#hud')); layoutRO.observe($('#bottom')); layoutRO.observe($('#vit'));
 
 // ================= ข้อความแนะนำด้านล่าง =================
 // ข้อความรวม (โหลด ผิดพลาด แจ้งเตือน) → ข้อความของผู้เล่นแต่ละคน (เลือกอันที่สำคัญกว่า) → คำแนะนำทั่วไป
@@ -9865,8 +9902,8 @@ function hintGeneric() {
     if (players.some(p => p.body.seen) && S.body) return ['ชูสองมือ ชูมือเดียว กางแขน ไขว้แขน ประกบมือ หรือชูแขน+กางแขนร่ายท่าไม้ตาย', -1];
     return [is2P() ? 'ยืนเคียงกันหน้ากล้อง: คนซ้ายจอ = P1 คนขวาจอ = P2' : 'ยกมือขึ้นมาให้กล้องเห็น', -1];
   }
-  if (AR.on) return ['แตะค้าง = ชาร์จ · ปล่อย = ยิงใส่เป้า · แตะสองครั้ง = ท่าไม้ตาย', -1];
-  return ['กดค้างเพื่อชาร์จ · ปล่อยเฉยๆ = พุ่งใส่จอ · สะบัด = ยิงไปทางนั้น · แตะสองครั้ง = ท่าไม้ตาย · คีย์ Q W E = ท่าเฉพาะธาตุ', -1];
+  if (AR.on) return [document.body.matches('.touch,.phone') ? 'แตะค้าง = ชาร์จ · ปล่อย = ยิง · แตะสองที = ไม้ตาย' : 'กดค้าง = ชาร์จ · ปล่อย = ยิง · คลิกสองครั้ง = ท่าไม้ตาย · W A S D = เดิน · Space = กระโดด', -1];
+  return ['กดค้างเพื่อชาร์จ · ปล่อยเฉยๆ = พุ่งใส่จอ · สะบัด = ยิงไปทางนั้น · แตะสองครั้ง = ท่าไม้ตาย · คีย์ Z X C = ท่าเฉพาะธาตุ', -1];
 }
 function hintNow() {
   const g = hintGlobal(); if (g) return g;
@@ -10276,8 +10313,8 @@ addEventListener('keydown', e => {
   // ปุ่มเลข 1–7 = เปลี่ยนธาตุ P1 · กด Shift ค้าง = เปลี่ยนธาตุ P2
   const n = +(e.code.match(/^Digit(\d)$/) || [])[1];
   if (n >= 1 && n <= ELEMS.length && !e.ctrlKey && !e.metaKey && !e.altKey) setElem(e.shiftKey ? 1 : 0, n - 1);
-  // Q W E = ท่าเฉพาะธาตุ 3 ท่าของ P1 (ปล่อยตรงตำแหน่งเมาส์)
-  const si = { KeyQ: 0, KeyW: 1, KeyE: 2 }[e.code];
+  // Z X C = ท่าเฉพาะธาตุ 3 ท่าของ P1 (ปล่อยตรงตำแหน่งเมาส์) · Q W E ใช้ได้เฉพาะนอกสนาม (ในสนาม W = เดิน)
+  const si = (AR.on ? { KeyZ: 0, KeyX: 1, KeyC: 2, KeyQ: 0, KeyE: 2 } : { KeyZ: 0, KeyX: 1, KeyC: 2, KeyQ: 0, KeyW: 1, KeyE: 2 })[e.code];
   if (si != null && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) sigMouse(si, true);
 });
 function toggle(id, fn) {
@@ -10324,7 +10361,7 @@ const cdBase = (E, k) => k[0] === 's' && k.length === 2 ? SIG[E.k][+k[1]].cd : C
 function saveCfg() { try { localStorage.setItem(CFG_KEY, JSON.stringify(CFG)); } catch (e) {} }
 function syncSet() {
   $('#vCd').value = Math.round(CFG.cd * 100); $('#oCd').value = Math.round(CFG.cd * 100) + '%'; $('#vHp').value = CFG.hp; $('#oHp').value = CFG.hp; $('#vMp').value = CFG.mp; $('#oMp').value = CFG.mp > 300 ? 'ไม่จำกัด' : CFG.mp + '%'; $('#vDum').value = CFG.dum; $('#oDum').value = CFG.dum;
-  $('#vLock').textContent = CFG.lock ? 'เปิด' : 'ปิด'; $('#vLock').setAttribute('aria-pressed', String(CFG.lock)); $('#vImp').textContent = CFG.impact ? 'เปิด' : 'ปิด'; $('#vImp').setAttribute('aria-pressed', String(CFG.impact));
+  $('#vLock').textContent = CFG.lock ? 'เปิด' : 'ปิด'; $('#vLock').setAttribute('aria-pressed', String(CFG.lock)); $('#vImp').textContent = CFG.impact ? 'เปิด' : 'ปิด'; $('#vImp').setAttribute('aria-pressed', String(CFG.impact)); $('#vWalk').textContent = CFG.walk ? 'เปิด' : 'ปิด'; $('#vWalk').setAttribute('aria-pressed', String(CFG.walk));
   const E = ELEMS[setEl];
   $('#setEls').querySelectorAll('button').forEach((b, i) => { b.setAttribute('aria-selected', String(i === setEl)); const n = SET_MV.filter(([k]) => CFG.off[ELEMS[i].k + ':' + k]).length; b.lastChild.textContent = ELEMS[i].name + (n ? ` (ปิด ${n})` : ''); });
   [...$('#setMoves').children].forEach((r, i) => { const [k, g] = SET_MV[i], id = E.k + ':' + k, off = !!CFG.off[id], nm = r.querySelector('.nm'), base = cdBase(E, k), o = r.querySelector('output'), own = CFG.cds[id] != null, name = setName(E, k);
@@ -10356,6 +10393,7 @@ $('#vDum').addEventListener('input', e => { CFG.dum = +e.target.value; saveCfg()
 for (const id of ['#vLock', '#tLock']) $(id).addEventListener('click', () => { CFG.lock = !CFG.lock; saveCfg(); syncLock(); if (!$('#setPanel').hidden) syncSet(); });
 function syncLock() { $('#tLock').setAttribute('aria-pressed', String(CFG.lock)); $('#tLock').title = CFG.lock ? 'พลังพุ่งเข้าหาเป้าเอง' : 'เล็งเองทั้งหมด พลาดได้'; }
 syncLock();
+$('#vWalk').addEventListener('click', () => { CFG.walk = !CFG.walk; saveCfg(); syncSet(); });
 $('#vImp').addEventListener('click', () => { CFG.impact = !CFG.impact; saveCfg(); syncSet(); });
 $('#setAll').addEventListener('click', () => { for (const [k] of SET_MV) { delete CFG.off[ELEMS[setEl].k + ':' + k]; delete CFG.cds[ELEMS[setEl].k + ':' + k]; } saveCfg(); syncSet(); });
 $('#setReset').addEventListener('click', () => { Object.assign(CFG, CFG_DEF, { off: {}, cds: {} }); saveCfg(); syncSet(); syncLock(); DUM.max = CFG.dum; dumReset(); });
@@ -10603,6 +10641,7 @@ function onNet(m) {
     case 'st':
       DUEL.foeEl = clamp(m.el | 0, 0, ELEMS.length - 1); DUEL.foeSh = +m.sh || 0; DUEL.foeMode = m.mode || '';
       DUEL.foePose = Array.isArray(m.p) && m.p.length === 18 ? m.p : null;
+      if (Array.isArray(m.w) && m.w.length === 4 && m.w.every(Number.isFinite)) DUEL.ft = { x: clamp(m.w[0], -80, 80), z: clamp(m.w[1], -80, 90), yaw: m.w[2], j: clamp(m.w[3], 0, 3) };
       if (DUEL.state === 'fight' || DUEL.state === 'over') DUEL.foeHp = clamp(+m.hp || 0, 0, FOE_MAX);
       break;
     case 'ready':
@@ -10650,7 +10689,7 @@ function startCount() {
   DUEL.state = 'count'; DUEL.countT = 3.6; DUEL.live = false;
   DUEL.hp = HP_MAX; DUEL.foeHp = FOE_MAX; DUEL.pend.length = 0; DUEL.inc.length = 0;
   for (const pl of players) { pl.cd = {}; pl.cdMax = {}; pl.auraT = 0; pl.heat = 0; }
-  specials.length = 0; dEl('duelEnd').hidden = true; duelUI();
+  specials.length = 0; dEl('duelEnd').hidden = true; duelUI(); DUEL.ft = null; walkReset();
 }
 function duelOver(win) {
   DUEL.state = 'over'; DUEL.live = false; DUEL.meReady = false; DUEL.foeReady = false;
@@ -10706,13 +10745,16 @@ function incoming(m) {
   DUEL.inc.push({ id: m.id, k, e, dmg: clamp(+m.dmg || 0, 0, 60), t: 0, dur: k === 'beam' || k === 'gun' ? 0.38 : k === 'giant' ? 0.75 : 0.55,
     from, x: from.x, y: from.y, z: from.z, R, rot: 0, v: V(0, 0, 1) });
 }
+const SIDE_L = [parts, rings, blasts], sideTag = (L0, m) => SIDE_L.forEach((a, i) => { for (let j = L0[i]; j < a.length; j++) a[j].md = m; });
 function foeSpecial(m) {
   const p1 = players[1], e = clamp(m.e | 0, 0, ELEMS.length - 1);
   p1.el = e; p1.cd = {}; p1.cdMax = {}; p1.auraT = 0;
   use(p1);
   const n = specials.length;
-  castSpecial({ x: 0, y: -0.05, z: 3.2, charge: 1, id: 'foe' }, V(0, 0, -1));
-  const s = specials[n];
+  const ar = AR.on && ELEMS[e].k !== 'fire', L0 = SIDE_L.map(a => a.length); if (ar) arMode(1);
+  castSpecial(ar ? { x: 0, y: -0.05, z: 0.95, charge: 1, id: 'foe' } : { x: 0, y: -0.05, z: 3.2, charge: 1, id: 'foe' }, V(0, 0, -1));
+  if (ar) { arMode(0); sideTag(L0, 1); }
+  const s = specials[n]; if (s && ar) s.md = 1 | (s.md || 0);
   if (s) s.duel = { id: m.id, k: 'special', e, dmg: clamp(+m.dmg || DMG.special, 0, 60) };
   else land({ id: m.id, k: 'special', e, dmg: clamp(+m.dmg || DMG.special, 0, 60) }, myCore());
   S.banner = { text: ELEMS[e].sp, sub: 'Enemy Ultimate · ไขว้แขนตั้งโล่!', e, t: 0 };
@@ -10721,18 +10763,13 @@ function foeSpecial(m) {
 function duelSpecialEnd(s) { if (s.duel && DUEL.live) land(s.duel, myCore()); }
 const CLAW_R = 1.35;
 // หลบ: คอมกด A/D หรือ ◀ ▶ · โหมดกล้องก้าวตัวไปข้างๆ จริงๆ · มือถือแตะปุ่มที่ขึ้นตอนมีวงแดง
-const DODGE = { x: 0, tx: 0, t: 0, cd: 0, warn: -9, bx: null }, DODGE_D = 2.3;
-function dodge(d) { if (!AR.on || S.time < DODGE.cd) return; DODGE.tx = d * DODGE_D; DODGE.t = S.time + 1; DODGE.cd = S.time + 1.5; sfx.fwoosh?.(0.35); }
-function dodgeTick(dt, gx, seen) {
-  const D = DODGE; if (S.time > D.t) D.tx = 0; D.x += (D.tx - D.x) * (1 - Math.exp(-dt * (D.tx ? 11 : 3.5)));
-  if (seen) { if (D.bx == null) D.bx = gx; const o = gx - D.bx, busy = S.time < D.cd; if (!busy && Math.abs(o) > 0.3) { dodge(Math.sign(o)); D.bx = gx; } else D.bx += o * (1 - Math.exp(-dt * (busy ? 4 : 0.5))); } else D.bx = null;
-  const w = S.time < D.warn && AR.on; if (dodgeEl.hidden === w) dodgeEl.hidden = !w;
-}
+const DODGE = { cd: 0, warn: -9 };
+function dodge(d) { if (!AR.on || S.time < DODGE.cd) return; WK.dash = d * 13; DODGE.cd = S.time + 0.9; sfx.fwoosh?.(0.35); }
 const dodgeEl = $('#dodge'); for (const b of dodgeEl.querySelectorAll('button')) b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); dodge(+b.dataset.d); });
-addEventListener('keydown', e => { const d = { KeyA: -1, ArrowLeft: -1, KeyD: 1, ArrowRight: 1 }[e.code]; if (d && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !paused() && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) dodge(d); });
+// (ปุ่มเดิน/พุ่งหลบบนคีย์บอร์ดอยู่ที่ WALK_KEY)
 // ตะปบ: โล่กันไม่อยู่ โล่แตก · หลบพ้นวงแดง = ไม่โดน
 function clawLand(m, dmg, x) {
-  DODGE.warn = -9; if (Math.abs(AR.AX - x) > CLAW_R - 0.1) { floatTxt('หลบทัน!', 'me', true); sfx.fwoosh(0.8); send({ t: 'res', id: m.id, dmg: 0, blocked: true, hp: DUEL.hp }); return; }
+  DODGE.warn = -9; if (x > CLAW_R - 0.1) { floatTxt('หลบทัน!', 'me', true); sfx.fwoosh(0.8); send({ t: 'res', id: m.id, dmg: 0, blocked: true, hp: DUEL.hp }); return; }
   const sh = players[0].shield, had = sh.lvl > 0.4; if (had) { use(players[0]); breakShield(); DUEL.guard = false; sh.lvl = 0; startCD('shield'); floatTxt('โล่แตก!', 'me'); }
   land({ ...m, dmg: had ? Math.round(dmg * 0.7) : dmg }, myCore());
 }
@@ -10808,7 +10845,7 @@ function duelUpdate(dt) {
   // ส่งสถานะตัวเองราว 10 ครั้ง/วิ (เลือด โล่ ธาตุ โครงร่างตัว) และเช็กว่าเพื่อนยังอยู่
   if ((DUEL.sendT -= dt) <= 0) {
     DUEL.sendT = 0.1;
-    send({ t: 'st', hp: DUEL.hp, el: me.el, sh: Math.round(sh.lvl * 10) / 10, mode: S.mode, p: posePack() });
+    send({ t: 'st', hp: DUEL.hp, el: me.el, sh: Math.round(sh.lvl * 10) / 10, mode: S.mode, p: posePack(), w: AR.on ? [WK.x, WK.z, faceYaw(), WK.j].map(v => Math.round(v * 100) / 100) : 0 });
   }
   if (S.time - DUEL.lastRx > 6 && DUEL.noteT <= 0) setNote('สัญญาณจากเพื่อนขาดหาย…', 2);
   drawFoe();
@@ -10864,7 +10901,7 @@ function drawFoe() {
 function setNote(t, s = 2) { DUEL.note = t; DUEL.noteT = s; duelUI(); }
 function floatTxt(t, side, blocked) {
   const host = dEl(side === 'me' ? 'hpMe' : 'hpFoe'); if (!host) return;
-  const q = AR.on ? arScreen(side === 'me' ? V(AR.AX + 0.4, -1.8, 0) : V(0.5, -1.8, AR.DOP)) : null, r = q ? { left: q.x, width: 0, bottom: q.y } : host.getBoundingClientRect(), d = document.createElement('div');
+  const q = AR.on ? arScreen(side === 'me' ? V(AR.AX + 0.4, -1.8 - WK.j, 0) : fPt(0.5, -1.8)) : null, r = q ? { left: q.x, width: 0, bottom: q.y } : host.getBoundingClientRect(), d = document.createElement('div');
   d.className = 'dfloat' + (blocked ? ' blk' : ''); d.textContent = t;
   d.style.left = Math.round(r.left + r.width / 2) + 'px'; d.style.top = Math.round(r.bottom + 6) + 'px';
   document.body.appendChild(d); setTimeout(() => d.remove(), 1100);
@@ -10933,9 +10970,9 @@ dEl('dQuit').addEventListener('click', () => { dEl('duelEnd').hidden = true; due
   const on = v => e => { e.preventDefault(); DUEL.guard = v; g.classList.toggle('on', v); if (v) sfx.init(); };
   g.addEventListener('pointerdown', on(true)); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) g.addEventListener(ev, on(false));
   g.addEventListener('contextmenu', e => e.preventDefault());
-  // คอม: กด Space ค้าง = ตั้งโล่
-  addEventListener('keydown', e => { if (e.code === 'Space' && DUEL.on && S.mode !== 'intro' && !/^(INPUT|TEXTAREA|BUTTON)$/.test(e.target.tagName || '')) { e.preventDefault(); DUEL.guard = true; g.classList.add('on'); } });
-  addEventListener('keyup', e => { if (e.code === 'Space') { DUEL.guard = false; g.classList.remove('on'); } });
+  // คอม: กด F ค้าง = ตั้งโล่ (นอกสนามใช้ Space ได้ด้วย)
+  addEventListener('keydown', e => { if ((e.code === 'KeyF' || (e.code === 'Space' && !AR.on)) && DUEL.on && S.mode !== 'intro' && !/^(INPUT|TEXTAREA|BUTTON)$/.test(e.target.tagName || '')) { e.preventDefault(); DUEL.guard = true; g.classList.add('on'); } });
+  addEventListener('keyup', e => { if (e.code === 'KeyF' || e.code === 'Space') { DUEL.guard = false; g.classList.remove('on'); } });
 }
 // ลิงก์ชวนเพื่อน ?room=ABCD: เข้าห้องให้อัตโนมัติ
 if (QS.get('room')) {
@@ -10953,13 +10990,14 @@ const DUM = { on: false, want: false, max: CFG.dum, hp: CFG.dum, pend: [], orpha
 window.__DUM = DUM;
 const castName = k => { const e = T(); return k === 'fire' ? e.ball : k === 'comp' ? e.comp : k === 'zap' ? e.link : e.mv[k]; };
 function foeCast(k) {
-  if (fightOn() && k !== 'gun' && castName(k) && !(PL.sayK === k && S.time - PL.sayT < 2.5)) { PL.sayK = k; PL.sayT = S.time; const q = AR.on && PL === players[0] ? arScreen(V(AR.AX, -2.05, 0)) : null; callout(castName(k)); if (q) Object.assign(S.co[S.co.length - 1], { x: clamp(q.x, 100, W - 100), y: clamp(q.y - 14, 70, H - 160) }); }
+  if (fightOn() && k !== 'gun' && castName(k) && !(PL.sayK === k && S.time - PL.sayT < 2.5)) { PL.sayK = k; PL.sayT = S.time; const q = AR.on && PL === players[0] ? arScreen(V(AR.AX, -2.05 - WK.j, 0)) : null; callout(castName(k)); if (q) Object.assign(S.co[S.co.length - 1], { x: clamp(q.x, 100, W - 100), y: clamp(q.y - 14, 70, H - 160) }); }
   if (PL === players[0]) { AR.last = { k, e: PL.el, t: S.time }; if (fightOn() && !mpInf()) MP.v = Math.max(0, MP.v - (MP_COST[k] || 0)); } if (DUEL.on) duelCast(k); else if (DUM.on) dumCast(k); }
 let HITP = null;          // จุดที่พลังชิ้นนี้ผ่านระนาบคู่ต่อสู้ (มีค่าเฉพาะพลังที่ยิงเป็นเส้น)
 function foeHit(p) {
   p = p || HITP; HITP = null;
-  if (AR.on && fightOn() && !CFG.lock && p) {       // ไม่ล็อกเป้า: ต้องเล็งให้โดนตัวจริงๆ
-    const w = arWorld(V(p.x, p.y, NEAR)); if (Math.abs(w.x) > 0.8 || w.y < -2.4) { if (AR.hitT !== S.time) { AR.hitT = S.time; arenaImpact(p); S.co.push({ text: 'พลาด', ...coAt(V(p.x, p.y, NEAR)), t: 0, e: PL.el }); } return; }
+  if (AR.on && PL !== players[0]) return;               // ท่าของเพื่อน: เครื่องเขาไม่ตัดสินให้
+  if (AR.on && fightOn() && !WK.lk) {       // ไม่ล็อกเป้า: ต้องเล็งให้โดนตัวจริงๆ
+    const w = p ? arWorld(V(p.x, p.y, NEAR)) : null; if (w ? Math.abs(w.x - AR.fx) > 0.8 || Math.abs(AR.fz - AR.DOP) > 1.2 || w.y - AR.fy < -2.4 : !foeInAim()) { if (AR.hitT !== S.time) { AR.hitT = S.time; arenaImpact(p); S.co.push({ text: 'พลาด', ...coAt(p ? V(p.x, p.y, NEAR) : V(0, 0, NEAR)), t: 0, e: PL.el }); } return; }
   }
   if (AR.hitT !== S.time && fightOn()) { AR.hitT = S.time; arenaImpact(); }
   if (DUEL.on) duelHit(); else if (DUM.on) dumHit();
@@ -11004,7 +11042,7 @@ function vitUpdate(dt) {
 function dumUpdate(dt) {
   vitUpdate(dt);
   if (!DUM.on) return;
-  for (let i = DUM.pend.length - 1; i >= 0; i--) { const c = DUM.pend[i]; if (c.at && S.time >= c.at) { DUM.pend.splice(i, 1); dumApply(c.k, c.dmg); } }
+  for (let i = DUM.pend.length - 1; i >= 0; i--) { const c = DUM.pend[i]; if (c.at && S.time >= c.at) { DUM.pend.splice(i, 1); if (AR.on && !foeInAim() && c.k !== 'tick') S.co.push({ text: 'พลาด', ...coAt(V(0, 0, NEAR)), t: 0, e: players[0].el }); else dumApply(c.k, c.dmg); } }
   DUM.wob = Math.max(0, DUM.wob - dt * 2.2);
   for (const n of DUM.nums) n.t += dt; DUM.nums = DUM.nums.filter(n => n.t < 1.3);
   if (DUM.downT > 0 && (DUM.downT -= dt) <= 0) { DUM.downT = 0; DUM.hp = DUM.max; sfx.ready(); }
@@ -11093,24 +11131,27 @@ function buildVillage() {
   }
   const rivZ = x => 47 + 7 * Math.sin(x * 0.045) + x * 0.12;
   // พื้นที่: ลานประลองราบ รอบนอกเนินเตี้ย ไกลออกไปเป็นภูเขา มีร่องแม่น้ำพาดผ่าน
-  const HT = (x, z) => { const far = sm(56, 125, z), side = sm(15, 46, Math.abs(x)) * sm(-6, 18, z + Math.abs(x) * 0.4);
+  const HT = (x, z) => { const far = Math.max(sm(56, 125, z), sm(62, 128, Math.hypot(x, z - 8))), side = Math.max(sm(15, 46, Math.abs(x)) * sm(-6, 18, z + Math.abs(x) * 0.4), sm(20, 60, Math.hypot(x, Math.min(0, z))) * 0.75);
     return far * (13 + 6 * Math.sin(x * 0.045 + 1) + 4 * Math.sin(x * 0.1 + z * 0.03)) + side * (3.2 + 2 * Math.sin(z * 0.07 + x * 0.04)) + sm(9, 24, Math.hypot(x, z - 4)) * 0.35 * (Math.sin(x * 0.35) + Math.sin(z * 0.29 + x * 0.1)) - 1.7 * Math.exp(-Math.pow((z - rivZ(x)) / 4.5, 2)); };
-  const pathX = z => z < 9 ? 0 : -2.6 * sm(9, 24, z) + 3.4 * sm(26, 44, z);
+  const pathX = z => z < -7 ? 3.4 * sm(7, 26, -z) * Math.sin((z + 7) * 0.075) : z < 9 ? 0 : -2.6 * sm(9, 24, z) + 3.4 * sm(26, 44, z);
   const shade = [];          // เงาบนพื้น [x, z, รัศมี, เข้ม]
-  const TREES = [[-6.8, 15, 1.15], [8.6, 13.5, 1.05], [15.5, 20, 1.3], [-15, 17, 1.2], [21, 30, 1.4], [-24, 27, 1.3], [5.2, 34, 1.2], [-6, 40, 1.2], [27, 17, 1.2], [-30, 16, 1.2], [13, 41, 1.3], [-19, 43, 1.3]];
-  const PINES = [[-11, 19, 1.1], [-20, 23, 1.35], [12.5, 28, 1.2], [25, 23, 1.4], [-28, 35, 1.5], [18, 36, 1.3], [-9, 53, 1.5], [9, 55, 1.4], [33, 32, 1.6], [-13.5, 13, 0.9], [19, 12, 1]];
+  const TREES = [[-6.8, 15, 1.15], [8.6, 13.5, 1.05], [15.5, 20, 1.3], [-15, 17, 1.2], [21, 30, 1.4], [-24, 27, 1.3], [5.2, 34, 1.2], [-6, 40, 1.2], [27, 17, 1.2], [-30, 16, 1.2], [13, 41, 1.3], [-19, 43, 1.3],
+    [-9, -6, 1.2], [10, -9, 1.1], [-17, -3, 1.3], [18, -2, 1.25], [-7.5, -21, 1.25], [23, -15, 1.4], [-25, -17, 1.3], [7, -31, 1.3], [-15, -36, 1.4], [27, -34, 1.3], [-34, -2, 1.3], [35, 3, 1.4], [40, 22, 1.2], [-40, 24, 1.3]];
+  const PINES = [[-11, 19, 1.1], [-20, 23, 1.35], [12.5, 28, 1.2], [25, 23, 1.4], [-28, 35, 1.5], [18, 36, 1.3], [-9, 53, 1.5], [9, 55, 1.4], [33, 32, 1.6], [-13.5, 13, 0.9], [19, 12, 1],
+    [-12.5, -14, 1.2], [15, -21, 1.3], [-20, -27, 1.4], [20, -29, 1.5], [-5, -43, 1.5], [12, -45, 1.4], [-29, -38, 1.5], [34, -22, 1.5], [-36, -14, 1.3], [32, -8, 1.2], [-31, 6, 1.2], [44, -6, 1.5], [-45, 10, 1.5], [-3, -56, 1.6], [24, -52, 1.6], [-21, -54, 1.5]];
   for (const [x, z, k] of TREES) shade.push([x + 0.9, z + 0.7, 2.5 * k, 0.5]); for (const [x, z, k] of PINES) shade.push([x + 0.8, z + 0.6, 1.9 * k, 0.5]);
-  const HOUSES = [[6.6, 22, -0.45, 1], [-7.4, 25, 0.35, 1.05], [15, 33, -0.6, 1.1], [-19.5, 34, 0.5, 1], [2.6, 40, -0.1, 1.05]];
+  const OBS = [];            // สิ่งกีดขวาง: วงกลม {x,z,r} · กล่อง {x,z,a,x0,x1,z0,z1} · รั้ว {p:[x0,z0,x1,z1]} (กระโดดข้ามได้)
+  const HOUSES = [[6.6, 22, -0.45, 1], [-7.4, 25, 0.35, 1.05], [15, 33, -0.6, 1.1], [-19.5, 34, 0.5, 1], [2.6, 40, -0.1, 1.05], [-15, -24, 2.5, 1], [26, 8, -1.5, 1.05], [-27, 9, 1.4, 1]];
   for (const [x, z] of HOUSES) shade.push([x + 1, z + 0.8, 5, 0.5]); shade.push([-12.4, 31, 5, 0.5]);
   // พื้น
-  { const xs = [], zs = []; for (let x = 0, st = 0.9; x < 130; x += st) { xs.push(x); if (x) xs.unshift(-x); if (x > 12) st *= 1.13; } for (let z = -7, st = 0.9; z < 150; z += st) { zs.push(z); if (z > 18) st *= 1.06; }
+  { const xs = [], zs = []; for (let x = 0, st = 1; x < 150; x += st) { xs.push(x); zs.push(8 + x); if (x) { xs.unshift(-x); zs.unshift(8 - x); } if (x > 14) st = x < 62 ? Math.min(2.3, st * 1.05) : st * 1.2; }
     const col = (x, z) => { const n = 0.5 + 0.5 * Math.sin(x * 0.7 + Math.sin(z * 0.4) * 2) * Math.sin(z * 0.53 + x * 0.21); let k = 1; for (const [a, b, r, d] of shade) { const e = Math.hypot(x - a, z - b) / r; if (e < 1) k = Math.min(k, 1 - d * (1 - e * e)); } return [(0.17 + 0.13 * n) * k, (0.36 + 0.12 * n) * k, (0.085 + 0.02 * n) * k]; };
     const G = xs.map(x => zs.map(z => { const h = HT(x, z), e = 0.5, n = [HT(x - e, z) - HT(x + e, z), 2 * e, HT(x, z - e) - HT(x, z + e)], l = Math.hypot(...n); return { p: [x, h, z], n: n.map(v => v / l), c: col(x, z) }; }));
     for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < zs.length - 1; j++) { const a = G[i][j], b = G[i + 1][j], c = G[i + 1][j + 1], d = G[i][j + 1]; for (const q of [a, b, c, a, c, d]) put(q.p, q.n, q.c, 1, q.p[0], q.p[2]); } }
   // แผ่นยาวตามแนว: ทางดิน แม่น้ำ (u = -1..1 ตามขวาง ขอบไม่เรียบทำในเชดเดอร์)
   const strip = (f, w, lift, t0, t1, st, col, m) => { let pv = null; for (let t = t0; t <= t1; t += st) { const [x, z] = f(t), [x2, z2] = f(t + 0.1), l = Math.hypot(x2 - x, z2 - z), nx = (z2 - z) / l, nz = -(x2 - x) / l, h = lift === null ? -1.05 : 0, L = [x - nx * w, 0, z - nz * w], R = [x + nx * w, 0, z + nz * w];
     for (const q of [L, R]) q[1] = lift === null ? h : HT(q[0], q[2]) + lift; const n = [0, 1, 0]; if (pv) for (const [p, u, v] of [[pv[0], -1, t - st], [pv[1], 1, t - st], [R, 1, t], [pv[0], -1, t - st], [R, 1, t], [L, -1, t]]) put(p, n, col, m, u, v); pv = [L, R]; } };
-  strip(z => [pathX(z), z], 1.15, 0.03, -7, 44, 0.7, [0.46, 0.27, 0.17], 7);
+  strip(z => [pathX(z), z], 1.15, 0.03, -58, 44, 0.7, [0.46, 0.27, 0.17], 7);
   strip(t => [-t * 0.62 - 2.4, 20 + t * 0.5], 0.7, 0.05, 0, 16, 0.7, [0.46, 0.27, 0.17], 7);
   strip(x => [x, rivZ(x)], 4.2, null, -120, 120, 3, [0.32, 0.52, 0.72], 6);
   // บ้านโครงไม้: ผนังปูนขาว คานไม้เข้ม หลังคากระเบื้องแดง หน้าต่างเปิดไฟ ปล่องไฟอิฐ
@@ -11128,7 +11169,8 @@ function buildVillage() {
     box(T, -0.48, 0.48, 0.2, 2.15, -2.05, -1.95, [0.24, 0.14, 0.09], 8); box(T, 1.5, 2.15, 3, 6.1, 0.4, 1.05, [0.40, 0.22, 0.19], 2);
     box(T, -4.6, -2.6, 0, 2.1, -1.4, 1.4, [0.55, 0.52, 0.50], 2, false); gable(T, -4.6, -2.6, -1.4, 1.4, 2.1, 1.35, 0.25, ROOF);        // ห้องเล็กข้างบ้าน
   }
-  HOUSES.forEach(h => house(...h));
+  HOUSES.forEach(h => { house(...h); const [x, z, a, k] = h; OBS.push({ x, z, a, x0: -4.65 * k, x1: 2.75 * k, z0: -2.05 * k, z1: 2.05 * k }); }); OBS.push({ x: -13, z: 30, a: 0.35, x0: -2.6, x1: 2.6, z0: -2.6, z1: 2.6 }, { x: 4.2, z: 14.5, r: 0.95 });
+  for (const [x, z, k] of TREES) OBS.push({ x, z, r: 0.34 * k, r2: 1.9 * k }); for (const [x, z, k] of PINES) OBS.push({ x, z, r: 0.3 * k, r2: 1.5 * k });
   // หอคอยหิน + เชิงเทิน + ธง
   { const T = xf(-13, HT(-13, 30) - 0.3, 30, 0.35), a = 2.25; box(T, -a - 0.25, a + 0.25, 0, 1.6, -a - 0.25, a + 0.25, STONE, 2); box(T, -a, a, 1.6, 12.2, -a, a, STONE, 2); box(T, -a - 0.35, a + 0.35, 12.2, 13, -a - 0.35, a + 0.35, STONE, 2);
     for (let i = 0; i < 4; i++) for (const s of [-1, 1]) { const c = -a - 0.35 + i * (2 * a + 0.7) / 3.55; box(T, c, c + 0.85, 13, 13.9, s > 0 ? a - 0.15 : -a - 0.35, s > 0 ? a + 0.35 : -a + 0.15, STONE, 2); box(T, s > 0 ? a - 0.15 : -a - 0.35, s > 0 ? a + 0.35 : -a + 0.15, 13, 13.9, c, c + 0.85, STONE, 2); }
@@ -11137,7 +11179,7 @@ function buildVillage() {
   // บ่อน้ำ รั้วไม้ ถังไม้
   { const x = 4.2, z = 14.5, T = xf(x, HT(x, z), z, 0.3), n = 12; for (let i = 0; i < n; i++) { const a = i / n * TAU, b = (i + 1) / n * TAU, P = (t, r, y) => T(Math.cos(t) * r, y, Math.sin(t) * r); quad(P(a, 0.85, 0), P(b, 0.85, 0), P(b, 0.8, 0.85), P(a, 0.8, 0.85), STONE, 2, i * 0.45); quad(P(a, 0.8, 0.85), P(b, 0.8, 0.85), P(b, 0.6, 0.85), P(a, 0.6, 0.85), [0.56, 0.55, 0.56]); quad(P(a, 0.6, 0.85), P(b, 0.6, 0.85), P(b, 0.6, 0.3), P(a, 0.6, 0.3), [0.1, 0.12, 0.15]); }
     box(T, -0.8, -0.68, 0.7, 2.2, -0.06, 0.06, WOOD, 8); box(T, 0.68, 0.8, 0.7, 2.2, -0.06, 0.06, WOOD, 8); gable(T, -0.9, 0.9, -0.6, 0.6, 2.2, 0.55, 0.15, ROOF); shade.push([x, z, 1.8, 0.4]); }
-  for (const [x0, z0, x1, z1] of [[2.6, 17, 8.8, 15.8], [-3.6, 17.5, -9.6, 20], [10, 25, 15, 24]]) { const n = Math.round(Math.hypot(x1 - x0, z1 - z0) / 1.5), r = Math.atan2(-(z1 - z0), x1 - x0); for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, z = z0 + (z1 - z0) * i / n, T = xf(x, HT(x, z), z, r + rr(-0.06, 0.06)); box(T, -0.07, 0.07, 0, 1.05, -0.07, 0.07, [0.30, 0.20, 0.13], 8); if (i < n) for (const y of [0.42, 0.8]) box(T, 0, 1.5, y, y + 0.11, -0.03, 0.03, [0.34, 0.23, 0.15], 8); } }
+  for (const [x0, z0, x1, z1] of [[2.6, 17, 8.8, 15.8], [-3.6, 17.5, -9.6, 20], [10, 25, 15, 24], [-9.5, -17, -18, -17.5], [-3.4, -12, -9, -11], [20, 4, 21, 12]]) { OBS.push({ p: [x0, z0, x1, z1] }); const n = Math.round(Math.hypot(x1 - x0, z1 - z0) / 1.5), r = Math.atan2(-(z1 - z0), x1 - x0); for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, z = z0 + (z1 - z0) * i / n, T = xf(x, HT(x, z), z, r + rr(-0.06, 0.06)); box(T, -0.07, 0.07, 0, 1.05, -0.07, 0.07, [0.30, 0.20, 0.13], 8); if (i < n) for (const y of [0.42, 0.8]) box(T, 0, 1.5, y, y + 0.11, -0.03, 0.03, [0.34, 0.23, 0.15], 8); } }
   // ต้นไม้พุ่มกลม: ลำต้น + พุ่มใบหลายก้อน · ต้นสน: ชั้นใบซ้อนขอบหยัก
   const ico = (() => { const t = (1 + Math.sqrt(5)) / 2, N = v => { const l = Math.hypot(...v); return v.map(x => x / l); }; let P = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map(N), F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]].map(f => f.map(i => P[i])), o = [];
     for (const [a, b, c] of F) { const m = (p, q) => N([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2]), ab = m(a, b), bc = m(b, c), ca = m(c, a); o.push([a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]); } return o; })();
@@ -11147,27 +11189,30 @@ function buildVillage() {
   TREES.forEach(([x, z, k], i) => { const y = HT(x, z), c = GREENS[i % 4]; trunk(x, y, z, 2.3 * k, 0.2 * k); for (const [a, b, e, r] of [[0, 3.5, 0, 1.35], [-0.95, 3.0, 0.3, 1.0], [1.0, 3.1, -0.2, 1.05], [0.1, 3.0, -0.9, 0.95], [0.2, 4.4, 0.2, 0.95], [-0.5, 4.0, 0.7, 0.85]]) blob(x + a * k, y + b * k, z + e * k, r * k, c, y + 2 * k, 3.2 * k); });
   const pine = (x, z, k, c = [0.10, 0.23, 0.17], n = 6) => { const y = HT(x, z); trunk(x, y, z, 1.2 * k, 0.13 * k); for (let l = 0; l < n; l++) { const f = l / n, r = 1.65 * k * (1 - f) + 0.18 * k, y0 = y + (0.9 + f * 5.2) * k, y1 = y0 + 1.7 * k, m = n > 4 ? 11 : 6, o = rnd() * 3; for (let i = 0; i < m; i++) { const a = o + i / m * TAU, b = o + (i + 1) / m * TAU, q = (t, s) => [x + Math.cos(t) * r * s, y0 - (s > 1 ? 0.28 : 0) * k, z + Math.sin(t) * r * s], tp = [x, y1, z], n0 = [Math.cos((a + b) / 2), 0.6, Math.sin((a + b) / 2)], md = q((a + b) / 2, 0.72); for (const T of [[q(a, 1.08), md, tp], [md, q(b, 1.08), tp]]) T.forEach((p, j) => put(p, n0, c.map(v => v * (j === 2 ? 0.55 : j === (T[0] === md ? 1 : 0) ? 1.35 : 0.9)), 4, p[0], p[2] + p[1])); } } };
   PINES.forEach(([x, z, k]) => pine(x, z, k * 1.15));
-  for (let i = 0; i < 70; i++) { const x = rr(-95, 95), z = rr(60, 118); if (HT(x, z) > 0.5) pine(x, z, rr(0.9, 1.7), [0.13, 0.27, 0.19], 3); }
-  for (let i = 0; i < 9; i++) { const x = (i & 1 ? 1 : -1) * rr(3, 22), z = rr(9, 36), y = HT(x, z); blob(x, y + 0.1, z, rr(0.25, 0.6), [0.42, 0.42, 0.42], y - 0.5, 0.9); }        // หินก้อนตามทุ่ง
+  for (let i = 0; i < 190; i++) { const a = rr(0, TAU), r = rr(66, 116), x = Math.cos(a) * r, z = 8 + Math.sin(a) * r; if (HT(x, z) > 0.5 && Math.abs(z - rivZ(x)) > 7) pine(x, z, rr(0.9, 1.7), [0.13, 0.27, 0.19], 3); }
+  // วงหินโบราณหลังทุ่ง: แท่งหินล้อมแท่นกลาง
+  const RUIN = [9.5, -20.5]; for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, x = RUIN[0] + Math.cos(a) * 4.2, z = RUIN[1] + Math.sin(a) * 4.2, h = rr(1.9, 3.3) * (i === 4 ? 0.4 : 1), T = xf(x, HT(x, z) - 0.3, z, -a + rr(-0.15, 0.15)); box(T, -0.34, 0.34, 0, h, -0.62, 0.62, [0.44, 0.45, 0.46], 2); OBS.push({ x, z, r: 0.6 }); if (i < 2) { const b = (i + 0.5) / 9 * TAU; } }
+  { const T = xf(RUIN[0], HT(...RUIN) - 0.2, RUIN[1], 0.4); box(T, -1.1, 1.1, 0, 0.75, -0.7, 0.7, [0.5, 0.5, 0.52], 2); box(T, -1.25, 1.25, 0.75, 0.95, -0.85, 0.85, [0.56, 0.56, 0.57], 2); OBS.push({ x: RUIN[0], z: RUIN[1], r: 1.15 }); }
+  for (let i = 0; i < 26; i++) { const a = rr(0, TAU), q = rr(9, 52), x = Math.cos(a) * q, z = 6 + Math.sin(a) * q, y = HT(x, z); if (Math.abs(x - pathX(z)) < 1.6 || Math.abs(z - rivZ(x)) < 5) continue; blob(x, y + 0.1, z, rr(0.25, 0.6), [0.42, 0.42, 0.42], y - 0.5, 0.9); }        // หินก้อนตามทุ่ง
   const V_ = `#version 300 es
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec4 aC; layout(location=3) in vec2 aU;
-uniform vec4 uProj; uniform vec2 uDep; uniform vec3 uE; uniform float uTm; out vec3 vV; out vec3 vN; out vec3 vC; out vec2 vU; flat out int vM;
-void main(){ vec3 p = aP; if (aC.w == 4.0) p.x += sin(uTm*1.1 + aP.x*0.8 + aP.y)*0.035; vec3 w = p - uE; vV = w; vN = aN; vC = aC.rgb; vU = aU; vM = int(aC.w + 0.5);
+uniform vec4 uProj; uniform vec2 uDep; uniform vec3 uE; uniform float uTm; uniform vec3 uW; uniform vec2 uCS; out vec3 vV; out vec3 vN; out vec3 vC; out vec2 vU; out vec2 vG; flat out int vM;
+void main(){ vec3 p = aP; if (aC.w == 4.0) p.x += sin(uTm*1.1 + aP.x*0.8 + aP.y)*0.035; vG = aP.xz; vec3 q = p - uW; vec3 w = vec3(q.x*uCS.x - q.z*uCS.y, q.y, q.x*uCS.y + q.z*uCS.x) - uE; vV = w; vN = vec3(aN.x*uCS.x - aN.z*uCS.y, aN.y, aN.x*uCS.y + aN.z*uCS.x); vC = aC.rgb; vU = aU; vM = int(aC.w + 0.5);
   gl_Position = vec4(w.x*uProj.x + uProj.z*w.z, -w.y*uProj.y - uProj.w*w.z, w.z*uDep.x + uDep.y, w.z); }`;
   const LIGHT_FN = `vec3 fogc(vec3 c, float d){ return mix(c, vec3(0.70,0.77,0.85), 1.0 - exp(-pow(d/82.0, 1.45))); }`;
   const F_ = `#version 300 es
-precision highp float; in vec3 vV; in vec3 vN; in vec3 vC; in vec2 vU; flat in int vM; uniform vec3 uL; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform int uNL; uniform sampler2D uR; uniform float uTm; uniform vec3 uE; uniform float uK; out vec4 o;
+precision highp float; in vec3 vV; in vec3 vN; in vec3 vC; in vec2 vU; in vec2 vG; flat in int vM; uniform vec3 uL; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform int uNL; uniform sampler2D uR; uniform float uTm; uniform float uK; out vec4 o;
 ${LIGHT_FN}
 float h1(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1)))*43758.5); }
 void main(){
-  vec3 N = normalize(vN), Vd = normalize(-vV), c = vC, W = vV + uE; float d = length(vV), em = 0.0, sp = 0.0; if (dot(N, Vd) < 0.0 && vM != 4) N = -N;
-  if (vM == 1) { float n = texture(uR, W.xz*0.055).b, m = texture(uR, W.xz*0.31).b; c *= 0.62 + 0.5*n + 0.38*m; c = mix(c, c*vec3(1.25,1.12,0.8), smoothstep(0.45, 0.7, n)*0.6); }
+  vec3 N = normalize(vN), Vd = normalize(-vV), c = vC; float d = length(vV), em = 0.0, sp = 0.0; if (dot(N, Vd) < 0.0 && vM != 4) N = -N;
+  if (vM == 1) { float n = texture(uR, vG*0.055).b, m = texture(uR, vG*0.31).b; c *= 0.62 + 0.5*n + 0.38*m; c = mix(c, c*vec3(1.25,1.12,0.8), smoothstep(0.45, 0.7, n)*0.6); }
   else if (vM == 2) { vec2 q = vU/vec2(0.62, 0.3); float r = floor(q.y); q.x += 0.5*mod(r, 2.0); vec2 f = fract(q), id = vec2(floor(q.x), r); float e = min(min(f.x, 1.0 - f.x)*0.62, min(f.y, 1.0 - f.y)*0.3); float fd = 1.0 - smoothstep(14.0, 46.0, d); c *= (0.78 + 0.42*h1(id))*(0.72 + 0.5*texture(uR, vU*0.35).b); c *= mix(0.88, 0.45 + 0.55*smoothstep(0.008, 0.035, e), fd); }
   else if (vM == 3) { vec2 q = vU/vec2(0.28, 0.24); float r = floor(q.y); q.x += 0.5*mod(r, 2.0); vec2 f = fract(q); float fd = 1.0 - smoothstep(14.0, 50.0, d); c *= 0.75 + 0.5*h1(vec2(floor(q.x), r)); c *= mix(0.9, (0.62 + 0.5*f.y)*(0.7 + 0.3*smoothstep(0.0, 0.1, min(f.x, 1.0 - f.x))), fd); }
   else if (vM == 4) { float n = texture(uR, vU*0.33 + vV.y*0.0).b; c *= 0.55 + 0.95*n; }
   else if (vM == 5) { em = 1.0; }
-  else if (vM == 6) { float n = texture(uR, W.xz*0.06 + vec2(uTm*0.02, uTm*0.006)).b, m = texture(uR, W.xz*0.13 - vec2(uTm*0.03, 0.0)).b; if (abs(vU.x) > 0.98) discard; c = mix(vec3(0.20,0.36,0.50), vec3(0.72,0.84,0.93), smoothstep(0.35, 0.75, n*0.6 + m*0.4)); sp = smoothstep(0.62, 0.8, n*m*1.6); }
-  else if (vM == 7) { float n = texture(uR, W.xz*0.23).b, m = texture(uR, W.xz*0.9).b; if (abs(vU.x) > 0.55 + 0.5*n) discard; c *= 0.6 + 0.45*n + 0.4*m; c *= 1.0 - 0.28*smoothstep(0.35, 0.9, abs(vU.x)); }
+  else if (vM == 6) { float n = texture(uR, vG*0.06 + vec2(uTm*0.02, uTm*0.006)).b, m = texture(uR, vG*0.13 - vec2(uTm*0.03, 0.0)).b; if (abs(vU.x) > 0.98) discard; c = mix(vec3(0.20,0.36,0.50), vec3(0.72,0.84,0.93), smoothstep(0.35, 0.75, n*0.6 + m*0.4)); sp = smoothstep(0.62, 0.8, n*m*1.6); }
+  else if (vM == 7) { float n = texture(uR, vG*0.23).b, m = texture(uR, vG*0.9).b; if (abs(vU.x) > 0.55 + 0.5*n) discard; c *= 0.6 + 0.45*n + 0.4*m; c *= 1.0 - 0.28*smoothstep(0.35, 0.9, abs(vU.x)); }
   else if (vM == 8) { c *= 0.7 + 0.6*texture(uR, vec2(vU.x*0.15, vU.y*0.9)).b; }
   float dl = max(dot(N, uL), 0.0), wr = vM == 4 ? 0.35 + 0.65*max(dot(N, uL)*0.6 + 0.4, 0.0) : dl; vec3 L = vec3(0.50,0.56,0.68)*(0.8 - 0.3*N.y) + vec3(1.05,0.95,0.78)*wr*1.05;
   L *= uK; for (int i = 0; i < 4; i++) { if (i >= uNL) break; vec3 Lv = uLP[i].xyz - vV; float e = length(Lv), at = 1.0/(1.0 + (e*e)/(uLP[i].w*uLP[i].w)); L += uLC[i]*(0.25 + 0.75*max(dot(N, Lv/e), 0.0))*at*0.42; } L = min(L, vec3(1.0) + 0.5*L/(1.0 + 0.45*L));
@@ -11176,13 +11221,27 @@ void main(){
   const vao = gl.createVertexArray(), vb = gl.createBuffer(), arr = new Float32Array(D), nV = D.length / 12; gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW);
   [[0, 3, 0], [1, 3, 12], [2, 4, 24], [3, 2, 40]].forEach(([l, n, o]) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 48, o); }); gl.bindVertexArray(null);
   // ---------- หญ้าจริงเป็นใบๆ + ดอกไม้ (ชุดเดียววาดซ้ำหลายพันกอ ลมพัดไหว) ----------
+  const HN = 256, HS = 150, HO = [-HS / 2, 8 - HS / 2], hx = gl.createTexture();
+  { const A = new Float32Array(HN * HN * 4); for (let j = 0; j < HN; j++) for (let i = 0; i < HN; i++) { const x = HO[0] + (i + 0.5) / HN * HS, z = HO[1] + (j + 0.5) / HN * HS, o = (j * HN + i) * 4; let k = 1; for (const [a, b, r, d] of shade) { const dx = x - a, dz = z - b; if (Math.abs(dx) < r && Math.abs(dz) < r) { const e = Math.hypot(dx, dz) / r; if (e < 1) k = Math.min(k, 1 - d * (1 - e * e)); } }
+      let m = clamp((Math.abs(x - pathX(z)) - 0.65) / 0.5, 0, 1); if (z > 45 || z < -59) m = 1; m = Math.min(m, clamp((Math.abs(z - rivZ(x)) - 3.6) / 1.2, 0, 1)); { const t = (z - 20) / 0.5, x2 = -t * 0.62 - 2.4; if (t > 0 && t < 16) m = Math.min(m, clamp((Math.abs(x - x2) - 0.4) / 0.5, 0, 1)); }
+      for (const q of OBS) if (q.x0 != null) { const dx = x - q.x, dz = z - q.z, c = Math.cos(q.a), n = Math.sin(q.a), lx = dx * c - dz * n, lz = dx * n + dz * c; if (lx > q.x0 - 0.2 && lx < q.x1 + 0.2 && lz > q.z0 - 0.2 && lz < q.z1 + 0.2) m = 0; } else if (q.r > 0.7 && Math.hypot(x - q.x, z - q.z) < q.r + 0.1) m = 0;
+      A[o] = HT(x, z); A[o + 1] = k; A[o + 2] = m; }
+    gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, hx); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, HN, HN, 0, gl.RGBA, gl.FLOAT, A); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.activeTexture(gl.TEXTURE0); }
+  Object.assign(VILLAGE, { HT, OBS, rivZ });
   const VG = `#version 300 es
+precision highp float; precision highp sampler2D;
 layout(location=0) in vec4 aP; layout(location=1) in vec3 aC; layout(location=2) in vec4 iP; layout(location=3) in vec4 iC;
-uniform vec4 uProj; uniform vec2 uDep; uniform vec3 uE; uniform float uTm; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform int uNL; uniform float uK; out vec3 vC;
+uniform vec4 uProj; uniform vec2 uDep; uniform vec3 uE; uniform float uTm; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform int uNL; uniform float uK; uniform vec3 uW; uniform vec2 uCS; uniform vec4 uT; uniform vec3 uN; uniform vec3 uH; uniform sampler2D uG; out vec3 vC;
 ${LIGHT_FN}
-void main(){ float c = cos(iP.w), s = sin(iP.w), t = aP.w, k = iC.w; vec3 p = aP.xyz*vec3(1.0, k, 1.0); p.xz = vec2(p.x*c + p.z*s, -p.x*s + p.z*c); vec3 b = iP.xyz - uE; float ds = length(b); p.xz *= 1.0 + ds*0.045;
-  float wv = sin(uTm*1.7 + iP.x*0.55 + iP.z*0.4)*0.6 + sin(uTm*3.1 + iP.x*1.7 - iP.z*1.1)*0.4; p.x += wv*0.075*t*t*k; p.y += abs(wv)*0.012*t*t;
-  vec3 w = b + p; vec3 col = aC*iC.rgb; vec3 L = vec3(1.0)*uK; for (int i = 0; i < 4; i++) { if (i >= uNL) break; vec3 q = uLP[i].xyz - w; L += uLC[i]*0.32/(1.0 + dot(q, q)/(uLP[i].w*uLP[i].w)); } L = min(L, vec3(1.0) + 0.5*L/(1.0 + 0.45*L));
+void main(){ vC = vec3(0.0); gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+  vec2 wp = uT.xy + mod(iP.xz*uT.z - uT.xy + uT.z*0.5, uT.z) - uT.z*0.5, dc = abs(wp - uT.xy)/uT.z, q = wp - uW.xz; vec2 lc = vec2(q.x*uCS.x - q.y*uCS.y, q.x*uCS.y + q.y*uCS.x); if (lc.y - uE.z < -0.4) return;
+  if (uN.z > 0.0) { vec2 dn = abs(wp - uN.xy); if (max(dn.x, dn.y) < uN.z*0.42) return; }
+  vec4 g = textureLod(uG, (wp - uH.xy)/uH.z, 0.0); if (g.b < iP.y*0.8 + 0.15) return;
+  float k = iC.w*(1.0 - smoothstep(0.4, 0.49, max(dc.x, dc.y))); if (k < 0.05) return;
+  float c = cos(iP.w), s = sin(iP.w), t = aP.w; vec3 p = aP.xyz*vec3(1.0, k, 1.0); p.xz = vec2(p.x*c + p.z*s, -p.x*s + p.z*c); vec3 b = vec3(lc.x, -g.r + 0.02 - uW.y, lc.y) - uE; float ds = length(b); p.xz *= 1.0 + ds*0.045;
+  float wv = sin(uTm*1.7 + wp.x*0.55 + wp.y*0.4)*0.6 + sin(uTm*3.1 + wp.x*1.7 - wp.y*1.1)*0.4; p.x += wv*0.075*t*t*k; p.y += abs(wv)*0.012*t*t;
+  float n = 0.72 + 0.4*(0.5 + 0.5*sin(wp.x*0.7 + sin(wp.y*0.4)*2.0)*sin(wp.y*0.53 + wp.x*0.21));
+  vec3 w = b + p, col = aC*iC.rgb*mix(1.0, n*g.g, uT.w); vec3 L = vec3(1.0)*uK; for (int i = 0; i < 4; i++) { if (i >= uNL) break; vec3 r = uLP[i].xyz - w; L += uLC[i]*0.32/(1.0 + dot(r, r)/(uLP[i].w*uLP[i].w)); } L = min(L, vec3(1.0) + 0.5*L/(1.0 + 0.45*L));
   vC = fogc(col*L, length(w)); gl_Position = vec4(w.x*uProj.x + uProj.z*w.z, -w.y*uProj.y - uProj.w*w.z, w.z*uDep.x + uDep.y, w.z); }`;
   const FG = `#version 300 es
 precision mediump float; in vec3 vC; out vec4 o; void main(){ o = vec4(vC, 1.0); }`;
@@ -11192,17 +11251,18 @@ precision mediump float; in vec3 vC; out vec4 o; void main(){ o = vec4(vC, 1.0);
   const blade = []; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + rnd(), r = 0.03 + 0.09 * rnd(), x = Math.cos(a) * r, z = Math.sin(a) * r, h = 0.17 + 0.13 * rnd(), w = 0.011 + 0.006 * rnd(), lx = Math.cos(a + 0.5) * (0.04 + 0.07 * rnd()), lz = Math.sin(a + 0.5) * 0.05, wx = Math.cos(a * 2.1) * w, wz = Math.sin(a * 2.1) * w * 0.5;
     const P = [[x - wx, 0, z - wz, 0], [x + wx, 0, z + wz, 0], [x - wx * 0.75 + lx * 0.35, -h * 0.55, z - wz * 0.75 + lz * 0.35, 0.55], [x + wx * 0.75 + lx * 0.35, -h * 0.55, z + wz * 0.75 + lz * 0.35, 0.55], [x + lx, -h, z + lz, 1]], C = t => [0.13 + 0.62 * t * t + 0.1 * t, 0.27 + 0.62 * t, 0.05 + 0.13 * t];
     for (const j of [0, 1, 2, 1, 3, 2, 2, 3, 4]) blade.push(...P[j], ...C(P[j][3])); }
-  const spot = () => { for (;;) { const z = -2.6 + 21 * Math.pow(rnd(), 1.75), hw = 2.2 + (z + 3.2) * (W > H ? 1.05 : 0.7), x = rr(-hw, hw); if (Math.abs(x - pathX(z)) > 0.72 + 0.35 * rnd()) return [x, z]; } };
-  const grass = nG => { const gi = []; for (let i = 0; i < nG; i++) { const [x, z] = spot(), v = rnd(), q = 0.72 + 0.4 * (0.5 + 0.5 * Math.sin(x * 0.7 + Math.sin(z * 0.4) * 2) * Math.sin(z * 0.53 + x * 0.21)); let k = 1; for (const [a, b, r, d] of shade) { const e = Math.hypot(x - a, z - b) / r; if (e < 1) k = Math.min(k, 1 - d * (1 - e * e)); } gi.push(x, -HT(x, z) + 0.02, z, rnd() * TAU, (0.85 + 0.35 * v) * q * k, q * k, (0.9 - 0.2 * v) * q * k, 0.75 + 0.75 * rnd()); } return mk(blade, gi); };
+  const grass = n => { const o = []; for (let i = 0; i < n; i++) { const v = rnd(); o.push(rnd(), rnd(), rnd(), rnd() * TAU, 0.85 + 0.35 * v, 1, 0.9 - 0.2 * v, 0.75 + 0.75 * rnd()); } return mk(blade, o); };
   const fl = []; { const st = [0.2, 0.42, 0.1]; for (const j of [[-0.004, 0, 0, 0], [0.004, 0, 0, 0], [0.01, -0.27, 0, 1]]) fl.push(...j, ...st); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, b = a + 0.62, r = 0.042, t = -0.27; for (const [x, y, z, c] of [[0.01, t, 0, 0.6], [0.01 + Math.cos(a) * r, t - 0.01 + Math.sin(a) * r * 0.75, -0.012, 1], [0.01 + Math.cos(b) * r, t - 0.01 + Math.sin(b) * r * 0.75, -0.012, 1]]) fl.push(x, y, z, 1, c, c, c); } }
-  const flowers = nF => { const fi = []; for (let i = 0; i < nF; i++) { const [x, z] = spot(), v = rnd(), c = v < 0.74 ? [0.16, 0.34, 1.05] : v < 0.9 ? [1.1, 1.05, 0.95] : [1.15, 0.85, 0.2]; fi.push(x, -HT(x, z), z, rr(-0.6, 0.6), ...c, 0.85 + 0.5 * rnd()); } return mk(fl, fi); };
-  let GR = null, FL = null, gLv = -1;
-  VILLAGE.grow = lv => { if (lv === gLv) return; gLv = lv; for (const g of [GR, FL]) if (g) { gl.deleteVertexArray(g.v); gl.deleteBuffer(g.a); gl.deleteBuffer(g.b); } GR = grass(GFX.blades[lv]); FL = flowers(GFX.flowers[lv]); VILLAGE.tris = [nV / 3, GR.n / 3 * GR.m, FL.n / 3 * FL.m]; };
+  const flowers = n => { const o = []; for (let i = 0; i < n; i++) { const v = rnd(), c = v < 0.74 ? [0.16, 0.34, 1.05] : v < 0.9 ? [1.1, 1.05, 0.95] : [1.15, 0.85, 0.2]; o.push(rnd(), rnd(), rnd(), rr(-0.6, 0.6), ...c, 0.85 + 0.5 * rnd()); } return mk(fl, o); };
+  let GR = null, G2 = null, FL = null, gLv = -1;
+  VILLAGE.grow = lv => { if (lv === gLv) return; gLv = lv; for (const g of [GR, G2, FL]) if (g) { gl.deleteVertexArray(g.v); gl.deleteBuffer(g.a); gl.deleteBuffer(g.b); } const n = GFX.blades[lv]; GR = grass(Math.round(n * 0.5)); G2 = grass(Math.round(n * 0.5)); FL = flowers(GFX.flowers[lv]); VILLAGE.tris = [nV / 3, GR.n / 3 * (GR.m + G2.m), FL.n / 3 * FL.m]; };
   VILLAGE.grow(GFX.lv);
   R3.world = (pj, dep, Lk, nl, LP, LC) => {
     const E = [AR.ex, AR.ey, AR.ez], tm = S.time % 3600, K = 1 - 0.55 * clamp(R3.dark || 0, 0, 0.9);
-    const set = P => { gl.useProgram(P.p); gl.uniform4f(P.u.uProj, ...pj); gl.uniform2f(P.u.uDep, ...dep); gl.uniform3f(P.u.uE, ...E); gl.uniform1f(P.u.uTm, tm); gl.uniform1f(P.u.uK, K); gl.uniform1i(P.u.uNL, nl); if (nl) { gl.uniform4fv(P.u.uLP, LP); gl.uniform3fv(P.u.uLC, LC); } };
-    set(PG); for (const g of [GR, FL]) { gl.bindVertexArray(g.v); gl.drawArraysInstanced(gl.TRIANGLES, 0, g.n, g.m); }       // หญ้าใกล้ก่อน: บังพื้นด้านหลังไว้ ไม่ต้องลงสีซ้ำ
+    const set = P => { gl.useProgram(P.p); gl.uniform4f(P.u.uProj, ...pj); gl.uniform2f(P.u.uDep, ...dep); gl.uniform3f(P.u.uE, ...E); gl.uniform3f(P.u.uW, WK.ox, -WK.gy, WK.oz); gl.uniform2f(P.u.uCS, Math.cos(WK.yaw), Math.sin(WK.yaw)); gl.uniform1f(P.u.uTm, tm); gl.uniform1f(P.u.uK, K); gl.uniform1i(P.u.uNL, nl); if (nl) { gl.uniform4fv(P.u.uLP, LP); gl.uniform3fv(P.u.uLC, LC); } };
+    set(PG); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, hx); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(PG.u.uG, 3); gl.uniform3f(PG.u.uH, HO[0], HO[1], HS);
+    const S1 = 13, S2 = 32, c1 = toWorld(AR.ex, AR.ez + S1 * 0.42), c2 = toWorld(AR.ex, AR.ez + S2 * 0.44);      // หญ้าใกล้ก่อน: บังพื้นด้านหลังไว้ ไม่ต้องลงสีซ้ำ
+    for (const [g, c, S0, nn, q] of [[GR, c1, S1, 0, 1], [G2, c2, S2, S1, 1], [FL, c2, S2, 0, 0]]) { gl.uniform4f(PG.u.uT, c.x, c.z, S0, q); gl.uniform3f(PG.u.uN, c1.x, c1.z, nn); gl.bindVertexArray(g.v); gl.drawArraysInstanced(gl.TRIANGLES, 0, g.n, g.m); }
     set(PW); gl.uniform3f(PW.u.uL, Lk.x, Lk.y, Lk.z); gl.uniform1i(PW.u.uR, 2); gl.bindVertexArray(vao); gl.drawArrays(gl.TRIANGLES, 0, nV); return 3;
   };
 }
@@ -11227,13 +11287,15 @@ function meJoints() {        // ตัวเรา: จากโครงตั�
   return J;
 }
 function foeJoints() {       // เพื่อนในโหมดดวล: จากโครงตัวส่วนบน 9 จุดที่ส่งมา
-  const J = idleJ(0, AR.DOP, -1, S.time + 3), P = DUEL.foePose; if (!P) return J; const g = i => V(P[i * 2] * 0.38, AR_SH + P[i * 2 + 1] * 0.38, AR.DOP);
-  J.sl = g(1); J.sr = g(2); J.sm = mid(J.sl, J.sr); J.hd = V(g(0).x, clamp(g(0).y, J.sm.y - 0.3, J.sm.y - 0.18), AR.DOP - 0.03); J.el = add(g(3), V(0, 0, -0.08)); J.er = add(g(4), V(0, 0, -0.08)); J.wl = add(g(5), V(0, 0, -0.22)); J.wr = add(g(6), V(0, 0, -0.22)); return J;
+  const J = idleJ(0, 0, 1, S.time + 3), P = DUEL.foePose; if (!P) return J; const g = i => V(P[i * 2] * 0.38, AR_SH + P[i * 2 + 1] * 0.38, 0);
+  J.sl = g(1); J.sr = g(2); J.sm = mid(J.sl, J.sr); J.hd = V(g(0).x, clamp(g(0).y, J.sm.y - 0.3, J.sm.y - 0.18), 0.03); J.el = add(g(3), V(0, 0, 0.08)); J.er = add(g(4), V(0, 0, 0.08)); J.wl = add(g(5), V(0, 0, 0.22)); J.wr = add(g(6), V(0, 0, 0.22)); return J;
 }
 function drawMage(id, J, f, el, o = {}) {      // f = 1 หันไปทาง +z (เห็นหลัง) · -1 หันหาเรา · ผ้าเป็นผืนมีรอยพับ ปักดิ้นทอง (วัสดุ 'cloth')
   const dt = Math.min(0.1, S.time - (MG[id]?.t ?? S.time)), M = MG[id] || (MG[id] = { j: {} }), k = 1 - Math.exp(-dt * 16); M.t = S.time;
   for (const n of ['sm', 'sl', 'sr', 'hd', 'wl', 'wr', 'el', 'er']) M.j[n] = M.j[n] && len(sub(M.j[n], J[n])) < 1.5 ? ease(xyz(M.j[n]), J[n], k || 1e-3) : xyz(J[n]);
-  const j = M.j, t = S.time, E = ELEMS[el], hi = !LO, zb = id === 'me' ? 0 : AR.DOP, G = [236, 186, 84], GD = [168, 116, 40], CL = o.cloth || [34, 38, 74], IN = o.inner || [58, 40, 84], RB = o.robe || [52, 56, 92], LE = [92, 58, 34], SK = [230, 180, 148], HR = o.hair || [206, 206, 218], EC = E.main;
+  M.sp = lerp1(M.sp || 0, o.sp || 0, k); M.vx = lerp1(M.vx || 0, o.vx || 0, k); M.step = (M.step || 0) + dt * 10.5 * Math.min(1, M.sp) * (o.air > 0.02 ? 0.15 : 1);
+  { const bob = o.air > 0.02 ? 0 : 0.03 * Math.min(1, M.sp) * Math.abs(Math.sin(M.step)), ln = 0.05 * Math.min(1, M.sp); for (const n of ['sm', 'sl', 'sr', 'hd']) { M.j[n].y -= bob * k; M.j[n].z += f * ln * k; } }       // เดิน: ตัวขยับขึ้นลง เอนไปข้างหน้า
+  const j = M.j, t = S.time, E = ELEMS[el], hi = !LO, zb = 0, G = [236, 186, 84], GD = [168, 116, 40], CL = o.cloth || [34, 38, 74], IN = o.inner || [58, 40, 84], RB = o.robe || [52, 56, 92], LE = [92, 58, 34], SK = [230, 180, 148], HR = o.hair || [206, 206, 218], EC = E.main;
   const C1 = 1, GO = 0.8, LT = 0.6, HA = 0.4, FL = 0.2, sin = Math.sin, cos = Math.cos, x0 = j.sm.x, y0 = j.sm.y, wd = sin(t * 1.3) * 0.012, sw = clamp((M.vx || 0), -1, 1);
   const set = (q, X, Y, Z, c, s, m) => { q[0] = X; q[1] = Y; q[2] = Z; q[3] = c[0] * s; q[4] = c[1] * s; q[5] = c[2] * s; q[6] = m; }, lp = (a, b, k2) => a + (b - a) * k2, sm = (a, b, v) => { const q = clamp((v - a) / (b - a), 0, 1); return q * q * (3 - 2 * q); };
   const prof = (T_, v) => { for (let i = 1; i < T_.length; i++) if (v <= T_[i][0]) { const a = T_[i - 1], b = T_[i], q = (v - a[0]) / (b[0] - a[0]), h = q * q * (3 - 2 * q); return a[1] + (b[1] - a[1]) * h; } return T_[T_.length - 1][1]; };
@@ -11288,7 +11350,7 @@ function drawMage(id, J, f, el, o = {}) {      // f = 1 หันไปทาง
     const oc = add(s1, mul(sn, 0.085)), gl2 = 0.75 + 0.25 * sin(t * 2.2); for (let i = 0; i < 4; i++) { const a = i * TAU / 4, d = add(mul(su, cos(a)), mul(sv, sin(a))); R3.tube([add(s1, mul(d, 0.016)), add(add(s1, mul(d, 0.074)), mul(sn, 0.045)), add(add(s1, mul(d, 0.078)), mul(sn, 0.11)), add(add(s1, mul(d, 0.03)), mul(sn, 0.175))], q => 0.012 * (1 - 0.75 * q), G, GO, 'cloth', { seg: 6 }); }
     R3.ball(oc, 0.054, EC, 1, 'ice'); R3.ball(oc, 0.03, [255, 255, 255], 0.9 * gl2, 'soft', 'sphL'); R3.decal(oc, 0.2, 0, EC, 0.55 * gl2, 0); R3.light(oc, EC, 0.35 * gl2, 0.6);
     // เงา + รองเท้าหนังก้าวตามจังหวะเดิน
-    const ph = (M.step || 0), am = Math.min(1, M.sp || 0); R3.decal(V(x0 + 0.14, -0.015, zb + 0.08), 0.72, 0, [0, 0, 0], 0.7, 0, 'alpha');
+    const ph = (M.step || 0), am = Math.min(1, M.sp || 0); 
     for (const s of [-1, 1]) { const c = sin(ph + (s > 0 ? Math.PI : 0)) * am; R3.ell(V(x0 + s * 0.1, -0.05 - 0.07 * Math.max(0, cos(ph + (s > 0 ? Math.PI : 0))) * am, zb + f * (0.16 + 0.2 * c)), V(0.052, 0, 0), V(0, 0.048, 0), V(0, 0, 0.13), LE, LT, 'cloth'); }
   }
   // แขน: แขนเสื้อบานมีรอยย่น ปลอกแขนหนังคาดทอง มือจริง 5 นิ้ว (ถ้ากล้องเห็นมือ)
@@ -11311,7 +11373,7 @@ function drawMage(id, J, f, el, o = {}) {      // f = 1 หันไปทาง
 }
 // ---------- หุ่นฟางทดสอบ ----------
 function drawDummy3() {
-  const t = S.time, hit = clamp(1 - (t - DUM.hitAt) / 0.25, 0, 1), dn = DUM.downT > 0 ? Math.min(1, (2.2 - DUM.downT) * 3.5) * Math.min(1, DUM.downT * 2.5) : 0, ax = dn * 1.45 + DUM.wob * 0.3 * Math.max(0, Math.cos(t * 17)), az = DUM.wob * 0.2 * Math.sin(t * 21), Z = AR.DOP;
+  const t = S.time, hit = clamp(1 - (t - DUM.hitAt) / 0.25, 0, 1), dn = DUM.downT > 0 ? Math.min(1, (2.2 - DUM.downT) * 3.5) * Math.min(1, DUM.downT * 2.5) : 0, ax = dn * 1.45 + DUM.wob * 0.3 * Math.max(0, Math.cos(t * 17)), az = DUM.wob * 0.2 * Math.sin(t * 21), Z = 0;
   const w = (x, y, z) => { const x1 = x * Math.cos(az) - y * Math.sin(az), y1 = x * Math.sin(az) + y * Math.cos(az); return V(x1, y1 * Math.cos(ax) + z * Math.sin(ax), Z - y1 * Math.sin(ax) + z * Math.cos(ax)); }, X = sub(w(1, 0, 0), w(0, 0, 0)), Y = sub(w(0, 1, 0), w(0, 0, 0)), Q = sub(w(0, 0, 1), w(0, 0, 0));
   const c = q => q.map(v => v + (255 - v) * hit * 0.55), WD = c([124, 86, 54]), ST = c([222, 182, 92]), S2 = c([190, 148, 66]);
   R3.cyl(w(0, 0, 0), w(0, -1.95, 0), 0.055, WD, 1, 'lit'); R3.cyl(w(-0.62, -1.36, 0), w(0.62, -1.36, 0), 0.045, WD, 1, 'lit');
@@ -11341,25 +11403,93 @@ function drawImpact() {       // ขาวดำ 2 เฟรมแวบเด�
   const k = ph < 3 ? 1 : (1 - clamp((d - D[1]) / (D[2] - D[1]), 0, 1)) ** 2, A = Math.min(W, H) * (IMP.lv > 1 ? 0.036 : 0.02) * k, q = d * 62, s = IMP.t0 * 7;
   glCv.style.transformOrigin = '50% 50%'; glCv.style.transform = `translate(${(A * Math.sin(q + s)).toFixed(1)}px,${(A * 0.9 * Math.cos(q * 1.27 + s)).toFixed(1)}px) rotate(${(k * (IMP.lv > 1 ? 0.8 : 0.4) * Math.sin(q * 0.83)).toFixed(2)}deg) scale(${(1 + 0.085 * k).toFixed(3)})`;
 }
+// ---------- โลกเปิด: เดินทุกทิศ กระโดด กล้องตามหลัง ----------
+// สั่งเดินได้ 3 ทาง: คีย์บอร์ด WASD/ลูกศร · จอยบนจอ · ก้าวตัวจริงหน้ากล้อง (ออกจากจุดยืนเดิม = เดินทางนั้น กลับที่เดิม = หยุด)
+const WALK_KEY = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' };
+function jump() { if (AR.on && WK.j <= 0.02 && !(WK.jv > 0)) { WK.jv = 4.9; WK.j = 0.03; sfx.fwoosh?.(0.25); } }
+const foeWorld = () => DUEL.on ? (DUEL.fw || (DUEL.fw = foeStart())) : { x: 0, z: 6.8, yaw: Math.PI, j: 0 };
+const foeStart = () => DUEL.host ? { x: 0, z: 7.6, yaw: Math.PI, j: 0 } : { x: 0, z: 0, yaw: 0, j: 0 };
+function walkReset() { const g = DUEL.on && !DUEL.host; Object.assign(WK, { x: g ? -AR.AX : AR.AX, z: g ? 7.6 : 0, yaw: g ? Math.PI : 0, vx: 0, vz: 0, j: 0, jv: 0, dash: 0 }); WK.gy = VILLAGE.HT ? VILLAGE.HT(WK.x, WK.z) : 0; if (DUEL.on) DUEL.fw = foeStart(); AR.near = true; }
+function pushOut(p, r, jh) {        // ดันออกจากบ้าน ต้นไม้ รั้ว ตัวคู่ต่อสู้
+  const cir = (x, z, q) => { const a = p.x - x, b = p.z - z, d = Math.hypot(a, b); if (d < q && d > 1e-5) { p.x = x + a / d * q; p.z = z + b / d * q; } };
+  for (const o of VILLAGE.OBS) {
+    if (o.r) cir(o.x, o.z, o.r + r);
+    else if (o.p) { if (jh > 0.75) continue; const [x0, z0, x1, z1] = o.p, t = clamp(((p.x - x0) * (x1 - x0) + (p.z - z0) * (z1 - z0)) / ((x1 - x0) ** 2 + (z1 - z0) ** 2), 0, 1); cir(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t, r * 0.7 + 0.08); }
+    else { const c = Math.cos(o.a), n = Math.sin(o.a), a = p.x - o.x, b = p.z - o.z, lx = a * c - b * n, lz = a * n + b * c, x0 = o.x0 - r, x1 = o.x1 + r, z0 = o.z0 - r, z1 = o.z1 + r;
+      if (lx > x0 && lx < x1 && lz > z0 && lz < z1) { const d = [lx - x0, x1 - lx, lz - z0, z1 - lz], k = d.indexOf(Math.min(...d)), X = k === 0 ? x0 : k === 1 ? x1 : lx, Z = k === 2 ? z0 : k === 3 ? z1 : lz; p.x = o.x + X * c + Z * n; p.z = o.z - X * n + Z * c; } }
+  }
+  const f = foeWorld(); if (DUEL.on || DUM.on) cir(f.x, f.z, 1.5);
+  const a = p.x, b = p.z - 8, d = Math.hypot(a, b); if (d > 72) { p.x = a / d * 72; p.z = 8 + b / d * 72; }
+}
+function camBlocked(x, z) { for (const o of VILLAGE.OBS) { if (o.r2) { if (Math.hypot(x - o.x, z - o.z) < o.r2) return true; } else if (o.x0 != null) { const c = Math.cos(o.a), n = Math.sin(o.a), a = x - o.x, b = z - o.z, lx = a * c - b * n, lz = a * n + b * c; if (lx > o.x0 - 0.5 && lx < o.x1 + 0.5 && lz > o.z0 - 0.5 && lz < o.z1 + 0.5) return true; } } return false; }
+// อ่านการก้าวตัว/กระโดดจากกล้อง: จำจุดยืนไว้ตอนเริ่ม เดินเมื่อออกห่างชัดเจน (โซนกลางไม่เดิน กันตัวส่าย)
+function bodyWalk(dt, gx, gy, gz, seen) {
+  const B = WK.body; if (!seen || !CFG.walk) { WK.bx = WK.bz = 0; if ((B.lost = (B.lost || 0) + dt) > 1.5) B.t = 0; return; } B.lost = 0;
+  if (B.t < 0.8) { B.t += dt; const a = Math.min(1, dt / B.t); B.x += (gx - B.x) * a; B.z += (gz - B.z) * a; WK.bx = WK.bz = 0; return; }
+  const dz = (v, d, r) => Math.sign(v) * clamp((Math.abs(v) - d) / r, 0, 1), sw = Math.max(0.12, players[0].body.sw / F * gz || 0.36), side = clamp(1 - (0.3 - sw) / 0.1, 0, 1), busy = S.maxCharge > 0.05 || (AR.last && S.time - AR.last.t < 0.7);
+  const ox = gx - B.x, oz = B.z - gz; WK.bx = dz(ox, 0.2, 0.22); WK.bz = busy ? 0 : dz(oz, 0.28 + 0.06 * gz, 0.3) * side;      // หันข้าง/ชาร์จอยู่: ไม่อ่านเดินหน้า-ถอย
+  if (!WK.bx) B.x += ox * (1 - Math.exp(-dt * 0.3)); if (!WK.bz) B.z += (gz - B.z) * (1 - Math.exp(-dt * 0.3));
+  const P = players[0].body.p3, n = P[0].y, h = B.h; if (!h.length || h[h.length - 1][1] !== gy) h.push([S.time, gy, n]); while (h.length > 2 && S.time - h[0][0] > 0.32) h.shift();        // กระโดด: ไหล่กับหัวพุ่งขึ้นพร้อมกัน
+  if (h.length > 2 && S.time > B.cd) { const a = h[0], up = Math.min(a[1] - gy, a[2] - n), v = up / Math.max(0.08, S.time - a[0]); if (up > 0.1 && v > 0.55 && up < 0.6) { B.cd = S.time + 0.9; jump(); } }
+}
+const angDiff = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
+function walkTick(dt) {
+  const K = WK.key, HT = VILLAGE.HT, stop = paused() || S.mode === 'intro'; let ix = (K.r ? 1 : 0) - (K.l ? 1 : 0) + WK.sx + WK.bx, iz = (K.u ? 1 : 0) - (K.d ? 1 : 0) + WK.sz + WK.bz; if (stop) ix = iz = 0; const m = Math.hypot(ix, iz); if (m > 1) { ix /= m; iz /= m; }
+  const wet = Math.abs(WK.z - VILLAGE.rivZ(WK.x)) < 3.4 ? 0.5 : 1, sp = 4.6 * wet, a = 1 - Math.exp(-dt * (WK.j > 0 ? 2.5 : 9)); WK.vx += (ix * sp * 0.9 - WK.vx) * a; WK.vz += (iz * sp * (iz < 0 ? 0.75 : 1) - WK.vz) * a; WK.dash *= Math.exp(-dt * 5.5); if (Math.abs(WK.dash) < 0.05) WK.dash = 0;
+  const vx = WK.vx + WK.dash, c = Math.cos(WK.yaw), n = Math.sin(WK.yaw), p = { x: WK.x + (vx * c + WK.vz * n) * dt, z: WK.z + (WK.vz * c - vx * n) * dt }; pushOut(p, 0.38, WK.j); WK.x = p.x; WK.z = p.z; WK.sp = Math.min(1.3, Math.hypot(vx, WK.vz) / 4.6);
+  if (WK.jv || WK.j > 0) { WK.j += WK.jv * dt; WK.jv -= 12 * dt; if (WK.j <= 0) { WK.j = 0; WK.jv = 0; sfx.noise1?.(0.12, 'lowpass', 300, 90, 0.25); } }
+  WK.gy += (HT(WK.x, WK.z) - WK.gy) * (1 - Math.exp(-dt * 16));
+  // หันหน้า: ล็อกเป้า = หันหาคู่ต่อสู้เสมอ (เดินซ้ายขวา = วนรอบเขา) · ไม่ล็อก/อยู่ไกล = กล้องค่อยๆ หันตามทางที่เดิน
+  const f = foeWorld(), dx = f.x - WK.x, dz = f.z - WK.z, d = Math.hypot(dx, dz), has = DUEL.on || DUM.on; AR.near = has && d < (AR.near ? 26 : 21); const lk = CFG.lock && AR.near;
+  if (lk) WK.yaw += angDiff(Math.atan2(dx, dz) - Math.asin(clamp(-AR.AX / Math.max(0.1, d), -0.9, 0.9)), WK.yaw) * (1 - Math.exp(-dt * 9)); else WK.yaw += ix * 1.7 * dt; WK.lk = lk;
+  const c2 = Math.cos(WK.yaw), n2 = Math.sin(WK.yaw); WK.ox = WK.x - c2 * AR.AX; WK.oz = WK.z + n2 * AR.AX;
+  const L = toLocal(f.x, f.z); AR.fx = L.x; AR.fz = L.z; const fg = WK.gy - HT(f.x, f.z); AR.fy = fg - (f.j || 0); AR.JY = WK.j;
+  if (lk) { AR.DOP = Math.max(2.2, L.z); AR.OX = L.x; AR.OY = fg; } else { const ok = has && L.z > 2.2 && L.z < 24 && Math.abs(L.x) < 1.5 + 0.55 * L.z; AR.DOP = ok ? L.z : 9; AR.OX = 0; const q = toWorld(0, AR.DOP); AR.OY = ok ? fg : clamp(WK.gy - HT(q.x, q.z), -3, 1.5); }
+}
+const faceYaw = () => WK.lk ? WK.yaw + Math.atan2(AR.fx - AR.AX, AR.fz) : WK.yaw;
+const fPt = (dx, y, dz = 0) => V(AR.fx + dx, AR.fy + y, AR.fz + dz), foeInAim = () => WK.lk || (AR.fz > 1 && AR.fz < 24 && Math.abs(AR.fx) < 1 + 0.14 * AR.fz);
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || paused() || S.mode === 'intro' || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) return; const k = WALK_KEY[e.code];
+  if (k && AR.on) { e.preventDefault(); if (!e.repeat && (k === 'l' || k === 'r')) { if (S.time - (WK.tap[k] ?? -9) < 0.28) dodge(k === 'l' ? -1 : 1); WK.tap[k] = S.time; } WK.key[k] = 1; }
+  if (e.code === 'Space' && AR.on && e.target.tagName !== 'BUTTON') { e.preventDefault(); if (!e.repeat) jump(); }
+});
+addEventListener('keyup', e => { const k = WALK_KEY[e.code]; if (k) WK.key[k] = 0; }); addEventListener('blur', () => { WK.key = {}; });
+{ // จอยเดินบนจอ (มือถือ/แท็บเล็ต) + ปุ่มกระโดด
+  const J = $('#joy'), nub = J.firstElementChild; let id = null;
+  const mv = e => { const r = J.getBoundingClientRect(), R = r.width / 2; let x = (e.clientX - r.left - R) / (R * 0.72), y = (e.clientY - r.top - R) / (R * 0.72); const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } nub.style.transform = `translate(${x * R * 0.55}px,${y * R * 0.55}px)`; const q = m < 0.16 ? 0 : 1; WK.sx = x * q; WK.sz = -y * q; };
+  const up = e => { if (e.pointerId !== id) return; id = null; WK.sx = WK.sz = 0; nub.style.transform = ''; J.classList.remove('on'); };
+  J.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); id = e.pointerId; J.setPointerCapture(id); J.classList.add('on'); sfx.init(); mv(e); }); J.addEventListener('pointermove', e => { if (e.pointerId === id) mv(e); }); for (const n of ['pointerup', 'pointercancel']) J.addEventListener(n, up);
+  $('#jump').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); sfx.init(); jump(); }); for (const q of ['#joy', '#jump']) $(q).addEventListener('contextmenu', e => e.preventDefault());
+  addEventListener('pointerdown', e => { if (e.pointerType === 'touch') document.body.classList.add('touch'); }, true);
+}
+SPI.water.deep = SPI.earth.deep = true;
 // ---------- ทุกเฟรม ----------
 function arenaTick() {
   const on = arenaWant(), b = players[0].body; if (on && !VILLAGE.ready) buildVillage();
-  if (on !== AR.on) { AR.on = on; S.ovl.length = 0; AR.t = -1; for (const k in MG) delete MG[k]; arenaUI(); }
+  if (on !== AR.on) { AR.on = on; S.ovl.length = 0; AR.t = -1; for (const k in MG) delete MG[k]; if (on) { AR.AX = W < H ? -0.55 : -1.35; walkReset(); } arenaUI(); }
   if (!on) return;
   const dt = AR.t < 0 ? 9 : Math.min(0.1, S.time - AR.t), k = 1 - Math.exp(-dt * 3), kc = 1 - Math.exp(-dt * 5), port = W < H, cam = S.mode === 'cam'; AR.t = S.time;
   // จุดยืนของผู้เล่นในพิกัดกล้อง (นุ่มๆ): ไหล่ = จุดอ้างอิง
   let gx = 0, gy = 0, gz = 1.4; if (cam && b.seen && b.p3) { gx = (b.p3[11].x + b.p3[12].x) / 2; gy = clamp((b.p3[11].y + b.p3[12].y) / 2, -0.7, 0.7); gz = clamp(b.z, 0.75, 4.5); } else if (cam) { gx = AR.PX; gy = AR.PY; gz = AR.PZ; }
   AR.PX += (gx - AR.PX) * k; AR.PY += (gy - AR.PY) * k; AR.PZ += (gz - AR.PZ) * k; AR.D0 = AR.PZ - NEAR;
   const fp = CFG.view === 1, T = fp ? { ex: 0, ey: -1.6, ez: -0.28, AX: 0, shy: -0.04 * H } : { ex: port ? -0.12 : -0.35, ey: port ? -2.45 : -2.5, ez: port ? -3.6 : -3.2, AX: port ? -0.55 : -1.35, shy: -0.16 * H };
-  dodgeTick(dt > 1 ? 0 : dt, gx, cam && b.seen && b.p3); T.AX += DODGE.x; T.ex += DODGE.x * (fp ? 1 : 0.55);
-  for (const q in T) AR[q] += (T[q] - AR[q]) * (DODGE.tx || Math.abs(DODGE.x) > 0.05 ? 1 - Math.exp(-dt * 16) : kc); AR.fp = fp; AR.F = H * (port ? 0.74 : 0.86);
+  AR.AX += (T.AX - AR.AX) * kc; const wd = dt > 1 ? 0.016 : dt; bodyWalk(wd, gx, gy, gz, cam && b.seen && b.p3); walkTick(wd);
+  // กล้อง: ชนบ้าน/ต้นไม้แล้วเลื่อนเข้าใกล้ตัว ไม่จมเนิน ลอยตามนิดหน่อยตอนกระโดด
+  let ck = 1; if (!fp) for (const v of [1, 0.75, 0.5, 0.3]) { ck = v; const q = toWorld(T.AX + (T.ex - T.AX) * v, T.ez * v); if (!camBlocked(q.x, q.z)) break; } WK.cam += (ck - WK.cam) * (1 - Math.exp(-dt * (ck < WK.cam ? 14 : 3))); T.ex = T.AX + (T.ex - T.AX) * WK.cam; T.ez *= WK.cam;
+  { const q = toWorld(T.ex, T.ez), hc = WK.gy - VILLAGE.HT(q.x, q.z); T.ey = Math.min(T.ey, hc - 0.7) - WK.j * (fp ? 1 : 0.5); }
+  for (const q of ['ex', 'ey', 'ez', 'shy']) AR[q] += (T[q] - AR[q]) * (WK.j > 0 || WK.cam < 0.98 ? 1 - Math.exp(-dt * 14) : kc); AR.fp = fp; AR.F = H * (port ? 0.74 : 0.86);
+  if (DUEL.on && DUEL.fw && DUEL.ft) { const A = DUEL.fw, B = DUEL.ft, q = 1 - Math.exp(-dt * 11); A.x += (B.x - A.x) * q; A.z += (B.z - A.z) * q; A.j += (B.j - A.j) * q; A.yaw += angDiff(B.yaw, A.yaw) * q; }
+  const w = S.time < DODGE.warn; if (dodgeEl.hidden === w) dodgeEl.hidden = !w;
   if (!AR.shk) AR.shk = 0;
 }
 function drawArena() {
-  const p = players[0]; AR.raw = true; drawMage('me', meJoints(), 1, p.el, { fp: AR.fp });
-  if (DUEL.on) drawMage('foe', foeJoints(), -1, DUEL.foeEl, { cloth: [74, 24, 34], robe: [84, 52, 48], hair: [70, 46, 34] }); else if (DUM.on) drawDummy3();
-  if (CFG.lock) { const c = V(0, AR_OP, AR.DOP - 0.45), a = S.time * 0.9, e = ELEMS[p.el].main; for (let i = 0; i < 3; i++) R3.ring(c, V(0, 0, 1), 0.72, 0.012, e, 0.55, 'energy', a + i * TAU / 3, a + i * TAU / 3 + 1.1, 40); }       // วงล็อกเป้า
-  if (DUEL.on && DUEL.foeSh > 0.05) { const c = V(0, -1.05, AR.DOP - 0.5), e = ELEMS[DUEL.foeEl].main; R3.ell(c, V(0.75, 0, 0), V(0, 0.95, 0), V(0, 0, 0.16), e, 0.5 * DUEL.foeSh, 'energy'); }
+  const p = players[0], J = meJoints(); AR.raw = true; if (WK.j > 0.01) AR.tf = { c: 1, s: 0, x: 0, y: -WK.j, z: 0 }; drawMage('me', J, 1, p.el, { fp: AR.fp, sp: WK.sp, vx: (WK.vx + WK.dash) / 4.6, air: WK.j }); AR.tf = null;
+  R3.decal(V(AR.AX + 0.14, -0.015, 0.08), 0.72 * (1 - 0.35 * Math.min(1, WK.j)), 0, [0, 0, 0], 0.7 * (1 - 0.5 * Math.min(1, WK.j)), 0, 'alpha');
+  const f = foeWorld(), r = (DUEL.on ? f.yaw : 0) - WK.yaw, T = { c: Math.cos(r), s: Math.sin(r), x: AR.fx, y: AR.fy, z: AR.fz };
+  if (DUEL.on) { const M = MG.foe, d = Math.hypot(f.x - (M?.wx ?? f.x), f.z - (M?.wz ?? f.z)), dt = M ? Math.max(0.004, S.time - (M.t || 0)) : 1; AR.tf = T; drawMage('foe', foeJoints(), 1, DUEL.foeEl, { cloth: [74, 24, 34], robe: [84, 52, 48], hair: [70, 46, 34], sp: Math.min(1.2, d / dt / 4.6), air: f.j }); MG.foe.wx = f.x; MG.foe.wz = f.z; AR.tf = null; R3.decal(fPt(0.1, -0.015 + (f.j || 0)), 0.72, 0, [0, 0, 0], 0.7, 0, 'alpha'); }
+  else if (DUM.on) { AR.tf = T; drawDummy3(); AR.tf = null; }
+  if (WK.lk) { const c = fPt(0, AR_OP, -0.45), a = S.time * 0.9, e = ELEMS[p.el].main; for (let i = 0; i < 3; i++) R3.ring(c, V(0, 0, 1), 0.72, 0.012, e, 0.55, 'energy', a + i * TAU / 3, a + i * TAU / 3 + 1.1, 40); }       // วงล็อกเป้า
+  if (DUEL.on && DUEL.foeSh > 0.05) { const c = fPt(0, -1.05, -0.5), e = ELEMS[DUEL.foeEl].main; R3.ell(c, V(0.75, 0, 0), V(0, 0.95, 0), V(0, 0, 0.16), e, 0.5 * DUEL.foeSh, 'energy'); }
   AR.raw = false;
 }
 // พลังถึงตัวคู่ต่อสู้: ระเบิดตามธาตุที่ตัวเขา
@@ -11374,6 +11504,7 @@ function pipStatus() {           // [ข้อความ, สี] เขีย
     else if (!GESTURE_TH[h.gesture] || h.gesture === 'other') o.push([n + (h.halfFist && h.xs !== 'claw' ? ': กำให้สุดอีกนิด' : ': เห็นมือ ยังไม่เป็นท่า'), h.halfFist ? '#ffd166' : '#cfd6e4']);
     else o.push([n + ': ' + GESTURE_TH[h.gesture] + ' ✓', '#7dffb0']); }
   if (b.seen && S.body && b.move !== 'none') o.push(['ตัว: ' + MOVE_TH[b.move] + ' ✓', '#7dffb0']);
+  if (WK.j > 0.05) o.unshift(['กระโดด!', '#7dffb0']); else if (WK.bx || WK.bz) o.unshift(['เดิน' + (WK.bz > 0 ? 'หน้า' : WK.bz < 0 ? 'ถอยหลัง' : '') + (WK.bx > 0 ? ' ขวา ▶' : WK.bx < 0 ? ' ◀ ซ้าย' : ''), '#7dffb0']);
   if (!o.length) o.push([b.seen && S.body ? 'เห็นตัวแล้ว ยกมือขึ้น' : 'ไม่เห็นมือ · ยกมือให้กล้องเห็น', '#ff9f8f']); return o.slice(0, 3);
 }
 function drawPip() {
@@ -11401,18 +11532,18 @@ function hpBar(w, name, hp, max, col, sub, scr) {
   tx(`${name} ${Math.ceil(hp)}/${max}`, y - 7, 14, '#fff'); if (sub) tx(sub, y + 25, 12, '#ffe08a'); ctx.restore();
 }
 function drawHeads() {
-  if (!AR.on) return; const Z = AR.DOP;
-  if (DUEL.on) hpBar(V(MG.foe ? MG.foe.j.hd.x : 0, -2.32, Z), 'เพื่อน', DUEL.foeHp, FOE_MAX, ELEMS[DUEL.foeEl].main);
-  else if (DUM.on) hpBar(V(0, -2.42, Z), DUM.downT > 0 ? 'หุ่นล้ม!' : 'หุ่น', DUM.hp, DUM.max, [255, 138, 70], DUM.hits ? `รวม ${DUM.total}` + (DUM.combo > 1 ? ` · คอมโบ x${DUM.combo}` : '') : '');
-  if (!CFG.lock) for (const [o, d] of aimRays()) { const t = (NEAR - o.z) / d.z, q = proj(add(o, mul(d, t))); if (!q || t < 0) continue;       // เล็งเอง: กากบาทบอกจุดที่พลังจะไปตก
+  if (!AR.on || !(AR.near || (AR.fz > 0 && AR.fz < 30))) return;
+  if (DUEL.on) hpBar(fPt(0, -2.32), 'เพื่อน', DUEL.foeHp, FOE_MAX, ELEMS[DUEL.foeEl].main);
+  else if (DUM.on) hpBar(fPt(0, -2.42), DUM.downT > 0 ? 'หุ่นล้ม!' : 'หุ่น', DUM.hp, DUM.max, [255, 138, 70], DUM.hits ? `รวม ${DUM.total}` + (DUM.combo > 1 ? ` · คอมโบ x${DUM.combo}` : '') : '');
+  if (!WK.lk) for (const [o, d] of aimRays()) { const t = (NEAR - o.z) / d.z, q = proj(add(o, mul(d, t))); if (!q || t < 0) continue;       // เล็งเอง: กากบาทบอกจุดที่พลังจะไปตก
     ctx.save(); ctx.globalAlpha = 0.95; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.shadowColor = '#000'; ctx.shadowBlur = 4; ctx.beginPath(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.moveTo(q.x + a * 6, q.y + b * 6); ctx.lineTo(q.x + a * 15, q.y + b * 15); } ctx.stroke(); ctx.restore(); }
 }
 function aimRays() { const o = []; use(players[0]); if (mouse.down) o.push([mouse, norm(sub(unproj(mouse.sx, mouse.sy, NEAR), mouse))]); for (const h of hands.values()) { if (h.pl !== 0) continue; const a = aimOf(h); if (a && a[1].z < -0.3) o.push(a); } return o; }
 function arenaUI() { document.body.classList.toggle('arena', AR.on); DUM.hudB = 0; const b = $('#tView'), show = R3.ok && S.mode !== 'intro' && !is2P() && (DUM.on || DUEL.on); b.hidden = !show; b.textContent = 'มุมมอง: ' + VIEW_TH[CFG.view]; }
 $('#tView').addEventListener('click', () => { CFG.view = (CFG.view + 1) % 3; saveCfg(); arenaUI(); });
-const dumNumAt = n => AR.on ? arScreen(V(n.x * 1.6 + 0.5, -1.75, AR.DOP)) : null;
+const dumNumAt = n => AR.on ? arScreen(fPt(n.x * 1.6 + 0.5, -1.75)) : null;
 if (!R3.ok) { console.warn('R3', R3.err); setTimeout(() => setStatus('เครื่องนี้ไม่รองรับภาพ 3 มิติ (WebGL2) จึงแสดงพลังแบบ 2 มิติแทน'), 4000); }
-window.__hp = { AR, MP, IMP, impactFrame, VILLAGE, R3, hands, players, S, ROI, PERF, sfx, ESND, SPI, SIG, specials, targets, EK, LINK_FX, LINK_SND, linkGeo, LOCK, ROGUE };     // ไว้ตรวจดูสถานะเกมจากหน้าต่างนักพัฒนา
+window.__hp = { WK, DUEL, DUM, toLocal, toWorld, jump, AR, MP, IMP, impactFrame, VILLAGE, R3, hands, players, S, ROI, PERF, sfx, ESND, SPI, SIG, specials, targets, EK, LINK_FX, LINK_SND, linkGeo, LOCK, ROGUE };     // ไว้ตรวจดูสถานะเกมจากหน้าต่างนักพัฒนา
 </script>
 </body>
 </html>
