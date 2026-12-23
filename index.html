@@ -1728,6 +1728,10 @@ const sfx = {
       // เส้นทางเสียง: เสียงท่า (master) และเสียงหึ่ง (humBus) → เสียงรวม (out) → ตัวกันเสียงแตก → ลำโพง
       this.out = ac.createGain(); this.out.connect(dc);
       this.master = ac.createGain(); this.master.connect(this.out);
+      if (!LO) {      // เสียงก้องสะท้อนเนินเขาเบาๆ (เครื่องช้าไม่ใช้)
+        const n = Math.floor(ac.sampleRate * 1.5), ir = ac.createBuffer(2, n, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let y = 0; for (let i = 0; i < n; i++) { const q = i / n, w = 0.55 - 0.45 * q; y += ((Math.random() * 2 - 1) - y) * w; d[i] = i < 900 ? 0 : y * (1 - q) ** 3.2; } }
+        const cv = ac.createConvolver(), wet = ac.createGain(); cv.buffer = ir; wet.gain.value = 0.2; this.master.connect(cv); cv.connect(wet); wet.connect(this.out);
+      }
       this.humBus = ac.createGain(); this.humBus.connect(this.out);
       this.applyVol(true);
       const nb = this.noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
@@ -1761,8 +1765,9 @@ const sfx = {
     this.humBus.gain.setTargetAtTime(VOL.hum ** 2, t, k);
   },
   ok(name, gap) { const t = performance.now(); if (t - (this.last[name] || 0) < gap) return false; this.last[name] = t; return true; },
+  jp: 1,      // ตัวคูณระดับเสียงที่สุ่มใหม่ทุกครั้งที่ปล่อยท่า (ดู go)
   noise1(dur, type, f0, f1, vol, q = 1) {
-    const ac = this.ac; if (!ac || !this.on) return; const t = ac.currentTime;
+    const ac = this.ac; if (!ac || !this.on) return; const t = ac.currentTime; f0 *= this.jp; f1 *= this.jp;
     const s = ac.createBufferSource(); s.buffer = this.noise; s.loop = true;
     const f = ac.createBiquadFilter(); f.type = type; f.Q.value = q;
     f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
@@ -1771,16 +1776,17 @@ const sfx = {
     s.connect(f); f.connect(g); g.connect(this.master); s.start(t); s.stop(t + dur + 0.05);
   },
   tone(type, f0, f1, dur, vol) {
-    const ac = this.ac; if (!ac || !this.on) return; const t = ac.currentTime;
+    const ac = this.ac; if (!ac || !this.on) return; const t = ac.currentTime; f0 *= this.jp; f1 *= this.jp;
     const o = ac.createOscillator(); o.type = type;
     o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
     const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + 0.05);
   },
-  boom(p) { this.noise1(0.5 + p * 0.9, 'lowpass', 5000, 120, 0.3 + p * 0.5); this.tone('sine', 150, 32, 0.5 + p * 0.6, 0.35 + p * 0.4); this.tone('sawtooth', 90 + p * 60, 40, 0.3 + p * 0.5, 0.06 + p * 0.1); },
-  bigBoom(p) { this.noise1(1.8, 'lowpass', 6000, 70, 0.9); this.tone('sine', 120, 25, 1.6, 0.6 + p * 0.3); this.tone('sawtooth', 70, 28, 1.1, 0.2); },
-  whoosh() { this.noise1(0.45, 'bandpass', 300, 2500, 0.3, 1.5); },
+  // ระเบิด / ลมพุ่ง: เสียงเปลี่ยนตามธาตุที่กำลังใช้ (ตาราง EB, EW)
+  boom(p) { this.EB[T().k].call(this, p); },
+  bigBoom(p) { this.noise1(1.8, 'lowpass', 2600, 60, 0.55 + p * 0.2); this.tone('sine', 104, 23, 1.6, 0.5 + p * 0.3); this.EB[T().k].call(this, 0.8 + p * 0.4); },
+  whoosh() { this.EW[T().k].call(this); },
   thunder(v) { this.noise1(0.2, 'highpass', 4000, 900, 0.35 * v); this.noise1(0.9, 'lowpass', 1400, 60, 0.5 * v); },
   powerUp() { this.tone('sawtooth', 110, 880, 0.8, 0.12); this.tone('sine', 220, 1760, 0.8, 0.15); this.noise1(0.8, 'bandpass', 400, 3000, 0.15); },
   pew() { if (this.ok('pew', 60)) { this.tone('square', 1500, 260, 0.09, 0.05); this.noise1(0.05, 'highpass', 3000, 1500, 0.05); } },
@@ -1795,8 +1801,7 @@ const sfx = {
   rumble(d = 1.5) { this.noise1(d, 'lowpass', 260, 45, 0.55); this.tone('sine', 50, 30, d, 0.4); },
   // ท่าไม้ตาย: เสียงร่ายเวท + เสียงเฉพาะธาตุ
   special(k) {
-    this.tone('sawtooth', 220, 1320, 0.5, 0.08); this.tone('sine', 440, 1760, 0.6, 0.12);
-    const later = (ms, f) => setTimeout(() => f.call(this), ms);
+    const later = (ms, f) => this.later(ms, () => f.call(this));
     switch (k) {
       case 'fire': this.tone('sawtooth', 120, 45, 1.5, 0.22); this.burn(2.4, 0.6); this.fwoosh(1.3); break;                          // มังกรคำราม + ไฟลุกไหม้
       case 'water': this.noise1(2.2, 'lowpass', 250, 2200, 0.5); this.bubbles(16, 1.6, 0.07, 380); later(700, function () { this.splash(1.3); }); break;   // คลื่นซัด + ฟองน้ำ
@@ -1804,7 +1809,7 @@ const sfx = {
       case 'earth': this.rumble(1.8); this.gravel(1.8, 0.45); later(250, function () { this.thud(1); }); break;                                          // แผ่นดินไหว หินกระทบกัน
       case 'ice': for (let i = 0; i < 5; i++) later(i * 80, function () { this.chime(2, 1700 + i * 380, 0.05); }); this.frost(1.6, 0.35); break;          // ระฆังผลึก + น้ำแข็งแตกเปรี๊ยะ
       case 'thunder': this.rumble(1.2); this.buzz(1.1, 0.12, 70); this.spark(1.4, 0.45); break;                                                        // ไฟฟ้าหึ่ง + ประกายช็อต
-      default: for (let i = 0; i < 4; i++) later(i * 60, function () { this.tone('square', 500 + i * 200, 1800, 0.15, 0.04); });
+      default: this.tone('sawtooth', 220, 1320, 0.5, 0.08); this.tone('sine', 440, 1760, 0.6, 0.12); for (let i = 0; i < 4; i++) later(i * 60, function () { this.tone('square', 500 + i * 200, 1800, 0.15, 0.04); });
     }
   },
 };
@@ -6284,7 +6289,7 @@ function castSpecial(c, dir) {
   startCD('special'); emit('special', { k: e.k, src: c.id });
   for (const n of [V(0, 0, 1), V(0, 1, 0)]) rings.push({ x: c.x, y: c.y, z: c.z, n, t: 0, life: 0.7, r0: 0.05, r1: 1.4, w: 0.04 });
   burst3(c, 120, 2.5, 0.03); shake(14); flash(0.35);
-  sfx.special(e.k); banner(e.sp, `Ultimate · ${e.en}`);
+  if (!(AR.on && R3.ok && ULT[e.k])) sfx.special(e.k); banner(e.sp, `Ultimate · ${e.en}`);
   return true;
 }
 function updateSpecials(dt) {
@@ -7296,7 +7301,7 @@ const punchVz = h => Math.min(h.v.z, h.vzr || 0);
 
 // ================= เสียงเฉพาะท่า: ท่าพื้นฐานทุกท่ามีเสียงตามธาตุ =================
 Object.assign(sfx, {
-  later(ms, f) { setTimeout(f, ms); },
+  later(ms, f) { const j = this.jp; setTimeout(() => { const o = this.jp; this.jp = j; try { f(); } finally { this.jp = o; } }, ms); },
   // คอร์ดเสียงนุ่มๆ ค่อยๆ ดังขึ้น (ใช้กับท่าที่ศักดิ์สิทธิ์)
   pad(fs, dur, vol) {
     const ac = this.ac; if (!ac || !this.on) return; const t = ac.currentTime;
@@ -7327,7 +7332,7 @@ Object.assign(sfx, {
   },
   crackle(dur, vol, type = 'highpass', f = 1800, rate = 1, q = 0.8) {
     const ac = this.ac; if (!ac || !this.on) return; const t = ac.currentTime;
-    const s = ac.createBufferSource(); s.buffer = this.crkBuf(); s.loop = true; s.playbackRate.value = rate;
+    const s = ac.createBufferSource(); s.buffer = this.crkBuf(); s.loop = true; s.playbackRate.value = rate * this.jp;
     const fl = ac.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q;
     const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.06, dur * 0.2));
     g.gain.setValueAtTime(vol, t + dur * 0.45); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
@@ -7335,7 +7340,7 @@ Object.assign(sfx, {
   },
   // ออสซิลเลเตอร์มีเสียงสั่น (vibrato)
   osc(type, f0, f1, dur, vol, vib = 0, vf = 6) {
-    const ac = this.ac; if (!ac || !this.on) return; const t = ac.currentTime;
+    const ac = this.ac; if (!ac || !this.on) return; const t = ac.currentTime; f0 *= this.jp; f1 *= this.jp;
     const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
     const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.08, dur * 0.25)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     if (vib) { const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = vf; lg.gain.value = vib; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + dur + 0.05); }
@@ -7370,6 +7375,62 @@ Object.assign(sfx, {
   buzz(dur, vol, f = 90) { this.osc('square', f, f * 0.9, dur, vol, f * 0.25, 33); this.osc('sawtooth', f * 2.01, f * 1.8, dur, vol * 0.5, f * 0.4, 47); },   // ไฟฟ้าหึ่ง
   spark(dur, vol) { this.crackle(dur, vol, 'highpass', 3200, 2.3, 1.2); },                                                                  // ประกายไฟฟ้าช็อตแตกเปรี๊ยะ
   energy(dur, f0, f1, vol) { this.osc('sawtooth', f0, f1, dur, vol * 0.6, f0 * 0.02, 7); this.osc('sine', f0 * 1.5, f1 * 1.5, dur, vol, f0 * 0.03, 5.5); },   // พลังงานหึ่งๆ
+  // ---- เครื่องดนตรีของท่าใหญ่ ----
+  // go(): เล่นเสียงหนึ่งชุดโดยสุ่มระดับเสียงสูงต่ำนิดหน่อยทั้งชุด ใช้ท่าเดิมกี่ครั้งก็ไม่เหมือนกันเป๊ะ
+  go(f, ...a) { const o = this.jp; this.jp = 0.93 + Math.random() * 0.14; try { f(...a); } finally { this.jp = o; } },
+  // แหล่งเสียง → ฟิลเตอร์ (ถ้ามี) → เส้นความดัง env = [[วินาที, ความดัง], ...] → เสียงรวม
+  play(src, dur, env, filt) {
+    const ac = this.ac, t = ac.currentTime, g = ac.createGain(); let n = src; for (const f of filt || []) { n.connect(f); n = f; } n.connect(g); g.connect(this.master);
+    g.gain.setValueAtTime(0.0001, t); for (const [q, v] of env) g.gain.exponentialRampToValueAtTime(Math.max(0.0001, v), t + q); src.start(t, src.buffer ? Math.random() * 0.7 : undefined); src.stop(t + dur + 0.05); return g;
+  },
+  nz() { const s = this.ac.createBufferSource(); s.buffer = this.noise; s.loop = true; return s; },
+  flt(type, Q, ...fs) { const t = this.ac.currentTime, f = this.ac.createBiquadFilter(); f.type = type; f.Q.value = Q; f.frequency.setValueAtTime(fs[0] * this.jp, t); for (let i = 1; i < fs.length; i += 2) f.frequency.exponentialRampToValueAtTime(fs[i] * this.jp, t + fs[i + 1]); return f; },
+  lfo(param, type, f0, f1, dur, amt) { const ac = this.ac, t = ac.currentTime, l = ac.createOscillator(), g = ac.createGain(); l.type = type; l.frequency.setValueAtTime(f0, t); l.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.value = amt; l.connect(g); g.connect(param); l.start(t); l.stop(t + dur + 0.05); },
+  // โลหะ/แก้ว/ระฆัง: คลื่นหนึ่งไปเขย่าอีกคลื่น (FM) · ratio ไม่ลงตัว = เหมือนโลหะ · idx = ความแตกพร่า
+  fm(fc, ratio, idx, dur, vol, fe = fc) {
+    if (!this.ac || !this.on) return; const ac = this.ac, t = ac.currentTime, o = ac.createOscillator(), m = ac.createOscillator(), mg = ac.createGain(), j = this.jp;
+    o.frequency.setValueAtTime(fc * j, t); o.frequency.exponentialRampToValueAtTime(fe * j, t + dur); m.frequency.value = fc * ratio * j; mg.gain.setValueAtTime(fc * idx * j, t); mg.gain.exponentialRampToValueAtTime(fc * idx * 0.02, t + dur * 0.8);
+    m.connect(mg); mg.connect(o.frequency); m.start(t); m.stop(t + dur + 0.05); this.play(o, dur, [[0.004, vol], [dur * 0.25, vol * 0.4], [dur, 0]]);
+  },
+  // ของพุ่งผ่าน: ลมไล่สูงขึ้นแล้วต่ำลง · ดังสุดตรง pk
+  pass(dur, lo, hi, vol, q = 2, pk = 0.55) { if (!this.ac || !this.on) return; this.play(this.nz(), dur, [[dur * pk, vol], [dur, 0]], [this.flt('bandpass', q, lo, hi, dur * pk, lo * 0.7, dur)]); },
+  // เสียงย้อน ค่อยๆ ดูดเข้าแล้วตัดฉับ (ก่อนระเบิด)
+  swell(dur, f0, f1, vol, q = 1.2) { if (!this.ac || !this.on) return; this.play(this.nz(), dur, [[dur * 0.5, vol * 0.12], [dur * 0.96, vol], [dur, 0]], [this.flt('bandpass', q, f0, f1, dur)]); },
+  // ใบพัด/พายุหมุน: ลมถูกตัดเป็นจังหวะ r0 → r1 ครั้งต่อวินาที
+  rotor(dur, f0, f1, vol, r0, r1, q = 1.5, deep = 0.8) { if (!this.ac || !this.on) return; const g = this.ac.createGain(); g.gain.value = 1 - deep / 2; this.lfo(g.gain, 'triangle', r0, r1, dur, deep / 2); this.play(this.nz(), dur, [[dur * 0.2, vol], [dur * 0.75, vol * 0.8], [dur, 0]], [this.flt('bandpass', q, f0, f1, dur), g]); },
+  // คำรามในลำคอ: คลื่นหยาบสั่นถี่ๆ ผ่านช่องปาก 2 ช่อง
+  growl(dur, f0, f1, vol, rough = 27) {
+    if (!this.ac || !this.on) return; const ac = this.ac, t = ac.currentTime, j = this.jp; for (const [d, m, q, v] of [[1, 520, 3, 1], [1.013, 1150, 4, 0.6], [0.5, 260, 1.5, 0.9]]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f0 * d * j, t); o.frequency.exponentialRampToValueAtTime(f0 * d * 1.25 * j, t + dur * 0.25); o.frequency.exponentialRampToValueAtTime(f1 * d * j, t + dur); this.lfo(o.frequency, 'sawtooth', rough, rough * 0.7, dur, f0 * 0.16); this.play(o, dur, [[dur * 0.15, vol * v], [dur * 0.6, vol * v * 0.8], [dur, 0]], [this.flt('bandpass', q, m, m * 1.5, dur * 0.3, m * 0.7, dur)]); }
+    this.noise1(dur * 0.9, 'bandpass', 700, 260, vol * 0.7, 1.4);
+  },
+  // แรงกระแทกทุ้มลึก
+  sub(p, f0 = 120, f1 = 32, dur = 0.55) { this.tone('sine', f0, f1, dur, 0.56 * p); this.tone('triangle', f0 * 3.6, f1 * 3, dur * 0.5, 0.2 * p); this.noise1(0.16 + dur * 0.2, 'bandpass', 950, 330, 0.3 * p, 0.8); this.noise1(0.03, 'lowpass', 3200, 900, 0.3 * p); },      // มีเสียงกลางปนด้วย ลำโพงมือถือเล่นเสียงทุ้มล้วนๆ ไม่ออก
+  // หินกระทบกันทีละก้อน · แก้ว/ผลึกแตกร่วงทีละชิ้น (ถี่ตอนแรก ห่างตอนท้าย)
+  stones(n, spread, vol, base = 420) { for (let i = 0; i < (LO ? Math.ceil(n * 0.6) : n); i++) this.later(spread * 1000 * Math.random() ** 1.4, () => { const f = base * (0.5 + Math.random() * 1.6), v = vol * (0.35 + 0.65 * Math.random()); this.noise1(0.05 + Math.random() * 0.09, 'bandpass', f * 2.6, f, v * 1.9, 2.4); this.tone('triangle', f, f * 0.55, 0.07, v * 0.6); }); },
+  shat(n, spread, vol, base = 2100, ratio = 2.76) { this.noise1(0.12, 'highpass', 6500, 3500, vol * 3.2); for (let i = 0; i < (LO ? Math.ceil(n * 0.6) : n); i++) this.later(spread * 1000 * Math.random() ** 2, () => { const f = base * (0.7 + Math.random() * 1.9); this.fm(f, ratio, 0.7, 0.16 + Math.random() * 0.3, vol * (0.4 + 0.6 * Math.random())); }); },
+  // ฟ้าคำรามกลิ้งไปไกล · ก้อนน้ำใหญ่เคลื่อน · โน้ตไล่เรียง
+  roll(dur, vol, f = 300) { if (!this.ac || !this.on) return; const env = []; let q = 0.02, v = 1; while (q < dur * 0.9) { env.push([q, vol * v * (1 - q / dur) ** 1.3]); q += 0.05 + Math.random() * 0.13; v = 0.3 + Math.random() * 0.7; } env.push([dur, 0]); this.play(this.nz(), dur, env, [this.flt('lowpass', 0.8, f * 3, f, dur * 0.2, f * 0.3, dur)]); },
+  gush(dur, vol, f0, f1) { if (!this.ac || !this.on) return; for (const [k, q, v, w] of [[1, 0.7, 1, 3.3], [2.6, 3, 0.45, 7.7]]) { const f = this.flt(k > 1 ? 'bandpass' : 'lowpass', q, f0 * k, f1 * k, dur); this.lfo(f.frequency, 'sine', w, w * 1.4, dur, f0 * k * 0.3); this.play(this.nz(), dur, [[dur * 0.35, vol * v], [dur * 0.8, vol * v], [dur, 0]], [f]); } },
+  arp(fs, gap, f) { fs.forEach((x, i) => this.later(i * gap * 1000, () => f(x, i))); },
+  // ระเบิด/ลมพุ่งของแต่ละธาตุ: ทุกที่ที่เรียก boom / whoosh จะได้เสียงของธาตุนั้นเอง
+  EB: {
+    ki(p) { this.noise1(0.4 + p * 0.6, 'lowpass', 5000, 140, 0.24 + p * 0.34); this.sub(0.5 + p * 0.4, 170, 34, 0.5 + p * 0.4); this.tone('triangle', 1300, 90, 0.4 + p * 0.3, 0.07 + p * 0.05); },
+    fire(p) { this.sub(0.45 + p * 0.45, 110, 30, 0.5 + p * 0.4); this.noise1(0.3 + p * 0.3, 'lowpass', 2600, 150, 0.32 + p * 0.3); this.flameN(0.8 + p * 0.9, 0.3 + p * 0.3, 1100); this.crackle(0.7 + p * 0.9, 0.25 + p * 0.3, 'highpass', 1500, 0.9); },
+    water(p) { this.sub(0.45 + p * 0.4, 88, 38, 0.35); this.noise1(0.5 + p * 0.6, 'lowpass', 2800, 260, 0.42 + p * 0.38); this.noise1(0.7 + p * 0.8, 'highpass', 2600, 5200, 0.08 + p * 0.1); this.bubbles(3 + Math.round(p * 5), 0.6, 0.07, 340); },
+    wind(p) { this.sub(0.25 + p * 0.25, 76, 44, 0.3); this.noise1(0.4 + p * 0.4, 'bandpass', 1500, 180, 0.85 + p * 0.5, 0.8); this.pass(0.6 + p * 0.5, 420, 2300, 0.4 + p * 0.25, 5, 0.2); this.crackle(0.6, 0.12, 'highpass', 4200, 0.9); },
+    earth(p) { this.sub(0.55 + p * 0.5, 96, 26, 0.45 + p * 0.4); this.noise1(0.5 + p * 0.5, 'lowpass', 900, 55, 0.4 + p * 0.3); this.stones(3 + Math.round(p * 6), 0.35 + p * 0.5, 0.3 + p * 0.2); },
+    ice(p) { this.sub(0.4 + p * 0.45, 150, 52, 0.3); this.noise1(0.22, 'bandpass', 3400, 900, 0.6 + p * 0.35, 1.4); this.shat(4 + Math.round(p * 7), 0.4 + p * 0.35, 0.075 + p * 0.035); this.frost(0.5, 0.2); },
+    thunder(p) { this.noise1(0.09, 'highpass', 7000, 1800, 0.45 + p * 0.25); this.noise1(0.3, 'bandpass', 2400, 260, 0.35 + p * 0.25, 0.7); this.roll(0.8 + p * 1.1, 0.4 + p * 0.35); this.sub(0.45 + p * 0.45, 84, 28, 0.6); },
+  },
+  EW: {
+    ki() { this.pass(0.42, 380, 2400, 0.3, 1.8); this.tone('sine', 420, 1100, 0.3, 0.05); },
+    fire() { this.pass(0.45, 260, 1300, 0.34, 1.1); this.crackle(0.4, 0.2, 'highpass', 1900, 1.2); },
+    water() { this.gush(0.5, 0.26, 260, 900); },
+    wind() { this.pass(0.5, 500, 3400, 0.36, 4); },
+    earth() { this.pass(0.5, 90, 420, 0.7, 1); this.stones(2, 0.3, 0.2); },
+    ice() { this.pass(0.42, 1900, 5600, 0.2, 3); this.fm(2600, 2.76, 0.4, 0.35, 0.03); },
+    thunder() { this.pass(0.34, 800, 4200, 0.26, 1.6); this.spark(0.3, 0.25); },
+  },
   // เสียงพื้นหลังตอนชาร์จ: ไฟไหม้เปาะแปะ / น้ำกลั่กๆ / ลมหวีด / หินครืด / น้ำแข็งเปรี๊ยะ / ไฟฟ้าช็อต (ดังขึ้นตามพลังที่ชาร์จ)
   BED: {
     ki: { n: 0.18, nt: 'bandpass', nf: 900, nq: 3, sw: 2200, wf: 0.5, wa: 250, c: 0 },                                      // พลังงาน: ลมพลังหวีดสูงขึ้นเรื่อยๆ
@@ -7488,7 +7549,7 @@ const ESND = {
 function esnd(kind, p = 1) {
   if (!sfx.ac || !sfx.on) return;
   if (kind === 'hit' && !sfx.ok('hit', 40)) return;
-  const f = ESND[kind] && ESND[kind][T().k]; if (f) f(p);
+  const f = ESND[kind] && ESND[kind][T().k]; if (f) sfx.go(f, p);
 }
 
 // ================= ตัวช่วยวาด/ชนสำหรับท่าเฉพาะธาตุ =================
@@ -11814,7 +11875,7 @@ function ultLand(s) {
   if (DUM.on) { if (hit) DUM.pend.push({ k, dmg: Math.round(DMG[k] * (s.p > 1.2 ? 1.3 : 1)), at: S.time, sure: true }); else S.co.push({ text: 'พลาด', ...coAt(V(0, 0, NEAR)), t: 0, e: s.pl.el }); }
 }
 function ultUpdate(s, dt) {
-  const U = s.U, dk = U.dark ?? (s.sig ? 0 : 0.5); if (s.t < U.hit - (s.sig ? 0.18 : 0)) ultAim(s, Math.min(1, dt * 10)); while (U.ev && s.ev < U.ev.length && s.t >= U.ev[s.ev][0]) U.ev[s.ev++][1](s);
+  const U = s.U, dk = U.dark ?? (s.sig ? 0 : 0.5); if (s.t < U.hit - (s.sig ? 0.18 : 0)) ultAim(s, Math.min(1, dt * 10)); while (U.ev && s.ev < U.ev.length && s.t >= U.ev[s.ev][0]) sfx.go(U.ev[s.ev++][1], s);
   if (!s.done && s.t >= U.hit) { s.done = true; shake(s.sig ? 14 : 26); ultLand(s); }
   if (dk) S.dark = Math.max(S.dark, dk * seg3(s.t, 0, s.sig ? 0.2 : 0.5) * (1 - seg3(s.t, U.end - (s.sig ? 0.4 : 0.7), U.end))); return s.t < U.end;
 }
@@ -11834,7 +11895,6 @@ function shockRing(c, age, life, R, col, a = 1) { const k = age / life; if (k <=
 
 // ---------- น้ำ: คลื่นยักษ์โค้งม้วน ก่อตัวหลังคนร่าย ซัดผ่านไปถล่มเป้า ----------
 ULT.water = { hit: 1.75, end: 3.5, dark: 0.45,
-  ev: [[0.02, () => { sfx.noise1(2.4, 'lowpass', 180, 1600, 0.5); }], [1.7, () => { sfx.splash?.(1.6); sfx.noise1(1.3, 'lowpass', 3200, 160, 0.7); sfx.boom(0.7); }]],
   // ของเรา: คลื่นตั้งขึ้นหลังเป้าแล้วม้วนถล่มกลับมา (เห็นผนังคลื่นเต็มตา) · ของเพื่อน: ตั้งขึ้นหลังตัวเขาแล้วซัดมาหาเรา
   way(s) { const f = s.foe, D = f ? s.dir : mul(s.dir, -1), T = f ? s.L + 2.2 : 8.2; return { D, T, O: V(s.tgt.x - D.x * T, 0, s.tgt.z - D.z * T) }; },
   gnd(s, d, T) { return s.gs + (s.gy - s.gs) * (s.foe ? clamp(d / T, 0, 1) : 1); },
@@ -11867,7 +11927,6 @@ ULT.water = { hit: 1.75, end: 3.5, dark: 0.45,
 
 // ---------- ลม: พายุทอร์นาโดยักษ์ หมุนจากหน้าคนร่ายไปถล่มเป้า ดูดหิน ไม้ ใบไม้ขึ้นไป ----------
 ULT.wind = { hit: 1.7, end: 3.9, dark: 0.5,
-  ev: [[0.02, () => { sfx.howl?.(3.4, 0.45, 240, 900); }], [1.62, () => { sfx.noise1(1.6, 'bandpass', 500, 160, 0.6, 1.4); sfx.boom(0.6); }]],
   pos(s, t) { const k = ease3(seg3(t, 0.15, 1.7)), sw = Math.sin(t * 2.2) * 0.9 * (1 - k), l = 1.6 + (s.L - 1.6) * k, D = s.dir; return V(s.src.x + D.x * l + D.z * sw, s.gs + (s.gy - s.gs) * k, s.src.z + D.z * l - D.x * sw); },
   draw(s, t) {
     const c = this.pos(s, t), g = ease3(seg3(t, 0, 0.9)) * (1 - ease3(seg3(t, 3.1, 3.9))), H1 = 7.2 * s.K * (0.3 + 0.7 * g); if (g < 0.02) return;
@@ -11884,7 +11943,6 @@ ULT.wind = { hit: 1.7, end: 3.9, dark: 0.5,
 
 // ---------- น้ำแข็ง: แนวน้ำแข็งแล่นตามพื้น แล้วหนามผลึกยักษ์ระเบิดขึ้นขังเป้า ก่อนแตกกระจาย ----------
 ULT.ice = { hit: 1.15, end: 3.6, dark: 0.35, brk: 2.75,
-  ev: [[0.02, () => { sfx.frost?.(1.2, 0.5); }], [1.12, () => { sfx.glass?.(14, 1800); sfx.boom(0.75); sfx.crack(); }], [2.75, () => { sfx.glass?.(26, 2600); sfx.noise1(0.9, 'highpass', 5200, 1800, 0.3); shake(16); }]],
   start(s) {
     const D = s.dir, X = V(D.z, 0, -D.x), sp = []; const n = LO ? 11 : 17; for (let i = 0; i < n; i++) { const f = (i + 0.6) / n, sd = (i & 1 ? 1 : -1) * (0.18 + 0.42 * hash(i * 3.7 + s.sd)), l = 0.9 + (s.L - 1.9) * f, h = (0.45 + 1.0 * f + 0.5 * hash(i * 9.1 + s.sd)) * s.K; sp.push({ l, x: sd, h, r: 0.14 + 0.12 * h, at: 0.12 + 0.88 * f, ln: V(X.x * sd * 0.7 + D.x * 0.35, 0, X.z * sd * 0.7 + D.z * 0.35), sd: i }); }
     s.sp = sp; const m = LO ? 13 : 20; s.crown = [{ a: 0, r: 0.0, h: 4.6, w: 0.95, t: 0 }]; for (let i = 0; i < m; i++) { const q = hash(i * 5.3 + s.sd), ring = i < m * 0.45 ? 0 : 1; s.crown.push({ a: i * 2.4 + q * 0.5, r: ring ? 1.15 + 0.6 * q : 0.6, h: ring ? 1.3 + 1.4 * q : 2.9 + 1.2 * q, w: ring ? 0.3 + 0.14 * q : 0.5 + 0.14 * q, t: ring ? 0.75 : 0.32, sd: i }); }
@@ -11910,7 +11968,6 @@ ULT.ice = { hit: 1.15, end: 3.6, dark: 0.35, brk: 2.75,
 
 // ---------- สายฟ้า: เมฆพายุเปิดออก ค้อนเทพสายฟ้ายักษ์ฟาดลงมา พื้นแตก สายฟ้ากระจายรอบทิศ ----------
 ULT.thunder = { hit: 1.55, end: 3.4, dark: 0.75,
-  ev: [[0.02, () => { sfx.rumble(1.5); }], [0.55, () => { sfx.thunder(0.7); shake(8); }], [0.9, () => { sfx.thunder(0.9); shake(8); }], [1.52, () => { sfx.bigBoom(1); sfx.thunder(1.4); flash(0.55); }], [2.0, () => sfx.spark?.(0.9, 0.4)]],
   hammer(p, U, t, gl) {      // p = กลางหัวค้อน · แกนด้าม = +y ขึ้น
     const G = [236, 186, 84], M = [92, 96, 128], D = [52, 50, 76], X = V(U, 0, 0), Y = V(0, U, 0), Z = V(0, 0, U), bx = (x, y, z, a, b, c, col, m) => R3.ell(V(p.x + x * U, p.y + y * U, p.z + z * U), mul(X, a), mul(Y, b), mul(Z, c), col, m, 'cloth', 'block');
     bx(0, 0, 0, 0.5, 0.42, 0.4, M, 0.8); for (const q of [-1, 1]) { bx(q * 0.62, 0, 0, 0.2, 0.52, 0.5, D, 0.8); bx(q * 0.84, 0, 0, 0.07, 0.45, 0.43, G, 0.8); bx(q * 0.41, 0, 0, 0.05, 0.47, 0.45, G, 0.8); }
@@ -11938,7 +11995,6 @@ ULT.thunder = { hit: 1.55, end: 3.4, dark: 0.75,
 
 // ---------- พลังงาน: วงเวทเปิดกลางฟ้า ดาวตกถล่มเป็นชุด ปิดท้ายด้วยดาวยักษ์ระเบิดเป็นโดมแสง ----------
 ULT.ki = { hit: 1.85, end: 3.4, dark: 0.7,
-  ev: [[0.02, () => { sfx.tone('sine', 220, 1500, 1.2, 0.1); sfx.noise1(1.6, 'bandpass', 700, 2600, 0.16, 3); }]].concat([0.75, 0.92, 1.08, 1.22, 1.36, 1.5].map(t => [t, () => { sfx.noise1(0.35, 'lowpass', 1800, 90, 0.4); sfx.tone('sine', 190, 50, 0.35, 0.3); shake(6); }])).concat([[1.82, () => { sfx.bigBoom(1); sfx.tone('sine', 900, 120, 1.1, 0.18); flash(0.5); }]]),
   star(p, r, t, a = 1) { const c = [150, 225, 255]; for (let i = 0; i < 3; i++) { const [u, v] = R3.frame(norm(V(Math.sin(t * 1.9 + i * 2.1), Math.cos(t * 1.4 + i), Math.sin(t * 1.1 + i * 3)))), w = cross(u, v); R3.ell(p, mul(u, r * 1.25), mul(v, r * 0.5), mul(w, r * 0.5), [205, 240, 255], a, 'energy', 'oct'); } R3.ball(p, r * 0.8, [110, 205, 255], a, 'energy'); R3.ball(p, r * 0.5, [235, 250, 255], a, 'add'); R3.spr(p, r * 1.5, 1, [210, 242, 255], a); R3.spr(p, r * 2.6, 0, [70, 170, 255], 0.75 * a); R3.spr(p, r * 2.1, 4, c, a, t * 0.7); },
   draw(s, t) {
     const c = V(s.tgt.x, s.gy, s.tgt.z), top = V(c.x + 1.2, c.y - 6.0 * s.K, c.z + 4.6 * s.K), g = ease3(seg3(t, 0.05, 0.6)) * (1 - ease3(seg3(t, 2.0, 2.6))), h = t - 1.85, nrm = norm(sub(top, c));
@@ -11999,7 +12055,7 @@ function boomKi(p, g, h, R, sd) {
 }
 
 // ---------- พลังงาน ----------
-SGA.gun = { hit: 0.3, end: 1.55, dark: 0.35, ev: [[0.28, () => { sfx.tone('sine', 1900, 160, 0.3, 0.2); sfx.noise1(0.4, 'lowpass', 3800, 200, 0.4); }], [0.42, () => { sfx.tone('sine', 70, 340, 0.5, 0.2); sfx.noise1(0.5, 'bandpass', 300, 2400, 0.25, 2); }], [0.94, () => { sfx.boom(0.6); }]],      // กระสุนเจาะมิติ: หอกเกลียวพุ่งทะลุ เปิดหลุมดำกลืนเป้าแล้วยุบระเบิด
+SGA.gun = { hit: 0.3, end: 1.55, dark: 0.35,      // กระสุนเจาะมิติ: หอกเกลียวพุ่งทะลุ เปิดหลุมดำกลืนเป้าแล้วยุบระเบิด
   draw(s, t) {
     const k = Math.min(1, t / 0.3), a = s.hand, p = lerp3(a, s.tgt, k), f = 1 - seg3(t, 0.3, 0.7), d = norm(sub(s.tgt, a)), [u, v] = R3.frame(d), L = len(sub(s.tgt, a)), h = t - 0.3, g = gTgt(s); R3.streak(a, p, 0.15 * f, 2, KIC, f); R3.streak(a, p, 0.05 * f, 2, [240, 252, 255], f);
     if (f > 0) for (const q of [0, Math.PI]) { const P = [], m = LO ? 24 : 44; for (let i = 0; i <= m; i++) { const g = i / m * k; P.push(onCircle(lerp3(a, s.tgt, g), u, v, (0.12 + 0.55 * Math.max(0, t - g * 0.3)) * Math.min(1, g * 8), q + g * L * 2.1 - t * 14)); } R3.tube(P, 0.024, [130, 215, 255], x => f * Math.sin(Math.PI * clamp(x, 0.03, 0.97)), 'energy', { seg: 4 }); }
@@ -12012,13 +12068,13 @@ SGA.gun = { hit: 0.3, end: 1.55, dark: 0.35, ev: [[0.28, () => { sfx.tone('sine'
         if (!LO) debris(up3(g, 0.1), 9, 0.4 * (1 - fd * (1 - h)), 0.9, 2, s.sd, (q, i, r) => R3.rock(lerp3(q, c, seg3(h, 0.1 + 0.03 * i, 0.55)), 0.07 * fd, [92, 84, 110], i, r)); R3.light(c, [90, 160, 255], 2 * fd, 2.4); }
       if (h < 0.16) { R3.spr(c, 1.1, 4, [215, 240, 255], 1 - h / 0.16, s.sd); shockRing(g, h, 0.5, 1.6, KIC, 0.8); } boomKi(c, g, h - 0.62, 1.05 * s.K, s.sd); }
   } };
-SGA.tri = { hit: 0.88, end: 1.55, dark: 0.35, ev: [0.68, 0.78, 0.88].map((q, i) => [q, () => { sfx.tone('sine', 700 + i * 260, 120, 0.35, 0.2); sfx.noise1(0.3, 'lowpass', 2400, 150, 0.35); }]),      // ดาวไล่ล่า 3 ดวง: โค้งออกคนละทางแล้วหุบเข้าหาเป้า
+SGA.tri = { hit: 0.88, end: 1.55, dark: 0.35,      // ดาวไล่ล่า 3 ดวง: โค้งออกคนละทางแล้วหุบเข้าหาเป้า
   draw(s, t) {
     const g = gTgt(s); for (let i = 0; i < 3; i++) { const t1 = 0.68 + i * 0.1, t0 = i * 0.06, k = clamp((t - t0) / (t1 - t0), 0, 1), x = (i - 1) * 3.2, m = lerp3(s.hand, s.tgt, 0.42), b = V(m.x + s.X.x * x, m.y - (i === 1 ? 4.2 : 1.6), m.z + s.X.z * x), at = q => bezQ(s.hand, b, s.tgt, q * q * 0.45 + q * 0.55); if (t < t0) continue;
       if (k < 1) { const p = at(k), P = []; for (let j = 0; j <= 14; j++) P.push(at(Math.max(0, k - 0.34 * (1 - j / 14)))); R3.tube(P, f => 0.02 + 0.1 * f, KIC, f => f * 0.95, 'energy', { seg: 6 }); R3.tube(P, f => 0.012 + 0.04 * f, [240, 252, 255], f => f, 'add', { seg: 4 }); ULT.ki.star(p, 0.26, t * 3 + i); R3.ring(p, norm(sub(at(Math.min(1, k + 0.02)), at(k - 0.02))), 0.42, 0.014, [170, 230, 255], 0.9, 'energy', 0, TAU, 20); R3.light(p, KIC, 1.6, 1.4); }
       boomKi(V(s.tgt.x + s.X.x * (i - 1) * 0.35, s.tgt.y + (i === 1 ? -0.3 : 0.2), s.tgt.z + s.X.z * (i - 1) * 0.35), g, t - t1, 0.75, s.sd + i * 7); }
   } };
-SGA.prism = { hit: 0.75, end: 2.0, dark: 0.55, ev: [[0.45, () => { sfx.tone('sawtooth', 90, 420, 1.0, 0.14); sfx.tone('sine', 1400, 500, 1.1, 0.1); sfx.noise1(1.1, 'bandpass', 1200, 3000, 0.25, 2); }], [0.75, () => sfx.boom(0.7)]],       // ประตูเนตรที่สาม: สามเหลี่ยมลอยเปิดตา ยิงลำแสงยักษ์
+SGA.prism = { hit: 0.75, end: 2.0, dark: 0.55,       // ประตูเนตรที่สาม: สามเหลี่ยมลอยเปิดตา ยิงลำแสงยักษ์
   draw(s, t) {
     const d = s.dir, o = V(s.src.x + d.x * 2.6 + s.X.x * 2.5, s.gs - 2.35, s.src.z + d.z * 2.6 + s.X.z * 2.5), n = norm(sub(s.tgt, o)), [u, v] = R3.frame(n), g = outB(t / 0.35) * (1 - ease3(seg3(t, 1.55, 2.0))), fire = ease3(seg3(t, 0.45, 0.7)) * (1 - ease3(seg3(t, 1.35, 1.7))), R = 1.05 * g; if (g < 0.02) return;
     const tri = (r, w) => { const P = []; for (let i = 0; i <= 3; i++) P.push(onCircle(o, u, v, r, w + i * TAU / 3)); return P; }, P = tri(R, Math.PI / 2 + Math.PI), eye = ease3(seg3(t, 0.25, 0.45)) * g;
@@ -12032,7 +12088,7 @@ SGA.prism = { hit: 0.75, end: 2.0, dark: 0.55, ev: [[0.45, () => { sfx.tone('saw
   } };
 
 // ---------- ไฟ ----------
-SGA.punch = { hit: 0.55, end: 1.7, dark: 0.4, ev: [[0.02, () => sfx.fwoosh(1.1)], [0.55, () => { sfx.boom(0.9); sfx.burn(0.9, 0.5); }]],      // หมัดหินลาวายักษ์ลุกเป็นไฟ หางเพลิงลากยาว
+SGA.punch = { hit: 0.55, end: 1.7, dark: 0.4,      // หมัดหินลาวายักษ์ลุกเป็นไฟ หางเพลิงลากยาว
   draw(s, t) {
     const k = seg3(t, 0.06, 0.55) ** 1.4, m0 = add(lerp3(s.hand, s.tgt, 0.72), add(mul(s.X, 4.6 * s.side), V(0, -1.5, 0))), at = q => bezQ(s.hand, m0, s.tgt, clamp(q, 0, 1)), d = norm(sub(at(Math.max(0.03, k)), at(Math.max(0, k - 0.03)))), h = t - 0.55, S1 = (0.7 + 0.95 * ease3(seg3(t, 0, 0.3))) * s.K;
     if (h < 0.05) { const p = at(k), Zd = norm(sub(V(0, 1, 0), mul(d, d.y))), X = norm(cross(d, Zd)), o = sub(p, mul(d, 0.35 * S1)); gHand(o, X, d, Zd, S1, 1, (q, a, b, c, i) => R3.ell(q, a, b, c, [104, 58, 42], 1.75, 'rock', 'block')); for (const [q, w] of [[0.86, 0.3], [1.22, 0.25], [1.52, 0.18]]) R3.ell(sub(o, mul(d, q * S1)), mul(X, w * S1), mul(d, 0.2 * S1), mul(Zd, w * 0.8 * S1), [92, 50, 38], 1.6, 'rock', 'block'); R3.ell(sub(o, mul(d, 0.7 * S1)), mul(X, 0.36 * S1), mul(d, 0.06 * S1), mul(Zd, 0.27 * S1), [240, 176, 70], 0.8, 'cloth', 'block');
@@ -12041,7 +12097,7 @@ SGA.punch = { hit: 0.55, end: 1.7, dark: 0.4, ev: [[0.02, () => sfx.fwoosh(1.1)]
       for (let i = 0; i < 3; i++) { const q = k - 0.3 - i * 0.12; if (q > 0) R3.spr(at(q), S1 * 0.6, 16 + i, [52, 42, 42], 0.5 * (1 - i / 3), i + t, 'alpha'); } R3.light(add(p, mul(d, 0.5)), [255, 150, 60], 2.6, 2.4); }
     boomFire(s.tgt, gTgt(s), h, 1.25 * s.K, s.sd);
   } };
-SGA.claw = { hit: 0.5, end: 1.5, dark: 0.45, ev: [[0.2, () => { sfx.noise1(0.35, 'bandpass', 3400, 500, 0.5, 1.6); sfx.roar(); }], [0.5, () => sfx.burn(0.7, 0.45)]],      // กรงเล็บอสูร: มือปีศาจเกล็ดดำแดงตะปบลงเฉียง ทิ้งคมดาบเพลิง 4 เส้น
+SGA.claw = { hit: 0.5, end: 1.5, dark: 0.45,      // กรงเล็บอสูร: มือปีศาจเกล็ดดำแดงตะปบลงเฉียง ทิ้งคมดาบเพลิง 4 เส้น
   draw(s, t) {
     const c = s.tgt, X = s.X, D = s.dir, at = (q, o, w = 0) => { const a = -1.15 + 2.3 * q, r = 1.75 + w; return V(c.x + X.x * (r * -Math.sin(a) + o * 0.55) - D.x * (0.55 * Math.cos(a) + 0.25), c.y - 1.55 * Math.sin(-a) * 0.95 * (1 + w * 0.4) + o * 0.42 - 0.25 - w * 0.8 * Math.cos(a), c.z + X.z * (r * -Math.sin(a) + o * 0.55) - D.z * (0.55 * Math.cos(a) + 0.25)); }, k = seg3(t, 0.2, 0.5) ** 1.5, f = 1 - seg3(t, 0.8, 1.3), h = t - 0.5;
     if (t < 0.72) { const g = ease3(seg3(t, 0, 0.16)) * (1 - seg3(t, 0.56, 0.72)), p = at(k, 0), mv = norm(sub(at(Math.min(1, k + 0.06), 0), at(Math.max(0, k - 0.06), 0))), S1 = 1.6 * g * s.K, X1 = norm(cross(D, mv)), Y = norm(add(mul(D, 0.4), mul(mv, -0.85))), Zc = norm(cross(X1, Y)), Z = dot(Zc, mv) > 0 ? Zc : mul(Zc, -1), o = add(p, add(mul(D, -0.75 * S1), mul(mv, 0.35 * S1))), tips = [], kn = [];
@@ -12053,7 +12109,7 @@ SGA.claw = { hit: 0.5, end: 1.5, dark: 0.45, ev: [[0.2, () => { sfx.noise1(0.35,
       for (let i = 0; i < (LO ? 2 : 4); i++) { const x = (i + 0.6) / 4.4, p = at(x * k, o, 0.4 * w0); FS(V(p.x, p.y - 0.55 - 0.4 * (1 - f), p.z), up3(p, -0.05), 0.24, i + j * 3, 0.8 * f); } }
     if (h > 0) { boomFire(c, gTgt(s), h, 0.72 * s.K, s.sd); }
   } };
-SGA.rise = { hit: 0.72, end: 2.2, dark: 0.5, ev: [[0.02, () => sfx.rumble(0.8)], [0.68, () => { sfx.fwoosh(1.5); sfx.boom(0.8); sfx.burn(1.4, 0.6); }]],      // เสาเพลิงนรก: วงเวทใต้เป้า เปลวไฟวิ่งมาหา แล้วเสาไฟยักษ์พุ่งขึ้น
+SGA.rise = { hit: 0.72, end: 2.2, dark: 0.5,      // เสาเพลิงนรก: วงเวทใต้เป้า เปลวไฟวิ่งมาหา แล้วเสาไฟยักษ์พุ่งขึ้น
   draw(s, t) {
     const c = gTgt(s), h = t - 0.7, g = ease3(seg3(t, 0.05, 0.35)) * (1 - seg3(t, 1.5, 1.9)); useE(1); if (g > 0) { sigil3(up3(c, 0.08), V(0, 1, 0), 1.9 * s.K, g); R3.decal(up3(c, 0.05), 2.0 * s.K, 0, [255, 110, 30], 0.8 * g); }
     const n = 6; for (let i = 0; i < n; i++) { const f = (i + 0.6) / (n + 0.4), a = t - 0.62 * f, q = a / 0.65; if (q <= 0 || q >= 1) continue; const p = gP(s, 0.6 + (s.L - 0.8) * f, (i & 1 ? 0.45 : -0.45)), H1 = (1.1 + 1.1 * f) * Math.sin(Math.PI * Math.min(1, q * 1.2) ** 0.7) * s.K; if (H1 > 0.05) { FS(up3(p, H1), p, 0.42, i); FL(up3(p, 0.2), 0.5, 0.35, 0.8 * (1 - q), i); } R3.decal(up3(p, 0.04), 0.6, 41, [255, 140, 50], 1 - q, i); }
@@ -12066,7 +12122,7 @@ SGA.rise = { hit: 0.72, end: 2.2, dark: 0.5, ev: [[0.02, () => sfx.rumble(0.8)],
   } };
 
 // ---------- น้ำ ----------
-SGA.sweep = { hit: 0.78, end: 1.9, dark: 0.1, low: true, ev: [[0.02, () => sfx.noise1(1.1, 'lowpass', 260, 2600, 0.5)], [0.76, () => { sfx.splash(1.3); sfx.noise1(0.8, 'lowpass', 3600, 200, 0.45); }]],      // คลื่นคลั่ง: คลื่นม้วนวิ่งบนพื้นไปซัดเป้า
+SGA.sweep = { hit: 0.78, end: 1.9, dark: 0.1, low: true,      // คลื่นคลั่ง: คลื่นม้วนวิ่งบนพื้นไปซัดเป้า
   draw(s, t) {
     const W1 = ULT.water, up = ease3(seg3(t, 0, 0.3)), fall = ease3(seg3(t, 0.8, 1.35)), H1 = 3.1 * s.K * up * (1 - fall), T = 5.4, F1 = T * seg3(t, 0.02, 0.78) ** 1.1 + 1.6 * fall, D = norm(add(mul(s.X, s.side * 0.62), mul(s.dir, s.foe ? 0.8 : -0.8))), w = { H1, F1, D, X: V(D.z, 0, -D.x), W1: 3.1 * s.K, curl: 0.5 + 0.5 * ease3(seg3(t, 0.1, 0.5)), O: V(s.tgt.x - D.x * T, 0, s.tgt.z - D.z * T), T }, z = { foe: false, gs: s.gy, gy: s.gy }, nu = LO ? 16 : 28, h = t - 0.78;
     if (H1 > 0.06) { const put = (o, p, u, g, f) => { o[0] = p.x; o[1] = p.y; o[2] = p.z; o[3] = u * 150; o[4] = g * 255; o[5] = f * 255; o[6] = 1.2; }; R3.grid(nu, LO ? 12 : 20, (a, b, o) => { const u = a * 2 - 1, p = W1.at(z, w, u, b, t); put(o, p, a, b < 0.5 ? b * 0.9 : 0.45 + (b - 0.5) * 1.1, b < 0.5 ? 0.2 + 0.3 * b : 0.35 + 1.0 * ((b - 0.5) * 2) ** 1.6); }); R3.grid(nu, LO ? 6 : 10, (a, b, o) => { const p = W1.face(z, w, a * 2 - 1, b, t); put(o, p, a, 0.12 + 0.85 * b, 0.8 * (1 - b) ** 4 + 0.25 * b * b); });
@@ -12074,7 +12130,7 @@ SGA.sweep = { hit: 0.78, end: 1.9, dark: 0.1, low: true, ev: [[0.02, () => sfx.n
       for (let i = 0; i < (LO ? 4 : 8); i++) { const l = F1 - 1.6 - i * 0.7; if (l < -1) break; R3.decal(V(w.O.x + D.x * l + w.X.x * Math.sin(i * 3) * 1.2, s.gy - 0.03, w.O.z + D.z * l + w.X.z * Math.sin(i * 3) * 1.2), 1.1, 0, [14, 48, 70], 0.4 * (1 - i / 9), 0, 'alpha'); } }
     boomWater(gTgt(s), h, 1.35 * s.K, s.sd);
   } };
-SGA.whirl = { hit: 1.15, end: 2.4, dark: 0.3, ev: [[0.05, () => { sfx.noise1(1.3, 'bandpass', 300, 1100, 0.45, 2); sfx.bubbles(10, 1.0, 0.07, 340); }], [1.12, () => { sfx.splash(1.6); sfx.boom(0.6); }]],      // วังวนห้วงลึก: น้ำวนดูดเป้า แล้วพุ่งเป็นเสาน้ำ
+SGA.whirl = { hit: 1.15, end: 2.4, dark: 0.3,      // วังวนห้วงลึก: น้ำวนดูดเป้า แล้วพุ่งเป็นเสาน้ำ
   draw(s, t) {
     const c = gTgt(s), g = ease3(seg3(t, 0.05, 0.6)) * (1 - ease3(seg3(t, 1.75, 2.35))), col = ease3(seg3(t, 1.08, 1.3)) * (1 - ease3(seg3(t, 1.6, 2.2))), h = t - 1.15, nu = LO ? 26 : 48, pull = 1 - 0.35 * ease3(seg3(t, 0.7, 1.12));
     if (g > 0.03) { const R = 2.75 * g * s.K * pull, H1 = 1.25 * g * s.K; R3.grid(nu, LO ? 9 : 15, (u, v, o) => { const a = u * TAU, r = R * (0.16 + 0.84 * v), y = H1 * Math.sin(Math.PI * Math.min(1, v * 0.62 + 0.1) ** 1.3) * (v > 0.75 ? 1 - ((v - 0.75) / 0.25) ** 2 : 1) * (1 + 0.14 * Math.sin(a * 3 - t * 9 + v * 6)), w = (u * 3 + v * 1.7 - t * 1.9) % 1, sp3 = Math.abs(((w + 1) % 1) - 0.5) * 2; o[0] = c.x + Math.cos(a) * r; o[1] = c.y - y - 0.02; o[2] = c.z + Math.sin(a) * r; o[3] = u * 255; o[4] = (0.2 + 0.7 * y / H1) * 255; o[5] = clamp(0.25 + 1.1 * sp3 ** 3 + (v > 0.72 && v < 0.86 ? 0.35 : 0) + (v < 0.12 ? 0.5 : 0), 0, 1) * 255; o[6] = 1.2; }, true);
@@ -12083,7 +12139,7 @@ SGA.whirl = { hit: 1.15, end: 2.4, dark: 0.3, ev: [[0.05, () => { sfx.noise1(1.3
     if (col > 0.02) { const H2 = 5.6 * s.K * col, nv = LO ? 8 : 14; R3.grid(LO ? 14 : 24, nv, (u, v, o) => { const a = u * TAU, r = (0.62 - 0.22 * v + 0.9 * Math.max(0, v - 0.72) ** 1.2) * s.K * (0.6 + 0.4 * col) * (1 + 0.12 * Math.sin(a * 4 + v * 14 - t * 16)), w = ((u * 2 + v * 2.2 - t * 3) % 1 + 1) % 1; o[0] = c.x + Math.cos(a) * r; o[1] = c.y - v * H2; o[2] = c.z + Math.sin(a) * r; o[3] = u * 255; o[4] = (0.35 + 0.6 * v) * 255; o[5] = clamp(0.2 + 0.9 * (Math.abs(w - 0.5) * 2) ** 3 + 0.6 * v ** 4, 0, 1) * 255; o[6] = 1.2; }, true); for (let i = 0; i < (LO ? 8 : 15); i++) { const a = i * 2.4 + t * 3, q = hash(i * 1.9); R3.spr(V(c.x + Math.cos(a) * (0.4 + 0.75 * q), c.y - H2 * (0.88 + 0.14 * q), c.z + Math.sin(a) * (0.4 + 0.75 * q)), 0.62, 16 + (i & 3), [236, 248, 255], 0.8 * col, a, 'alpha'); } }
     boomWater(c, h, 1.5 * s.K, s.sd);
   } };
-SGA.bubble = { hit: 1.05, end: 1.9, dark: 0.1, ev: [[0.02, () => sfx.bubbles(12, 0.7, 0.08, 620)], [0.55, () => sfx.tone('sine', 300, 720, 0.45, 0.14)], [1.05, () => { sfx.tone('sine', 1500, 280, 0.16, 0.25); sfx.splash(1); }]],       // คุกไข่มุก: ไข่มุกลอยไปล้อม รวมเป็นฟองยักษ์ขังเป้า บีบแล้วแตก
+SGA.bubble = { hit: 1.05, end: 1.9, dark: 0.1,       // คุกไข่มุก: ไข่มุกลอยไปล้อม รวมเป็นฟองยักษ์ขังเป้า บีบแล้วแตก
   draw(s, t) {
     const c = s.tgt, h = t - 1.05, n = LO ? 9 : 14, pr = [252, 244, 250]; if (h < 0) { const R = 1.45 * s.K * outB(seg3(t, 0.45, 0.72)) * (1 - 0.4 * ease3(seg3(t, 0.88, 1.05))), hum = 1 + 0.03 * Math.sin(t * 34);
       for (let i = 0; i < n; i++) { const t0 = i * 0.022, k = ease3(seg3(t, t0, t0 + 0.42)), a = i * 2.4 + t * 5, q = hash(i * 1.7), p = lerp3(s.hand, c, k), sw = 0.7 * Math.sin(k * Math.PI), o = (1.62 - 0.45 * ease3(seg3(t, 0.88, 1.05))) * k * k; const w = V(p.x + Math.cos(a) * o + s.X.x * Math.sin(a) * sw, p.y + Math.sin(a * 1.3 + i) * o * 0.75 - Math.cos(a) * sw * 0.6, p.z + Math.sin(a) * o); R3.ball(w, 0.1 + 0.09 * q, pr, 0.03, 'cloth'); R3.spr(w, 0.26 + 0.1 * q, 5, [190, 232, 255], 0.8); R3.spr(add(w, V(-0.04, -0.05, -0.1)), 0.07, 4, [255, 255, 255], 0.9); }
@@ -12092,7 +12148,7 @@ SGA.bubble = { hit: 1.05, end: 1.9, dark: 0.1, ev: [[0.02, () => sfx.bubbles(12,
   } };
 
 // ---------- ลม ----------
-SGA.chop = { hit: 0.5, end: 1.25, dark: 0.1, ev: [[0.02, () => { sfx.noise1(0.4, 'bandpass', 900, 4600, 0.5, 2.5); }], [0.48, () => { sfx.noise1(0.25, 'highpass', 6000, 2000, 0.4); sfx.noise1(0.5, 'lowpass', 700, 120, 0.45); }]],      // ใบมีดลมจันทร์เสี้ยว 3 ใบซ้อน ตัดหญ้าเป็นทาง
+SGA.chop = { hit: 0.5, end: 1.25, dark: 0.1,      // ใบมีดลมจันทร์เสี้ยว 3 ใบซ้อน ตัดหญ้าเป็นทาง
   draw(s, t) {
     const d = norm(sub(s.tgt, s.hand)), h = t - 0.5; for (let j = 0; j < 3; j++) { const k = (t - j * 0.06) / 0.46, f = 1 - seg3(t, 0.5 + j * 0.05, 0.68 + j * 0.05), tl = [-0.62, 0.62, 0][j], U = norm(add(V(0, -Math.cos(tl), 0), mul(s.X, Math.sin(tl)))), R = (0.75 + 0.55 * clamp(k, 0, 1)) * s.K * [1, 1, 1.2][j]; if (k <= 0 || f <= 0) continue; const o = lerp3(s.hand, s.tgt, Math.min(1.1, k ** 1.15)), C = norm(add(mul(cross(U, d), j & 1 ? -0.95 : 0.95), mul(d, 0.5))), pt = (i, r) => add(o, add(mul(U, Math.sin(i) * r * 1.25), mul(C, (Math.cos(i) - 0.55) * r)));
       const nu = LO ? 14 : 24, wd = a => 0.72 * R * Math.cos(a / 1.5 * Math.PI / 2) ** 0.9; R3.grid(nu, 5, (u, v, q) => { const a = (u * 2 - 1) * 1.5, p = pt(a, R - v * wd(a)); q[0] = p.x; q[1] = p.y; q[2] = p.z; const e = (1 - v) ** 2.2, r = Math.abs(v - 0.55) < 0.12 ? 0.7 : 1; q[3] = (28 + 200 * e) * r; q[4] = (150 + 105 * e) * r; q[5] = (104 + 130 * e) * r; q[6] = 0.8; });       // ตัวใบ: หยกใสคม ขอบหน้าสว่าง มีร่องใบมีด
@@ -12101,7 +12157,7 @@ SGA.chop = { hit: 0.5, end: 1.25, dark: 0.1, ev: [[0.02, () => { sfx.noise1(0.4,
     for (let i = 0; i < 9; i++) { const f = (i + 0.7) / 9.5, q = t - f * 0.5; if (q > 0 && q < 0.7) { const p = gP(s, s.L * f, 0); R3.decal(up3(p, 0.03), 0.55, 0, [38, 30, 18], 0.5 * (1 - q / 0.7), 0, 'alpha'); if (!LO || i & 1) debris(p, 3, q, 0.7, 2.4, i * 7, (z, j, r) => R3.ell(z, V(0.06 * Math.cos(r), 0.03, 0.06 * Math.sin(r)), V(0, 0.05, 0.01), V(0.004, 0, 0.004), [98, 158, 42], 0.6, 'cloth', 'oct')); } }
     if (h > 0 && h < 0.4) for (const q of [-0.7, 0.05, 0.75]) { const U = norm(add(V(0, -Math.cos(q), 0), mul(s.X, Math.sin(q)))), L = 1.9 * s.K * (0.6 + h * 2), P = [-1, -0.4, 0.3, 1].map(x => add(s.tgt, add(mul(U, L * x), mul(cross(U, d), 0.28 * (1 - x * x))))); R3.tube(smP(P, 3), x => 0.075 * (1 - h / 0.4) * Math.sin(Math.PI * clamp(x, 0.02, 0.98)), [226, 255, 238], 1, 'energy', { seg: 4 }); } boomWind(s.tgt, gTgt(s), h, 1.05 * s.K, s.sd);
   } };
-SGA.wheel = { hit: 0.95, end: 1.9, dark: 0.15, ev: [[0.02, () => { sfx.howl(1.0, 0.35, 500, 1700); }], [0.93, () => { for (let i = 0; i < 4; i++) sfx.later(i * 70, () => sfx.noise1(0.12, 'bandpass', 3600 - i * 400, 900, 0.45, 2)); sfx.noise1(0.8, 'lowpass', 900, 120, 0.5); }]],      // กงจักรวายุ: ใบมีดหยกทองหมุนแล่นเหนือพื้น บดเป้า
+SGA.wheel = { hit: 0.95, end: 1.9, dark: 0.15,      // กงจักรวายุ: ใบมีดหยกทองหมุนแล่นเหนือพื้น บดเป้า
   draw(s, t) {
     const k = ease3(seg3(t, 0.22, 0.95)), g = outB(t / 0.25) * (1 - ease3(seg3(t, 1.35, 1.75))), h = t - 0.95; if (g > 0.02) { const p0 = gP(s, 1.7, 0.9), q = lerp3(up3(p0, 1.35), up3(gTgt(s), 1.15), k), o = V(q.x + s.X.x * Math.sin(k * Math.PI) * 1.1, q.y, q.z + s.X.z * Math.sin(k * Math.PI) * 1.1), R = 1.5 * g * s.K, n = norm(add(V(0, -0.8, 0), mul(s.dir, -0.62))), [u, v] = R3.frame(n), sp3 = -t * 17, m = 6;
       for (let i = 0; i < m; i++) { const a0 = sp3 + i / m * TAU; R3.grid(LO ? 6 : 10, 3, (x, y, w) => { const r = R * (0.2 + 0.8 * x), a = a0 - 0.95 * x * x, wd = 0.34 * R * Math.sin(Math.PI * (0.12 + 0.88 * x)) ** 0.7 * (1 - x * 0.35), p = onCircle(o, u, v, r, a + (y - 0.5) * wd / r), b = 1 - Math.abs(y - 0.5) * 2, z = add(p, mul(n, b * 0.05 * R)); w[0] = z.x; w[1] = z.y; w[2] = z.z; const e = y > 0.7 ? 1 : 0; w[3] = 96 + 150 * e; w[4] = 190 + 60 * e; w[5] = 142 + 90 * e; w[6] = 0.8; });
@@ -12110,7 +12166,7 @@ SGA.wheel = { hit: 0.95, end: 1.9, dark: 0.15, ev: [[0.02, () => { sfx.howl(1.0,
       for (let i = 0; i < (LO ? 5 : 10); i++) { const a = i * 2.4 + sp3 * 0.6; R3.spr(onCircle(o, u, v, R * (0.9 + 0.35 * hash(i)), a), 0.55 * g, 20 + (i & 3), [205, 250, 222], 0.6, a); } const gr = V(o.x, ultGround(s.F, o.x, o.z), o.z); for (let i = 0; i < (LO ? 5 : 9); i++) { const a = i * 2.4 + t * 7, r = 0.6 + 0.9 * hash(i); R3.spr(V(gr.x + Math.cos(a) * r - s.dir.x * i * 0.12, gr.y - 0.2, gr.z + Math.sin(a) * r - s.dir.z * i * 0.12), 0.5, 16 + (i & 3), [178, 156, 122], 0.65 * g, a, 'alpha'); } leaves(gr, LO ? 6 : 12, (t * 1.4) % 0.9, 0.9, 2.6, (t * 1.4 | 0) * 5); R3.light(o, [170, 255, 205], 1.5, 2); }
     boomWind(s.tgt, gTgt(s), h, 1.25 * s.K, s.sd); if (h > 0 && h < 0.4) for (let i = 0; i < 5; i++) { const a = i * 1.3 + ((h * 16) | 0) * 0.9, U = V(Math.cos(a), Math.sin(a), 0), c = up3(s.tgt, (hash(i) - 0.5) * 0.6); R3.streak(add(c, mul(U, 1.3)), sub(c, mul(U, 1.3)), 0.09, 2, [226, 255, 238], 1 - h / 0.4); }
   } };
-SGA.fan = { hit: 0.85, end: 1.8, dark: 0.1, ev: [[0.3, () => { sfx.whoosh(); sfx.howl(1.1, 0.5, 260, 1200); }], [0.85, () => { sfx.noise1(0.9, 'lowpass', 1300, 140, 0.55); }]],      // พัดเทพวายุ: พัดยักษ์สะบัด ปล่อยกำแพงลมหอบใบไม้ไปกระแทก
+SGA.fan = { hit: 0.85, end: 1.8, dark: 0.1,      // พัดเทพวายุ: พัดยักษ์สะบัด ปล่อยกำแพงลมหอบใบไม้ไปกระแทก
   draw(s, t) {
     const g = outB(t / 0.25) * (1 - ease3(seg3(t, 0.95, 1.25))), D = s.dir, X = s.X, sw = -0.85 + 1.7 * ease3(seg3(t, 0.26, 0.55)), op = ease3(seg3(t, 0.05, 0.28));
     if (g > 0.02) { const o = V(s.src.x + D.x * 1.7 + X.x * 1.2, s.gs - 1.0, s.src.z + D.z * 1.7 + X.z * 1.2), R = 2.3 * g * s.K, nu = LO ? 24 : 40, half = 1.12 * op, tl = -0.25 + 0.75 * ease3(seg3(t, 0.26, 0.55)), pt = (a, r, dz) => { const x = Math.sin(a) * r, y = Math.cos(a) * r; return V(o.x + X.x * x + D.x * (y * tl * 0.6 + dz), o.y - y, o.z + X.z * x + D.z * (y * tl * 0.6 + dz)); };
@@ -12123,7 +12179,7 @@ SGA.fan = { hit: 0.85, end: 1.8, dark: 0.1, ev: [[0.3, () => { sfx.whoosh(); sfx
   } };
 
 // ---------- ดิน ----------
-SGA.slam = { hit: 0.78, end: 2.1, low: true, ev: [[0.02, () => { sfx.thud(1); sfx.gravel(0.8, 0.5); }], [0.76, () => { sfx.boom(0.9); sfx.thud(1.2); sfx.gravel(0.7, 0.5); }]],      // ผ่าปฐพี: แผ่นดินแยกเป็นร่องลาวาทอง สองขอบงัดขึ้น แล้วหนีบเป้า
+SGA.slam = { hit: 0.78, end: 2.1, low: true,      // ผ่าปฐพี: แผ่นดินแยกเป็นร่องลาวาทอง สองขอบงัดขึ้น แล้วหนีบเป้า
   start(s) { const n = LO ? 9 : 14; s.sl = []; for (let i = 0; i < n; i++) { const f = (i + 0.5) / n; for (const q of [-1, 1]) s.sl.push({ f, q, l: 0.7 + (s.L - 1.5) * f, h: (0.28 + 0.6 * f) * (0.75 + 0.5 * hash(i * 3 + q + s.sd)), w: 0.36 + 0.12 * hash(i * 5 + q), at: 0.03 + 0.62 * f, r: (hash(i * 7 + q) - 0.5) * 0.5, sd: i * 2 + q }); } },
   draw(s, t) {
     const D = s.dir, X = s.X, sink = ease3(seg3(t, 1.45, 2.05)), al = 1 - sink, fr = seg3(t, 0.02, 0.66), c = gTgt(s), m = LO ? 10 : 18;
@@ -12132,7 +12188,7 @@ SGA.slam = { hit: 0.78, end: 2.1, low: true, ev: [[0.02, () => { sfx.thud(1); sf
     const h = t - 0.78, jw = ease3(seg3(t, 0.56, 0.78)), J = outB((t - 0.5) / 0.22) * al; if (J > 0.02) for (const q of [-1, 1]) for (let i = 0; i < 3; i++) { const o = (i - 1) * 0.72, a = 0.25 + 1.12 * jw, H1 = (i === 1 ? 1.7 : 1.35) * J * s.K, b = V(c.x + X.x * q * 1.25 + D.x * o, c.y + 0.1, c.z + X.z * q * 1.25 + D.z * o), Y = norm(add(V(0, -Math.sin(a), 0), mul(X, q * Math.cos(a) * (1 - 1.55 * jw)))), N = norm(cross(Y, D)); R3.ell(add(b, mul(Y, H1 * 0.8)), mul(D, 0.42), mul(Y, H1), mul(N, 0.24), ROCK_C, 1.45, 'rock', 'block'); }
     boomRock(c, h, 1.25 * s.K, s.sd); if (t > 0.1) R3.light(up3(gP(s, s.L * fr), 0.4), [255, 170, 80], 2.2 * al, 1.8);
   } };
-SGA.lift = { hit: 1.12, end: 2.4, ev: [[0.02, () => { sfx.rumble(0.8); sfx.gravel(0.9, 0.5); }], [0.62, () => sfx.whoosh()], [1.1, () => { sfx.bigBoom(0.6); sfx.gravel(1, 0.6); }]],      // พิโรธขุนเขา: ภูเขาลูกย่อมลอยจากพื้นแล้วทุ่มใส่
+SGA.lift = { hit: 1.12, end: 2.4,      // พิโรธขุนเขา: ภูเขาลูกย่อมลอยจากพื้นแล้วทุ่มใส่
   draw(s, t) {
     const c = gTgt(s), g0 = gP(s, 1.9, 1.3), up = ease3(seg3(t, 0, 0.5)), k = seg3(t, 0.62, 1.12) ** 1.25, h = t - 1.12, R = 0.98 * s.K, a = up3(g0, -R + (2.15 + R) * up), p = k > 0 ? bezQ(a, V((a.x + c.x) / 2, Math.min(a.y, c.y) - 1.7, (a.z + c.z) / 2), up3(c, R * 0.55), k) : V(a.x + Math.sin(t * 40) * 0.02, a.y + 0.05 * Math.sin(t * 6), a.z);
     if (h < 0.03) { const sp3 = t * 1.2 + k * 5, [u, v] = R3.frame(norm(V(0.4, 1, 0.3))); R3.rock(p, R, ROCK_C, 7, sp3, 1, 'rock', 0.75); for (let i = 0; i < (LO ? 7 : 11); i++) { const d = rotY(DIRS12[i % 12], sp3), q = 0.45 + 0.24 * hash(i); R3.rock(add(p, mul(d, R * 0.72)), R * q, ROCK_C, i + 3, sp3 + i, 1, 'rock', i % 3 ? 0.25 : 0.9); }
@@ -12141,7 +12197,7 @@ SGA.lift = { hit: 1.12, end: 2.4, ev: [[0.02, () => { sfx.rumble(0.8); sfx.grave
     const q = t; puffs(g0, LO ? 6 : 11, q, 1.1, 1.9, 0.5, 0.65, 16, [150, 124, 96], 0.9, s.sd + 2); if (t < 1.3) { R3.decal(up3(g0, 0.03), 1.4 * up, 0, [22, 14, 8], 0.8 * (1 - seg3(t, 0.9, 1.3)), 0, 'alpha'); R3.decal(up3(g0, 0.04), 1.5 * up, 40, [255, 180, 90], 1 - seg3(t, 0.8, 1.2)); } if (h < 0) R3.decal(up3(c, 0.03), 0.6 + 1.1 * k, 0, [0, 0, 0], 0.6 * k, 0, 'alpha');
     boomRock(c, h, 1.6 * s.K, s.sd); debris(up3(c, 0.4), LO ? 6 : 11, h, 1.3, 3.6, s.sd + 9, (w, i, r) => R3.rock(w, 0.2 + 0.2 * hash(i), ROCK_C, i, r, 1, 'rock', 0.6));
   } };
-SGA.crush = { hit: 0.85, end: 2.3, dark: 0.15, ev: [[0.02, () => { sfx.rumble(0.8); sfx.gravel(0.6, 0.4); }], [0.6, () => sfx.noise1(0.3, 'lowpass', 300, 1200, 0.5)], [0.84, () => { sfx.bigBoom(0.5); sfx.thud(1.4); }], [1.65, () => sfx.gravel(0.8, 0.6)]],      // คำพิพากษาแห่งไกอา: มือหินยักษ์ผุดจากดินหลังเป้า กางนิ้วค้ำฟ้า แล้วตบลงมา
+SGA.crush = { hit: 0.85, end: 2.3, dark: 0.15,      // คำพิพากษาแห่งไกอา: มือหินยักษ์ผุดจากดินหลังเป้า กางนิ้วค้ำฟ้า แล้วตบลงมา
   draw(s, t) {
     const c = gTgt(s), W = mul(s.dir, s.foe ? 1 : -1), g = ease3(seg3(t, 0, 0.42)), th = -0.2 * ease3(seg3(t, 0.42, 0.6)) + (Math.PI / 2 + 0.2) * seg3(t, 0.62, 0.85) ** 2, h = t - 0.85, S1 = 1.9 * s.K, br = t - 1.65, wl = 1.15 * S1, b0 = V(c.x - W.x * wl, c.y - 0.2 * S1, c.z - W.z * wl), Y = V(W.x * Math.sin(th), -Math.cos(th), W.z * Math.sin(th)), Z = V(W.x * Math.cos(th), Math.sin(th), W.z * Math.cos(th)), X = s.X, o = add(b0, mul(Y, (1.1 - 2.9 * (1 - g)) * S1)), cu = 0.1 + 0.16 * seg3(t, 0.8, 0.9);
     R3.decal(up3(c, 0.03), 1.0 + 1.1 * g, 0, [0, 0, 0], h < 0 ? 0.55 * g : 0, 0, 'alpha'); useE(4); const sg = g * (1 - seg3(t, 1.6, 1.9)); if (sg > 0.02) { sigil3(V(b0.x, c.y - 0.08, b0.z), V(0, 1, 0), 1.7 * s.K * g, sg); R3.decal(V(b0.x, c.y - 0.05, b0.z), 1.9 * s.K, 40, [255, 190, 90], sg, 0.7); }
@@ -12153,7 +12209,7 @@ SGA.crush = { hit: 0.85, end: 2.3, dark: 0.15, ev: [[0.02, () => { sfx.rumble(0.
   } };
 
 // ---------- น้ำแข็ง ----------
-SGA.bow = { hit: 0.4, end: 1.9, dark: 0.2, ev: [[0.38, () => { sfx.glass(9, 2200); sfx.crack(); }], [1.4, () => { sfx.glass(12, 3000); }]],       // ศรราชินีเหมันต์: ศรผลึกยักษ์มีปีก ปักแล้วบานเป็นดอกบัวน้ำแข็ง
+SGA.bow = { hit: 0.4, end: 1.9, dark: 0.2,       // ศรราชินีเหมันต์: ศรผลึกยักษ์มีปีก ปักแล้วบานเป็นดอกบัวน้ำแข็ง
   draw(s, t) {
     const k = seg3(t, 0, 0.4) ** 1.15, d = norm(sub(s.tgt, s.hand)), p = lerp3(s.hand, s.tgt, k), [u, v] = R3.frame(d), h = t - 0.4, g = gTgt(s), br = t - 1.4, S1 = (1.35 + 0.9 * k) * s.K;
     if (h < 0) { const tl = sub(p, mul(d, 1.5 * S1)); R3.axial('cyl', tl, p, 0.04 * S1, [190, 226, 246], 0.8, 'cloth'); iceSp(sub(p, mul(d, 0.12 * S1)), add(p, mul(d, 0.7 * S1)), 0.2 * S1, 0); iceSp(p, sub(p, mul(d, 0.36 * S1)), 0.18 * S1, 1); for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + 0.6; for (const [b, l, w, r] of [[0.15, 0.62, 0.085, 0.1], [0.5, 0.5, 0.07, 0], [0.8, 0.36, 0.055, 0]]) iceSp(add(onCircle(tl, u, v, 0.03, a), mul(d, b * S1)), add(onCircle(tl, u, v, l * S1, a), mul(d, (b - 0.42) * S1)), w * S1, i); }      // ปีกผลึก 4 แฉก
@@ -12164,7 +12220,7 @@ SGA.bow = { hit: 0.4, end: 1.9, dark: 0.2, ev: [[0.38, () => { sfx.glass(9, 2200
       R3.decal(up3(g, 0.03), 2.4 * e * K, 16, [215, 240, 255], 0.85, 0.6, 'alpha'); R3.spr(s.tgt, 1.2, 4, [220, 242, 255], 0.9 * (1 - clamp(h * 2.2, 0, 1)), t); for (let i = 0; i < (LO ? 6 : 14); i++) { const q = (hash(i * 1.3) + h * 0.6) % 1, a = i * 2.4 + h; R3.spr(V(c.x + Math.cos(a) * 1.3 * K, c.y - 0.3 - q * 1.9, c.z + Math.sin(a) * 1.3 * K), 0.09, 24 + (i & 3), [240, 250, 255], Math.sin(q * Math.PI), i + t * 2); } R3.light(up3(s.tgt, 0.3), [150, 215, 255], 1.4 - h * 0.6, 2); puffs(up3(g, 0.4), LO ? 6 : 10, h, 0.8, 1.9, 0.7, 0.55, 16, [230, 244, 255], 0.8, s.sd); shockRing(g, h, 0.5, 2.6, [170, 225, 255], 0.9); }
     else boomIce(s.tgt, g, br, 1.2 * s.K, s.sd);
   } };
-SGA.grasp = { hit: 1.0, end: 2.6, dark: 0.3, ev: [[0.02, () => sfx.frost(1, 0.5)], [0.35, () => { sfx.rumble(0.6); sfx.glass(5, 1500); }], [0.98, () => { sfx.crack(); sfx.glass(12, 1700); sfx.boom(0.55); }], [1.95, () => { sfx.glass(22, 2700); sfx.noise1(0.7, 'highpass', 5000, 1800, 0.3); }]],      // หัตถ์นิรันดร์เหมันต์: มือน้ำแข็งยักษ์ผุดจากพื้นมากำเป้า แล้วแตกละเอียด
+SGA.grasp = { hit: 1.0, end: 2.6, dark: 0.3,      // หัตถ์นิรันดร์เหมันต์: มือน้ำแข็งยักษ์ผุดจากพื้นมากำเป้า แล้วแตกละเอียด
   draw(s, t) {
     const c = gTgt(s), D = s.dir, up = outB(seg3(t, 0.3, 0.72)), cu = 0.05 + 0.42 * ease3(seg3(t, 0.78, 1.0)), S1 = 2.15 * s.K, br = t - 1.95, al = 1 - seg3(t, 2.1, 2.6), fr = ease3(seg3(t, 0.02, 0.35)); R3.decal(up3(c, 0.03), 2.5 * fr, 16, [215, 240, 255], 0.85 * al, 0.5, 'alpha'); R3.decal(up3(c, 0.045), 2.1 * fr, 40, [150, 220, 255], al, 0.8);
     if (br < 0 && up > 0) { const sh1 = t > 1 && t < 1.4 ? Math.sin(t * 90) * 0.015 : 0, o = V(c.x + D.x * 0.62 * S1 + sh1, c.y + 1.5 * S1 - up * 2.02 * S1, c.z + D.z * 0.62 * S1), Z = norm(add(mul(D, -1), V(0, -0.12, 0))), Y = norm(add(V(0, -1, 0), mul(D, 0.12)));
@@ -12174,7 +12230,7 @@ SGA.grasp = { hit: 1.0, end: 2.6, dark: 0.3, ev: [[0.02, () => sfx.frost(1, 0.5)
     else if (br >= 0) boomIce(up3(c, 1.3), c, br, 1.5 * s.K, s.sd, LO ? 22 : 44);
     puffs(c, LO ? 7 : 12, t - 0.32, 1.0, 2.1, 0.7, 0.65, 16, [230, 244, 255], 0.9, s.sd + 2); const h = t - 1; if (h > 0) shockRing(c, h, 0.5, 2.6, [170, 225, 255], 1); for (let i = 0; i < (LO ? 10 : 20); i++) { const f = (hash(i * 3.3) + t * 0.4) % 1, a = i * 2.4 + t; R3.spr(V(c.x + Math.cos(a) * (0.8 + 1.8 * hash(i)), c.y - 3.4 * (1 - f), c.z + Math.sin(a) * (0.8 + 1.8 * hash(i))), 0.05, 24 + (i & 3), [242, 250, 255], 0.9 * Math.sin(f * Math.PI) * al, t + i, 'alpha'); }
   } };
-SGA.spikes = { hit: 0.8, end: 2.3, low: true, ev: [[0.02, () => sfx.frost(0.9, 0.55)], [0.3, () => sfx.glass(6, 1900)], [0.78, () => { sfx.glass(10, 1500); sfx.thud(0.9); }], [1.75, () => sfx.glass(18, 2500)]],      // สุสานหนามเหมันต์: ป่าหนามน้ำแข็งแผ่กว้างจากเท้าไปถึงเป้า
+SGA.spikes = { hit: 0.8, end: 2.3, low: true,      // สุสานหนามเหมันต์: ป่าหนามน้ำแข็งแผ่กว้างจากเท้าไปถึงเป้า
   start(s) { s.th = []; const n = LO ? 26 : 46; for (let i = 0; i < n; i++) { const f = Math.sqrt((i + 0.5) / n), q = hash(i * 3.3 + s.sd), w = 0.35 + 2.0 * f, x = (((i * 0.618) % 1) * 2 - 1) * w, p = gP(s, 1.1 + (s.L + 0.9 - 1.1) * f, x); s.th.push({ p, h: (0.6 + 0.9 * f + 0.6 * q) * s.K, r: 0.1 + 0.07 * q + 0.04 * f, at: 0.04 + 0.72 * f + 0.05 * q, x: x * 0.16 + (q - 0.5) * 0.3, sd: i }); } },
   draw(s, t) {
     const br = t - 1.75, D = s.dir, X = s.X, al = 1 - seg3(t, 1.85, 2.3), fr = seg3(t, 0, 0.75); for (let i = 0; i < (LO ? 6 : 10); i++) { const f = (i + 0.5) / 10; if (f < fr) { const p = gP(s, 0.9 + s.L * f, 0); R3.decal(up3(p, 0.03), (0.8 + 1.4 * f), 16 + (i & 3), [214, 239, 255], 0.7 * al, i * 2, 'alpha'); } }
@@ -12183,13 +12239,13 @@ SGA.spikes = { hit: 0.8, end: 2.3, low: true, ev: [[0.02, () => sfx.frost(0.9, 0
   } };
 
 // ---------- สายฟ้า ----------
-SGA.spear = { hit: 0.55, end: 1.8, dark: 0.5, ev: [[0.02, () => { sfx.spark(0.4, 0.5); sfx.noise1(0.35, 'bandpass', 700, 3800, 0.4, 2); }], [0.53, () => { sfx.thunder(1.2); sfx.buzz(0.6, 0.1, 80); }], [0.85, () => sfx.thunder(0.9)]],       // หอกราชันพายุ: หอกทองหุ้มสายฟ้าพุ่งปัก แล้วฟ้าผ่าตามลงมาที่ด้าม
+SGA.spear = { hit: 0.55, end: 1.8, dark: 0.5,       // หอกราชันพายุ: หอกทองหุ้มสายฟ้าพุ่งปัก แล้วฟ้าผ่าตามลงมาที่ด้าม
   draw(s, t) {
     const e = THC(), k = seg3(t, 0, 0.55), g = gTgt(s), M = V(s.hand.x * 0.35 + s.tgt.x * 0.65 + s.X.x * 0.9, Math.min(s.hand.y, s.tgt.y) - 5.2, s.hand.z * 0.35 + s.tgt.z * 0.65 + s.X.z * 0.9), at = q => bezQ(s.hand, M, s.tgt, q), d = norm(sub(at(Math.min(1, k + 0.02)), at(Math.min(0.98, k)))), h = t - 0.55, p = at(k), f = 1 - seg3(t, 1.35, 1.75), S1 = 1.5 * s.K, tip = add(p, mul(d, 0.55 * S1)), tl = sub(p, mul(d, 1.9 * S1)); if (f > 0) { const G = [240, 192, 92]; R3.axial('cyl', tl, p, 0.045 * S1, [74, 56, 104], 0.8, 'cloth'); for (const q of [0.12, 0.45, 0.78, 0.97]) R3.axial('cyl', lerp3(tl, p, q), lerp3(tl, p, q + 0.035), 0.075 * S1, G, 0.8, 'cloth'); R3.axial('cry', sub(p, mul(d, 0.05)), tip, 0.13 * S1, G, 0.8, 'cloth'); const [u, v] = R3.frame(d); for (const w of [-1, 1]) { const b = sub(p, mul(d, 0.02)); R3.axial('cone', b, add(add(b, mul(u, w * 0.34 * S1)), mul(d, 0.22 * S1)), 0.055 * S1, G, 0.8, 'cloth'); } R3.axial('cone', tl, sub(tl, mul(d, 0.25 * S1)), 0.06 * S1, G, 0.8, 'cloth'); R3.streak(tl, tip, 0.3, 2, e, 0.85 * f); R3.spr(tip, 0.6, 4, [236, 215, 255], f, t * 9);
       for (let i = 0; i < (LO ? 2 : 4); i++) R3.bolt(add(lerp3(tl, p, Math.random()), mul(randUnit(), 0.12)), add(lerp3(tl, tip, Math.random()), mul(randUnit(), 0.35)), 0.016, e, f, 0.25, 3, false); R3.light(p, e, 3 * f, 2.2); }
     if (h < 0.2) { const P = []; for (let i = 0; i <= 12; i++) P.push(at(Math.max(0, k - 0.5 * (1 - i / 12)))); R3.tube(P, q => 0.01 + 0.07 * q, e, q => q * (1 - Math.max(0, h) * 5), 'energy', { seg: 6 }); if (k > 0.1) R3.bolt(at(Math.max(0, k - 0.3)), tl, 0.03, e, 0.8, 0.12, 4, true); } boomBolt(s.tgt, g, h, 1.0 * s.K, s.sd); const h2 = t - 0.85; if (h2 > 0 && h2 < 0.3) { const T1 = V(g.x + 0.5, g.y - 7, g.z + 0.3); for (let i = 0; i < 2; i++) R3.bolt(T1, tl, 0.075 - i * 0.03, e, 1 - h2 / 0.3, 0.1, LO ? 4 : 5, true); R3.streak(T1, tl, 0.4, 2, [220, 195, 255], 1 - h2 / 0.3); } if (h2 > 0) boomBolt(up3(g, 0.6), g, h2, 1.15 * s.K, s.sd + 4);
   } };
-SGA.rail = { hit: 0.3, end: 1.3, dark: 0.6, ev: [[0.02, () => sfx.tone('triangle', 2600, 3600, 0.16, 0.12)], [0.2, () => { sfx.tone('sawtooth', 2400, 60, 0.5, 0.25); sfx.noise1(0.5, 'highpass', 1500, 6000, 0.35); }], [0.3, () => { sfx.boom(0.9); sfx.buzz(0.5, 0.12, 60); }]],       // เหรียญทลายดารา: ดีดเหรียญทองเป็นปืนรางแม่เหล็ก ลำแสงส้มม่วงทะลุสนาม
+SGA.rail = { hit: 0.3, end: 1.3, dark: 0.6,       // เหรียญทลายดารา: ดีดเหรียญทองเป็นปืนรางแม่เหล็ก ลำแสงส้มม่วงทะลุสนาม
   draw(s, t) {
     const e = THC(), a = s.hand, d = norm(sub(s.tgt, a)), [u, v] = R3.frame(d), end = add(s.tgt, mul(d, 7)), k = seg3(t, 0.2, 0.3), f = 1 - seg3(t, 0.4, 0.95), h = t - 0.3, or1 = [255, 132, 40], coin = (c, n, R) => { R3.axial('cyl', sub(c, mul(n, 0.1 * R)), add(c, mul(n, 0.1 * R)), R, [246, 196, 84], 0.8, 'cloth'); R3.axial('cyl', sub(c, mul(n, 0.13 * R)), add(c, mul(n, 0.13 * R)), R * 0.72, [214, 150, 50], 0.8, 'cloth'); };
     if (t < 0.22) { const q = t / 0.22, c = add(a, V(0, -0.65 * Math.sin(q * Math.PI), 0)), sp3 = t * 40; coin(c, norm(V(Math.sin(sp3), Math.cos(sp3), 0.4)), 0.24); R3.spr(c, 0.5, 4, [255, 226, 160], 0.8, sp3 * 0.2); for (let i = 0; i < 4; i++) { R3.ring(add(a, mul(d, 0.4 + i * 0.5)), d, 0.62 - i * 0.1, 0.022, i & 1 ? or1 : e, q, 'energy', 0, TAU, 28); R3.bolt(add(a, mul(randUnit(), 0.8)), c, 0.014, e, q, 0.2, 3, false); } R3.light(c, e, 1.6 * q, 1.6); }
@@ -12201,12 +12257,47 @@ SGA.rail = { hit: 0.3, end: 1.3, dark: 0.6, ev: [[0.02, () => sfx.tone('triangle
       for (let i = 0; i < 2; i++) { const q = clamp((h - i * 0.07) / 0.5, 0, 1); if (q > 0 && q < 1) R3.ring(s.tgt, i ? V(0, 1, 0) : d, (0.3 + 1.9 * (1 - (1 - q) ** 3)) * s.K, 0.03 * (1 - q), i ? e : or1, 1 - q, 'energy', 0, TAU, 36); } }
     boomBolt(s.tgt, gTgt(s), h, 0.95 * s.K, s.sd);
   } };
-SGA.clap = { hit: 0.6, end: 1.7, dark: 0.6, ev: [[0.02, () => { sfx.buzz(0.6, 0.12, 60); sfx.spark(0.5, 0.4); }], [0.58, () => { sfx.bigBoom(0.7); sfx.thunder(1.5); flash(0.35); }]],       // อัสนีประกบ: ฝ่ามือสายฟ้ายักษ์สองข้างตบเข้าหากันใส่เป้า
+SGA.clap = { hit: 0.6, end: 1.7, dark: 0.6,       // อัสนีประกบ: ฝ่ามือสายฟ้ายักษ์สองข้างตบเข้าหากันใส่เป้า
   draw(s, t) {
     const e = THC(), c = gTgt(s), g = ease3(seg3(t, 0, 0.28)) * (1 - ease3(seg3(t, 0.72, 1.0))), k = seg3(t, 0.36, 0.6) ** 2, h = t - 0.6, S1 = 1.6 * s.K; if (g > 0.02) for (const q of [-1, 1]) { const x = q * (2.7 * (1 - k) + 0.26 * S1), o = V(c.x + s.X.x * x, c.y - 1.25 * s.K, c.z + s.X.z * x), Y = norm(add(V(0, -1, 0), mul(s.X, q * 0.3 * (1 - k)))), Z0h = norm(add(mul(s.X, -q), mul(s.dir, (s.foe ? 0.9 : -0.9) * (1 - k)))), Z = norm(sub(Z0h, mul(Y, dot(Z0h, Y)))), X = cross(Y, Z), J = [];
         gHand(o, X, Y, Z, S1 * (0.5 + 0.5 * g), 0.06, (p, a, b, w, i, j) => { R3.ell(p, a, b, w, i === 1 || j === 2 ? [232, 180, 84] : j ? [104, 88, 168] : [84, 72, 140], 0.8, 'cloth', 'block'); if (j === 1) R3.ell(sub(p, mul(w, 0.75)), mul(a, 0.55), mul(b, 0.4), mul(w, 0.5), [190, 130, 255], 1, 'energy', 'oct'); if (j === 3 || i < 2) J.push(p); }); R3.ell(add(o, mul(Z, 0.17 * S1)), mul(X, 0.2 * S1 * g), mul(Y, 0.2 * S1 * g), mul(Z, 0.06 * S1), [200, 150, 255], 1, 'energy'); R3.spr(add(o, mul(Z, 0.25 * S1)), 0.5 * S1 * g, 4, [226, 200, 255], 0.9, t * 8); for (let i = 0; i < (LO ? 2 : 4); i++) R3.bolt(J[(Math.random() * J.length) | 0], J[(Math.random() * J.length) | 0], 0.018, e, g, 0.2, 3, false); R3.spr(o, 1.5 * S1, 0, [120, 60, 230], 0.4 * g); if (k > 0 && h < 0) R3.streak(add(o, mul(s.X, q * 2.2)), o, 0.8, 2, e, 0.7 * k); if (h < 0) R3.bolt(o, V(c.x, c.y - 1.2, c.z), 0.03, e, 0.8 * g, 0.18, 4, false); R3.light(o, e, 2 * g, 2.2); }
     boomBolt(up3(c, 1.2), c, h, 1.6 * s.K, s.sd); if (h > 0 && h < 0.5) { const a = 1 - h / 0.5, o = up3(c, 1.2), r = 5 * (1 - (1 - h / 0.5) ** 2); for (const n of [s.X, V(0, 1, 0)]) R3.ring(o, n, r, 0.045, [205, 160, 255], a, 'energy', 0, TAU, 40); if (h < 0.28) for (let i = 0; i < 3; i++) R3.bolt(V(c.x + (i - 1) * 1.6, c.y - 7, c.z + 0.4), V(c.x + (i - 1) * 0.5, c.y - 1, c.z), 0.05, e, 1 - h / 0.28, 0.12, LO ? 4 : 5, true); }
   } };
+
+// ================= เสียงประจำท่า: ท่าเฉพาะธาตุ 21 ท่า และท่าไม้ตาย (เวลาตรงกับภาพ) =================
+// ทุกท่าใช้ส่วนผสมไม่ซ้ำกัน: ฟังแล้วรู้ว่าเป็นท่าไหนโดยไม่ต้องมอง · โครง = ตั้งท่า → พุ่ง → โดน → เศษที่เหลือ
+const MSND = {
+  gun: [[0.01, () => { sfx.osc('sawtooth', 240, 1500, 0.3, 0.09, 40, 55); sfx.rotor(0.3, 900, 3600, 0.32, 40, 90, 2); }], [0.28, () => { sfx.tone('sine', 2100, 90, 0.35, 0.16); sfx.sub(0.5, 140, 40, 0.3); }], [0.34, () => { sfx.osc('sine', 46, 260, 0.58, 0.3, 9, 11); sfx.swell(0.58, 160, 3200, 0.5); }], [0.93, () => { sfx.sub(1, 190, 24, 0.9); sfx.tone('triangle', 2600, 70, 0.5, 0.1); sfx.noise1(0.7, 'lowpass', 4200, 90, 0.5); }]],      // สว่านเจาะ → ดูดเข้าหลุมดำ → ยุบระเบิด
+  tri: [[0.02, () => sfx.arp([784, 988, 1319], 0.07, f => { sfx.fm(f, 3, 0.5, 0.5, 0.09); sfx.pass(0.35, 700, 2600, 0.12, 3); })], ...[0.68, 0.78, 0.88].map((q, i) => [q, () => { sfx.fm([1760, 1480, 1175][i], 1.5, 1.4, 0.4, 0.12, [880, 740, 587][i]); sfx.sub(0.3 + i * 0.12, 200 - i * 20, 50, 0.28); sfx.noise1(0.25, 'lowpass', 3000, 260, 0.24); }])],      // ดาว 3 ดวง 3 โน้ต
+  prism: [[0.02, () => sfx.pad([392, 494, 587, 740], 1.7, 0.045)], [0.4, () => { sfx.osc('sawtooth', 98, 392, 1.15, 0.1, 5, 13); sfx.osc('sawtooth', 99.2, 395, 1.15, 0.1, 5, 17); sfx.osc('sine', 1568, 1480, 1.2, 0.05, 40, 9); }], [0.75, () => { sfx.noise1(0.9, 'bandpass', 1500, 2600, 0.3, 2.4); sfx.sub(0.6, 130, 40); }]],      // คอร์ดศักดิ์สิทธิ์ → ลำแสงร้องยาว
+  punch: [[0.02, () => { sfx.fwoosh(1.2); sfx.growl(0.5, 58, 44, 0.14, 19); }], [0.24, () => sfx.pass(0.34, 110, 760, 0.8, 0.9, 0.85)], [0.55, () => { sfx.sub(1.25, 135, 26, 0.7); sfx.noise1(0.1, 'lowpass', 1600, 400, 0.8); sfx.stones(7, 0.7, 0.4, 360); sfx.burn(1.1, 0.5); }]],      // แขนหินเหวี่ยง → หมัดลง หินแตกไฟลุก
+  claw: [[0.02, () => sfx.growl(0.55, 104, 66, 0.26, 31)], [0.24, () => { for (let i = 0; i < 4; i++) sfx.later(i * 42, () => { sfx.noise1(0.17, 'bandpass', 5600 - i * 700, 900, 0.42, 2.6); sfx.fm(1900 - i * 180, 1.37, 1.8, 0.14, 0.035, 900); }); }], [0.5, () => { sfx.sub(0.7, 120, 36, 0.35); sfx.crackle(1.0, 0.45, 'highpass', 1200, 0.8); sfx.flameN(0.9, 0.35, 800); }]],      // คำราม → ข่วน 4 รอย → ไฟกิน
+  rise: [[0.02, () => sfx.rumble(0.8)], [0.06, () => { for (let i = 0; i < 6; i++) sfx.later(i * 100 - i * i * 3, () => { sfx.flameN(0.26, 0.24 + i * 0.03, 600 + i * 130); sfx.tone('sine', 120 + i * 14, 60, 0.12, 0.16); }); }], [0.7, () => { sfx.sub(1, 78, 34, 1.1); sfx.flameN(1.5, 0.62, 1700); sfx.noise1(1.3, 'bandpass', 500, 2400, 0.42, 0.8); sfx.burn(1.5, 0.5); }]],      // ไฟวิ่งมาทีละก้าว → เสาไฟพุ่ง
+  sweep: [[0.02, () => { sfx.gush(0.95, 0.5, 170, 900); sfx.tone('sine', 52, 74, 0.8, 0.22); }], [0.74, () => { sfx.sub(0.8, 82, 34, 0.5); sfx.splash(1.4); sfx.noise1(1.4, 'highpass', 2200, 5600, 0.2); }], [1.2, () => sfx.bubbles(8, 0.6, 0.05, 700)]],      // คลื่นหนุน → ซัดโครม → ฟองซ่า
+  whirl: [[0.02, () => { sfx.rotor(1.2, 240, 1000, 0.62, 2.4, 9, 1.4, 0.7); sfx.bubbles(12, 1.0, 0.07, 300); }], [0.7, () => sfx.osc('sine', 210, 70, 0.45, 0.24, 24, 9)], [1.13, () => { sfx.tone('sine', 62, 330, 0.3, 0.4); sfx.splash(1.7); sfx.noise1(1.0, 'lowpass', 1600, 3600, 0.3); }]],      // น้ำวนเร่งรอบ → กลืน → พุ่งขึ้น
+  bubble: [[0.02, () => { sfx.arp([1319, 1047, 1568, 1175, 1760, 1397], 0.075, f => sfx.fm(f, 1, 0.25, 0.32, 0.07)); sfx.bubbles(8, 0.6, 0.06, 620); }], [0.52, () => sfx.osc('sine', 190, 760, 0.5, 0.16, 18, 7)], [1.05, () => { sfx.noise1(0.03, 'highpass', 3000, 2000, 0.7); sfx.tone('sine', 1700, 210, 0.14, 0.3); sfx.splash(0.8); sfx.arp([2093, 1760, 1397, 1047], 0.09, f => sfx.fm(f, 1, 0.2, 0.25, 0.045)); }]],      // ไข่มุกกริ๊งๆ → ฟองบีบ → แตกโป๊ะ
+  chop: [[0.01, () => { for (let i = 0; i < 3; i++) sfx.later(i * 62, () => { sfx.pass(0.3, 1300, 7200, 0.26, 5); sfx.fm(2900 + i * 420, 1.41, 0.5, 0.42, 0.045); }); }], [0.48, () => { for (let i = 0; i < 3; i++) sfx.later(i * 55, () => sfx.noise1(0.07, 'highpass', 7800 - i * 1200, 2600, 0.5)); sfx.pass(0.6, 380, 1500, 0.4, 1, 0.15); sfx.crackle(0.9, 0.16, 'highpass', 4600, 0.7); }]],      // ชักดาบลม 3 ครั้ง → ฉับๆๆ ใบไม้ปลิว
+  wheel: [[0.02, () => { sfx.rotor(1.0, 900, 2700, 0.5, 11, 34, 3); sfx.osc('triangle', 260, 640, 1.0, 0.06, 10, 21); }], [0.93, () => { sfx.rotor(0.7, 3400, 1500, 0.6, 44, 16, 2.2, 1); sfx.fm(980, 1.73, 2.2, 0.6, 0.07, 700); sfx.sub(0.4, 90, 50, 0.3); }]],      // กงจักรเร่งรอบ → บดครืด
+  fan: [[0.02, () => { for (let i = 0; i < 9; i++) sfx.later(i * 24, () => sfx.noise1(0.025, 'bandpass', 2400 + i * 130, 1500, 0.4, 5)); }], [0.28, () => { sfx.pass(0.75, 120, 720, 1.0, 0.7, 0.7); sfx.howl(0.8, 0.22, 240, 700); }], [0.85, () => { sfx.sub(0.6, 70, 38, 0.5); sfx.noise1(0.9, 'lowpass', 1500, 130, 0.6); sfx.crackle(1.0, 0.2, 'highpass', 3600, 0.6); }]],      // ซี่พัดคลี่แกร่กๆ → ลมก้อนใหญ่ → กำแพงลมชน
+  slam: [[0.02, () => { sfx.sub(0.8, 88, 30, 0.4); sfx.crackle(0.8, 0.7, 'lowpass', 1100, 0.35); sfx.arp([0, 1, 2, 3, 4], 0.13, i => sfx.stones(2, 0.08, 0.35 + i * 0.05, 520 - i * 60)); }], [0.3, () => { sfx.noise1(0.5, 'highpass', 3800, 2400, 0.1); sfx.rumble(0.5); }], [0.76, () => { sfx.sub(1.2, 104, 25, 0.6); sfx.noise1(0.09, 'bandpass', 900, 500, 0.9, 1); sfx.stones(6, 0.5, 0.4, 300); }]],      // ดินฉีกวิ่งเป็นทาง → สองขอบหนีบปัง
+  lift: [[0.02, () => { sfx.osc('square', 30, 58, 1.0, 0.16, 4, 15); sfx.rumble(1.0); sfx.stones(9, 0.8, 0.22, 700); }], [0.6, () => sfx.pass(0.55, 60, 340, 1.1, 0.8, 0.9)], [1.1, () => { sfx.sub(1.4, 84, 21, 1.1); sfx.noise1(1.3, 'lowpass', 1300, 45, 0.8); sfx.stones(14, 1.3, 0.45, 330); }]],      // ภูเขาครางถอนตัว → เหวี่ยง → ถล่ม หินกลิ้งยาว
+  crush: [[0.02, () => { sfx.rumble(0.5); sfx.stones(8, 0.4, 0.4, 480); sfx.tone('sine', 40, 92, 0.42, 0.35); }], [0.4, () => sfx.rotor(0.28, 330, 210, 0.75, 19, 27, 2.4, 1)], [0.63, () => sfx.pass(0.24, 90, 620, 0.85, 0.9, 0.9)], [0.85, () => { sfx.noise1(0.14, 'lowpass', 2800, 240, 1); sfx.sub(1.5, 112, 23, 0.9); sfx.fm(164, 1.41, 1.2, 1.1, 0.13); }], [1.65, () => { sfx.stones(12, 0.8, 0.42, 420); sfx.noise1(0.7, 'lowpass', 600, 90, 0.35); }]],      // ผุดจากดิน → นิ้วหินขยับครืด → ตบแป๊ะ ก้องเหมือนฆ้อง → ร่วง
+  bow: [[0.01, () => { sfx.osc('triangle', 196, 184, 0.34, 0.2, 16, 38); sfx.pass(0.4, 2300, 6400, 0.26, 4, 0.7); }], [0.4, () => { sfx.noise1(0.08, 'bandpass', 3600, 1600, 0.55, 1.2); sfx.sub(0.45, 160, 60, 0.25); }], [0.46, () => sfx.arp([1047, 1245, 1568, 1865, 2093, 2489], 0.075, f => { sfx.fm(f, 2.76, 0.35, 0.95, 0.055); })], [1.4, () => sfx.shat(16, 0.8, 0.07, 2500)]],      // สายธนูดีด → ปัก → บัวบานไล่โน้ต → แตกกรุ๊งกริ๊ง
+  grasp: [[0.02, () => sfx.frost(1, 0.42)], [0.3, () => { sfx.rotor(0.62, 420, 880, 0.55, 9, 17, 5, 1); sfx.rumble(0.5); }], [0.98, () => { sfx.noise1(0.3, 'bandpass', 1900, 420, 0.7, 1.6); sfx.sub(0.9, 128, 38, 0.45); sfx.shat(9, 0.35, 0.06, 1500); }], [1.95, () => sfx.shat(12, 0.6, 0.055, 1800, 1.93)]],      // น้ำแข็งเกาะ → นิ้วบิดเอี๊ยด → กำแน่นแตกกร้วม
+  spikes: [[0.02, () => { for (let i = 0; i < 7; i++) sfx.later(i * 98, () => { sfx.fm(620 + i * 170, 3.4, 1.1, 0.2, 0.075, 860 + i * 230); sfx.noise1(0.07, 'highpass', 4200, 6800, 0.24); }); }], [0.78, () => { sfx.sub(0.6, 140, 46, 0.3); sfx.noise1(0.2, 'bandpass', 2600, 700, 0.5, 2); }], [1.75, () => sfx.shat(20, 0.7, 0.05, 3000, 1.41)]],      // หนามผุดไล่สูงขึ้นทีละแท่ง → แตกทั้งป่า
+  spear: [[0.02, () => { sfx.osc('sawtooth', 110, 880, 0.5, 0.09, 20, 60); sfx.pass(0.5, 500, 3800, 0.3, 1.8, 0.92); }], [0.53, () => { sfx.fm(311, 1.42, 2.4, 1.3, 0.16); sfx.noise1(0.1, 'highpass', 7000, 2000, 0.6); sfx.roll(1.0, 0.55); }], [0.85, () => { sfx.noise1(0.14, 'highpass', 5000, 900, 0.75); sfx.sub(0.9, 88, 27, 0.8); sfx.roll(1.5, 0.75, 220); sfx.spark(0.8, 0.35); }]],      // หอกโลหะปักดังกังวาน → ฟ้าผ่าตาม
+  rail: [[0.01, () => { sfx.fm(2637, 1.414, 0.55, 0.9, 0.13); sfx.osc('sine', 300, 4200, 0.2, 0.06); }], [0.2, () => { sfx.tone('sawtooth', 3200, 55, 0.55, 0.22); sfx.noise1(0.45, 'highpass', 1600, 6400, 0.32); }], [0.3, () => { sfx.sub(1, 150, 34, 0.55); sfx.shat(12, 0.7, 0.05, 1900, 1.414); sfx.buzz(0.45, 0.08, 60); }]],      // ดีดเหรียญกริ๊ง → ปืนรางฟู่ → เศษทองร่วง
+  clap: [[0.02, () => { sfx.buzz(0.56, 0.13, 58); sfx.swell(0.56, 300, 2400, 0.35); }], [0.58, () => { sfx.noise1(0.06, 'bandpass', 1500, 900, 1, 0.7); sfx.noise1(0.25, 'highpass', 3600, 900, 0.5); sfx.sub(1.3, 98, 24, 0.9); sfx.roll(2.0, 0.9, 260); }]],      // ไฟฟ้าอัดประจุ → ตบมือดังลั่น ฟ้าก้อง
+};
+for (const k in MSND) SGA[k].ev = MSND[k]; SGA.clap.ev.push([0.6, () => flash(0.35)]);
+const USND = {
+  water: [[0.02, () => { sfx.gush(1.9, 0.62, 110, 760); sfx.osc('sine', 38, 62, 1.8, 0.34, 4, 3); }], [1.0, () => sfx.swell(0.7, 220, 1500, 0.4, 0.8)], [1.7, () => { sfx.sub(1.3, 78, 24, 1.1); sfx.splash(1.8); sfx.noise1(2.2, 'lowpass', 3600, 240, 0.8); sfx.noise1(2.4, 'highpass', 1900, 5200, 0.18); }], [2.4, () => sfx.bubbles(18, 1.0, 0.06, 420)]],
+  wind: [[0.02, () => { sfx.rotor(3.4, 230, 900, 0.75, 3.5, 11, 1.2, 0.65); sfx.howl(3.2, 0.3, 300, 1300); sfx.whistle(2.8, 700, 1500, 0.04); }], [0.9, () => sfx.stones(8, 1.6, 0.14, 800)], [1.62, () => { sfx.sub(0.9, 72, 30, 0.8); sfx.noise1(1.6, 'bandpass', 620, 150, 0.8, 1); sfx.crackle(1.4, 0.24, 'highpass', 3200, 0.6); }]],
+  ice: [[0.02, () => { sfx.frost(1.2, 0.45); sfx.arp([523, 622, 784, 932, 1047], 0.2, f => sfx.fm(f, 2.76, 0.5, 1.1, 0.05)); }], [0.55, () => sfx.rotor(0.55, 500, 1300, 0.5, 8, 21, 5, 1)], [1.12, () => { sfx.sub(1.3, 118, 28, 0.8); sfx.noise1(0.35, 'bandpass', 2400, 380, 0.85, 1.2); sfx.shat(12, 0.5, 0.07, 1400); }], [2.75, () => { sfx.shat(30, 1.0, 0.06, 2400); sfx.sub(0.7, 160, 50, 0.4); sfx.noise1(0.9, 'highpass', 5200, 1800, 0.28); shake(16); }]],
+  thunder: [[0.02, () => { sfx.rumble(1.4); sfx.osc('square', 55, 110, 1.45, 0.07, 14, 50); sfx.arp([220, 262, 330], 0.42, f => sfx.fm(f, 1.41, 1.6, 0.8, 0.09)); }], [0.55, () => { sfx.thunder(0.7); shake(8); }], [0.9, () => { sfx.thunder(0.9); sfx.spark(0.4, 0.3); shake(8); }], [1.52, () => { sfx.noise1(0.12, 'highpass', 8000, 1500, 0.85); sfx.sub(1.5, 90, 21, 1.2); sfx.fm(147, 1.42, 2.8, 1.8, 0.16); sfx.roll(2.3, 1, 240); flash(0.55); }], [2.0, () => sfx.spark(0.9, 0.4)]],
+  ki: [[0.02, () => { sfx.osc('sine', 196, 1568, 0.75, 0.12, 6, 8); sfx.pad([392, 587, 880], 1.7, 0.04); sfx.pass(0.8, 500, 3000, 0.2, 3, 0.9); }], ...[0.75, 0.92, 1.08, 1.22, 1.36, 1.5].map((t, i) => [t, () => { sfx.fm(440 * 2 ** (i / 6), 0.5, 2, 0.3, 0.12, 110); sfx.sub(0.45, 210 - i * 10, 48, 0.26); sfx.noise1(0.22, 'lowpass', 2200, 140, 0.3); shake(6); }]), [1.52, () => sfx.swell(0.3, 300, 3800, 0.45)], [1.82, () => { sfx.sub(1.5, 160, 21, 1.3); sfx.noise1(1.8, 'lowpass', 6000, 70, 0.8); sfx.tone('triangle', 1760, 55, 1.2, 0.14); flash(0.5); }]],
+};
+for (const k in USND) ULT[k].ev = USND[k];
 // ---------- ทุกเฟรม ----------
 function arenaTick() {
   const on = arenaWant(), b = players[0].body; if (on && !VILLAGE.ready) buildVillage();
