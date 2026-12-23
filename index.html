@@ -9737,7 +9737,7 @@ const SIG = {
           D.top = Math.max(D.ten, D.top - dt * 0.8);
           const pm = A.lm && B.lm ? Math.hypot(A.lm[9].x - A.lm[0].x, A.lm[9].y - A.lm[0].y) + Math.hypot(B.lm[9].x - B.lm[0].x, B.lm[9].y - B.lm[0].y) : 0, ovl = pm > 0 && Math.hypot(A.lm[9].x - B.lm[9].x, A.lm[9].y - B.lm[9].y) < pm * 0.62, back = S.time - A.reT < 0.4, let_go = (A.gesture === 'open' && !A.pinch) || (A.bowP === false && A.pn > 0.55 && !this.pull(A));
           D.rel = let_go ? D.rel + 1 : 0; D.relT = let_go ? (D.relT || 0) + dt : 0;
-          if (D.rel >= 2 && D.relT >= (ovl ? 0.3 : back ? 0.16 : 0.05) && D.top >= 0.3) { const ten = D.top, o = add(D.c, mul(D.pp, 0.05)), dd = norm(sub(D.c, D.n)); st.dr = null; st.pre = null; return { h: A, h2: B, o, d: lockOn() ? dd : pickT(o, dd, 40) ? aimAssist(o, dd, 40) : dd, p: 0.6 + ten * 0.6, ch: ten }; }
+          if (D.rel >= 2 && D.relT >= (ovl ? 0.3 : back ? 0.16 : 0.05) && D.top >= 0.3) { const ten = D.top, o = add(D.c, mul(D.pp, 0.05)), dd = norm(sub(D.c, D.n)); st.dr = null; st.pre = null; return { h: A, h2: B, o, d: lockOn() ? dd : pickT(o, dd, 40) ? aimAssist(o, dd, 40) : dd, p: 0.6 + ten * 0.6, ch: Math.min(1, ten / 0.92) }; }
           D.dropT = B.gesture === 'open' && !isFist(B) ? (D.dropT || 0) + dt : 0;      // แบมือจับคัน = วางธนู
           if (D.relT > (ovl ? 1 : 0.6) || D.dropT > (ovl ? 1.5 : 0.6) || D.T > 15) { st.dr = null; st.pre = null; }
           return;
@@ -10623,7 +10623,7 @@ function hintGeneric() {
 }
 function hintNow() {
   const g = hintGlobal(); if (g) return g;
-  if (UM.on) return UM.chg > 0.05 ? ['ค้างไว้… กำลังรวมพลังท่าใหญ่', UM.chg] : [S.mode === 'cam' ? 'กำมือเหมือนถือไม้: ' + UMS[players[0].el].map(D => UGL[D.g]).join(' · ') + ' · กำสองมือชิดอก = โดม' : UMS[players[0].el].map(D => UPL[D.p]).join(' · ') + ' = 5 ท่าของธาตุ' + ELEMS[players[0].el].name, -1];
+  if (UM.on) return UM.chg > 0.05 ? ['ค้างไว้… กำลังรวมพลังท่าใหญ่', UM.chg] : [S.mode === 'cam' ? 'กำมือเหมือนถือไม้ แล้วทำตามไอคอน' : 'ลากนิ้วตามไอคอน = 5 ท่าของธาตุ' + ELEMS[players[0].el].name, -1];
   let best = null;
   for (const pl of activePlayers()) {
     use(pl);
