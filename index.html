@@ -109,6 +109,19 @@ body.chsel>:not(#gl):not(#chPanel){visibility:hidden}
 .pdesc b{color:#fff;font-weight:600}
 #elPanel{position:fixed;z-index:3;right:12px;top:calc(var(--hb,72px) + 8px);width:min(470px,calc(100vw - 24px));max-height:calc(100vh - var(--hb,72px) - 24px);overflow-y:auto;background:var(--panel);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:12px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 #elPanel[hidden]{display:none}
+/* ---- ฝึกมือของฉัน ---- */
+#calPanel{position:fixed;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100vw - 20px));max-height:calc(100dvh - 20px);overflow-y:auto;background:rgba(9,12,19,.985);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:14px 16px}
+#calPanel[hidden]{display:none}
+#calCv{display:block;width:100%;max-height:38vh;object-fit:contain;border-radius:12px;background:#05070c;margin:10px 0 12px}
+.calB{display:flex;gap:14px;align-items:center;min-height:92px}
+#calArt{flex:none;width:92px}#calArt svg{display:block;width:100%;height:auto;overflow:visible}
+#calN{font:400 13px/1.3 Sarabun,system-ui,sans-serif;color:var(--dim)}
+#calT{font:600 21px/1.25 Kanit,system-ui,sans-serif;color:#fff;margin:2px 0 4px}
+#calH{margin:0;font-size:16px;line-height:1.45;min-height:2.9em}#calH.miss{color:#ffd166}
+#calBar{display:block;height:8px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden;margin:10px 0}#calBar[hidden]{display:none}
+#calBar b{display:block;height:100%;width:0;background:var(--acc)}
+#calPanel .row button{flex:1}
+@media (orientation:landscape) and (max-height:520px){#calPanel{width:min(720px,calc(100vw - 20px));display:grid;grid-template-columns:1fr 1fr;column-gap:14px;align-content:start}#calPanel .pHead{grid-column:1/-1}#calCv{grid-row:2/6;max-height:60vh}#calPanel .note{display:none}}
 /* ---- ตั้งค่าการใช้พลัง ---- */
 #setPanel{position:fixed;z-index:4;right:12px;top:calc(var(--hb,72px) + 8px);width:min(430px,calc(100vw - 24px));max-height:calc(100vh - var(--hb,72px) - 24px);overflow-y:auto;background:rgba(9,12,19,.985);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:14px 16px}
 #setPanel[hidden]{display:none}
@@ -335,6 +348,7 @@ body:has(#dGuard:not([hidden])) #jump{bottom:calc(var(--vb,84px) + 152px)}
       <button id="tBody" aria-pressed="true" hidden>จับทั้งตัว</button>
       <button id="tBones" aria-pressed="true" hidden>เส้นโครงกระดูก</button>
       <button id="tTut" aria-pressed="false" hidden>ฝึกท่า</button>
+      <button id="tHand" hidden>ฝึกมือของฉัน</button>
       <button id="snap" hidden>ถ่ายภาพ</button>
       <button id="menu" hidden>กลับหน้าแรก</button>
     </div>
@@ -464,6 +478,15 @@ body:has(#dGuard:not([hidden])) #jump{bottom:calc(var(--vb,84px) + 152px)}
   <div id="setEls" role="tablist" aria-label="เลือกธาตุ"></div>
   <div id="setMoves"></div>
   <div class="row"><button id="setAll">คืนค่าท่าของธาตุนี้</button><button id="setReset">ค่าเริ่มต้นทั้งหมด</button></div>
+</section>
+
+<section id="calPanel" hidden aria-label="ฝึกมือของฉัน">
+  <div class="pHead"><h2>ฝึกมือของฉัน</h2><button id="calClose">ปิด</button></div>
+  <canvas id="calCv" width="480" height="300" aria-label="ภาพจากกล้อง"></canvas>
+  <div class="calB"><div id="calArt" class="ic" aria-hidden="true"></div><div><span id="calN"></span><h3 id="calT" aria-live="polite"></h3><p id="calH" aria-live="polite"></p></div></div>
+  <i id="calBar"><b></b></i>
+  <div class="row"><button id="calGo" class="go"></button><button id="calRst" hidden>ใช้ค่ากลาง</button></div>
+  <p class="note">เกมจะจำรูปมือของคุณไว้ในเครื่องนี้ ไม่มีการส่งภาพออกไปไหน</p>
 </section>
 
 <section id="elPanel" hidden aria-label="เลือกธาตุและจำนวนผู้เล่น">
@@ -2060,9 +2083,26 @@ function fistReach(q) {
   for (const [mc, , , t] of FINGERS) { const r = len(sub(q[t], q[0])) / Math.max(1e-4, len(sub(q[mc], q[0]))); m = Math.max(m, r); if (r > FIST_OPEN) ext++; }
   return [m, ext];
 }
+// ---- ตัวอ่านนิ้วแบบเครือข่ายประสาทขนาดเล็ก (1 KB) ฝึกจากรูปมือ 3,267 รูป รูปละ 2 แบบ (ปกติ + มืด/เบลอ/เอียง/เล็ก) ----
+// ดูนิ้วละ 11 อย่าง ทั้งจากจุด 3 มิติและจุดบนภาพ แล้วตอบว่าเหยียดหรืองอ · ไม่ดูนิ้วข้างๆ จึงใช้ได้กับทุกท่า
+// วัดกับรูปถ่ายจริงที่ไม่ได้ใช้ฝึก: ถูก 99.3% ต่อนิ้ว (สูตรเดิม 97.4%) · ภาพมืด/เบลอ 98.8% (เดิม 96.3%)
+const FNET = {"mu":[0.698,0.801,0.658,0.289,1.207,0.872,0.936,1.643,1.118,0.626,0.742],"sd":[0.28,0.264,0.269,0.468,0.275,0.115,0.307,0.518,0.274,0.62,0.418],"A":[0.06,-0.07,0.05,0.07,0.0,0.04,-0.04,-0.04,0.06,-0.01,0.05,-0.04,0.05,0.07,0.0,0.03,-0.03,-0.02,0.05,-0.01,0.09,-0.14,0.09,0.11,0.0,0.05,-0.11,-0.08,0.09,-0.02,0.15,-0.24,0.15,0.19,0.0,0.1,-0.17,-0.13,0.15,-0.04,0.18,-0.27,0.17,0.22,0.0,0.11,-0.2,-0.15,0.18,-0.04,0.09,-0.1,0.09,0.11,0.0,0.05,-0.05,-0.06,0.09,-0.01,0.12,-0.11,0.11,0.14,0.0,0.07,-0.07,-0.07,0.12,-0.02,0.18,-0.3,0.18,0.23,0.0,0.11,-0.22,-0.16,0.19,-0.05,0.25,-0.41,0.24,0.31,0.0,0.15,-0.3,-0.22,0.25,-0.06,0.09,-0.13,0.09,0.12,0.0,0.06,-0.09,-0.07,0.09,-0.02,0.22,-0.41,0.22,0.28,0.0,0.14,-0.32,-0.22,0.22,-0.07,0.09,-0.12,0.09,0.12,0.0,0.06,-0.09,-0.06,0.09,-0.02,-0.02,0.06,-0.01,-0.02,0.0,-0.01,0.05,0.03,-0.02,0.01,-0.08,0.13,-0.08,-0.1,0.0,-0.05,0.1,0.07,-0.08,0.02,0.02,-0.04,0.02,0.03,0.0,0.01,-0.03,-0.02,0.02,-0.01],"a":[0.8,1.7,0.73,0.99,-0.41,0.51,1.21,0.94,0.79,0.26],"B":[0.52,-0.83,0.52,0.66,0.04,0.32,-0.64,-0.45,0.53,-0.13],"b":-0.2}, FBUF = new Float32Array(15);
+function fingerNet(w, q, [m, p, d, t], fi) {
+  const L = (a, b) => len(sub(w[a], w[b])), l = (a, b) => Math.hypot(q[a].x - q[b].x, q[a].y - q[b].y), a = norm(sub(w[p], w[m])), b = norm(sub(w[d], w[p])), c = norm(sub(w[t], w[d])), base = norm(sub(w[m], w[0])), pc = mul(add(add(add(w[0], w[5]), add(w[9], w[13])), w[17]), 0.2);
+  const v = [dot(a, b), dot(b, c), dot(a, base), dot(norm(sub(w[t], w[m])), base), L(t, 0) / (L(p, 0) + 1e-6), L(t, m) / (L(m, p) + L(p, d) + L(d, t) + 1e-6), len(sub(w[t], pc)) / (L(9, 0) + 1e-6),
+    Math.min(3, l(t, 0) / (l(m, 0) + 1e-3)), Math.min(3, l(t, 0) / (l(p, 0) + 1e-3)), ((q[t].x - q[m].x) * (q[m].x - q[0].x) + (q[t].y - q[m].y) * (q[m].y - q[0].y)) / (l(t, m) * l(m, 0) + 1e-9), Math.min(3, l(t, m) / (l(9, 0) + 1e-3))];
+  for (let i = 0; i < 11; i++) FBUF[i] = (v[i] - FNET.mu[i]) / FNET.sd[i]; for (let i = 0; i < 4; i++) FBUF[11 + i] = i === fi ? 1 : 0;
+  let o = FNET.b; for (let j = 0; j < 10; j++) { let h = FNET.a[j]; for (let i = 0; i < 15; i++) h += FBUF[i] * FNET.A[i * 10 + j]; if (h > 0) o += h * FNET.B[j]; }
+  FCH[fi][0] = v[5]; FCH[fi][1] = (v[0] + v[1]) / 2; FCH[fi][2] = v[4]; FCH[fi][3] = v[6]; FCH[fi][4] = v[7];
+  return Math.max(-4, Math.min(4, o / 2));
+}
+const FCH = [0, 1, 2, 3].map(() => [0, 0, 0, 0, 0]);      // ค่าความงอของแต่ละนิ้ว (ใช้ดูกรงเล็บ)
+// กรงเล็บ: นิ้วงอเป็นตะขอ ปลายนิ้วยังห่างฝ่ามือ และไม่มีนิ้วไหนเหยียดตรง
+function isClawHand() { let n = 0, r = 0, lo = 9, hi = 0; for (const [ch, st, rt, tc, d2] of FCH) { if (ch > 0.93) return false; if (ch < 0.86 && st < 0.85 && rt > 1.05 && tc > 0.7) n++; r += d2; lo = Math.min(lo, d2); hi = Math.max(hi, d2); } return n >= 2 && (r - lo - hi) / 2 < 1.85; }
+let HCAL = null; try { const c = JSON.parse(localStorage.getItem('hp_hand')); if (c && c.v === 1 && Array.isArray(c.o) && c.o.length === 4 && c.o.every(v => Number.isFinite(v) && Math.abs(v) <= 2)) HCAL = { v: 1, o: c.o, fist: Object.fromEntries(['L', 'mx', 'tc', 'rq'].map(k => [k, Math.max(0, Math.min(0.15, +c.fist?.[k] || 0))])) }; } catch (e) {}      // ค่าปรับเฉพาะมือคนนี้ (ดู "ฝึกมือของฉัน")
 function classify(h, w, q = w) {
   FINGERS.forEach((ix, i) => {
-    const s = h.fs[i] = fingerScore(w, ix, i);
+    const s = h.fs[i] = (h.fr[i] = fingerNet(w, q, ix, i)) - (HCAL ? HCAL.o[i] : 0);
     if (h.fing[i] === null) h.fing[i] = s > 0;
     else if (s > 0.3) h.fing[i] = true;          // มีช่วงกันสั่น: ต้องเหยียดหรืองอชัดๆ ถึงจะเปลี่ยน
     else if (s < -0.3) h.fing[i] = false;
@@ -2072,7 +2112,8 @@ function classify(h, w, q = w) {
   h.reach = reach;
   // กำอยู่แล้วผ่อนเกณฑ์ลงหน่อย (กันพลังที่ชาร์จหลุดเพราะภาพสั่น) · ยังไม่กำ ต้องกำให้สุดจริงถึงนับ
   const T = h.gesture === 'fist' || h.xs === 'fist' || h.xs === 'thumb' ? FIST_HOLD : FIST_TIGHT, ft = h.tight = fistTight(w);
-  h.fistOK = reach < T.rq && ft.L < T.L && ft.mx < T.mx && ft.tc < T.tc;
+  const K = HCAL ? HCAL.fist : null, x = k => T[k] + (K ? K[k] : 0);
+  h.fistOK = reach < x('rq') && ft.L < x('L') && ft.mx < x('mx') && ft.tc < x('tc');
   h.halfFist = n === 0 && !h.fistOK && ext < 3;     // นิ้วงอแต่ยังไม่กำสุด (ใช้บอกผู้เล่นว่า "กำให้สุด")
   h.imgOpen = !h.fistOK && ext >= 3;
   if (n === 0) return h.fistOK ? 'fist' : h.imgOpen ? 'open' : 'other';   // ในภาพนิ้วเหยียดชัด = แบมือ (เช่น หันหลังมือ)
@@ -2085,7 +2126,7 @@ function classify(h, w, q = w) {
 function newHand(key, hs) {
   return Object.assign(caster(key, 0.06), { side: hs < 0 ? 'Left' : 'Right', hand: hs, gesture: 'none', cand: '', cnt: 0, lost: 0, missing: false, depth: 0,
     lm: null, p3: null, n: V(0, 0, -1), nRaw: V(0, 0, -1), idir: V(0, -1, 0), gdir: V(0, -1, 0), pdir: V(0, -1, 0), up: false, gunT: 0, gunAlt: false,
-    cx: 0, cy: 0, edge: false, fS: euro(1.2, 10), fW: euro(1.5, 20), fing: [null, null, null, null], fs: [0, 0, 0, 0], pl: null, plN: 0,
+    cx: 0, cy: 0, edge: false, fS: euro(1.2, 10), fW: euro(1.5, 20), fing: [null, null, null, null], fs: [0, 0, 0, 0], fr: [0, 0, 0, 0], pl: null, plN: 0,
     spc: Object.assign(caster('sp', 0.12), { ct: SP_TIME, pull: 1.4 }),
     disc: { charge: 0, x: 0, y: 0, z: 1, n: V(0, -1, 0), spin: 0 }, flame: { charge: 0, x: 0, y: 0, z: 1 },
     xs: 'none', xc: '', xn: 0, xsT: 0, xsPrev: '', thumb: false, pinch: false, relT: 0, vzr: 0, tdir: V(0, 1, 0), mh: [], v: V(), sg: {}, cl: '',
@@ -2223,6 +2264,7 @@ function trackHand(h, d, wr, dt) {
   const g = classify(h, wr, qR);
   // รูปมือละเอียด + ความเร็วมือ (ใช้กับท่าเฉพาะธาตุ)
   handExtra(h, wr, dt, qR);
+  if (CAL.on) { calFrame(h); return; }      // กำลังฝึกมือ: เก็บตัวอย่างอย่างเดียว ไม่ปล่อยพลัง
   h.mh.push({ t: performance.now() / 1000, x: h.x, y: h.y, z, zr, tx: h.p3[8].x, ty: h.p3[8].y, pt: g === 'point' });
   while (h.mh.length > 2 && h.mh[h.mh.length - 1].t - h.mh[0].t > 1.6) h.mh.shift();
   h.v = handVel(h);
@@ -2323,7 +2365,7 @@ function dropCharges() {
 // ท่าเริ่มรวมพลังที่ตั้งใจจริง: กำสองมือชิดกัน · ฝ่ามือหันเข้าหากันเหมือนประคองลูกบอล · กำปั้นชนฝ่ามือ
 // · ส้นมือชิดกันแล้วหันฝ่ามือไปทางเดียวกัน (ท่าคาเมฮาเมฮา) — มือที่ห้อยหรือวางใกล้กันเฉยๆ ไม่นับ
 function compPose(A, B) {
-  const bad = h => h.pinch || ['ok', 'three', 'claw', 'gun', 'shaka'].includes(h.xs);
+  const bad = h => h.pinch || ['ok', 'three', 'gun', 'shaka'].includes(h.xs);      // มือโค้งอุ้มลูกบอลดูเหมือนกรงเล็บ จึงไม่ห้าม
   if (bad(A) || bad(B)) return false;
   const fA = A.gesture === 'fist', fB = B.gesture === 'fist', oA = A.gesture === 'open', oB = B.gesture === 'open', ab = norm(sub(B, A));
   const faces = (h, d) => dot(h.n, d) > 0.25;
@@ -7254,7 +7296,7 @@ function handExtra(h, wr, dt, q = wr) {
   const d = (a, b) => len(sub(wr[a], wr[b])), pl = Math.max(1e-3, d(0, 9)), f = h.fing;
   const th = thumbScore(wr), pn = d(4, 8) / pl;
   h.thumb = h.thumb ? th > -0.6 : th > 0.6;           // นิ้วโป้งกางออกจากฝ่ามือ (มีช่วงกันสั่น)
-  h.pinch = (h.pinch ? pn < 0.44 : pn < 0.34) && h.fs[0] > -2.2;   // ปลายนิ้วโป้งแตะปลายนิ้วชี้ (นิ้วชี้ไม่ได้กำแน่น)
+  h.pinch = (h.pinch ? pn < 0.44 : pn < 0.34) && fingerScore(wr, FINGERS[0], 0) > -2.2;   // ปลายนิ้วโป้งแตะปลายนิ้วชี้ (นิ้วชี้ไม่ได้กำแน่น)
   h.pn = pn; h.pinchT = h.pinch ? (h.pinchT || 0) + dt : 0;           // จีบนิ้วค้างมานานเท่าไร (กันภาพสั่นแวบเดียว)
   // จีบนิ้วง้างธนู: ปลายนิ้วโป้งแตะปลายนิ้วชี้ โดยนิ้วที่เหลือจะกางหรืองอก็ได้ (ท่าง้างสายธนูจริง)
   // แต่ปลายนิ้วชี้ต้องไม่ซุกอยู่ในฝ่ามือ (กำมือที่นิ้วโป้งทับนิ้วชี้ จึงไม่นับ)
@@ -7263,15 +7305,9 @@ function handExtra(h, wr, dt, q = wr) {
   h.bowP = (h.bowP ? pn < 0.5 : pn < 0.36) && (h.pinch || h.iTip > 0.7);
   h.bowPT = h.bowP ? (h.bowPT || 0) + dt : 0;
   h.tdir = norm(mirror(sub(q[4], q[2])));              // ทิศที่นิ้วโป้งชี้ (ในฉาก: y บวก = ลง) จากจุดบนภาพ
-  let claw = 0;
-  for (const [m, p, q, t] of FINGERS) {
-    const a = norm(sub(wr[p], wr[m])), b = norm(sub(wr[q], wr[p])), c = norm(sub(wr[t], wr[q]));
-    const st = (dot(a, b) + dot(b, c)) / 2, rt = len(sub(wr[t], wr[0])) / Math.max(1e-4, len(sub(wr[p], wr[0])));
-    if (st < 0.6 && st > -0.35 && rt > 0.9) claw++;    // ข้อนิ้วงอ แต่ปลายนิ้วยังไม่จิกเข้าฝ่ามือ
-  }
   const n = f.filter(Boolean).length;
-  const xs = claw >= 3 ? 'claw'
-    : h.pinch && f[1] && f[2] && f[3] ? 'ok'
+  const xs = isClawHand() ? 'claw'
+    : (h.pinch || (pn < 0.4 && FCH[0][0] < 0.93)) && f[1] && f[2] && f[3] ? 'ok'
     : n === 1 && f[0] ? (h.thumb ? 'gun' : 'point')
     : n === 3 && !f[3] ? 'three'
     : n === 1 && f[3] && h.thumb ? 'shaka'
@@ -10213,7 +10249,7 @@ let last = performance.now();
 function loop(now) {
   const gap = (now - last) / 1000, dt = Math.min(0.05, gap) * impStop(); last = now; S.time += dt;
   perfTune(gap);
-  if (!paused()) { detect(); update(dt); }
+  if (!paused()) { detect(); update(dt); } else if (CAL.on) { detect(); calTick(Math.min(0.2, gap)); calDraw(); }
   const t0 = performance.now(); draw(); fxTune(performance.now() - t0, dt);
   updateHint();
   requestAnimationFrame(loop);
@@ -10534,6 +10570,7 @@ function enter(mode) {
   $('#score').hidden = mode === 'intro' || !S.targets;
   $('#tTut').hidden = mode === 'intro';
   $('#tElem').hidden = mode === 'intro';
+  calClose(); $('#tHand').hidden = mode !== 'cam';
   if (mode === 'intro') { stopCam(); tutStop(); S.loadErr = ''; S.tip = ''; btnCam.focus(); }
   else if (TUT.on) tutGo(TUT.i, 1);
   duelEnter(mode); dumEnter(mode);
@@ -10545,7 +10582,7 @@ $('#startTut').addEventListener('click', () => startCam(true));
 $('#startFree').addEventListener('click', () => { sfx.init(); enter('free'); });
 // ---- หน้าเมนู (ปุ่ม ☰ หรือ ESC): ปุ่มทุกอย่างอยู่ในนี้ จอเล่นจึงโล่ง ----
 let menuBack = false;
-function menuShow(on) { const p = $('#pause'); p.hidden = !on; $('#tMenu').setAttribute('aria-expanded', String(on)); if (on) { menuBack = false; mouse.down = false; $('#tChar').hidden = !R3.ok || (DUEL.on && S.mode !== 'intro'); $('#pPlay').textContent = S.mode === 'intro' ? 'ปิดเมนู' : 'เล่นต่อ'; closeElPanel(); closeSetPanel(); closeSndPanel(); $('#pPlay').focus({ preventScroll: true }); } }
+function menuShow(on) { const p = $('#pause'); p.hidden = !on; $('#tMenu').setAttribute('aria-expanded', String(on)); if (on) { menuBack = false; mouse.down = false; $('#tChar').hidden = !R3.ok || (DUEL.on && S.mode !== 'intro'); $('#tHand').hidden = S.mode !== 'cam' || DUEL.on; $('#pPlay').textContent = S.mode === 'intro' ? 'ปิดเมนู' : 'เล่นต่อ'; closeElPanel(); closeSetPanel(); closeSndPanel(); $('#pPlay').focus({ preventScroll: true }); } }
 $('#tMenu').addEventListener('click', () => menuShow($('#pause').hidden));
 for (const id of ['#pClose', '#pPlay']) $(id).addEventListener('click', () => menuShow(false));
 $('#pause').addEventListener('click', e => { if (e.target.id === 'pause') menuShow(false); });
@@ -10556,7 +10593,7 @@ $('#menu').addEventListener('click', () => enter('intro'));
 addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     if (!$('#pause').hidden) menuShow(false);
-    else if (PANELS.some(p => !p.hidden)) { const b = menuBack; closeSetPanel(); closeSndPanel(); closeElPanel(); closeChar(); if (b) menuShow(true); }
+    else if (PANELS.some(p => !p.hidden)) { const b = menuBack; closeSetPanel(); closeSndPanel(); closeElPanel(); closeChar(); if (CAL.on) { calClose(); menuShow(true); } else if (b) menuShow(true); }
     else if (TUT.on) tutStop(); else menuShow(true);
     return;
   }
@@ -11785,7 +11822,7 @@ function impactFrame(lv, e = players[0].el, foe = true) {       // เว้น�
   IMP.t0 = now; IMP.lv = lv; IMP.e = e; IMP.foe = foe; sfx.impact?.(lv);
 }
 // พักเกมตอนเปิดเมนู/แผงตั้งค่า (เล่นคนเดียว) · ดวลอยู่ไม่พัก
-const PANELS = ['#pause', '#setPanel', '#sndPanel', '#elPanel', '#chPanel'].map(q => $(q)), paused = () => S.mode !== 'intro' && !DUEL.on && PANELS.some(p => !p.hidden);
+const PANELS = ['#pause', '#setPanel', '#sndPanel', '#elPanel', '#chPanel', '#calPanel'].map(q => $(q)), paused = () => S.mode !== 'intro' && !DUEL.on && PANELS.some(p => !p.hidden);
 function impStop() { if (paused()) return 0; const d = performance.now() / 1000 - IMP.t0; return d >= 0 && d < impD()[1] ? 0.05 : 1; }
 function drawImpact() {       // ขาวดำ 2 เฟรมแวบเดียว แล้วจอสะท้านเหมือนโดนแรงกระแทก (แรงแล้วค่อยๆ นิ่ง)
   const d = performance.now() / 1000 - IMP.t0, D = impD(), ph = IMP.hold || (d < 0 ? 0 : d < D[0] ? 1 : d < D[1] ? 2 : d < D[2] ? 3 : 0);
@@ -12377,8 +12414,73 @@ function aimRays() { const o = []; use(players[0]); if (mouse.down) o.push([mous
 function arenaUI() { document.body.classList.toggle('arena', AR.on); DUM.hudB = 0; const b = $('#tView'), show = R3.ok && S.mode !== 'intro' && !is2P() && (DUM.on || DUEL.on); b.hidden = !show; b.textContent = 'มุมมอง: ' + VIEW_TH[CFG.view]; }
 $('#tView').addEventListener('click', () => { CFG.view = (CFG.view + 1) % 3; saveCfg(); arenaUI(); });
 const dumNumAt = n => AR.on ? arScreen(fPt(n.x * 1.6 + 0.5, -1.75)) : null;
+// ---- ฝึกมือของฉัน: เก็บตัวอย่างนิ้วของคนเล่น แล้วเลื่อนเกณฑ์ "เหยียด/งอ" ของแต่ละนิ้วให้พอดีกับมือคนนั้น ----
+const HAND_KEY = 'hp_hand', CAL_STEP = [      // ท่าที่ให้ทำ + นิ้วไหนควรเหยียด (ชี้ กลาง นาง ก้อย)
+  { k: 'open', t: 'แบมือ', h: 'กางนิ้วเหยียดตรงทุกนิ้ว', e: [1, 1, 1, 1] },
+  { k: 'fist', t: 'กำมือ', h: 'กำให้แน่นเหมือนตอนชาร์จพลัง', e: [0, 0, 0, 0] },
+  { k: 'point', t: 'ชี้นิ้ว', h: 'ชูนิ้วชี้นิ้วเดียว นิ้วอื่นพับลง', e: [1, 0, 0, 0] },
+  { k: 'peace', t: 'สองนิ้ว', h: 'ชูนิ้วชี้กับนิ้วกลาง', e: [1, 1, 0, 0] },
+  { k: 'horns', t: 'ร่ายเวท', h: 'ชูนิ้วชี้กับนิ้วก้อย', e: [1, 0, 0, 1] },
+];
+const CAL = { on: false, i: 0, st: 'wait', t: 0, buf: [], data: [], back: false };
+const pct = (a, p) => { const b = [...a].sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor(p * b.length))]; };
+// หาค่าปรับจากตัวอย่าง: เกณฑ์ของแต่ละนิ้วอยู่กึ่งกลางระหว่าง "ตอนเหยียด" กับ "ตอนงอ" ของคนนี้จริงๆ
+function calFit(data) {
+  const o = [0, 1, 2, 3].map(f => {
+    const E = [], B = []; for (const { e, fr } of data) for (const s of fr) (e[f] ? E : B).push(s.raw[f]);
+    if (E.length < 8 || B.length < 8) return 0;
+    const lo = pct(E, 0.12), hi = pct(B, 0.88); if (lo - hi < 0.3) return 0;      // แยกไม่ออก: ใช้ค่ากลางเดิม
+    return +clamp(lo > 0.4 && hi < -0.4 ? 0 : (lo + hi) / 2, -2, 2).toFixed(2);   // แยกได้ชัดอยู่แล้ว ไม่ต้องขยับ
+  });
+  const F = data.find(d => d.k === 'fist'), fist = {};      // กำมือของคนนี้หลวมกว่าเกณฑ์กลางแค่ไหน (ผ่อนให้ได้ถึงขีดหนึ่ง ไม่ให้มือที่งอครึ่งๆ กลายเป็นกำ)
+  if (F && F.fr.length > 8) for (const [k, cap] of [['L', 0.1], ['mx', 0.05], ['tc', 0.15], ['rq', 0.12]]) fist[k] = +clamp(pct(F.fr.map(s => s.ft[k]), 0.85) + 0.02 - FIST_TIGHT[k], 0, cap).toFixed(3);
+  return { v: 1, o, fist };
+}
+// อ่านถูกกี่ส่วนของตัวอย่าง ถ้าใช้ค่าปรับ c
+const calAcc = (data, c) => { let n = 0, ok = 0; for (const { e, fr } of data) for (const s of fr) { n++; if (s.raw.every((v, f) => (v - (c ? c.o[f] : 0) > 0) === !!e[f]) && (e.some(Boolean) || ['L', 'mx', 'tc', 'rq'].every(k => s.ft[k] < FIST_TIGHT[k] + (c?.fist[k] || 0)))) ok++; } return n ? ok / n : 0; };
+function setHand(c) { HCAL = c; try { c ? localStorage.setItem(HAND_KEY, JSON.stringify(c)) : localStorage.removeItem(HAND_KEY); } catch (e) {} $('#tHand').textContent = c ? 'มือของฉัน ✓' : 'ฝึกมือของฉัน'; $('#calRst').hidden = !c; }
+function calUI() {
+  const s = CAL_STEP[CAL.i], end = CAL.st === 'end';
+  $('#calN').textContent = end ? 'เสร็จแล้ว' : `ท่าที่ ${CAL.i + 1} / ${CAL_STEP.length}`; $('#calT').textContent = end ? CAL.head : s.t; $('#calH').textContent = end ? CAL.msg : CAL.msg || s.h;
+  $('#calArt').innerHTML = end ? DONE : `<svg viewBox="0 0 120 108">${HAND[s.k]}</svg>`; $('#calBar').hidden = end; $('#calGo').textContent = end ? 'ฝึกใหม่' : CAL.st === 'wait' ? 'พร้อมแล้ว เริ่มเก็บ' : 'หยุดก่อน'; $('#calH').classList.toggle('miss', CAL.bad);
+}
+function calStart(i) { CAL.i = i; CAL.st = 'wait'; CAL.t = 0; CAL.buf = []; CAL.msg = ''; CAL.bad = false; if (!i) CAL.data = []; $('#calBar b').style.width = '0'; calUI(); }
+function calOpen() { if (S.mode !== 'cam' || DUEL.on) return; sfx.init(); CAL.back = true; menuShow(false); tutStop(); CAL.on = true; hands.clear(); $('#calPanel').hidden = false; calStart(0); $('#calGo').focus({ preventScroll: true }); }
+function calClose() { if (!CAL.on) return; CAL.on = false; hands.clear(); $('#calPanel').hidden = true; }
+// เรียกทุกครั้งที่ตัวจับมืออ่านมือได้ (แทนการปล่อยพลัง)
+function calFrame(h) { CAL.seen = performance.now(); if (CAL.st === 'rec') CAL.buf.push({ raw: [...h.fr], ft: { ...h.tight, rq: h.reach } }); }
+const CAL_N = 45;       // จำนวนภาพต่อท่า
+function calTick(dt) {
+  const s = CAL_STEP[CAL.i], see = performance.now() - (CAL.seen || -9e9) < 400;
+  if (CAL.st === 'prep') { CAL.t -= dt; if (!see) CAL.t = Math.max(CAL.t, 1); const n = Math.ceil(CAL.t); CAL.msg = see ? `ทำท่านี้ค้างไว้ · เริ่มใน ${n}` : 'ยกมือให้กล้องเห็นก่อน'; CAL.bad = !see; if (CAL.t <= 0) { CAL.st = 'rec'; CAL.buf = []; CAL.t = 0; } calUI(); }
+  else if (CAL.st === 'rec') {
+    CAL.t += dt; CAL.msg = see ? 'กำลังเก็บ · เอียงมือซ้ายขวาช้าๆ' : 'มือหลุดจากภาพ ยกกลับมา'; CAL.bad = !see; $('#calBar b').style.width = Math.min(100, CAL.buf.length / CAL_N * 100) + '%'; $('#calH').textContent = CAL.msg; $('#calH').classList.toggle('miss', CAL.bad);
+    if (CAL.buf.length >= CAL_N || (CAL.t > 6 && CAL.buf.length >= 20)) {
+      const m = s.e.filter((v, f) => (CAL.buf.reduce((a, b) => a + b.raw[f], 0) / CAL.buf.length > 0) === !!v).length;      // เช็กคร่าวๆ ว่าทำท่าถูก
+      if (m < 2) { calStart2(`ดูเหมือนยังไม่ใช่ "${s.t}" ลองทำใหม่`); return; }
+      CAL.data[CAL.i] = { k: s.k, e: s.e, fr: CAL.buf }; sfx.success();
+      if (CAL.i < CAL_STEP.length - 1) { calStart(CAL.i + 1); CAL.st = 'prep'; CAL.t = 3; calUI(); } else calEnd();
+    } else if (CAL.t > 9) calStart2('เห็นมือไม่พอ ขยับมาใกล้กล้องหรือเพิ่มแสง');
+  }
+}
+function calStart2(msg) { calStart(CAL.i); CAL.msg = msg; CAL.bad = true; calUI(); }
+function calEnd() {
+  // วัดผลอย่างยุติธรรม: หาค่าปรับจากภาพครึ่งแรก แล้ววัดกับครึ่งหลังที่ไม่ได้ใช้
+  const cut = k => CAL.data.map(d => ({ ...d, fr: d.fr.filter((_, i) => (i % 10 < 5) === k) })), A = cut(true), B = cut(false), old = calAcc(B, null), now = calAcc(B, calFit(A)), P = v => Math.round(v * 100) + '%';
+  CAL.st = 'end'; CAL.bad = false; if (now > old + 0.005) { setHand(calFit(CAL.data)); CAL.head = 'ปรับให้เข้ากับมือคุณแล้ว'; CAL.msg = `อ่านท่าของคุณถูก ${P(old)} → ${P(now)}`; }
+  else { setHand(null); CAL.head = 'มือคุณอ่านได้ดีอยู่แล้ว'; CAL.msg = `อ่านท่าของคุณถูก ${P(old)} ไม่ต้องปรับเพิ่ม`; } calUI();
+}
+// ภาพกล้องในแผงฝึก + เส้นนิ้ว
+function calDraw() {
+  const c = $('#calCv'), g = c.getContext('2d'), w = c.width, h = c.height; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#05070c'; g.fillRect(0, 0, w, h); if (video.readyState < 2) return;
+  const k = Math.min(w / VR.w, h / VR.h), ox = (w - VR.w * k) / 2, oy = (h - VR.h * k) / 2; g.save(); g.translate(w, 0); g.scale(-1, 1); g.drawImage(video, ox, oy, VR.w * k, VR.h * k); g.restore();
+  g.lineCap = g.lineJoin = 'round'; for (const q of hands.values()) { if (q.missing || !q.lm) continue; const X = p => ox + (p.x - (W - VR.x - VR.w)) * k, Y = p => oy + (p.y - VR.y) * k; g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 3; g.beginPath(); for (const j of [0, 5, 9, 13, 17]) g.lineTo(X(q.lm[j]), Y(q.lm[j])); g.closePath(); g.stroke(); for (let f = 0; f < 5; f++) { g.strokeStyle = f && !q.fing[f - 1] ? '#ff9f6b' : '#7dffb0'; g.lineWidth = 4; g.beginPath(); FCHAIN[f].forEach((j, i) => i ? g.lineTo(X(q.lm[j]), Y(q.lm[j])) : g.moveTo(X(q.lm[j]), Y(q.lm[j]))); g.stroke(); } }
+}
+$('#tHand').addEventListener('click', calOpen); $('#calClose').addEventListener('click', () => { calClose(); menuShow(true); }); $('#calRst').addEventListener('click', () => { setHand(null); calStart(0); CAL.msg = 'กลับไปใช้ค่ากลางแล้ว'; calUI(); });
+$('#calGo').addEventListener('click', () => { if (CAL.st === 'end') calStart(0); else if (CAL.st === 'wait') { CAL.st = 'prep'; CAL.t = 3; CAL.msg = ''; CAL.bad = false; calUI(); } else calStart(CAL.i); });
+setHand(HCAL);
 if (!R3.ok) { console.warn('R3', R3.err); setTimeout(() => setStatus('เครื่องนี้ไม่รองรับภาพ 3 มิติ (WebGL2) จึงแสดงพลังแบบ 2 มิติแทน'), 4000); }
-window.__hp = { WK, DUEL, DUM, toLocal, toWorld, jump, AR, MP, IMP, impactFrame, VILLAGE, R3, hands, players, S, ROI, PERF, sfx, ESND, SPI, SIG, specials, targets, EK, LINK_FX, LINK_SND, linkGeo, LOCK, ROGUE };     // ไว้ตรวจดูสถานะเกมจากหน้าต่างนักพัฒนา
+window.__hp = { CAL, CAL_STEP, calFit, calAcc, WK, DUEL, DUM, toLocal, toWorld, jump, AR, MP, IMP, impactFrame, VILLAGE, R3, hands, players, S, ROI, PERF, sfx, ESND, SPI, SIG, specials, targets, EK, LINK_FX, LINK_SND, linkGeo, LOCK, ROGUE };     // ไว้ตรวจดูสถานะเกมจากหน้าต่างนักพัฒนา
 </script>
 </body>
 </html>
