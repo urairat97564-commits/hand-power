@@ -854,6 +854,11 @@ void sh(){
     if (a < 0.16) {   // มังกร: 0.13 เกล็ด · 0.08 พังผืดปีก · 0.03 หนังเรียบ
       float m = texture(uR, uv*3.0).b, m2 = texture(uR, uv*0.9).b;
       if (a < 0.1 && a > 0.05) { o = vec4(c*(am*0.7 + sun*(0.3 + 0.75*abs(nl)) + pl)*(0.55 + 0.5*m + 0.35*m2) + c*0.32 + vec3(1.0, 0.45, 0.12)*pow(fr, 3.0)*0.3, 1.0); return; }
+      if (a > 0.138) {   // เกล็ดแผ่นคม: โคนมืด ตัวแดงโลหะ ขอบและปลายทอง สันสะท้อนแสง
+        float z = vO.z, w = pow(max(1.0 - pow(clamp(z/1.12, 0.0, 1.0), 2.3), 0.0), 0.8), e = smoothstep(0.72, 1.0, abs(vO.x)/max(w, 0.02)); vec3 R = reflect(-Vd, N);
+        vec3 t = c*mix(0.16, 1.0, smoothstep(0.12, 0.62, z)); t = mix(t, vec3(1.0, 0.58, 0.18), clamp(e*0.45*smoothstep(0.3, 0.7, z) + smoothstep(0.9, 1.12, z)*0.75, 0.0, 0.8));
+        vec3 col = t*(0.6 + 0.5*m)*(am*0.7 + sun*wr*wr*1.15 + pl) + env(R)*mix(t, vec3(1.0), 0.10)*(0.10 + 0.45*pow(fr, 2.5)) + vec3(1.0, 0.82, 0.6)*pow(hd, 48.0)*0.8;
+        o = vec4(col + vec3(1.0, 0.28, 0.04)*smoothstep(0.22, 0.0, z)*0.55, 1.0); return; }
       vec3 R = reflect(-Vd, N), t = c; float gap = 0.0;
       if (a > 0.1) { t = mix(c, vec3(1.0, 0.70, 0.28), smoothstep(0.62, 1.0, vO.z)*0.6); gap = smoothstep(0.30, 0.02, vO.z)*(0.75 + 0.25*sin(uTm*4.0 + vW.x*3.0 + vW.y*2.0)); }
       vec3 col = t*(0.45 + 0.75*m)*(am*0.75 + sun*wr*wr*1.2 + pl) + env(R)*mix(t, vec3(1.0), 0.25)*(0.18 + 0.5*pow(fr, 2.0)) + vec3(1.0, 0.86, 0.62)*pow(hd, 34.0)*0.85;
@@ -1036,6 +1041,11 @@ void main(){
     for (const a of [0, 1]) for (const b of [2, 3]) for (const c of [4, 5]) T.push([v[a], v[b], v[c]]);
     mkGeo('oct', flat(T)); }
   { const A = [-1, 0, 0.08], B = [1, 0, 0.08], K = [0, 1, 0.34], T1 = [0, 0.3, 1], O = [0, 0.3, 0], D = [0, -0.25, 0.4], A2 = [-0.8, 0.12, 0.5], B2 = [0.8, 0.12, 0.5]; mkGeo('scale', flat([[A, K, A2], [A2, K, T1], [K, B, B2], [K, B2, T1], [A, O, K], [O, B, K], [A, A2, D], [A2, T1, D], [T1, B2, D], [B2, B, D]])); }       // เกล็ด: มีสันกลาง ปลายแหลม
+  {           // เกล็ดมังกร: ใบโค้งเรียวปลายแหลม สันกลางคมกริบ (แบ่งสองซีก แนวรับแสงแยกกันที่สัน)
+    const pos = [], nrm = [], idx = [], NC = 3, NR = PHONE ? 4 : 5, wd = v => Math.pow(Math.max(0, 1 - Math.pow(v, 2.3)), 0.8) * (0.72 + 0.28 * Math.sin(Math.min(1, v * 2.2) * Math.PI / 2)), P = (m, u, v) => { const w = wd(v), h = 0.62 * Math.pow(Math.sin(Math.PI * (0.16 + 0.8 * v)), 0.8) * (0.35 + 0.65 * (1 - v)); return [m * u * w, h * (1 - Math.pow(u, 1.25)) + 0.16 * v * v, v * 1.12]; };
+    for (const m of [-1, 1]) { const b0 = pos.length / 3; for (let j = 0; j <= NR; j++) for (let i = 0; i <= NC; i++) { const u = i / NC, v = j / NR, p = P(m, u, v), e = 0.02, a0 = P(m, Math.max(0, u - e), Math.min(0.97, v)), a1 = P(m, Math.min(1, u + e), Math.min(0.97, v)), c0 = P(m, u, Math.max(0, v - e)), c1 = P(m, u, Math.min(1, v + e)), x = [a1[0] - a0[0], a1[1] - a0[1], a1[2] - a0[2]], y = [c1[0] - c0[0], c1[1] - c0[1], c1[2] - c0[2]]; let n = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]]; const l = (Math.hypot(...n) || 1) * (n[1] < 0 ? -1 : 1); pos.push(...p); nrm.push(n[0] / l, n[1] / l, n[2] / l); }
+      for (let j = 0; j < NR; j++) for (let i = 0; i < NC; i++) { const q = b0 + j * (NC + 1) + i; idx.push(q, q + NC + 1, q + 1, q + 1, q + NC + 1, q + NC + 2); } }
+    mkGeo('fang', { pos, nrm, idx }); }
   { const r2 = Math.SQRT1_2, P = []; for (const a of [0, 1, 2]) for (const g of [-1, 1]) { const n = [0, 0, 0, 1]; n[a] = g; P.push(n); } for (const [a, b] of [[0, 1], [1, 2], [0, 2]]) for (const g of [-1, 1]) for (const h of [-1, 1]) { const n = [0, 0, 0, 1.24]; n[a] = g * r2; n[b] = h * r2; P.push(n); } mkGeo('block', cutGeo(P, 0.05)); }      // กล่องลบมุม
   mkGeo('quad', { pos: [-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], nrm: [0, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1], idx: [0, 1, 2, 0, 2, 3] });
   // ---------- คิววาดต่อเฟรม ----------
@@ -7003,10 +7013,14 @@ Object.assign(SPI.fire, {
       R.legs.push({ sd, hind: m3(hF.flat(), hH.flat(), hv).reduce((a, v, i) => (i % 3 ? a[a.length - 1].push(v) : a.push([v]), a), []).map(a => W3(q6, a)), fore: m3(m3(fF.flat(), fH.flat(), hv), fS.flat(), stk).reduce((a, v, i) => (i % 3 ? a[a.length - 1].push(v) : a.push([v]), a), []).map(a => W3(q4, a)) });
     }
   },
+  // เกล็ดแผ่นคม: p = โคน x = ขวาง o = ชี้ออก l = ไปทางหาง · w h L = กว้าง หนา ยาว · t = เชิดปลาย
+  blade(p, x, o, l, w, h, L, t, c) { const ct = Math.cos(t), st = Math.sin(t), z = wPt(V(), l, ct, o, st, x, 0), y = wPt(V(), o, ct, l, -st, x, 0); R3.ell(p, mul(x, w), mul(y, h), mul(z, L), c, 0.145, 'cloth', 'fang'); },
   // แขนขา: ท่อหนังมังกรผิวต่อเนื่อง หนาเรียวตามกล้ามเนื้อ (P = จุดข้อ rs = รัศมีที่ข้อ ref = ทิศด้านนอก)
-  limb(P, rs, ref, cols = 10, nv = LO ? 9 : 16) {
+  limb(P, rs, ref, cols = 10, nv = LO ? 9 : 16, sc = 0) {
     const n = P.length - 1, F = []; let y = 0, pp = null; for (let j = 0; j <= nv; j++) { const x = j / nv * n, p = crv(P, x), l = norm(sub(crv(P, Math.min(n, x + 0.05)), crv(P, Math.max(0, x - 0.05)))), o = norm(sub(ref, mul(l, dot(ref, l)))), r = Math.max(0.001, crn(rs, x)); if (pp) y += len(sub(p, pp)) / (r * TAU / cols * 0.95); pp = p; F.push({ p, o, x: cross(l, o), r, y }); }
     R3.grid(LO ? 9 : 14, nv, (u, v, q) => { const f = F[Math.round(v * nv)], a = u * TAU, c = Math.cos(a) * f.r, sn = Math.sin(a) * f.r; q[0] = f.p.x + f.o.x * c + f.x.x * sn; q[1] = f.p.y + f.o.y * c + f.x.y * sn; q[2] = f.p.z + f.o.z * c + f.x.z * sn; q[3] = (0.16 + 0.26 * (0.5 - 0.5 * Math.cos(a))) * 255; q[4] = f.y * 255; q[5] = u * cols * 255; q[6] = DSK; }, true);
+    // เกล็ดแผ่นคมเรียงด้านนอกของแขนขา
+    for (let i = 0; i < sc; i++) { const x = (i + 0.35) / sc * nv * 0.92, f = F[Math.round(x)], g = F[Math.min(nv, Math.round(x) + 1)], l = norm(sub(g.p, f.p)), Ls = Math.max(f.r * 0.8, len(sub(F[nv].p, F[0].p)) / sc * 0.7); for (const q of (i & 1 ? [-1.75, -1.05, -0.35, 0.35, 1.05, 1.75] : [-1.4, -0.7, 0, 0.7, 1.4])) { const c = Math.cos(q), sn = Math.sin(q), o = wPt(V(), f.o, c, f.x, sn, l, 0), v = 0.85 + 0.35 * hash(i * 5.1 + q); this.blade(wPt(f.p, o, f.r * 0.9, l, 0, o, 0), cross(l, o), o, l, f.r * 0.33, f.r * 0.24, Ls * 1.5, 0.24, drgC(0.2 + 0.14 * Math.abs(q)).map(z => z * v)); } }
   },
   wing3(w, U, s) {
     const P4 = [[w.T[0], w.C[0], w.T[1]], [w.T[1], w.C[1], w.T[2]], [w.T[2], w.C[2], w.T[3]], [w.T[3], w.C[3], w.Bf]], up = s.B.u, bil = U * (0.09 + 0.05 * Math.cos(s.fp)), nu = LO ? 6 : 10, nv = LO ? 6 : 10;
@@ -7016,7 +7030,7 @@ Object.assign(SPI.fire, {
     // ผืนใน: จากแขนปีกทั้งท่อนลงไปถึงข้างลำตัวเป็นผืนเดียว (ไม่มีช่องว่างตรงรักแร้)
     { const [a, c, b] = P4[3], arm = u => u < 0.5 ? lerp3(w.Wr, w.E, u * 2) : lerp3(w.E, w.S, u * 2 - 1), edge = u => u < 0.62 ? bez3(a, c, b, u / 0.62) : lerp3(w.Bf, w.Mf, (u - 0.62) / 0.38); R3.grid(LO ? 12 : 20, nv, (u, v, q) => { const p = lerp3(arm(u), edge(u), v), bb = bil * 0.8 * Math.sin(Math.PI * Math.min(1, u * 1.2)) * Math.sin(Math.PI * Math.min(1, v * 0.7)); q[0] = p.x + up.x * bb; q[1] = p.y + up.y * bb; q[2] = p.z + up.z * bb; col(q, v * (1 - 0.6 * u), (u * 1.6) % 1, 1 - 0.25 * u); }); }
     for (const p of w.T) { const m = add(lerp3(w.Wr, p, 0.5), mul(up, U * 0.05)); R3.tube([w.Wr, lerp3(lerp3(w.Wr, m, 0.5), m, 0), m, lerp3(m, p, 0.5), p, add(p, mul(norm(sub(p, m)), U * 0.1))], f => U * (0.034 - 0.031 * f), f => lerpC([92, 14, 14], DGOLD, f * f * f), DH, 'cloth', { seg: 6 }); }
-    this.limb([w.S, lerp3(w.S, w.E, 0.5), w.E, lerp3(w.E, w.Wr, 0.55), w.Wr], [0.125, 0.092, 0.062, 0.05, 0.042].map(v => v * U), up, 9);
+    this.limb([w.S, lerp3(w.S, w.E, 0.5), w.E, lerp3(w.E, w.Wr, 0.55), w.Wr], [0.125, 0.092, 0.062, 0.05, 0.042].map(v => v * U), up, 9, undefined, LO ? 8 : 16);
     const cl = norm(sub(w.Wr, w.E)); for (const k of [0, 1]) R3.tube([wPt(w.Wr, cl, -U * 0.02, up, 0, s.B.f, 0), wPt(w.Wr, cl, U * 0.07, up, U * (0.11 - 0.07 * k), s.B.f, U * 0.04), wPt(w.Wr, cl, U * 0.08, up, U * (0.17 - 0.09 * k), s.B.f, U * 0.13)], f => U * 0.03 * (1 - f) + 0.001, this.hornC, DH, 'cloth', { seg: 6 });
   },
   body3(s) {
@@ -7024,13 +7038,18 @@ Object.assign(SPI.fire, {
     // หนังผืนเดียว: กะโหลก → คอ → อก → เอว → สะโพก → ปลายหาง (รัศมีไล่เนียน มีกล้ามเนื้อไหล่และสะโพกนูนรับโคนขา)
     for (let j = 0; j <= nV; j++) { const x = 9.96 * j / nV, f = R.at(x); if (pp) y += len(sub(f.p, pp)) / (Math.max(f.r, 0.035 * U) * TAU / COL * 0.95); pp = f.p; f.y = y; f.k = x; F.push(f); }
     R3.grid(nU, nV, (u, v, q) => { const f = F[Math.round(v * nV)], a = u * TAU, c = Math.cos(a), sn = Math.sin(a), ms = 0.2 * Math.exp(-(((f.k - 4.05) / 0.6) ** 2)) + 0.26 * Math.exp(-(((f.k - 6) / 0.6) ** 2)), ro = f.r * (c > 0 ? 1.04 + 0.1 * Math.exp(-((sn / 0.3) ** 2)) : 1.02), rx = f.r * (0.93 + ms * sn * sn), A = c * ro, X = sn * rx; q[0] = f.p.x + f.o.x * A + f.x.x * X; q[1] = f.p.y + f.o.y * A + f.x.y * X; q[2] = f.p.z + f.o.z * A + f.x.z * X; q[3] = Math.abs(a > Math.PI ? TAU - a : a) / Math.PI * 255; q[4] = f.y * 255; q[5] = u * COL * 255; q[6] = DSK; }, true);
+    // เกล็ดแผ่นคม 3 มิติ: ฝังโคนในหนัง ปลายเชิดออกจากตัว ซ้อนกันแบบกระเบื้อง ใหญ่ที่หลังและไหล่ เล็กลงไปทางหางและหัว
+    { let x = 0.3, row = 0; const det = LO ? 1.25 : GFX.lv === 3 ? 0.62 : 0.76; while (x < 9.4) { const f = R.at(x), Ls = clamp(f.r * 0.52, 0.03 * U, 0.1 * U) * det, w = Ls * 0.62, ar = x > 7.5 ? 2.5 : 1.95, m = clamp(Math.round(ar * 2 * f.r / (w * 1.5)), 5, 26), sh = Math.exp(-(((x - 4.1) / 0.9) ** 2)), ms = 0.2 * Math.exp(-(((x - 4.05) / 0.6) ** 2)) + 0.26 * Math.exp(-(((x - 6) / 0.6) ** 2));
+      for (let i = 0; i < m; i++) { const q = ((i + (row & 1 ? 0.5 : 0) + 0.25) / m * 2 - 1) * ar, k = Math.abs(q) / ar; if (k > 1) continue; const c = Math.cos(q), sn = Math.sin(q), ro = f.r * (c > 0 ? 1.03 : 1.01), rx = f.r * (0.93 + ms * sn * sn), o = norm(wPt(V(), f.o, c * rx, f.x, sn * ro, f.l, 0)), v = 0.86 + 0.28 * hash(row * 7.3 + i), big = 1 + 0.45 * sh * (1 - k) + 0.25 * (1 - k);
+        this.blade(wPt(f.p, f.o, c * ro * 0.95, f.x, sn * rx * 0.95, f.l, 0), cross(f.l, o), o, f.l, w * big, Ls * 0.42 * big, Ls * 1.75 * big, 0.16 + 0.2 * (1 - k) + 0.1 * hash(i + row * 3.1), drgC(0.16 + k * 0.6).map(z => z * v)); }
+      x += Ls * 0.92 / Math.max(0.05 * U, len(sub(R.at(Math.min(10, x + 0.2)).p, R.at(Math.max(0, x - 0.2)).p)) / (Math.min(10, x + 0.2) - Math.max(0, x - 0.2))); row++; } }
     // สันหนามหลัง: แผ่นเดียวต่อเนื่อง ฟันเลื่อยคมเอนไปทางหาง หน้าตัดรูปลิ่ม (โคนฝังในตัว)
     { const N = LO ? 22 : 34, x0 = 0.35, x1 = 9.3; R3.grid(N * 3, 2, (u, v, q) => { const m = Math.round(u * N * 3), i = (m / 3) | 0, k = m % 3, x = x0 + (x1 - x0) * (i + [0, 0.62, 0.98][k]) / N, f = R.at(Math.min(x, x1)), big = U * (0.05 + 0.13 * Math.exp(-(((x - 3.4) / 2.3) ** 2))) * clamp((x1 + 0.3 - x) / 2, 0.12, 1), h = k === 1 ? big : big * 0.12, z = (v - 0.5) * 2 * (k === 1 ? 0.12 : 0.22) * big; const tip = v > 0.25 && v < 0.75; q[0] = f.p.x + f.o.x * (f.r * 0.98 + (tip ? h : -big * 0.25)) + (tip ? f.l.x * h * 0.75 : 0) + f.x.x * (tip ? 0 : z); q[1] = f.p.y + f.o.y * (f.r * 0.98 + (tip ? h : -big * 0.25)) + (tip ? f.l.y * h * 0.75 : 0) + f.x.y * (tip ? 0 : z); q[2] = f.p.z + f.o.z * (f.r * 0.98 + (tip ? h : -big * 0.25)) + (tip ? f.l.z * h * 0.75 : 0) + f.x.z * (tip ? 0 : z); const c = tip && k === 1 ? [255, 150, 60] : [58, 12, 14]; q[3] = c[0]; q[4] = c[1]; q[5] = c[2]; q[6] = DH; }); }
     // ปลายหาง: ใบหอก
     { const f = R.at(9.8), e = f.p, d = f.l; for (const a of [-0.7, 0, 0.7]) { const q = norm(wPt(V(), d, Math.cos(a), f.o, Math.sin(a), f.x, 0)); R3.ell(e, mul(norm(cross(q, f.x)), U * 0.06), mul(f.x, U * 0.03), mul(q, U * (a ? 0.17 : 0.27)), [150, 26, 18], DS, 'cloth', 'scale'); } for (let i = 0; i < 2; i++) FS(wPt(e, d, U * (0.42 + 0.12 * i), V(0, -1, 0), U * 0.1, d, 0), wPt(e, d, U * 0.05, d, 0, d, 0), U * 0.08, i, 0.85); }
     for (const w of R.wings) this.wing3(w, U, s);
     for (const l of R.legs) for (const [P, rs, tl] of [[l.fore, [0.115, 0.062, 0.04, 0.036], 0.8], [l.hind, [0.165, 0.098, 0.05, 0.042], 1]]) {
-      const out = add(mul(B.r, l.sd), mul(B.f, 0.25)), a0 = lerp3(P[0], P[1], 0.5), Q = [P[0], V(a0.x + out.x * 0.02 * U, a0.y + out.y * 0.02 * U, a0.z + out.z * 0.02 * U), P[1], lerp3(P[1], P[2], 0.45), P[2], P[3]], g = rs.map(v => v * U); this.limb(Q, [g[0], g[0] * 0.92, g[1], (g[1] + g[2]) * 0.56, g[2], g[3]], out, 11, LO ? 10 : 20);
+      const out = add(mul(B.r, l.sd), mul(B.f, 0.25)), a0 = lerp3(P[0], P[1], 0.5), Q = [P[0], V(a0.x + out.x * 0.02 * U, a0.y + out.y * 0.02 * U, a0.z + out.z * 0.02 * U), P[1], lerp3(P[1], P[2], 0.45), P[2], P[3]], g = rs.map(v => v * U); this.limb(Q, [g[0], g[0] * 0.92, g[1], (g[1] + g[2]) * 0.56, g[2], g[3]], out, 11, LO ? 10 : 20, LO ? 8 : 15);
       const e = P[3], d = norm(sub(P[3], P[2])), fw = norm(add(mul(d, 0.55), mul(B.f, 0.75))), sdv = norm(sub(B.r, mul(fw, dot(B.r, fw)))), dn = cross(fw, sdv), dd = dot(dn, B.u) > 0 ? mul(dn, -1) : dn; R3.ball(e, 0.05 * U * tl, [120, 18, 16], DH, 'cloth', 'sph');       // ข้อเท้า
       for (let c = 0; c < 4; c++) { const bk = c === 3, w = bk ? 0 : (c - 1) * 0.55, o = bk ? norm(add(mul(fw, -0.9), mul(dd, 0.35))) : norm(add(fw, mul(sdv, w))), k1 = wPt(e, o, U * 0.085 * tl, dd, -U * 0.012 * tl, d, 0), k2 = wPt(e, o, U * 0.15 * tl, dd, U * 0.025 * tl, d, 0); this.limb([e, k1, k2], [0.04, 0.032, 0.024].map(v => v * U * tl), mul(dd, -1), 6, LO ? 4 : 6); R3.tube([lerp3(k1, k2, 0.8), k2, wPt(k2, o, U * 0.055 * tl, dd, U * 0.02 * tl, d, 0), wPt(k2, o, U * 0.085 * tl, dd, U * 0.075 * tl, d, 0)], f => U * 0.023 * tl * (1 - f) + 0.001, f => lerpC([34, 16, 16], DIVORY, f * 0.9), DH, 'cloth', { seg: 6 }); }
     }
@@ -7041,6 +7060,8 @@ Object.assign(SPI.fire, {
     loft([[-0.15, 0.05, 0.05, -0.05], [-0.1, 0.076, 0.082, -0.062], [-0.02, 0.098, 0.106, -0.056], [0.06, 0.1, 0.112, -0.046], [0.13, 0.08, 0.088, -0.036], [0.21, 0.058, 0.062, -0.03], [0.29, 0.05, 0.054, -0.026], [0.355, 0.047, 0.056, -0.024], [0.395, 0.034, 0.045, -0.02], [0.412, 0.006, 0.018, 0]], H, 0.06, 0.62);
     loft([[-0.09, 0.05, -0.02, -0.09], [-0.02, 0.082, -0.036, -0.104], [0.08, 0.074, -0.044, -0.098], [0.18, 0.052, -0.044, -0.082], [0.28, 0.042, -0.04, -0.074], [0.35, 0.034, -0.037, -0.068], [0.385, 0.008, -0.036, -0.05]], J, 0.4, 0.66);
     { const T2 = i => J(0.02 + i * 0.09, -0.03 + 0.012 * Math.sin(i), 0); R3.tube([T2(0), T2(1), T2(2), T2(3), J(0.34, 0.0, 0)], f => Q * 0.03 * (1 - 0.8 * f), [214, 60, 40], DH, 'cloth', { seg: 7 }); }       // ลิ้น
+    for (let r = 0; r < 8; r++) for (const z of r & 1 ? [-0.5, 0.5] : [-1, 0, 1]) { const a = 0.35 - r * 0.052, k = Math.min(1, r / 4), y = 0.05 + 0.056 * k - 0.02 * Math.abs(z) * k; this.blade(H(a, y, z * (0.026 + 0.05 * k)), hr, norm(wPt(V(), hu, 1, hr, z * 0.7, hf, 0)), mul(hf, -1), Q * (0.017 + 0.014 * k), Q * 0.017, Q * (0.05 + 0.045 * k), 0.24, drgC(0.1 + 0.25 * Math.abs(z)).map(v => v * 1.1)); }       // เกล็ดบนจมูกถึงหน้าผาก
+    for (const z of [-1, 1]) for (let i = 0; i < 6; i++) this.blade(J(0.3 - i * 0.055, -0.072 - 0.004 * i, z * (0.03 + 0.007 * i)), hu, norm(wPt(V(), hr, z, hu, -0.6, hf, 0)), mul(hf, -1), Q * 0.017, Q * 0.013, Q * 0.075, 0.3, drgC(0.45));       // เกล็ดข้างกราม
     for (const z of [-1, 1]) {
       const zr = mul(hr, z), hn = (P, r, m = 1) => R3.tube(P, (f, i) => Q * r * Math.pow(1 - f, 0.8) * (1 + 0.09 * (i & 1)) + 0.001, f => this.hornC(f * m), DH, 'cloth', { seg: 9 });
       hn(Array.from({ length: LO ? 9 : 14 }, (_, i, n = LO ? 8 : 13) => { const f = i / n; return H(0.03 - 0.58 * f + 0.1 * f * f, 0.065 + 0.24 * Math.sin(f * 2.1), z * (0.05 + 0.2 * f - 0.06 * f * f)); }), 0.044);
