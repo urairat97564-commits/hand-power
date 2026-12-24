@@ -135,6 +135,7 @@ body.tsub #tMenu{visibility:hidden}#intro:has(#status:not(:empty)) .tSub{display
   #intro.sub{padding:6px}.pg{max-height:calc(100dvh - 12px)}.pgH{padding:2px 0 6px;margin-bottom:6px}.pgH h2{font-size:20px}
 }
 @media(max-height:520px) and (max-width:780px) and (orientation:landscape){.mi:not(.go,.vs,#goDuel) .ic2{display:none}.mi:not(.go,.vs,#goDuel){justify-content:center;padding-inline:4px}}
+@media(max-height:520px) and (max-width:680px) and (orientation:landscape){.tU{gap:2px;right:max(10px,env(safe-area-inset-right))}.tU button{min-width:48px;font-size:12px}.tU .ic2{width:38px}}
 @media(max-height:365px) and (orientation:landscape){.tM{--lw:min(34vw,46vh);gap:3px}.mi{min-height:35px}.mi.go{min-height:42px}.gem{width:34px}#tiEn{display:none}}
 @media(orientation:portrait){
   #intro::before{background:linear-gradient(180deg,rgba(9,5,30,.74),transparent 32%,transparent 46%,rgba(9,5,30,.84) 72%)}
@@ -2547,7 +2548,7 @@ float coc(float d){ float z = uDp.y/(d*2.0 - 1.0 - uDp.x); return min(uF.z, uF.y
   const R = {
     ok: true, bad: [], lostN: 0, isLost: () => lost, ready: () => nRdy / NV,
     oops(n, e) { if (lost || gl.isContextLost()) return; const t = n + ' ' + String(e && e.message || e).slice(0, 300); if (R.bad.includes(t)) return; R.bad.push(t); console.error('R3 ' + t); },      // จดส่วนที่ใช้ไม่ได้ (ครั้งเดียวต่อเรื่อง)
-    AO, fc: null, fcN: null, aoTune(f, dt) { if (AO.off || AO.bad || GFX.lv !== 1 || PHONE) return; if (!AO.tr) { AO.t = f < 0.0178 ? AO.t + dt : 0; if (AO.t > 8) { AO.tr = true; AO.t = -3; } } else { AO.t = f > 0.0208 ? AO.t + dt : Math.min(AO.t + dt, Math.max(0, AO.t - dt)); if (AO.t > 1.6) { AO.tr = false; AO.off = true; } } },      // fc = โฟกัสของกล้องภาพยนตร์ { z ระยะที่ฉากหลังเริ่มเบลอ, k ความแรง } · กล้องตั้ง fcN ก่อนเริ่มเฟรม
+    AO, fc: null, fcN: null, aoTune(f, dt) { if (AO.lv !== GFX.lv) { AO.lv = GFX.lv; AO.off = AO.tr = false; AO.t = 0; } if (AO.off || AO.bad || GFX.lv < 1 || GFX.lv > 2) return; if (GFX.lv === 2) { AO.t = f > 0.031 && AO.on ? AO.t + dt : Math.max(0, AO.t - dt); if (AO.t > 5) AO.off = true; return; } if (PHONE) return; if (!AO.tr) { AO.t = f < 0.0178 ? AO.t + dt : 0; if (AO.t > 8) { AO.tr = true; AO.t = -3; } } else { AO.t = f > 0.0208 ? AO.t + dt : Math.min(AO.t + dt, Math.max(0, AO.t - dt)); if (AO.t > 1.6) { AO.tr = false; AO.off = true; } } },      // fc = โฟกัสของกล้องภาพยนตร์ { z ระยะที่ฉากหลังเริ่มเบลอ, k ความแรง } · กล้องตั้ง fcN ก่อนเริ่มเฟรม
     gl, ST, frame, prog, grid, sculptAll, mkGeo, world: null, preWorld: null, shadeRows: null, PP, sunRows, depthTex, depthFbo, noShade, CSH, art, ppOff: false, ppWant: () => !R.ppOff && (GFX.lv >= 2 || (GFX.lv === 1 && !PHONE)), rtex: () => rtex,
     atlas(cv) {
       KEEP.at = cv; gl.bindTexture(gl.TEXTURE_2D, atex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
@@ -13908,6 +13909,7 @@ void main(){ int j = gl_VertexID % 6; float sd = gl_VertexID < 6 ? -1.0 : 1.0, T
   else if (T == 2.0) { float w = iB.w, a = p*6.2832 + uTm*w, r = iB.z; c += vec3(cos(a)*r, 1.6*sin(uTm*0.31 + p*90.0), sin(a)*r); f = vec3(-sin(a), 0.0, cos(a))*sign(w); u = normalize(vec3(-cos(a)*0.35, -1.0, -sin(a)*0.35)); float g = smoothstep(-0.2, 0.5, sin(uTm*0.42 + p*37.0)); fl = mix(-0.12, 0.15 + 0.62*sin(uTm*7.5 + p*70.0), g); s *= uLv.y; }
   else if (T == 4.0) { float a = p*6.2832; f = vec3(cos(a), 0.10*sin(p*50.0), sin(a)); f = normalize(f); u = normalize(vec3(sin(p*91.0)*0.3, -1.0, cos(p*77.0)*0.3)); fl = 0.30; }
   else { float L = iB.z/(T == 3.0 ? 0.62 : 0.50), a = fract(uTm/L + p), t = a*L, k = 1.0 - a; c += vec3(sin(t*1.25 + p*40.0)*0.42 + a*a*iB.z*0.62 + 0.18*sin(t*2.9 + p*11.0), a*iB.z, cos(t*1.05 + p*23.0)*0.42 + a*iB.z*0.18); float b = t*2.3 + p*31.0, d = t*1.5 + p*17.0; f = vec3(cos(b)*cos(d), sin(d), sin(b)*cos(d)); u = normalize(cross(f, vec3(sin(b*0.7), 0.35, cos(b*0.7)))); fl = 0.34; s *= smoothstep(0.0, 0.05, a)*smoothstep(0.0, 0.06, k); }
+  { vec3 e0 = c - uW; s *= smoothstep(0.8, 2.6, length(vec3(e0.x*uCS.x - e0.z*uCS.y, e0.y, e0.x*uCS.y + e0.z*uCS.x) - uE)); }
   if (s < 0.004) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   vec3 r = normalize(cross(f, u)); u = cross(r, f); vec3 o = r*sd*cos(fl) + u*sin(fl); vec3 P = c + (o*q.x + f*(q.y - 0.5)*(T == 2.0 ? 0.62 : 1.05))*s - uW, v = vec3(P.x*uCS.x - P.z*uCS.y, P.y, P.x*uCS.y + P.z*uCS.x) - uE, n = cross(o, f)*sd; vU = vec3(q, sd); vV = v; vN = vec3(n.x*uCS.x - n.z*uCS.y, n.y, n.x*uCS.y + n.z*uCS.x); vC = vec2(T, iB.w); vec3 v_ = uV*v; gl_Position = vec4(v_.x*uProj.x + uProj.z*v_.z, -v_.y*uProj.y - uProj.w*v_.z, v_.z*uDep.x + uDep.y, v_.z); }`;
   const FZ_ = `#version 300 es
