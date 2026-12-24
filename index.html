@@ -40,6 +40,12 @@ h2 small{font:400 13px/1.3 Sarabun,system-ui,sans-serif;color:var(--dim);margin-
 .row{display:flex;flex-wrap:wrap;gap:10px}
 #status{min-height:1.5em;margin:14px 0 0;font-size:15px}
 #status.err{color:#ffb3a6}
+.g3{margin:0 0 14px;padding:12px 14px;border-radius:14px;background:rgba(255,178,110,.10);border:1px solid rgba(255,190,130,.45)}
+.g3[hidden]{display:none}
+.g3 b{display:block;font:600 17px/1.3 Kanit,system-ui,sans-serif;color:#ffd9a8}
+.g3 p{margin:4px 0 10px;font-size:15px;line-height:1.5;color:var(--ink)}
+.g3 small{display:block;margin-top:8px;font-size:12px;line-height:1.4;color:var(--dim);overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+#gInf{display:block;margin-top:14px;font:400 12.5px/1.4 Sarabun,system-ui,sans-serif;color:var(--dim);overflow-wrap:anywhere}
 .note{margin:14px 0 0;font-size:13px;color:var(--dim)}
 
 #hud{position:fixed;z-index:2;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:12px;pointer-events:none}
@@ -441,6 +447,7 @@ body.phone #startRow button{padding-left:8px;padding-right:8px;font-size:16px;li
 <div id="pause" hidden role="dialog" aria-label="เมนู">
   <div class="pCard">
     <div class="pHead"><h2>เมนู</h2><button id="pClose">ปิด</button></div>
+    <div class="g3" hidden role="alert"><b></b><p></p><button type="button">ลองเปิดภาพ 3 มิติอีกครั้ง</button><small></small></div>
     <button id="pPlay">เล่นต่อ</button>
     <div class="tools">
       <button id="tLock" aria-pressed="true">ล็อกเป้า</button>
@@ -476,6 +483,7 @@ body.phone #startRow button{padding-left:8px;padding-right:8px;font-size:16px;li
       <div class="vrow"><label for="vMrk">สนามเปลี่ยนตามพลัง<small>หญ้าไหม้ ทุ่งน้ำแข็ง พื้นแตก ฯลฯ หายเองใน 2 นาที หรือตอนรีแมตช์</small></label><button id="vMrk" type="button" aria-pressed="true">เปิด</button></div>
       <div class="vrow"><label for="vCine">คัตซีนคฑาและยักษ์<small>กล้องภาพยนตร์สั้นๆ ตอนชักคฑา ปล่อยท่าใหญ่ และราชาหินกับเทพสายฟ้าทุบ · แตะจอหรือกด Space = ข้าม</small></label><button id="vCine" type="button" aria-pressed="true">เปิด</button></div>
       <div class="vrow"><label for="vShk">จอสั่นตอนโดนแรง<small>ปิดได้ถ้าเวียนหัว</small></label><button id="vShk" type="button" aria-pressed="true">เปิด</button></div>
+      <small id="gInf"></small>
     </div>
   </div>
 </div>
@@ -484,6 +492,7 @@ body.phone #startRow button{padding-left:8px;padding-right:8px;font-size:16px;li
   <div class="card">
     <h1>พลังมือ</h1>
     <p class="lead">ยืนหน้ากล้อง แล้วใช้ท่ามือหรือท่าทั้งตัวปล่อยพลังแบบ 3 มิติ หันฝ่ามือไปทางไหน พลังพุ่งไปทางนั้น · เลือกธาตุที่ชอบ แต่ละธาตุหน้าตาต่างกันและมีท่าไม้ตายของตัวเอง · เล่นพร้อมกันได้ 2 คน</p>
+    <div class="g3" hidden role="alert"><b></b><p></p><button type="button">ลองเปิดภาพ 3 มิติอีกครั้ง</button><small></small></div>
     <div class="pick" id="pickIntro"></div>
     <div class="pick chIn" id="chIntro" hidden><div class="pHead"><h2>ตัวละครของฉัน<small id="chNow"></small></h2><button id="startChar" class="go">เลือกตัวละคร แต่งชุด</button></div></div>
     <section class="duel" id="duelBox" aria-label="ดวลออนไลน์">
@@ -1328,7 +1337,7 @@ function SCULPT_SRC() {
   // แขนเสื้อกว้างชายขาด (y 0 ไหล่ → 1 ข้อมือ, -z ห้อยลง)
   const iRs = (x, y, z) => { const cz = -0.11 * sin(PI * cl(y, 0, 1)), dr = sm(0.40, 1, y), Z0 = z - cz, Z = Z0 < 0 ? Z0 / (1 + 0.95 * dr) : Z0, n = atan2(x, Z), r = 0.165 - 0.045 * sm(0, 0.42, y) + 0.115 * dr + 0.011 * cos(n * 7 + 3 * y), R = L2(x, Z), e = 0.90 + 0.05 * abs(sin(n * 4 + 0.5)) - 0.07 * (Z0 < 0 ? -1 : 0) * dr; let d = N((R - r) * 0.72, max(y - e, -0.10 - y), 0.02); d = max(d, -max(R - (r - 0.032), 0.62 - y) * 0.8); return min(d, cap(x, y, z, 0, 0.45, cz * 0.8, 0, 1.0, 0, 0.052, 0.040)); };
   // หอกน้ำแข็งแกะสลัก: ปลาย y 0 ใบสี่แฉก ปีกกวาดหลังสองชั้น ด้ามเกลียว มงกุฎท้าย (→ y 3.4)
-  const iLn = (x, y, z) => { const [X, R] = pol(x, z, TAU / 4), a = abs(X), rr = L2(x, z), n = atan2(x, z), w = 0.235 * min(1, y / 0.95) ** 0.92 * (1 - 0.80 * sm(0.92, 1.55, y)); let d = max((R + 2.3 * a - w) * 0.40, y - 1.62, -y); d = min(d, max(rr - 0.052 - 0.009 * cos(n * 3 + y * 15), 1.3 - y, y - 3.0) * 0.8);
+  const iLn = (x, y, z) => { const [X, R] = pol(x, z, TAU / 4), a = abs(X), rr = L2(x, z), n = atan2(x, z), w = 0.235 * cl(y / 0.95, 0, 1) ** 0.92 * (1 - 0.80 * sm(0.92, 1.55, y)); let d = max((R + 2.3 * a - w) * 0.40, y - 1.62, -y); d = min(d, max(rr - 0.052 - 0.009 * cos(n * 3 + y * 15), 1.3 - y, y - 3.0) * 0.8);
     for (const [r0, y0, r1, y1, w0] of [[0.05, 1.02, 0.50, 1.98, 0.080], [0.05, 1.30, 0.30, 2.02, 0.055], [0.04, 2.86, 0.27, 3.40, 0.052]]) d = min(d, cap(a * 2.1, y, R, 0, y0, r0, 0, y1, r1, w0, 0.003) * 0.62);
     for (const [y0, R0, r0] of [[1.60, 0.085, 0.028], [1.72, 0.070, 0.017], [2.28, 0.062, 0.018], [2.84, 0.078, 0.026]]) d = min(d, L2(rr - R0, y - y0) - r0); return min(d, cap(x, y, z, 0, 2.95, 0, 0, 3.32, 0, 0.060, 0.003)); };
   const floor = Math.floor;
@@ -1357,7 +1366,7 @@ function SCULPT_SRC() {
   // เกราะแกนพายุ: แผ่นห้าเหลี่ยมโค้ง (รอบแกน +y รัศมี 1) · ขอบทอง · วงแหวนเฟืองมีขั้วเทสลา
   const tPq = (x, y, z) => { const [X, R] = pol(x, z, TAU / 5); return (R * 0.894 - y * 0.553) / 1.051; };
   const tPl = (x, y, z) => { if (y < 0.2) return 0.3; const r = L3(x, y, z), e = tPq(x, y, z), b = L2(x, z); let d = N(abs(r - 1) - 0.050, e + 0.045, 0.03); d = grv(d, abs(e + 0.13), 0.012, 0.03); d = N(d, -max(b - 0.125, 0.88 - y), 0.015); const [X, R] = pol(x, z, TAU / 5); return grv(d, abs(X) + (R < 0.16 ? 0.16 - R : 0) + (e > -0.13 ? 1 : 0), 0.013, 0.03) * 0.9; };
-  const tPg = (x, y, z) => { if (y < 0.2) return 0.3; const r = L3(x, y, z), e = tPq(x, y, z), b = L2(x, z), [X, R] = pol(x, z, TAU / 5); const h = cl((y - 1.0) / 0.86), tw = Math.cos(5 * atan2(x, z) + h * 7); return min(N(abs(r - 1.012) - 0.055, abs(e + 0.055) - 0.022, 0.01), L2(b - 0.165, y - 1.03) - 0.034, L3(X, y - 0.98, R - 0.315) - 0.036, max(b - 0.128 * (1 - h) ** 0.85 * (1 + 0.10 * tw) - 0.004, 0.96 - y, y - 1.86) * 0.8); };
+  const tPg = (x, y, z) => { if (y < 0.2) return 0.3; const r = L3(x, y, z), e = tPq(x, y, z), b = L2(x, z), [X, R] = pol(x, z, TAU / 5); const h = min(1, (y - 1.0) / 0.86), tw = Math.cos(5 * atan2(x, z) + h * 7); return min(N(abs(r - 1.012) - 0.055, abs(e + 0.055) - 0.022, 0.01), L2(b - 0.165, y - 1.03) - 0.034, L3(X, y - 0.98, R - 0.315) - 0.036, max(b - 0.128 * (1 - h) ** 0.85 * (1 + 0.10 * tw) - 0.004, 0.96 - y, y - 1.86) * 0.8); };
   const tRi = (x, y, z) => { const r = L2(x, z), [X, R] = pol(x, z, TAU / 36), [P, Q] = pol(x, z, TAU / 4), n = atan2(x, z); let d = N(abs(r - 1) - 0.058, abs(y) - 0.030, 0.01); d = min(d, L2(r - 1.050, abs(y) - 0.012) - 0.020, L2(r - 0.945, abs(y) - 0.012) - 0.017, box(X, y, R - 1.075, 0.026, 0.024, 0.036, 0.006)); d = grv(d, abs(r - 1 - 0.028 * (abs(((n * 48 / TAU) % 1 + 1) % 1 - 0.5) * 4 - 1)), 0.008, 0.02); return min(d, L3(P, y, Q - 1.01) - 0.088, max(L2(P, y) - 0.030, abs(Q - 0.86) - 0.10), L3(P, y, Q - 0.76) - 0.040); };
   // ปืนใหญ่จากสวรรค์: ปากลำ y 0 → ท้าย y 3.9 ราบในระนาบ xy (+z หันหาคนดู) รางคู่ เตาปฏิกรณ์ ครีบปีก
   const tFn = [[0.36, 2.26, 1.98, 2.98, 0.235], [0.40, 2.62, 1.76, 3.72, 0.205], [0.34, 2.94, 1.16, 4.22, 0.165]];
@@ -1408,39 +1417,37 @@ function SCULPT_SRC() {
   } };
 }
 const R3 = (() => {
-  const cvs = document.getElementById('gl');
+  const cvs = document.getElementById('gl'); let why = ''; cvs && cvs.addEventListener('webglcontextcreationerror', e => { why = e.statusMessage || ''; });
   const gl = cvs && cvs.getContext('webgl2', { antialias: true, alpha: false, depth: true, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
-  if (!gl) return R3stub('no webgl2');
+  if (!gl) return R3stub('no webgl2 ' + why);
   const ST = { lit: 0, glass: 1, energy: 2, soft: 3, smoke: 4, add: 5, ice: 1, water: 6, rock: 9, cloth: 10, flow: 11, sigil: 12, toon: 13, fx: 14 };
   let TN = null; const so = (s, d) => { const v = ST[s] ?? d; return v === 10 && TN ? 13 : v; };       // TN = จุดกลางตัวละครที่กำลังวาดแบบอนิเมะ (null = วัสดุปกติ)
   // ---------- เชดเดอร์ ----------
+  // ตัวคิดจุดใช้ร่วมกันทั้งของที่วางซ้ำหลายชิ้น (iP iX iY iZ) และท่อ/แผ่นผิว (uTb = 1: จุดอยู่ในฉากแล้ว)
   const VS_I = `#version 300 es
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN;
 layout(location=2) in vec3 iP; layout(location=3) in vec3 iX; layout(location=4) in vec3 iY; layout(location=5) in vec3 iZ; layout(location=6) in vec4 iC;
-uniform mat3 uV; uniform vec4 uProj; uniform vec2 uDep; uniform vec4 uOl;
+uniform mat3 uV; uniform vec4 uProj; uniform vec2 uDep; uniform vec4 uOl; uniform float uTb;       // uOl: เส้นขอบ xy = 1 พิกเซล z = ความหนาในฉาก w = ความหนาต่ำสุด (พิกเซล)
 out vec3 vW; out vec3 vN; out vec4 vC; out vec3 vO; out vec2 vE; out float vSz; out vec3 vA;
-void main(){ vA = aN;
-  vec3 w = iP + iX*aP.x + iY*aP.y + iZ*aP.z;
-  vec3 ix = iX/max(dot(iX,iX),1e-12), iy = iY/max(dot(iY,iY),1e-12), iz = iZ/max(dot(iZ,iZ),1e-12);
-  vN = ix*aN.x + iy*aN.y + iz*aN.z;
-  vec3 ls = vec3(length(iX), length(iY), length(iZ)); vSz = max(ls.x, max(ls.y, ls.z)); vO = aP*ls/vSz;     // พิกัดบนตัววัตถุ (ลายหินติดไปกับก้อน)
-  vE = vec2(length(aN), fract(float(gl_InstanceID)*0.37));
-  vW = w; vC = iC;
-  vec3 v_ = uV*w; gl_Position = vec4(v_.x*uProj.x + uProj.z*v_.z, -v_.y*uProj.y - uProj.w*v_.z, v_.z*uDep.x + uDep.y, v_.z);
+void main(){ vA = aN; vC = iC; vec3 w = aP;
+  if (uTb > 0.5) { vN = aN; vO = aP*12.0; vE = vec2(1.0, 0.0); vSz = 0.08; }
+  else { w = iP + iX*aP.x + iY*aP.y + iZ*aP.z;
+    vec3 ix = iX/max(dot(iX,iX),1e-12), iy = iY/max(dot(iY,iY),1e-12), iz = iZ/max(dot(iZ,iZ),1e-12);
+    vN = ix*aN.x + iy*aN.y + iz*aN.z;
+    vec3 ls = vec3(length(iX), length(iY), length(iZ)); vSz = max(ls.x, max(ls.y, ls.z)); vO = aP*ls/vSz;     // พิกัดบนตัววัตถุ (ลายหินติดไปกับก้อน)
+    vE = vec2(length(aN), fract(float(gl_InstanceID)*0.37)); }
+  vW = w; vec3 v_ = uV*w; gl_Position = vec4(v_.x*uProj.x + uProj.z*v_.z, -v_.y*uProj.y - uProj.w*v_.z, v_.z*uDep.x + uDep.y, v_.z);
+#if V == 2
   if (uOl.z > 0.0) { vec2 d = normalize(uV*vN).xy; float l = length(d), th = clamp(uOl.z/v_.z, uOl.w*0.95, uOl.w*2.6); d = vec2(d.x, -d.y)/max(l, 1e-4); gl_Position.xy += d*uOl.xy*th*min(1.0, l*1.6)*gl_Position.w; gl_Position.z = (uDep.x + uDep.y/(v_.z + (vC.a > 0.3 && vC.a < 0.5 ? 0.045 : 0.012)))*gl_Position.w; }
-}`;
-  const VS_T = `#version 300 es
-layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec4 aC;
-uniform mat3 uV; uniform vec4 uProj; uniform vec2 uDep; uniform vec4 uOl;       // uOl: เส้นขอบ xy = 1 พิกเซล z = ความหนาในฉาก w = ความหนาต่ำสุด (พิกเซล)
-out vec3 vW; out vec3 vN; out vec4 vC; out vec3 vO; out vec2 vE; out float vSz; out vec3 vA;
-void main(){ vA = aN; vW = aP; vN = aN; vC = aC; vO = aP*12.0; vE = vec2(1.0, 0.0); vSz = 0.08;
-  vec3 v_ = uV*aP; gl_Position = vec4(v_.x*uProj.x + uProj.z*v_.z, -v_.y*uProj.y - uProj.w*v_.z, v_.z*uDep.x + uDep.y, v_.z);
-  if (uOl.z > 0.0) { vec2 d = normalize(uV*vN).xy; float l = length(d), th = clamp(uOl.z/v_.z, uOl.w*0.95, uOl.w*2.6); d = vec2(d.x, -d.y)/max(l, 1e-4); gl_Position.xy += d*uOl.xy*th*min(1.0, l*1.6)*gl_Position.w; gl_Position.z = (uDep.x + uDep.y/(v_.z + (vC.a > 0.3 && vC.a < 0.5 ? 0.045 : 0.012)))*gl_Position.w; }
+#endif
 }`;
   const FS = `#version 300 es
 precision highp float;
+#if V == 0
+uniform int uS;       // ชุด 0 ใช้หลายสไตล์ ชุดอื่นมีสไตล์เดียว (uS เป็นค่าคงที่)
+#endif
 in vec3 vW; in vec3 vN; in vec4 vC; in vec3 vO; in vec2 vE; in float vSz; in vec3 vA;
-uniform int uS; uniform vec3 uL; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform int uNL; uniform vec3 uAmb; uniform sampler2D uR; uniform float uTm; uniform float uFq; uniform vec4 uOl; uniform sampler2D uFc; uniform vec3 uHd[2]; uniform vec3 uHu[2]; uniform vec3 uKc; uniform vec3 uTa; uniform vec3 uTk; uniform float uEv; uniform float uRf; uniform highp sampler2DShadow uSw; uniform vec4 uSm[3]; uniform vec2 uSq;
+uniform vec3 uL; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform int uNL; uniform vec3 uAmb; uniform sampler2D uR; uniform float uTm; uniform float uFq; uniform vec4 uOl; uniform sampler2D uFc; uniform vec3 uHd[2]; uniform vec3 uHu[2]; uniform vec3 uKc; uniform vec3 uTa; uniform vec3 uTk; uniform float uEv; uniform float uRf; uniform highp sampler2DShadow uSw; uniform vec4 uSm[3]; uniform vec2 uSq;
 out vec4 o; float DG = 0.0, SD = 1.0;       // SD = แดดส่องถึงแค่ไหน (อยู่ใต้ร่มไม้/เงาบ้าน = 0)
 #define KC (vec3(1.0, 0.96, 0.9)*uKc*SD)
 #define TN mix(uTa, uTk, s)
@@ -1448,6 +1455,7 @@ vec3 env(vec3 r){ float s = smoothstep(-0.35, 0.75, -r.y);
   vec3 c = mix(vec3(0.04,0.05,0.08), vec3(0.62,0.76,0.95), s);
   return (c*uEv + 1.6*uKc*pow(max(dot(r, uL), 0.0), 28.0))*uRf; }
 #define TX(u, l) textureLod(uR, u, l)
+#if V > 9 && V < 13
 // จานมวลสาร: r = รัศมี (เท่าของหลุม) a = มุม 0..1
 vec4 dsk(float r, float a, vec3 c){ float w = smoothstep(1.38, 1.70, r)*(1.0 - smoothstep(2.3, 4.35, r)); if (w <= 0.0) return vec4(0.0);
   float n = TX(vec2(a - uTm*0.10/r, r*0.85), 1.0).b*0.5 + TX(vec2(a*2.0 - uTm*0.34/r, r*2.3 + 0.3), 0.5).b*0.5, s = smoothstep(0.30, 0.64, n), b = w*(0.34 + 1.25*s)*pow(2.0/r, 1.25);
@@ -1457,6 +1465,7 @@ float smn(float a, float b, float k){ float h = max(k - abs(a - b), 0.0)/k; retu
 float cps(vec2 p, vec2 a, vec2 b, float r){ vec2 q = p - a, d = b - a; return length(q - d*clamp(dot(q, d)/dot(d, d), 0.0, 1.0)) - r; }
 void fx(){
   float ty = floor(vC.a*0.5 + 0.001), al = vC.a - ty*2.0, T = uTm; vec3 P = -vN/max(dot(vN, vN), 1e-9)*1000.0, c = vC.rgb; vec2 q = vO.xy; float r = length(q), an = atan(q.y, q.x)/6.2831853 + 0.5, ef = 1.0 - smoothstep(0.80, 1.0, r); vec4 k = vec4(0.0);
+#if V == 10
   if (ty < 0.5) {   // หลุมดำ: เงาดำ วงแสงโฟตอน จานมวลสารบังหน้า และภาพจานด้านหลังที่โดนแรงโน้มถ่วงดัดขึ้นมาเป็นวง
     vec2 u = q*4.5; float R = length(u), st = 0.12 + P.x*0.2, e = length(vec2(u.x, u.y/st)), ea = atan(u.y/st, u.x)/6.2831853 + 0.5, dop = clamp(1.0 - 0.60*u.x/max(R, 0.4), 0.25, 1.8);
     float sh = smoothstep(1.10, 1.02, R); k = vec4(0.0, 0.0, 0.0, sh); vec4 b = dsk(e, ea, c); if (u.y < 0.0 || R > 1.0) { float hid = u.y < 0.0 ? smoothstep(1.0, 1.5, R) : 1.0; if (u.y < 0.0) k = vec4(k.rgb*(1.0 - b.a*hid) + b.rgb*dop*hid, max(k.a, b.a*hid)); }
@@ -1472,7 +1481,8 @@ void fx(){
   else if (ty < 3.5) {   // ซูเปอร์โนวา: เปลือกเส้นใยขยาย เนบิวลาสองสี · P.x = 0..1
     float p = P.x, wb = TX(vec2(an*2.0 + P.y, 0.3 + p*0.1), 2.0).b, R1 = (0.10 + 0.74*(1.0 - pow(1.0 - p, 2.6)))*(0.80 + 0.40*wb), n = TX(vec2(an*3.0, r*0.55 - p*0.35), 1.0).b, n2 = TX(q*0.75 + P.y, 1.0).b, n3 = TX(q*2.1 - P.y, 2.0).b*0.6 + TX(q*4.9 + P.y, 1.0).b*0.4, fi = pow(1.0 - abs(n - 0.5)*2.0, 3.0), fi2 = pow(1.0 - abs(n3 - 0.5)*2.0, 5.0), wd = 0.07 + 0.12*p, sh = exp(-pow((r - R1 + 0.10*(n - 0.5))/wd, 2.0)), nb = smoothstep(0.38, 0.75, n2)*(1.0 - smoothstep(R1*0.7, R1 + 0.05, r)), f = 1.0 - smoothstep(0.45, 1.0, p);
     vec3 cc = mix(vec3(1.0, 0.62, 0.30), c, smoothstep(0.75, 1.05, r/R1)); float fq = smoothstep(0.35, 0.75, n3); k = vec4((cc*sh*(0.16 + 0.75*fi*fq + 0.95*fi2) + mix(P.z > 0.5 ? c*c*0.75 : vec3(0.42, 0.10, 0.80), c*0.8, n3)*nb*(0.22 + 0.85*fi2*fq) + vec3(1.0, 0.95, 0.85)*exp(-r*r*30.0/(0.12 + p))*(1.0 - p)*1.1)*f*ef, clamp(0.55*nb + 0.35*sh, 0.0, 0.8)*f*ef); }
-  else if (ty < 4.5) {   // รัศมีแสงหมุน
+#elif V == 11
+  if (ty < 4.5) {   // รัศมีแสงหมุน
     float n = TX(vec2(an*2.0 + T*0.012, 0.31), 1.0).b, n2 = TX(vec2(an*3.0 - T*0.017, 0.73), 1.0).b, ry = smoothstep(0.16, 0.42, n*n2)*(0.4 + n); k = vec4(c*ry*pow(max(1.0 - r, 0.0), 1.35)*smoothstep(P.x, P.x + 0.12, r)*1.25, 0.0); }
   else if (ty < 5.5) {   // ม่านแสงเหนือ (+y ของแผ่น = บน)
     float y = q.y*0.5 + 0.5, x = q.x + 0.10*sin(q.y*2.2 + T*0.5 + P.x*5.0) + 0.05*sin(q.x*7.0 + T*0.9), n = TX(vec2(x*0.55 + T*0.008 + P.x, 0.2 + y*0.05), 0.5).b, n2 = TX(vec2(x*1.9 - T*0.013, 0.6 + y*0.04), 0.0).b, ry = smoothstep(0.32, 0.78, n)*0.75 + smoothstep(0.35, 0.85, n2)*0.45, v = smoothstep(0.0, 0.10 + 0.14*n, y)*exp(-y*2.3)*(1.0 - smoothstep(0.75, 1.0, y));
@@ -1485,7 +1495,8 @@ void fx(){
   else if (ty < 8.5) {   // ทะเลสาบน้ำแข็ง: แผ่นใสลึก รอยร้าวขาวซ้อนสองชั้น ขอบเกล็ดน้ำค้างแข็ง
     vec2 pv = normalize(-vW).xz; float n = TX(q*0.9, 1.0).b, cr = TX(q*1.15 + 0.2, 0.0).a, c2 = TX(q*0.7 + pv*0.07 + 0.5, 1.5).a, n2 = TX(q*3.7, 0.0).b, ed = 1.0 - smoothstep(P.x*0.80, P.x, r + 0.30*(n - 0.5) + 0.08*(n2 - 0.5)), rim = smoothstep(P.x*0.50, P.x*0.86, r + 0.30*(n - 0.5)); vec3 L0 = uAmb*0.95 + uKc*0.55*SD;
     vec3 w = mix(vec3(0.010, 0.10, 0.22), vec3(0.10, 0.46, 0.66), n*0.75 + 0.1); w += vec3(0.20, 0.55, 0.75)*smoothstep(0.15, 0.7, c2)*0.4; w = w*L0 + env(vec3((n2 - 0.5)*0.35, -0.9, (n - 0.5)*0.35))*0.30; w = mix(w, vec3(0.88, 0.96, 1.0)*L0*1.05, clamp(smoothstep(0.2, 0.8, cr)*0.75 + rim*0.85, 0.0, 1.0)); w += vec3(0.8, 0.95, 1.0)*smoothstep(0.80, 0.95, n2)*(0.15 + 0.35*rim) + c*P.y*0.30*(0.4 + n); k = vec4(w*ed, ed*0.97); }
-  else if (ty < 9.5) {   // กาแล็กซีกังหัน: แขนดาวน้ำเงินม่วง แถบฝุ่นมืด ปมเนบิวลาชมพู แกนทองขาว · P = เปิดกว้าง, มุมหมุน, จ้า
+#elif V == 12
+  if (ty < 9.5) {   // กาแล็กซีกังหัน: แขนดาวน้ำเงินม่วง แถบฝุ่นมืด ปมเนบิวลาชมพู แกนทองขาว · P = เปิดกว้าง, มุมหมุน, จ้า
     float op = max(P.x, 0.02), rr = r/op, lr = log(rr + 0.06), sA = an + lr*0.40 - T*0.020 - P.y, n = TX(vec2(sA*2.0, lr*0.55), 1.0).b, n2 = TX(vec2(sA*5.0, lr*1.5 + 0.3), 0.5).b, w = sA*2.0 + 0.16*(n - 0.5), ar = pow(0.5 + 0.5*cos(6.2831853*w), 1.7), du = pow(0.5 + 0.5*cos(6.2831853*(w + 0.19)), 5.0)*smoothstep(0.30, 0.62, n2)*smoothstep(0.10, 0.26, rr), fa = exp(-rr*2.5), ed2 = 1.0 - smoothstep(0.62, 1.0, rr + 0.22*(n - 0.5));
     float br = fa*(0.20 + 1.75*ar*(0.30 + 0.95*n)) + 0.10*ar*n2; vec3 cl = mix(vec3(1.0, 0.86, 0.62), c, smoothstep(0.05, 0.34, rr)); cl = mix(cl, vec3(0.56, 0.34, 1.0), smoothstep(0.36, 0.85, rr)*0.75); vec3 k3 = cl*br*1.65; k3 += vec3(1.0, 0.30, 0.58)*smoothstep(0.60, 0.80, n2)*ar*fa*1.9*smoothstep(0.12, 0.25, rr); k3 *= 1.0 - 0.72*du;
     float ca = cos(6.2831853*(T*0.020 + P.y)), sa = sin(6.2831853*(T*0.020 + P.y)); vec2 u = vec2(q.x*ca + q.y*sa, q.y*ca - q.x*sa); for (int i = 0; i < 3; i++) { vec2 h = u*(i == 0 ? 17.0 : i == 1 ? 34.0 : 61.0)/op + float(i)*5.1, id = floor(h), f = fract(h) - 0.5; float r1 = fract(sin(dot(id, vec2(12.99, 78.23)))*43758.5), r2 = fract(r1*57.3); k3 += mix(vec3(0.75, 0.88, 1.2), vec3(1.2, 0.86, 0.66), step(0.7, r2))*step(0.52, r1)*smoothstep(0.16*r2 + 0.06, 0.0, length(f - 0.6*(vec2(r2, fract(r1*91.7)) - 0.5)))*(0.35 + 1.4*ar*fa + 0.5*fa)*(0.6 + 0.4*sin(T*4.0 + r1*60.0)); }
@@ -1502,19 +1513,28 @@ void fx(){
     vec3 cs = vec3(0.050, 0.034, 0.030)*(0.45 + 1.25*n2)*(uAmb*1.1 + uKc*0.6*SD + 0.12), ht = mix(vec3(0.42, 0.022, 0.004), vec3(1.25, 0.25, 0.022), smoothstep(0.12, 0.48, h)); ht = mix(ht, vec3(1.60, 0.80, 0.20), smoothstep(0.50, 0.80, h)); ht = mix(ht, vec3(1.80, 1.55, 1.00), smoothstep(0.84, 1.02, h));
     float gd = smoothstep(0.72, 0.82, c.g); if (gd > 0.0) { vec3 hg = mix(vec3(0.22, 0.095, 0.012), vec3(0.95, 0.47, 0.06), smoothstep(0.10, 0.44, h)); hg = mix(hg, vec3(1.45, 0.96, 0.28), smoothstep(0.42, 0.74, h)); hg = mix(hg, vec3(1.75, 1.60, 1.05), smoothstep(0.80, 1.02, h)); ht = mix(ht, hg, gd); cs *= 1.0 + vec3(0.75, 0.55, 0.30)*gd; }      // สี g สูง = ทองหลอม
     vec3 w = mix(cs, ht, smoothstep(0.08, 0.26, h)) + mix(vec3(0.95, 0.20, 0.025), vec3(0.85, 0.50, 0.09), gd)*TX(q*0.95 + vec2(fl*0.5, 0.2), 3.5).a*0.50*P.y; k = vec4(w*ed, ed*0.98); }
+#endif
   o = k*al;
 }
+#endif
 void sh(){
-  if (uS == 14) { fx(); return; }
+#if V > 9 && V < 13
+  fx();
+#else
   vec3 N = normalize(vN); vec3 Vd = normalize(-vW); float ndv = dot(N, Vd);
-  vec4 ft = uS == 13 ? texture(uFc, vC.rg) : vec4(0.0);
+#if V == 2
+  vec4 ft = texture(uFc, vC.rg);
   if (uOl.z > 0.0) { if (vC.a < 0.15 || ndv > 0.0) discard; vec3 k = vC.a > 0.22 && vC.a < 0.28 ? ft.rgb : vC.rgb; o = vec4(k*k*0.34 + vec3(0.022, 0.014, 0.034), 1.0); return; }      // เส้นขอบตัวละคร: สีเข้มของวัสดุนั้นเอง
+#endif
   if (ndv < 0.0) { N = -N; ndv = -ndv; }
   float fr = 1.0 - ndv; vec3 c = vC.rgb; float a = vC.a;
+#if V == 1 || (V > 2 && V < 7)
   if (c.b > 1.99 && (uS == 9 || (uS == 10 && a < 3.66))) {   // สลายเป็นผง: น้ำเงิน-2 = สลายแค่ไหน (ขอบไฟทอง) · น้ำเงิน-3.05 = เทพสายฟ้า (ขอบสายฟ้าม่วง) · กร่อนเป็นหย่อมตามลายเนื้อ
     float vk = step(3.02, c.b), ds = c.b - 2.0 - 1.05*vk; if (c.r < c.g*0.66 && a < 0.7) c.b = c.g*0.36; else if (c.r > c.g*0.66 && c.r < c.g*0.72 && a < 1.5) c.b = c.g*1.75; else if (c.r < c.g) { if (a < 1.5) c = vec3(c.g*1.02, c.g*0.76, c.g*2.6); else c.b = c.g < 0.28 ? c.g*1.68 : c.g*0.82 + 0.30; } else c.b = c.g*(a > 3.1 || a < 0.9 ? 0.42 : 0.93);
     vec3 an = abs(normalize(vA)), P = vO*(vSz > 0.0799 && vSz < 0.0801 ? 0.055 : 1.7) + vE.y*3.0; an *= an; an /= an.x + an.y + an.z; float n = texture(uR, P.zy).b*an.x + texture(uR, P.xz).b*an.y + texture(uR, P.xy).b*an.z, lo = texture(uR, P.xy*0.29 + P.z*0.19).b, e = smoothstep(0.27, 0.73, lo*0.42 + n*0.40 + texture(uR, P.xy*3.3 + P.z*2.0).g*0.18) + 0.05 - ds*1.12; if (e < 0.0) discard; DG = ((1.0 - smoothstep(0.0, 0.055, e)) + 0.16*(1.0 - smoothstep(0.0, 0.24, e))*step(0.02, ds))*(1.0 - 2.0*vk); }
+#endif
   // ทรงปิดถูกวาดทั้งหน้าหน้าและหน้าหลัง (ไม่ตัดหน้าหลัง) จึงคูณครึ่งไว้
+#if V == 0
   if (uS == 2) { o = vec4((c*(0.2 + 1.4*fr*fr) + vec3(0.9)*pow(ndv, 5.0))*a*0.55, 0.0); return; }
   if (uS == 3) { o = vec4(c*a*pow(ndv, 1.6)*0.55, 0.0); return; }
   if (uS == 4) { float k = a*pow(ndv, 1.8)*0.6; o = vec4(c*k, k); return; }
@@ -1527,7 +1547,9 @@ void sh(){
     float s1 = texture(uR, vec2(c.r*1.0 - uTm*0.62 + c.g*0.9, c.g*4.2 - c.r*1.0)).b, s2 = texture(uR, vec2(c.r*2.0 - uTm*1.15 + c.g*1.3, c.g*10.0 - c.r*2.0)).b, s3 = texture(uR, vec2(c.r*1.0 - uTm*0.45 + c.g*0.7, c.g*0.45 + 0.3)).b;
     float d = smoothstep(0.34, 0.62, s1*0.5 + s2*0.24 + s3*0.30 + 0.10*fr), k = a*clamp(0.42 + 0.55*d + 0.25*fr, 0.0, 0.97); float nl = dot(N, uL)*0.5 + 0.5;
     vec3 w = mix(vec3(0.10, 0.14, 0.135), vec3(0.80, 0.93, 0.85), clamp(smoothstep(0.35, 0.65, s1*0.55 + s2*0.45)*0.75 + nl*0.45 - 0.22, 0.0, 1.0)); if (c.b > 1.25) w = mix(vec3(0.030, 0.022, 0.080), vec3(0.46, 0.33, 0.95), clamp(smoothstep(0.42, 0.74, s1*0.5 + s2*0.5)*0.85 + nl*0.30 - 0.18, 0.0, 1.0)); else w = mix(w, vec3(0.46, 0.36, 0.25)*(0.35 + 0.7*nl + 0.5*d), c.b*(0.45 + 0.45*s3)); o = vec4(w*k, k); return; }
+#endif
   vec4 tx = vec4(0.0); float glow = 0.0;
+#if V == 1
   if (uS == 9) {   // หิน: ลายหินสามแกนหลอมเข้าหากันตามผิวโค้ง (ไม่มีรอยต่อ) · rg = นูนต่ำ b = ความสว่างเนื้อหิน a = แนวรอยแตก
     vec3 an = abs(normalize(vA)); an *= an; an *= an; an = max(an/(an.x + an.y + an.z) - 0.06, 0.0); an /= an.x + an.y + an.z;
     vec3 P = vO*(0.42 + 0.3*min(vSz, 1.6))*uFq + vE.y, d1 = dFdx(P), d2 = dFdy(P); bool ht0 = vC.a > 1.02 && vC.a < 2.0;
@@ -1538,12 +1560,14 @@ void sh(){
     vec3 p1 = dFdx(vW), p2 = dFdy(vW), q2 = cross(p2, N), q1 = cross(N, p1), T = q2*e1.x + q1*e2.x, B = q2*e1.y + q1*e2.y; float im = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-20));
     vec2 nn = (tx.rg*2.0 - 1.0)*0.55*smoothstep(0.5, 0.85, max(an.x, max(an.y, an.z))); N = normalize(T*im*nn.x + B*im*nn.y + N); ndv = max(dot(N, Vd), 0.0); fr = 1.0 - ndv;
   }
+#endif
   vec3 lit = uAmb*(0.75 - 0.25*N.y);
   lit += KC*max(dot(N, uL), 0.0)*0.85;
   for (int i = 0; i < 4; i++) { if (i >= uNL) break;
     vec3 Lv = uLP[i].xyz - vW; float d = length(Lv); float at = 1.0/(1.0 + (d*d)/(uLP[i].w*uLP[i].w));
     lit += uLC[i]*max(dot(N, Lv/d), 0.0)*at; }
   float sp = pow(max(dot(N, normalize(uL + Vd)), 0.0), 60.0)*uRf;
+#if V == 2
   if (uS == 13) {   // ตัวละครแนวอนิเมะ: แสงเงาสองโทนตัดขอบชัด · a = 1 ผ้า · 0.8 ทอง · 0.6 หนัง/ไม้ · 0.31-0.49 ผม (ร่อง → สันช่อ) · 0.25 ใบหน้า (rg = พิกัดบนภาพวาดหน้า) · 0.2 ผิว · 0.1 สีเรียบ
     float nl = dot(N, uL), hd = max(dot(N, normalize(uL + Vd)), 0.0); vec3 pl = lit - uAmb*(0.75 - 0.25*N.y) - KC*max(nl, 0.0)*0.85; pl = min(pl, vec3(1.4));
     if (a < 0.15) { o = vec4(c*(mix(uTa, vec3(1.0), 0.3) + 0.3*pl), 1.0); return; }
@@ -1561,10 +1585,13 @@ void sh(){
       N = normalize(mix(N, normalize(hq - hu*0.25), 0.7)); nl = dot(N, uL); s = smoothstep(-0.60, -0.50, nl)*SD; vec3 t = ft.rgb; float ey = clamp((1.0 - ft.a)*2.0, 0.0, 1.0);
       vec3 col = mix(t*vec3(0.95, 0.79, 0.78), t*vec3(1.05, 1.03, 1.01) + vec3(0.012), s); col = mix(col, t*(0.90 + 0.12*s), ey); o = vec4((col + vec3(0.10, 0.07, 0.06)*rim*(1.0 - ey))*mix(TN, vec3(1.0), 0.45*ey) + t*pl*0.6, 1.0); return; }
     s = smoothstep(-0.38, -0.26, nl)*SD; d = c*vec3(0.90, 0.70, 0.70); b = c*vec3(1.04, 1.02, 1.0) + vec3(0.015); o = vec4(mix(d, b, s) + vec3(0.10, 0.07, 0.06)*rim + c*pl*0.6, 1.0); return; }
+#endif
+#if V > 2 && V < 10
   if (uS == 10) {   // ตัวละคร: a = ชนิดวัสดุ 1 ผ้า · 0.8 ทอง · 0.6 หนัง/ไม้ · 0.4 ผม · 0.2 ผิว
     float nl = dot(N, uL), wr = max((nl + 0.35)/1.35, 0.0); vec3 am = uAmb*(0.8 - 0.3*N.y), sun = vec3(1.18, 1.07, 0.92)*uKc*SD, pl = lit - uAmb*(0.75 - 0.25*N.y) - KC*max(nl, 0.0)*0.85;
     vec2 uv = abs(N.x) > 0.62 ? vW.zy : vW.xy; float hd = max(dot(N, normalize(uL + Vd)), 0.0);
     vec3 dW1 = dFdx(vW), dW2 = dFdy(vW); vec2 dU1 = dFdx(c.bg), dU2 = dFdy(c.bg);
+#if V == 8
     if (a > 5.49 && a < 5.73) {   // วาฬเทพสมุทร: หลังครามดาวระยิบ ท้องขาวมีร่อง ลายอักขระเรืองแสงไหลตามตัว · 5.5-5.6 ตัว (สี = มุมรอบตัว 0 หลัง 1 ท้อง, แนวยาว 0 ปาก 1 หาง) · 5.62-5.72 ครีบ
       float fn = step(5.61, a), g = clamp((a - 5.5 - 0.12*fn)*10.0, 0.0, 1.0), nv; vec2 q = fn > 0.5 ? vec2(0.5 + 0.5*sign(vO.z)*smoothstep(0.0, 0.03, abs(vO.z)), vO.y*0.35 + 0.2) : c.rg; vec4 t1 = texture(uR, vec2(q.y*2.4, q.x*0.9 + c.b*0.5)), t2 = texture(uR, vec2(q.y*8.0, q.x*2.8 + 0.3));
       N = normalize(N + 0.12*(t2.rgb - 0.5)); nl = dot(N, uL); wr = max((nl + 0.35)/1.35, 0.0); hd = max(dot(N, normalize(uL + Vd)), 0.0); nv = max(dot(N, Vd), 0.0); vec3 R = reflect(-Vd, N);
@@ -1593,6 +1620,8 @@ void sh(){
         gl2 += min(m, 1.3)*smoothstep(0.1, 0.45, vA.z)*(0.35 + 0.95*g) + g*g*0.30*exp(-r*r*16.0); }
       if (bk > 0.0) { vec2 p = vO.xy - vec2(0.0, 0.10); float r = length(p), an = atan(p.y, p.x)/6.2831853, w = 0.006 + fwidth(r)*0.6, s1 = abs(fract(an*8.0) - 0.5)*2.0, s2 = abs(fract(an*8.0 + 0.5) - 0.5)*2.0; gl2 += bk*(LN(r - 0.27) + 0.7*LN(r - 0.245) + LN(r - mix(0.085, 0.235, pow(1.0 - s1, 1.4))) + 0.7*LN(r - mix(0.055, 0.15, pow(1.0 - s2, 1.4))) + smoothstep(0.045, 0.0, r)*1.2)*(0.35 + 0.8*g); }
       col += gd*gl2 + mix(vec3(0.30, 0.70, 1.35), gd, 0.45 + 0.4*sin(vW.x*3.0 + vW.y*2.0))*dg*dg*1.25; o = vec4(col, 1.0); return; }
+#endif
+#if V == 9
     if (a > 5.79) {   // พยัคฆ์ขาวแห่งพายุ: ขนขาวเงามินต์ ลายดำอมหยกเรียวคม ขอบลายเรืองแสงตามแรง · 5.8-5.88 ตัว/ขา/หาง (สี = มุมรอบตัว 0 หลัง 1 ท้อง, ระยะตามตัว, สลาย+2) · 5.9-5.98 ชิ้นปั้น (สีแดง 1 = หัว 0.6 = อุ้งเท้า 0.3 = ขนแผ่น 0.1 = เขี้ยวเล็บ)
       float sc = step(5.89, a), g = clamp((a - 5.8 - 0.1*sc)*12.5, 0.0, 1.0), dz = max(c.b - 2.0, 0.0), dg = 0.0, sp = 0.0, sr = 0.0, dk = 0.0, tip = 0.0; vec3 P = vO; vec4 t1, t2; vec3 an = abs(normalize(vA)); an *= an; an /= an.x + an.y + an.z;
       if (sc > 0.5 && c.r < 0.2) {      // เขี้ยว เล็บ: งาช้างโคนขุ่น ปลายใบมีดเรืองแสง
@@ -1616,6 +1645,8 @@ void sh(){
       vec3 b = mix(vec3(0.70, 0.80, 0.82), vec3(1.0, 1.0, 0.98), smoothstep(0.22, 0.72, t2.b)); b *= 0.78 + 0.30*t1.b; if (sc < 0.5) b *= mix(vec3(1.0), vec3(0.74, 0.86, 0.90), smoothstep(0.55, 1.0, c.r)); b = mix(b, sc > 0.5 ? mix(vec3(1.0, 0.74, 0.30), vec3(0.52, 0.94, 0.80), clamp(c.g, 0.0, 1.0)) : vec3(0.52, 0.94, 0.80), tip*0.55); if (sc > 0.5 && c.r > 0.46 && c.r < 0.52) b = mix(vec3(0.20, 0.32, 0.38), mix(vec3(0.96, 1.0, 0.99), b, 0.45), smoothstep(-0.12, 0.58, P.y))*0.80; b = mix(b, vec3(0.020, 0.055, 0.070), sp*0.96); b = mix(b, vec3(0.018, 0.034, 0.042), dk); b = mix(b, vec3(0.20, 0.030, 0.050), gum);
       vec3 col = b*(am*0.98 + sun*(0.18 + 0.80*wr) + min(pl, vec3(0.9))) + vec3(0.86, 1.0, 0.95)*hs*0.16*SD*(1.0 - dk*0.4) + vec3(0.46, 1.0, 0.80)*pow(1.0 - nv, 2.8)*(0.16 + 0.38*g);
       col += vec3(0.16, 1.0, 0.64)*(sr*(0.08 + 0.80*g) + sp*g*(0.05 + 0.10*t1.b) + tip*(0.04 + 0.34*g)) + vec3(0.60, 1.0, 0.85)*dg*1.4; o = vec4(col, 1.0); return; }
+#endif
+#if V == 7
     if (a > 4.25) {   // วัสดุของอันติไม้คฑา
       float ed = clamp((1.0 - vE.x)*2.0, 0.0, 1.0), cv = clamp((vE.x - 1.0)*1.3, 0.0, 1.0), nv = max(dot(N, Vd), 0.0); vec3 an = abs(normalize(vA)); an *= an; an /= an.x + an.y + an.z;
       if (a < 4.58) {   // ขนเพลิงฟีนิกซ์: โคนขาวทอง ปลายแดงเข้มขาดเป็นลิ้นไฟ · ≥ 4.44 = ลำตัว
@@ -1636,6 +1667,8 @@ void sh(){
       float y = clamp(vO.y, 0.0, 1.0); vec3 b = mix(vec3(0.012, 0.075, 0.20), vec3(0.02, 0.26, 0.42), 0.25 + 0.6*t1.b); b = mix(b, vec3(0.26, 0.62, 0.72), smoothstep(0.1, 0.9, N.y)*0.5); if (fn > 0.5) { b = mix(vec3(0.006, 0.045, 0.17), vec3(0.04, 0.42, 0.62), smoothstep(0.15, 0.95, y)*(0.5 + 0.6*t1.b)); b = mix(b, vec3(0.42, 0.86, 0.90), smoothstep(0.86, 1.02, y)*0.8); b += vec3(0.05, 0.28, 0.36)*pow(max(dot(-uL, Vd), 0.0), 2.0)*uKc; }
       vec3 col = b*c*(am*0.95 + sun*(0.25 + 0.8*wr*wr) + min(pl, vec3(0.9))) + min(env(R), vec3(1.3))*(0.10 + 0.72*pow(1.0 - nv, 3.0)) + vec3(0.92, 0.98, 1.0)*(pow(hd, 70.0)*1.5*SD) + vec3(0.55, 0.88, 1.0)*ed*(0.16 + 0.35*fn);
       col += vec3(0.10, 0.80, 1.0)*(cv*(0.35 + 1.2*g) + pow(1.0 - nv, 3.0)*(0.12 + 0.5*g) + fn*smoothstep(0.7, 1.0, y)*(0.05 + 0.3*g)); o = vec4(col, 1.0); return; }
+#endif
+#if V == 5
     if (a > 3.68) {   // น้ำแข็งแกะสลัก: เนื้อใสมองทะลุเห็นฟ้าบิดเบี้ยว ข้างในฟ้าลึก สันขาวคม ร่องเรืองแสง เกล็ดวิบวับ · (a - 3.7)*4 = แรงเรือง
       float dz = max(c.b - 2.0, 0.0), dg = 0.0; if (c.b > 1.5) c.b = 1.0; float pt = step(3.955, a), g = clamp((a - 3.7 - 0.26*pt)*4.0, 0.0, 1.0), hy = clamp(vO.y, 0.0, 1.0), ed = clamp((1.0 - vE.x)*2.0, 0.0, 1.0), cv = clamp((vE.x - 1.0)*1.3, 0.0, 1.0); vec3 an = abs(normalize(vA)), P = vO*1.35 + vE.y*3.0; an *= an; an /= an.x + an.y + an.z; vec4 tx = texture(uR, P.zy)*an.x + texture(uR, P.xz)*an.y + texture(uR, P.xy)*an.z, t2 = texture(uR, P.xy*3.1 + P.z*2.0);
       if (dz > 0.0) { float q = clamp(tx.b*0.62 + t2.g*0.38, 0.0, 1.0), th = dz*1.75 - (1.0 - hy)*0.72 - 0.02; if (q < th) discard; dg = 1.0 - smoothstep(0.0, 0.16, q - th); }      // สลายเป็นละออง: กร่อนจากปลายกลีบ ขอบเรืองแสง
@@ -1645,6 +1678,8 @@ void sh(){
       col = mix(col, vec3(0.84, 0.94, 1.0)*(am*0.9 + sun*0.5), clamp(ed*0.70 + smoothstep(0.52, 0.95, tx.a)*0.42 + smoothstep(0.60, 1.0, tx.g)*0.18, 0.0, 0.9));
       col += (0.5 + 0.5*cos(6.283*(nv*1.7 + tx.b*0.8 + vec3(0.0, 0.33, 0.67))))*0.16*(1.0 - nv)*(am + sun*0.5) + vec3(0.95, 0.98, 1.0)*(pow(max(dot(N, H), 0.0), 120.0)*2.2*SD + pow(max(dot(normalize(N + (t2.rgb - 0.5)*1.5), H), 0.0), 90.0)*1.5*SD);
       col += vec3(0.22, 0.72, 1.0)*(cv*(0.30 + 1.25*g)*mix(1.0, 0.55, pt)*(0.8 + 0.2*sin(uTm*3.0 + vO.y*9.0)) + g*(0.05 + 0.32*pow(1.0 - nv, 2.0))) + vec3(0.62, 0.90, 1.0)*dg*1.3; o = vec4(col, 1.0); return; }
+#endif
+#if V == 6
     if (a > 3.52) {   // ผิวเทพ: เนื้อเรียบนวล ขอบเรืองแสงพายุ เส้นสายฟ้าวิ่งใต้ผิว · (a - 3.55)*10 = แรงพลัง
       float g = clamp((a - 3.55)*10.0, 0.0, 1.0), cv = clamp((vE.x - 1.0)*2.0, 0.0, 1.0), ed = clamp((1.0 - vE.x)*2.0, 0.0, 1.0); vec3 an = abs(normalize(vA)), P = vO*1.1 + vec3(0.0, uTm*0.012, 0.0); an *= an; an /= an.x + an.y + an.z; float v = texture(uR, P.zy).a*an.x + texture(uR, P.xz).a*an.y + texture(uR, P.xy).a*an.z, fk = 0.55 + 0.45*sin(uTm*9.0 + vO.y*7.0)*sin(uTm*5.3 + vO.x*5.0);
       vec3 col = c*(am*0.9 + sun*(0.75*wr*wr + 0.2*max(nl, 0.0)) + min(pl, vec3(0.7)))*(1.0 - 0.6*cv) + c*0.22*ed + vec3(0.30, 0.28, 0.38)*pow(hd, 26.0)*SD + vec3(0.52, 0.42, 1.0)*(pow(fr, 2.6)*(0.55 + 0.35*g) + smoothstep(0.35, 0.95, v)*g*fk*0.9); o = vec4(col, 1.0); return; }
@@ -1654,6 +1689,8 @@ void sh(){
       vec3 F = pow(c, vec3(1.25)); F += (vec3(1.0) - F)*pow(fr, 5.0)*0.7; float dt = 0.70 + 0.42*tx.b - 0.35*tx.a;
       vec3 col = F*(e*0.86*dt + am*0.26 + sun*(0.34*max(nl, 0.0) + 0.10*wr) + min(pl*0.8, vec3(0.8)))*(1.0 - 0.78*cv) + mix(c, vec3(1.0), 0.45)*(ed*(0.10 + 0.34*wr) + pow(hd, 90.0)*1.1*SD);
       if (g > 0.0) { float k = smoothstep(0.12, 0.7, cv), q = 0.8 + 0.2*sin(uTm*4.0 + vO.y*6.0); col += (c.b > c.r ? vec3(0.62, 0.40, 1.0) : vec3(1.0, 0.55, 0.16))*k*(1.0 + 0.9*k)*g*q; } o = vec4(col, 1.0); return; }
+#endif
+#if V == 4
     if (a > 1.7) {   // หนังมังกร (ผืนเดียวทั้งตัว): r = 0 กลางหลัง → 1 กลางท้อง · g = แถวเกล็ด · b = คอลัมน์เกล็ด
       vec2 q = c.bg; float lod = 1.0 - smoothstep(0.30, 0.85, max(abs(dU1.x) + abs(dU2.x), abs(dU1.y) + abs(dU2.y)));
       float rw = floor(q.y), fy = q.y - rw, x1 = fract(q.x + 0.5*mod(rw + 1.0, 2.0)) - 0.5, hw = 0.54*pow(max(1.0 - fy*fy, 0.0), 0.62), rid = rw - 1.0, x0 = x1, sh = 1.0, rim = 0.0;
@@ -1669,6 +1706,8 @@ void sh(){
       vec3 col = t*(0.62 + 0.55*m)*(am*0.85 + sun*wr*wr*1.25 + pl) + env(R)*mix(t, vec3(1.0), 0.16 + 0.3*sea)*(0.12 + 0.55*pow(fr, 2.5)) + (sea > 0.5 ? vec3(0.9, 0.97, 1.0) : vec3(1.0, 0.84, 0.6))*pow(hd, 40.0)*(0.75 + 0.4*sea);
       if (sea > 0.5) { o = vec4(col + vec3(0.06, 0.62, 0.95)*(gp*(0.40 + 0.22*sin(uTm*3.0 + c.g*40.0)) + pow(fr, 3.0)*0.35), 1.0); return; }
       o = vec4(col + vec3(1.0, 0.30, 0.04)*gp*(0.34 + 0.16*sin(uTm*4.0 + vW.x*3.0 + vW.y*2.0)) + vec3(1.0, 0.34, 0.08)*pow(fr, 3.5)*0.35, 1.0); return; }
+#endif
+#if V == 5
     if (a > 1.35) {   // น้ำแข็งแท่งใหญ่: เนื้อฟ้าลึกมีฝ้าและรอยร้าวข้างใน ผิวสะท้อนฟ้า สันคมขาว
       vec3 R = reflect(-Vd, N); vec2 q = uv*1.1 + N.xy*0.7; float m = texture(uR, q).b, m2 = texture(uR, q*0.45 + Vd.xy*0.35).b, cr = texture(uR, uv*0.9 + Vd.xy*0.12 + N.yz).a, ed = clamp((1.0 - vE.x)*2.0, 0.0, 1.0);
       float tp = clamp(vO.y, 0.0, 1.0); vec3 b = mix(vec3(0.01, 0.07, 0.19), vec3(0.08, 0.40, 0.66), clamp(m2*1.3 - 0.35 + 0.35*wr + 0.45*tp, 0.0, 1.0)); b = mix(b, vec3(0.72, 0.92, 1.0), clamp(smoothstep(0.55, 0.95, m)*0.45 + cr*0.55 + tp*tp*0.5, 0.0, 1.0));
@@ -1680,6 +1719,8 @@ void sh(){
       vec3 b = mix(vec3(0.0, 0.055, 0.13), vec3(0.0, 0.27, 0.42), smoothstep(0.0, 0.55, c.g)); b = mix(b, vec3(0.10, 0.72, 0.72), smoothstep(0.45, 0.85, c.g)*(0.55 + 0.6*st));
       vec3 col = b*(am*0.9 + sun*(0.35 + 0.5*wr) + pl)*(0.55 + 0.9*st) + min(env(R), vec3(0.85))*(0.05 + 0.6*f2) + vec3(1.0)*pow(h2, 90.0)*0.35 + vec3(0.12, 0.62, 0.58)*pow(st, 3.0)*smoothstep(0.35, 0.9, c.g)*0.9;
       float fo = smoothstep(0.55, 0.85, c.b*0.95 + (n1 - 0.5)*0.55 + (n2 - 0.5)*0.55 + (st - 0.5)*0.55), lc = texture(uR, vec2(c.r*5.0 + n1*0.12, c.g*1.5 + uTm*0.34)).a; fo = clamp(max(fo, smoothstep(0.12, 0.6, lc)*smoothstep(0.25, 0.75, c.g)*0.8 + smoothstep(0.86, 1.0, c.g)*0.9), 0.0, 1.0); o = vec4(mix(col, vec3(0.95, 0.99, 1.0)*(am*0.9 + sun*(0.35 + 0.5*wr)), fo), 1.0); return; }
+#endif
+#if V == 4
     if (a < 0.16) {   // มังกร: 0.13 เกล็ด · 0.08 พังผืดปีก · 0.03 หนังเรียบ
       float m = texture(uR, uv*3.0).b, m2 = texture(uR, uv*0.9).b;
       if (a < 0.1 && a > 0.05) { o = vec4(c*(am*0.7 + sun*(0.3 + 0.75*abs(nl)) + pl)*(0.55 + 0.5*m + 0.35*m2) + c*0.32 + vec3(1.0, 0.45, 0.12)*pow(fr, 3.0)*0.3, 1.0); return; }
@@ -1692,6 +1733,8 @@ void sh(){
       if (a > 0.1) { t = mix(c, vec3(1.0, 0.70, 0.28), smoothstep(0.62, 1.0, vO.z)*0.6); gap = smoothstep(0.30, 0.02, vO.z)*(0.75 + 0.25*sin(uTm*4.0 + vW.x*3.0 + vW.y*2.0)); }
       vec3 col = t*(0.45 + 0.75*m)*(am*0.75 + sun*wr*wr*1.2 + pl) + env(R)*mix(t, vec3(1.0), 0.25)*(0.18 + 0.5*pow(fr, 2.0)) + vec3(1.0, 0.86, 0.62)*pow(hd, 34.0)*0.85;
       o = vec4(col + vec3(1.0, 0.34, 0.06)*gap*1.5 + vec3(1.0, 0.36, 0.10)*pow(fr, 3.5)*0.4, 1.0); return; }
+#endif
+#if V == 3
     if (a > 0.9) { float n = texture(uR, uv*1.7).b, m = texture(uR, uv*7.0).b, wv = 0.5 + 0.25*sin(uv.x*900.0 + uv.y*300.0) + 0.25*sin(uv.y*900.0); wv = mix(0.5, wv, smoothstep(4.5, 1.5, vW.z));
       c *= 0.55 + 0.45*n + 0.35*m + 0.16*(wv - 0.5); vec3 col = c*(am*0.95 + sun*wr*wr*1.25 + pl) + (c*0.9 + vec3(0.05, 0.06, 0.09))*pow(fr, 3.0)*(0.4 + 0.6*wr); o = vec4(col, 1.0); return; }
     if (a > 0.7) {   // โลหะ: สะท้อนเส้นขอบฟ้า สันมนวาววับ ร่องคล้ำ
@@ -1699,8 +1742,13 @@ void sh(){
       vec3 c2 = pow(c, vec3(1.35)); vec3 col = c2*(0.86 + 0.24*m)*(am*0.45 + e*0.62 + sun*(max(nl, 0.0)*0.38 + 0.12*wr*wr) + pl)*(1.0 - 0.6*cv) + mix(c, vec3(1.0), 0.35)*(pow(hd, 70.0)*1.0*SD + (0.06 + 0.24*wr)*ed) + c2*(am + sun*0.4)*pow(fr, 3.0)*0.7; o = vec4(col, 1.0); return; }
     if (a > 0.5) { float n = texture(uR, uv*2.6).b, m = texture(uR, uv*9.0).b; o = vec4(c*(0.45 + 0.6*n + 0.4*m)*(am + sun*wr*wr + pl) + vec3(0.10)*pow(hd, 14.0)*n, 1.0); return; }
     if (a > 0.3) { float h = texture(uR, vec2(vW.x*9.0 + vW.z*6.0, vW.y*0.8)).b; o = vec4(c*(0.35 + 0.95*h)*(am + sun*wr*0.85 + pl) + vec3(0.22)*pow(hd, 18.0)*h, 1.0); return; }
+#endif
     o = vec4(c*(am*1.05 + sun*wr*vec3(1.0, 0.92, 0.86) + pl) + c*vec3(0.22, 0.05, 0.03)*(1.0 - wr) + vec3(0.05)*pow(hd, 20.0), 1.0); return; }
+#endif
+#if V == 0
   if (uS == 0) { o = vec4(c*lit + vec3(0.25*sp), 1.0); return; }
+#endif
+#if V == 1
   if (uS == 9) {
     float ed = clamp((1.0 - vE.x)*2.0, 0.0, 1.0), cv = clamp((vE.x - 1.0)*2.0, 0.0, 1.0), sc = step(2.0, vC.a), ht = vC.a - 1.0 - sc, wear = smoothstep(0.35, 0.95, ed*0.95 + (tx.b - 0.5)*0.6);     // a ≥ 2 = โมเดลปั้น: พลังเรืองในร่องที่เซาะ (cv) แทนรอยแตกทั่วตัว
     vec3 b = c*mix(0.42 + 0.76*tx.b, 0.66 + 0.42*tx.b, sc); b = mix(b, min(b*1.35 + vec3(0.15, 0.12, 0.09), vec3(1.0)), wear*0.6);      // สันมนรับแสง สว่างกว่าเนื้อ
@@ -1710,6 +1758,8 @@ void sh(){
     if (ht > 0.0) { float pl = 0.76 + 0.24*sin(uTm*3.0 + vO.y*5.0 + vE.y*40.0), k = mix(smoothstep(0.12, 0.8, tx.a), smoothstep(0.25, 0.8, cv), sc);     // พลังทองในรอยแตก/ร่อง: แกนขาวเหลือง ขอบส้ม
       col += (vec3(1.0, 0.52, 0.14)*1.5*k + vec3(1.0, 0.90, 0.62)*mix(1.2, 0.55, sc)*k*k*k + vec3(1.0, 0.5, 0.14)*mix(glow*0.6, 0.25*smoothstep(0.0, 0.5, cv), sc))*ht*pl; }
     o = vec4(col, 1.0); return; }
+#endif
+#if V == 0
   vec3 R = reflect(-Vd, N); float f = 0.06 + 0.94*pow(fr, 3.0);
   if (uS == 6) {   // น้ำ: ใสอมฟ้า สะท้อนท้องฟ้า ขอบสว่าง
     vec3 col = c*lit*0.45 + env(R)*f*1.1 + vec3(1.4*sp);
@@ -1717,9 +1767,13 @@ void sh(){
   float ed = clamp((1.0 - vE.x)*2.0, 0.0, 1.0), cv = clamp((vE.x - 1.0)*2.0, 0.0, 1.0), th = pow(ndv, 1.5);      // สันมนรับแสงขาว · เนื้อกลางลึกเข้มกว่า
   vec3 col = c*lit*0.42 + c*(0.16 + 0.12*(1.0 - th)) + env(R)*f + vec3(1.6*sp) + (vec3(0.75, 0.92, 1.0)*0.5 + c*0.3)*ed*0.55*(0.4 + 0.6*uEv) + c*cv*0.35;     // น้ำแข็ง/แก้ว
   float aa = clamp(a*(0.42 + 0.58*f + 0.3*ed) + sp*a, 0.0, 1.0); o = vec4(col*a, aa);
+#endif
+#endif
 }
 void main(){
+#if V < 10
   if (uSq.x > 0.5 && (uS == 0 || uS == 9 || uS == 10 || uS == 13) && uOl.z <= 0.0) { vec4 q = vec4(vW, 1.0); vec3 h = vec3(dot(uSm[0], q), dot(uSm[1], q), dot(uSm[2], q) - 0.0006); if (all(lessThan(abs(h.xy - 0.5), vec2(0.495)))) SD = mix(1.0, 0.5*(texture(uSw, h) + texture(uSw, h + vec3(0.0005, 0.0004, 0.0))), uSq.y); }
+#endif
   sh(); if (DG > 0.0) o.rgb += vec3(1.35, 0.82, 0.28)*DG*1.6; else if (DG < 0.0) o.rgb -= vec3(0.78, 0.50, 1.55)*DG*1.7;      // ขอบที่กำลังสลายติดไฟทอง
   float vz_ = 1.0/gl_FragCoord.w, nf = uS == 13 ? smoothstep(0.10, 0.18, vz_) : smoothstep(0.14, 0.34, vz_);     // ใกล้เลนส์มาก: ค่อยๆ จางหาย (กันจอขาวทั้งจอ)
   if (uS == 0 || uS == 10 || uS == 13) { if (nf < 0.999 && nf < fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233)))*43758.5453)) discard; }
@@ -1812,16 +1866,29 @@ void main(){
     const eq = F => { const o = Array.from(F.keys()).sort((p, q) => F[p] - F[q]), r = new Uint8Array(F.length); o.forEach((k, i) => { r[k] = i / F.length * 255.99; }); return r; }, Ra = eq(A), Rb = eq(B), D = new Uint8Array(N * N * 4); for (let k = 0; k < N * N; k++) { D[k * 4] = Ra[k]; D[k * 4 + 1] = Rb[k]; D[k * 4 + 3] = 255; }
     ctex = gl.createTexture(); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, ctex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, N, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, D); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); return ctex;
   }
+  // ---------- โปรแกรมการ์ดจอ: สั่งแปลไว้ก่อนแล้วไม่ยืนรอ ----------
+  // Chrome บน Windows แปลเชดเดอร์ช้ากว่าเครื่องอื่นมาก (เชดเดอร์ใหญ่ก้อนเดียวใช้ 12 วินาที จนการ์ดจอถูกรีเซ็ตและภาพ 3 มิติหายทั้งหมด) จึงแยกตามวัสดุเป็น 13 ชุดเล็ก ชุดละไม่เกิน 0.3 วินาที
+  // prog คืนทันที · อ่าน P.u ครั้งแรก = เก็บผล (รอถ้ายังไม่เสร็จ) · done(P) = เสร็จหรือยัง โดยไม่รอ
+  let PSC = null, lost = false;
   function prog(vs, fs) {
-    const p = gl.createProgram();
-    for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error('shader: ' + gl.getShaderInfoLog(sh)); gl.attachShader(p, sh); }
-    gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('link: ' + gl.getProgramInfoLog(p));
-    const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
-    for (let i = 0; i < n; i++) { const nm = gl.getActiveUniform(p, i).name.replace(/\[0\]$/, ''); u[nm] = gl.getUniformLocation(p, nm); }
-    return { p, u };
+    const p = gl.createProgram(), S = [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].map(([t, x]) => { const h = gl.createShader(t); gl.shaderSource(h, x); gl.compileShader(h); gl.attachShader(p, h); return h; }); gl.linkProgram(p);
+    const P = { p, S, U: null, fr: -1, get u() { return P.U || fin(P); } }; return P;
   }
-  let PI_, PT_, PB_, PS_, PG_;
-  try { PI_ = prog(VS_I, FS); PT_ = prog(VS_T, FS); PB_ = prog(VS_BG, FS_BG); PS_ = prog(VS_S, FS_S); PG_ = prog(VS_S, FS_G); } catch (e) { console.error(e); return R3stub(String(e)); }
+  function fin(P) {
+    const p = P.p; if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { if (lost || gl.isContextLost()) return {}; const e = (P.S.map(h => gl.getShaderInfoLog(h) || '').join(' ') + (gl.getProgramInfoLog(p) || '')).slice(0, 600); if (gl.isContextLost()) return {}; throw new Error('shader: ' + e); }
+    for (const h of P.S) { gl.detachShader(p, h); gl.deleteShader(h); } P.S = [];
+    const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i); if (!a) return {}; const nm = a.name.replace(/\[0\]$/, ''); u[nm] = gl.getUniformLocation(p, nm); }
+    return P.U = u;
+  }
+  const done = P => !!P.U || !PSC || !!gl.getProgramParameter(P.p, PSC.COMPLETION_STATUS_KHR);
+  // ชุดของวัสดุ (V ใน FS): 0 ทึบ ใส น้ำ พลัง ควัน พายุ · 1 หิน · 2 ตัวละครอนิเมะ · 3 ผ้า หนัง ผม โลหะ · 4 หนังมังกร · 5 คลื่น น้ำแข็งก้อนใหญ่ น้ำแข็งสลัก · 6 โลหะเงา ผิวเทพ · 7 นกไฟ ดวงอาทิตย์ หยก มังกรน้ำ · 8 วาฬ จักรวาล · 9 เสือลม เทพปีก · 10-12 ภาพเอฟเฟกต์จากสูตร
+  const NV = 13, vSt = v => v === 1 ? 9 : v === 2 ? 13 : v > 9 ? 14 : 10, vOf = (st, a) => st === 10 ? (a < 0.16 ? 4 : a <= 1.1 ? 3 : a <= 1.7 ? 5 : a <= 3.1 ? 4 : a <= 3.68 ? 6 : a <= 4.25 ? 5 : a <= 5.49 ? 7 : a <= 5.79 ? 8 : 9) : st === 9 ? 1 : st === 13 ? 2 : st === 14 ? (a < 7.99 ? 10 : a < 17.99 ? 11 : 12) : 0;
+  const vSrc = (x, v) => x.replace('#version 300 es\n', `#version 300 es\n#define V ${v}\n${v ? `#define uS ${vSt(v)}\n` : ''}`);
+  let PV = [], PB_, PS_, PG_, WQ = [], nRdy = 0, pollT = 0;
+  function vp(v) {      // ชุดที่พร้อมใช้ (ยังไม่พร้อม/ใช้ไม่ได้ = null)
+    const P = PV[v]; if (!P || P.bad) return null; if (P.U) return P; if (lost || !done(P)) return null;
+    try { P.u; } catch (e) { P.bad = true; nRdy++; R.bad.push(v + ' ' + e.message); console.error('R3 v' + v, e); return null; } if (!P.U) return null; nRdy++; WQ.push(v); return P;
+  }
   // ---------- รูปทรงต้นแบบ (หน่วย 1) ----------
   function icosphere(sub) {
     const t = (1 + Math.sqrt(5)) / 2; let P = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map(v => { const l = Math.hypot(...v); return v.map(x => x / l); });
@@ -1903,11 +1970,11 @@ void main(){
     for (let i = 0; i < n; i++) for (let j = 0; j < m - 1; j++) { const a = i * m + j, b = (i + 1) * m + j; idx.push(a, b, a + 1, b, b + 1, a + 1); }
     return { pos, nrm, idx };
   }
-  const GEO = {};
+  const GEO = {}, GEO0 = {};      // GEO0 = รูปทรงพื้นฐาน เก็บไว้ส่งขึ้นการ์ดจอใหม่ได้ (โมเดลปั้นให้ Worker ปั้นใหม่)
   function mkGeo(name, g) {
     const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
     const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb);
-    const data = g.v || new Float32Array(g.pos.length * 2); if (!g.v) for (let i = 0; i < g.pos.length / 3; i++) data.set([g.pos[i * 3], g.pos[i * 3 + 1], g.pos[i * 3 + 2], g.nrm[i * 3], g.nrm[i * 3 + 1], g.nrm[i * 3 + 2]], i * 6); const ix = g.i || g.idx;
+    const data = g.v || new Float32Array(g.pos.length * 2); if (!g.v) for (let i = 0; i < g.pos.length / 3; i++) data.set([g.pos[i * 3], g.pos[i * 3 + 1], g.pos[i * 3 + 2], g.nrm[i * 3], g.nrm[i * 3 + 1], g.nrm[i * 3 + 2]], i * 6); const ix = g.i || g.idx; if (!g.v) GEO0[name] = { v: data, i: ix ? new Uint16Array(ix) : null };
     gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0);
     gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
@@ -1946,8 +2013,8 @@ void main(){
   mkGeo('quad', { pos: [-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], nrm: [0, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1], idx: [0, 1, 2, 0, 2, 3] });
   // ---------- คิววาดต่อเฟรม ----------
   const ORDER = [0, 13, 10, 9, 1, 6, 4, 11, 14, 12, 8, 2, 3, 7, 5];       // ทึบ → หิน → ใส → น้ำ → ควัน → ภาพควัน → พลัง → แสงนุ่ม → ภาพแสง/ไฟ → ประกาย
-  const Q = new Map();     // key `${geo}|${style}` → { geo, st, a: Float32Array, n }
-  function bucket(geo, st) { const k = geo + '|' + st; let b = Q.get(k); if (!b) { b = { geo, st, a: new Float32Array(16 * 64), n: 0 }; Q.set(k, b); } return b; }
+  const Q = new Map();     // key `${geo}|${style}` (ผ้า/ผิวโมเดล 10: ต่อด้วย |ชุดวัสดุ) → { geo, st, v: ชุดเชดเดอร์, a: Float32Array, n }
+  function bucket(geo, st, a) { const v = st === 14 ? 10 : vOf(st, a), k = geo + '|' + st + (st === 10 ? '|' + v : ''); let b = Q.get(k); if (!b) { b = { geo, st, v, a: new Float32Array(16 * 64), n: 0 }; Q.set(k, b); } return b; }
   const C = c => c;      // สีเป็น [r,g,b] 0..255
   let nInst = 0;
   function inst(geo, st, p, X, Y, Z, col, a) {
@@ -1956,7 +2023,7 @@ void main(){
   }
   function inst0(geo, st, p, X, Y, Z, col, a) {
     if (!GEO[geo]) needGeo(geo); const hi = LODH[geo]; if (hi && Math.max(X.x * X.x + X.y * X.y + X.z * X.z, Y.x * Y.x + Y.y * Y.y + Y.z * Y.z, Z.x * Z.x + Z.y * Z.y + Z.z * Z.z) > (LO ? 0.03 : 0.006) * vwZ(p) ** 2) geo = hi;
-    const b = bucket(geo, st); if ((b.n + 1) * 16 > b.a.length) { const na = new Float32Array(b.a.length * 2); na.set(b.a); b.a = na; }
+    const b = bucket(geo, st, a); if ((b.n + 1) * 16 > b.a.length) { const na = new Float32Array(b.a.length * 2); na.set(b.a); b.a = na; }
     const o = b.n * 16, A = b.a; A[o] = p.x; A[o + 1] = p.y; A[o + 2] = p.z; A[o + 3] = X.x; A[o + 4] = X.y; A[o + 5] = X.z; A[o + 6] = Y.x; A[o + 7] = Y.y; A[o + 8] = Y.z; A[o + 9] = Z.x; A[o + 10] = Z.y; A[o + 11] = Z.z;
     A[o + 12] = col[0] / 255; A[o + 13] = col[1] / 255; A[o + 14] = col[2] / 255; A[o + 15] = a; b.n++; nInst++;
     if (R.dbg && p.z > 0.05) { const q = F / p.z, r = Math.max(len(X), len(Y), len(Z)) * q * 2; R.cov[st] = (R.cov[st] || 0) + Math.min(st >= 7 ? 4 * len(X) * len(Y) * q * q : r * r, W * H * 1.5) / (W * H); }
@@ -1965,11 +2032,11 @@ void main(){
   // แกนตั้งฉากกับทิศ d (สำหรับวางของตามแนว)
   function frame(d) { const a = Math.abs(d.y) < 0.9 ? Ya : Xa; const u = norm(cross(d, a)); return [u, cross(d, u)]; }
   // ---------- ท่อ (เส้นทาง 3 มิติมีความหนา) ----------
-  const TB = new Map();    // style → { v: Float32Array, i: Uint32Array, nv, ni }
-  function tb(st) { let t = TB.get(st); if (!t) { t = { v: new Float32Array(10 * 4096), i: new Uint32Array(6 * 4096), nv: 0, ni: 0, vb: gl.createBuffer(), ib: gl.createBuffer(), vao: gl.createVertexArray(), vcap: 0, icap: 0 };
+  const TB = new Map();    // style*16 + ชุดเชดเดอร์ → { st, vr: ชุด, v: Float32Array, i: Uint32Array, nv, ni }
+  function tb(st, a = 1) { const vr = vOf(st, a), k = st * 16 + vr; let t = TB.get(k); if (!t) { t = { st, vr, v: new Float32Array(10 * 4096), i: new Uint32Array(6 * 4096), nv: 0, ni: 0, vb: gl.createBuffer(), ib: gl.createBuffer(), vao: gl.createVertexArray(), vcap: 0, icap: 0 };
       gl.bindVertexArray(t.vao); gl.bindBuffer(gl.ARRAY_BUFFER, t.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, t.ib);
-      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 40, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 40, 12); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 40, 24);
-      gl.bindVertexArray(null); TB.set(st, t); } return t; }
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 40, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 40, 12); gl.enableVertexAttribArray(6); gl.vertexAttribPointer(6, 4, gl.FLOAT, false, 40, 24);
+      gl.bindVertexArray(null); TB.set(k, t); } return t; }
   function grow(t, nv, ni) {
     if ((t.nv + nv) * 10 > t.v.length) { const a = new Float32Array(Math.max(t.v.length * 2, (t.nv + nv) * 10)); a.set(t.v); t.v = a; }
     if (t.ni + ni > t.i.length) { const a = new Uint32Array(Math.max(t.i.length * 2, t.ni + ni)); a.set(t.i); t.i = a; }
@@ -1977,7 +2044,7 @@ void main(){
   // pts: จุด 3 มิติ · r: รัศมี (ตัวเลข หรือฟังก์ชัน (สัดส่วน 0..1, ลำดับ) → รัศมี) · a: ความทึบ (ตัวเลข หรือฟังก์ชัน)
   // col: สี หรือฟังก์ชัน → สี · seg: จำนวนเหลี่ยมรอบท่อ · close: ต่อปลายเป็นวง
   function tube(pts, r, col, a = 1, style = 'energy', o = {}) {
-    const n = pts.length; if (n < 2) return; const mp = AR.on; if (mp) pts = pts.map(arV); const st = so(style, 2), seg = o.seg || (LO ? 8 : 12), t = tb(st), close = !!o.close;
+    const n = pts.length; if (n < 2) return; const mp = AR.on; if (mp) pts = pts.map(arV); const st = so(style, 2), seg = o.seg || (LO ? 8 : 12), t = tb(st, typeof a === 'function' ? a(0.5, n >> 1) : a), close = !!o.close;
     grow(t, n * (seg + 1), (n - 1 + (close ? 1 : 0)) * seg * 6);
     let N0 = null, base = t.nv; const V_ = t.v;
     for (let i = 0; i < n; i++) {
@@ -1996,7 +2063,7 @@ void main(){
   // แผ่นผิว (ตาราง): P(u,v) → จุด · ใช้ทำโดม/แผ่นคลื่น · nU × nV ช่อง
   function sheet(P0, nU, nV, col, a = 1, style = 'glass', o = {}) {
     const P = AR.on ? (u, v) => arV(P0(u, v)) : P0;
-    const st = so(style, 1), t = tb(st); grow(t, (nU + 1) * (nV + 1), nU * nV * 6);
+    const st = so(style, 1), t = tb(st, typeof a === 'function' ? a(0.5, 0.5) : a); grow(t, (nU + 1) * (nV + 1), nU * nV * 6);
     const base = t.nv, V_ = t.v, eps = 1e-3;
     for (let j = 0; j <= nV; j++) for (let i = 0; i <= nU; i++) {
       const u = i / nU, v = j / nV, p = P(u, v), pu = sub(P(Math.min(1, u + eps), v), P(Math.max(0, u - eps), v)), pv = sub(P(u, Math.min(1, v + eps)), P(u, Math.max(0, v - eps)));
@@ -2009,7 +2076,7 @@ void main(){
   // ผืนผ้า: fn(u, v, out) ใส่ x y z r g b วัสดุ · คำนวณจุดละครั้งเดียว แนวตั้งฉากได้จากจุดข้างๆ (เร็วกว่า sheet ราว 5 เท่า)
   const GO_ = [0, 0, 0, 0, 0, 0, 0];
   function grid(nU, nV, fn, wrap = false, style = 10) {
-    if (style === 10 && TN) style = 13; const t = tb(style), W1 = nU + 1; grow(t, W1 * (nV + 1), nU * nV * 6); const V_ = t.v, base = t.nv, b0 = base * 10, mp = AR.on;
+    if (style === 10 && TN) style = 13; if (style === 10) fn(0.5, 0.5, GO_); const t = tb(style, GO_[6]), W1 = nU + 1; grow(t, W1 * (nV + 1), nU * nV * 6); const V_ = t.v, base = t.nv, b0 = base * 10, mp = AR.on;
     for (let j = 0, o = b0; j <= nV; j++) for (let i = 0; i <= nU; i++, o += 10) { fn(i / nU, j / nV, GO_); if (mp) { const q = arMap(GO_[0], GO_[1], GO_[2]); V_[o] = q.x; V_[o + 1] = q.y; V_[o + 2] = q.z; } else { V_[o] = GO_[0]; V_[o + 1] = GO_[1]; V_[o + 2] = GO_[2]; } V_[o + 6] = GO_[3] / 255; V_[o + 7] = GO_[4] / 255; V_[o + 8] = GO_[5] / 255; V_[o + 9] = GO_[6]; }
     for (let j = 0, o = b0; j <= nV; j++) for (let i = 0; i <= nU; i++, o += 10) {
       const l = b0 + (j * W1 + (i > 0 ? i - 1 : wrap ? nU - 1 : 0)) * 10, r = b0 + (j * W1 + (i < nU ? i + 1 : wrap ? 1 : nU)) * 10, u = b0 + (Math.max(0, j - 1) * W1 + i) * 10, d = b0 + (Math.min(nV, j + 1) * W1 + i) * 10;
@@ -2020,18 +2087,14 @@ void main(){
     t.nv += W1 * (nV + 1); const I = t.i; for (let j = 0; j < nV; j++) for (let i = 0; i < nU; i++) { const a = base + j * W1 + i, b = a + W1; I[t.ni++] = a; I[t.ni++] = b; I[t.ni++] = a + 1; I[t.ni++] = b; I[t.ni++] = b + 1; I[t.ni++] = a + 1; }
   }
   // ---------- ไฟส่อง (สูงสุด 4 ดวงต่อเฟรม เลือกดวงที่แรงสุด) ----------
-  const HDc = new Float32Array(6), HDu = new Float32Array(6), FCK = ['', ''], fcT = gl.createTexture(); let fcC = null;
+  const HDc = new Float32Array(6), HDu = new Float32Array(6), FCK = ['', '']; let fcT = null, fcC = null;
   const LQ = [];
   const LP = new Float32Array(16), LC = new Float32Array(12), MTA = new Float32Array(48), MTB = new Float32Array(48);
   // ---------- พื้นหลัง: ภาพกล้อง ----------
-  const vtex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, vtex);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([6, 8, 13, 255]));
-  const bgVao = gl.createVertexArray();
+  let vtex = null, bgVao = null;
   // แผ่นรวมภาพ (atlas) 8×8 ช่อง ช่องละ 128 พิกเซล: ใส่ทีหลังด้วย R.atlas(canvas) (สร้างจากเท็กซ์เจอร์นอยส์ของเกม)
-  const rtex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, rtex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([128, 128, 128, 0]));     // ภาพผิวหิน (ใส่ทีหลังด้วย R.rockTex)
-  const atex = gl.createTexture(), gtex = gl.createTexture(); let SPR_OK = false, SIG_OK = false, tick = 0;
+  let rtex = null;      // ภาพผิวหิน (ใส่ทีหลังด้วย R.rockTex)
+  let atex = null, gtex = null, SPR_OK = false, SIG_OK = false, tick = 0; const KEEP = { at: null, sg: null, rk: null };      // KEEP = ต้นฉบับภาพ ไว้ส่งขึ้นการ์ดจอใหม่
   const CU = 124 / 1024;
   // ภาพเดียวกินพื้นที่ไม่เกิน ~1/4 จอ (ใหญ่กว่านั้นย่อลงและจางลง) · ภาพใหญ่ซ้อนกันหลายชั้นคือสาเหตุหลักที่เกมกระตุกตอนปล่อยสกิล
   function sp(p, X, Y, cell, col, a, mode) {
@@ -2122,26 +2185,37 @@ void main(){ vec3 c = texture(uT, vU).rgb + texture(uB, vU).rgb*uK.x; c *= uK.y*
     const d0 = SKY.L.dir, c = Math.cos(WK.yaw), s = Math.sin(WK.yaw), d = V(d0.x * c - d0.z * s, d0.y, d0.x * s + d0.z * c); CSH.rows = sunRows(d, V(AR.AX * 0.5 - AR.ex, -1.2 - AR.ey, 3.4 - AR.ez), 10, 24);
     gl.bindFramebuffer(gl.FRAMEBUFFER, CSH.f); gl.viewport(0, 0, n, n); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 4);
     gl.useProgram(CSH.P[0].p); gl.uniform4fv(CSH.P[0].u.uSm, CSH.rows); for (const b of Q.values()) { if (!b.n || (b.st !== 0 && b.st !== 9 && b.st !== 10 && b.st !== 13)) continue; const g = GEO[b.geo]; gl.bindVertexArray(g.vao); gl.bindBuffer(gl.ARRAY_BUFFER, g.inst); gl.bufferData(gl.ARRAY_BUFFER, b.a, gl.STREAM_DRAW, 0, b.n * 16); if (g.indexed) gl.drawElementsInstanced(gl.TRIANGLES, g.n, gl.UNSIGNED_SHORT, 0, b.n); else gl.drawArraysInstanced(gl.TRIANGLES, 0, g.n, b.n); }
-    gl.useProgram(CSH.P[1].p); gl.uniform4fv(CSH.P[1].u.uSm, CSH.rows); for (const st of [0, 9, 10, 13]) { const t = TB.get(st); if (!t || !t.ni) continue; gl.bindVertexArray(t.vao); gl.bindBuffer(gl.ARRAY_BUFFER, t.vb); gl.bufferData(gl.ARRAY_BUFFER, t.v, gl.STREAM_DRAW, 0, t.nv * 10); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, t.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, t.i, gl.STREAM_DRAW, 0, t.ni); t.up = true; gl.drawElements(gl.TRIANGLES, t.ni, gl.UNSIGNED_INT, 0); }
+    gl.useProgram(CSH.P[1].p); gl.uniform4fv(CSH.P[1].u.uSm, CSH.rows); for (const t of TB.values()) { if (!t.ni || (t.st !== 0 && t.st !== 9 && t.st !== 10 && t.st !== 13)) continue; gl.bindVertexArray(t.vao); gl.bindBuffer(gl.ARRAY_BUFFER, t.vb); gl.bufferData(gl.ARRAY_BUFFER, t.v, gl.STREAM_DRAW, 0, t.nv * 10); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, t.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, t.i, gl.STREAM_DRAW, 0, t.ni); t.up = true; gl.drawElements(gl.TRIANGLES, t.ni, gl.UNSIGNED_INT, 0); }
     gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindVertexArray(null); return CSH;
   }
-  let vT = -1, camOn = false, sh = [0, 0], warm = 2;
+  let fr = 0, vT = -1, camOn = false, sh = [0, 0], warm = true;
+  // เก็บผลเชดเดอร์ที่แปลเสร็จเบื้องหลัง (เฟรมละไม่เกิน ~5 มิลลิวินาที) แล้ววาดนอกจอครั้งหนึ่งให้การ์ดจอเตรียมตัววาดครบก่อน (ไม่ไปเตรียมตอนปล่อยท่าครั้งแรกแล้วสะดุด)
+  const WA = [0.3, 0.3, 0.3, 1, 0.1, 1.2, 3.3, 4.4, 5.6, 6], SN = v => v ? [vSt(v)] : [0, 1, 2, 3, 4, 5, 6, 11];
+  function boost() {
+    const t = performance.now(); if (nRdy < NV && t >= pollT) { pollT = PSC ? 0 : t + 90; for (let v = 0; v < NV; v++) if (!PV[v].U && !PV[v].bad && vp(v) && (!PSC || performance.now() - t > 5)) break; }      // เบราว์เซอร์ที่ถามไม่ได้ว่าเสร็จหรือยัง: เก็บทีละชุดเว้นจังหวะ
+    if (!warm && !WQ.length) return; const ar = AR.on, o = V(60, 0, 5), w = [255, 255, 255]; AR.on = false;
+    if (warm) { warm = false; for (const g in GEO) if (g !== 'quad') inst(g, 0, o, Xa, Ya, Za, w, 0.01); if (SPR_OK) { sp(o, Xa, Ya, 0, w, 0.01, 'add'); sp(o, Xa, Ya, 16, w, 0.01, 'alpha'); } }
+    for (const v of WQ) for (const st of SN(v)) { if (st === 14) { inst0('quad', 14, o, Xa, Ya, V(0, 0, 1e-7), w, [0.01, 8.01, 18.01][v - 10]); continue; } inst0('sph', st, o, Xa, Ya, Za, w, WA[v]); tube([o, add(o, Xa)], 0.01, w, WA[v], STN[st]); } WQ.length = 0; AR.on = ar;
+  }
+  const STN = { 0: 'lit', 1: 'glass', 2: 'energy', 3: 'soft', 4: 'smoke', 5: 'add', 6: 'water', 9: 'rock', 10: 'cloth', 11: 'flow', 13: 'toon' };
   const R = {
-    ok: true, gl, ST, frame, prog, grid, sculptAll, mkGeo, world: null, preWorld: null, shadeRows: null, PP, sunRows, depthTex, depthFbo, noShade, CSH, ppOff: false, ppWant: () => !R.ppOff && (GFX.lv >= 2 || (GFX.lv === 1 && !PHONE)), rtex: () => rtex,
+    ok: true, bad: [], lostN: 0, isLost: () => lost, ready: () => nRdy / NV,
+    oops(n, e) { if (lost || gl.isContextLost()) return; const t = n + ' ' + String(e && e.message || e).slice(0, 300); if (R.bad.includes(t)) return; R.bad.push(t); console.error('R3 ' + t); },      // จดส่วนที่ใช้ไม่ได้ (ครั้งเดียวต่อเรื่อง)
+    gl, ST, frame, prog, grid, sculptAll, mkGeo, world: null, preWorld: null, shadeRows: null, PP, sunRows, depthTex, depthFbo, noShade, CSH, ppOff: false, ppWant: () => !R.ppOff && (GFX.lv >= 2 || (GFX.lv === 1 && !PHONE)), rtex: () => rtex,
     atlas(cv) {
-      gl.bindTexture(gl.TEXTURE_2D, atex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      KEEP.at = cv; gl.bindTexture(gl.TEXTURE_2D, atex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
       gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       SPR_OK = true;
     },
-    sigTex(cv) { gl.bindTexture(gl.TEXTURE_2D, gtex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    sigTex(cv) { KEEP.sg = cv; gl.bindTexture(gl.TEXTURE_2D, gtex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       const x = gl.getExtension('EXT_texture_filter_anisotropic'); if (x) gl.texParameterf(gl.TEXTURE_2D, x.TEXTURE_MAX_ANISOTROPY_EXT, LO ? 2 : 8); SIG_OK = true; },
     // วงเวทย์ 1 ชั้น: X Y = แกนของวง (ยาว = รัศมี) e = ธาตุ l = ชั้น a = ความครบ 0..1
     // แผ่นเอฟเฟกต์จากสูตร (ty: 0 หลุมดำ 1 โคโรนา 2 ตาพายุ 3 ซูเปอร์โนวา 4 รัศมีแสง 5 แสงเหนือ 6 รอยแยก 7 น้ำวน 8 ทะเลสาบน้ำแข็ง 9 กาแล็กซีกังหัน 10 รอยฝ่ามือ 11 ทะเลลาวา) · fx = วางตามแกน X Y · fb = หันหากล้องเสมอ
     fx(ty, p, X, Y, col, a = 1, p1 = 0, p2 = 0, p3 = 0) { if (a > 0.004) inst('quad', 14, p, X, Y, V(p1 * 1e-3, p2 * 1e-3, p3 * 1e-3 + 1e-7), col, ty * 2 + Math.min(1, a)); },
     fb(ty, p, r, col, a = 1, rot = 0, p1 = 0, p2 = 0, p3 = 0) { if (!(a > 0.004) || !(r > 0)) return; const q = arV(p), c = Math.cos(rot) * r * q.s, n = Math.sin(rot) * r * q.s; if (vwZ(q) < 0.2) return; inst0('quad', 14, q, vwFrom(c, n, 0), vwFrom(-n, c, 0), V(p1 * 1e-3, p2 * 1e-3, p3 * 1e-3 + 1e-7), col, ty * 2 + Math.min(1, a)); },
     sigil(c, X, Y, e, l, col, a = 1) { if (SIG_OK && a > 0.01) inst('quad', 12, c, X, Y, V((e % 3) / 3, ((e / 3) | 0) / 3, 1 / 3), col, l * 4 + Math.min(1, a)); },
-    rockTex(d, n) { gl.bindTexture(gl.TEXTURE_2D, rtex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, n, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, d); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); },
+    rockTex(d, n) { KEEP.rk = [d, n]; gl.bindTexture(gl.TEXTURE_2D, rtex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, n, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, d); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); },
     // ภาพหันหน้าเข้ากล้อง: s = ครึ่งความกว้าง (เมตร) · cell = ช่องใน atlas · mode 'add' (เรืองแสง) / 'alpha' (ควัน ฝุ่น)
     spr(p, s, cell, col, a = 1, rot = 0, mode = 'add', sy = 1) { if (!SPR_OK || !(s > 0)) return; const c = Math.cos(rot) * s, sn = Math.sin(rot) * s; if (VW.on && AR.on) { const q = arV(p), k = q.s; return sp0(q, vwFrom(c * k, sn * k, 0), vwFrom(-sn * sy * k, c * sy * k, 0), cell, col, a, mode); } sp(p, V(c, sn, 0), V(-sn * sy, c * sy, 0), cell, col, a, mode); },
     // ภาพยืดจาก top ถึง bot (หมุนตามแนวเส้น หันหน้าเข้ากล้องให้มากที่สุด) · w = ครึ่งความกว้าง
@@ -2164,13 +2238,7 @@ void main(){ vec3 c = texture(uT, vU).rgb + texture(uB, vU).rgb*uK.x; c *= uK.y*
       camOn = cam && video.readyState >= 2;
       if (camOn && video.currentTime !== vT) { vT = video.currentTime; gl.bindTexture(gl.TEXTURE_2D, vtex); try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video); } catch (e) { } }
       if (R.dbg) R.cov = {}; R.dark = dark; R.tint = tint; R.vig = [0, 0, 0, 0]; R.flash = 0;
-      if (warm > 0) {          // 2 เฟรมแรก: วาดทุกแบบไว้นอกจอครั้งหนึ่ง ให้การ์ดจอเตรียมตัววาดครบก่อน (ไม่ไปเตรียมตอนปล่อยท่าครั้งแรกแล้วสะดุด)
-        warm--; const ar = AR.on; AR.on = false; const o = V(60, 0, 5), w = [255, 255, 255];
-        for (const g in GEO) if (g !== 'quad') for (const st of ORDER) if (st < 7 || st > 8) inst(g, st, o, Xa, Ya, Za, w, 0.01);
-        for (const st of ORDER) if (st < 7 || st > 8) tube([o, add(o, Xa)], 0.01, w, 0.01, Object.keys(ST).find(k => ST[k] === st));
-        if (SPR_OK) { sp(V(60, 0, 5), Xa, Ya, 0, w, 0.01, 'add'); sp(V(60, 0, 5), Xa, Ya, 16, w, 0.01, 'alpha'); }
-        AR.on = ar;
-      }
+      if (!lost) boost();
     },
     // ขอบจอติดสี: เก็บสีที่แรงสุดของเฟรม
     vignette(col, a) { if (a > R.vig[3]) R.vig = [col[0] / 255, col[1] / 255, col[2] / 255, Math.min(0.85, a)]; },
@@ -2231,8 +2299,9 @@ void main(){ vec3 c = texture(uT, vU).rgb + texture(uB, vU).rgb*uK.x; c *= uK.y*
     },
     light(p, col, power = 1, rad = 0.8) { if (CN.on) power *= CN.li; if (power <= 0.02) return; if (AR.on) { const q = arV(p); LQ.push([q, col, power, rad * q.s * 1.4]); } else LQ.push([p, col, power, rad]); },
     end() {
+      if (lost || gl.isContextLost()) return;       // การ์ดจอหลุด: รอสร้างใหม่ (boot)
       const w = cvs.width, h = cvs.height, vm3 = new Float32Array(AR.on ? VW.C : [1, 0, 0, 0, 1, 0, 0, 0, 1]);
-      if (AR.on) SKY.look(); let SC = null; if (AR.on && R.world) { R.preWorld && R.preWorld(); SC = castShadow(); } gl.bindFramebuffer(gl.FRAMEBUFFER, ppStart(w, h)); gl.viewport(0, 0, w, h);
+      if (AR.on) SKY.look(); let SC = null; if (AR.on && R.world) { try { R.preWorld && R.preWorld(); } catch (e) { R.oops('sun shadow', e); R.preWorld = null; } try { SC = castShadow(); } catch (e) { R.oops('shadow', e); CSH.on = () => false; SC = null; } } gl.bindFramebuffer(gl.FRAMEBUFFER, ppStart(w, h)); gl.viewport(0, 0, w, h);
       gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(false);
       // พื้นหลัง
       gl.useProgram(PB_.p); gl.bindVertexArray(bgVao); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, vtex);
@@ -2247,12 +2316,16 @@ void main(){ vec3 c = texture(uT, vU).rgb + texture(uB, vU).rgb*uK.x; c *= uK.y*
       const DL = AR.on ? SKY.L : null, ONE = [1, 1, 1]; let Lk = DL ? DL.dir : norm(V(-0.4, -0.8, -0.45)); if (AR.on) { const c = Math.cos(WK.yaw), n = Math.sin(WK.yaw); Lk = V(Lk.x * c - Lk.z * n, Lk.y, Lk.x * n + Lk.z * c); }
       gl.useProgram(PS_.p); gl.uniformMatrix3fv(PS_.u.uV, false, vm3); gl.uniform4f(PS_.u.uProj, ...proj4); gl.uniform2f(PS_.u.uDep, ...dep); gl.uniform1i(PS_.u.uA, 1); { const k = DL ? DL.ch.map((x, i) => Math.max(0.5, (x + DL.kh[i]) / 2)) : ONE; gl.uniform3f(PS_.u.uSt, ...k); }
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, atex); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, rtex); gl.activeTexture(gl.TEXTURE0);
-      for (const P of [PI_, PT_]) { gl.useProgram(P.p); gl.uniformMatrix3fv(P.u.uV, false, vm3); gl.uniform4f(P.u.uProj, ...proj4); gl.uniform2f(P.u.uDep, ...dep); gl.uniform3f(P.u.uL, Lk.x, Lk.y, Lk.z); if (DL) gl.uniform3f(P.u.uAmb, 0.55 * DL.am[0], 0.58 * DL.am[1], 0.66 * DL.am[2]); else gl.uniform3f(P.u.uAmb, 0.42, 0.45, 0.55); gl.uniform3f(P.u.uKc, ...(DL ? DL.ky : ONE)); gl.uniform3f(P.u.uTa, ...(DL ? DL.ch : ONE)); gl.uniform3f(P.u.uTk, ...(DL ? DL.kh : ONE)); gl.uniform1f(P.u.uEv, DL ? DL.ev : 1); gl.uniform1f(P.u.uRf, clamp(CFG.rfl / 100, 0, 2)); gl.uniform1i(P.u.uR, 2); gl.uniform1i(P.u.uFc, 5); gl.uniform1i(P.u.uSw, 10); { const m = AR.on && R.shadeRows ? R.shadeRows() : null; gl.uniform2f(P.u.uSq, m ? 1 : 0, m ? m[1] : 0); if (m) gl.uniform4fv(P.u.uSm, m[0]); else { noShade(); gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, shNo); gl.activeTexture(gl.TEXTURE0); } } gl.uniform3fv(P.u.uHd, HDc); gl.uniform3fv(P.u.uHu, HDu); gl.uniform1f(P.u.uTm, (performance.now() / 1000) % 600);
-        gl.uniform1i(P.u.uNL, nl); if (nl) { gl.uniform4fv(P.u.uLP, LP); gl.uniform3fv(P.u.uLC, LC); } }
-      gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.clear(gl.DEPTH_BUFFER_BIT);
+      // ค่าประจำเฟรมของชุดเชดเดอร์: ใส่ครั้งเดียวต่อเฟรม เฉพาะชุดที่ได้วาดจริง
+      const SR = AR.on && R.shadeRows ? R.shadeRows() : null, tm = (performance.now() / 1000) % 600; if (!SR) { noShade(); gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, shNo); gl.activeTexture(gl.TEXTURE0); } fr = (fr + 1) & 0xffff; let cur = null;
+      const setP = P => { const U = P.u; gl.uniformMatrix3fv(U.uV, false, vm3); gl.uniform4f(U.uProj, ...proj4); gl.uniform2f(U.uDep, ...dep); gl.uniform3f(U.uL, Lk.x, Lk.y, Lk.z); if (DL) gl.uniform3f(U.uAmb, 0.55 * DL.am[0], 0.58 * DL.am[1], 0.66 * DL.am[2]); else gl.uniform3f(U.uAmb, 0.42, 0.45, 0.55); gl.uniform3f(U.uKc, ...(DL ? DL.ky : ONE)); gl.uniform3f(U.uTa, ...(DL ? DL.ch : ONE)); gl.uniform3f(U.uTk, ...(DL ? DL.kh : ONE)); gl.uniform1f(U.uEv, DL ? DL.ev : 1); gl.uniform1f(U.uRf, clamp(CFG.rfl / 100, 0, 2)); gl.uniform1i(U.uR, 2); gl.uniform1i(U.uFc, 5); gl.uniform1i(U.uSw, 10); gl.uniform2f(U.uSq, SR ? 1 : 0, SR ? SR[1] : 0); if (SR) gl.uniform4fv(U.uSm, SR[0]); gl.uniform3fv(U.uHd, HDc); gl.uniform3fv(U.uHu, HDu); gl.uniform1f(U.uTm, tm);
+        gl.uniform1i(U.uNL, nl); if (nl) { gl.uniform4fv(U.uLP, LP); gl.uniform3fv(U.uLC, LC); } };
+      const use = (v, st, tub) => { let P = vp(v); if (!P) { if ((st !== 9 && st !== 10 && st !== 13) || !(P = vp(0))) return null; st = 0; } if (cur !== P) { gl.useProgram(P.p); cur = P; } if (P.fr !== fr) { P.fr = fr; setP(P); } const U = P.u; if (U.uS) gl.uniform1i(U.uS, st); gl.uniform1f(U.uTb, tub ? 1 : 0); return U; };      // ชุดของหิน/ผิวโมเดลยังแปลไม่เสร็จ: ใช้สีเรียบไปก่อน
+      gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT);      // ต้องเปิดเขียนความลึกก่อน ไม่งั้นคำสั่งล้างไม่ทำงาน (ค้างของเฟรมก่อน = ภาพฉีก)
       let dc = 1, tv = 0; const ol = [2 / cvs.width, 2 / cvs.height, 0.0042 * F0 * DPR, Math.max(1, cvs.height / 900)];       // เส้นขอบตัวละคร: หนาตามระยะ แต่ไม่บางกว่า 1 พิกเซล
-      if (AR.on && R.world) { gl.disable(gl.BLEND); gl.depthMask(true); dc += R.world(proj4, dep, Lk, nl, LP, LC, SC); }
-      for (const st of ORDER) {
+      if (AR.on && R.world) { gl.disable(gl.BLEND); gl.depthMask(true); try { dc += R.world(proj4, dep, Lk, nl, LP, LC, SC); } catch (e) { R.oops('world', e); } }
+      const BY = [], TY = []; for (const b of Q.values()) if (b.n) (BY[b.st] || (BY[b.st] = [])).push(b); for (const t of TB.values()) if (t.ni) (TY[t.st] || (TY[t.st] = [])).push(t);
+      for (const st of ORDER) { if (!BY[st] && !TY[st]) continue;
         if (st === 0 || st === 10 || st === 13) { gl.disable(gl.BLEND); gl.depthMask(true); }
         else if (st === 9) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(true); }    // หิน: ทึบ แต่ใกล้เลนส์ค่อยๆ ใสแบบเนียน (ไม่เป็นจุดๆ)
         else if (st === 1 || st === 6 || st === 4 || st === 8 || st === 11 || st === 12 || st === 14) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); }
@@ -2265,25 +2338,37 @@ void main(){ vec3 c = texture(uT, vU).rgb + texture(uB, vU).rgb*uK.x; c *= uK.y*
           gl.useProgram(PS_.p); gl.uniform1i(PS_.u.uM, st); gl.bindVertexArray(g.vao); gl.bindBuffer(gl.ARRAY_BUFFER, g.inst);
           gl.bufferData(gl.ARRAY_BUFFER, b.a, gl.STREAM_DRAW, 0, b.n * 16); gl.drawElementsInstanced(gl.TRIANGLES, g.n, gl.UNSIGNED_SHORT, 0, b.n); dc++; continue;
         }
-        gl.useProgram(PI_.p); gl.uniform1i(PI_.u.uS, st);
-        for (const b of Q.values()) { if (b.st !== st || !b.n) continue; const g = GEO[b.geo];
-          if (st === 9) gl.uniform1f(PI_.u.uFq, b.geo[0] === 's' ? 2.3 : 1);       // แท่งหินยาว: ลายถี่ขึ้น (พิกัดเทียบกับความยาวแท่ง)
-          gl.bindVertexArray(g.vao); gl.bindBuffer(gl.ARRAY_BUFFER, g.inst);
-          gl.bufferData(gl.ARRAY_BUFFER, b.a, gl.STREAM_DRAW, 0, b.n * 16);      // ที่เก็บใหม่ทุกครั้ง: ไม่ต้องรอการ์ดจอวาดของเก่าเสร็จ (มือถือสะดุดน้อยลง)
-          const dr = () => { if (g.indexed) gl.drawElementsInstanced(gl.TRIANGLES, g.n, gl.UNSIGNED_SHORT, 0, b.n); else gl.drawArraysInstanced(gl.TRIANGLES, 0, g.n, b.n); dc++; }; dr();
-          if (st === 13) { gl.uniform4f(PI_.u.uOl, ...ol); dr(); gl.uniform4f(PI_.u.uOl, 0, 0, 0, 0); } }
-        const t = TB.get(st); if (t && t.ni) {
-          gl.useProgram(PT_.p); gl.uniform1i(PT_.u.uS, st); gl.bindVertexArray(t.vao);
+        const bs = BY[st], ts = TY[st]; cur = null;
+        if (bs) for (const b of st === 10 ? bs.sort((p, q) => p.v - q.v) : bs) { const g = GEO[b.geo];
+          const go = (U, i0, n) => { gl.bindVertexArray(g.vao); gl.bindBuffer(gl.ARRAY_BUFFER, g.inst); gl.bufferData(gl.ARRAY_BUFFER, b.a, gl.STREAM_DRAW, i0 * 16, n * 16);      // ที่เก็บใหม่ทุกครั้ง: ไม่ต้องรอการ์ดจอวาดของเก่าเสร็จ (มือถือสะดุดน้อยลง)
+            const dr = () => { if (g.indexed) gl.drawElementsInstanced(gl.TRIANGLES, g.n, gl.UNSIGNED_SHORT, 0, n); else gl.drawArraysInstanced(gl.TRIANGLES, 0, g.n, n); dc++; }; dr();
+            if (st === 13) { gl.uniform4f(U.uOl, ...ol); dr(); gl.uniform4f(U.uOl, 0, 0, 0, 0); } };
+          if (st === 14) { for (let i = 0, e; i < b.n; i = e) { const v = vOf(14, b.a[i * 16 + 15]); for (e = i + 1; e < b.n && vOf(14, b.a[e * 16 + 15]) === v;) e++; const U = use(v, 14); if (U) go(U, i, e - i); } continue; }      // ภาพเอฟเฟกต์ซ้อนกันตามลำดับที่สั่ง: วาดเป็นช่วงๆ ตามชุด
+          const U = use(b.v, st); if (!U) continue; if (st === 9 && U.uFq) gl.uniform1f(U.uFq, b.geo[0] === 's' ? 2.3 : 1); go(U, 0, b.n); }       // แท่งหินยาว: ลายถี่ขึ้น (พิกัดเทียบกับความยาวแท่ง)
+        if (ts) for (const t of ts) { const U = use(t.vr, st, true); if (!U) { t.up = false; continue; } if (U.uFq) gl.uniform1f(U.uFq, 0); gl.bindVertexArray(t.vao);
           if (!t.up) { gl.bindBuffer(gl.ARRAY_BUFFER, t.vb); gl.bufferData(gl.ARRAY_BUFFER, t.v, gl.STREAM_DRAW, 0, t.nv * 10);
-          gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, t.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, t.i, gl.STREAM_DRAW, 0, t.ni); } t.up = false;
-          gl.drawElements(gl.TRIANGLES, t.ni, gl.UNSIGNED_INT, 0); dc++; tv += t.nv; if (st === 13) { gl.uniform4f(PT_.u.uOl, ...ol); gl.drawElements(gl.TRIANGLES, t.ni, gl.UNSIGNED_INT, 0); gl.uniform4f(PT_.u.uOl, 0, 0, 0, 0); dc++; } }
+            gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, t.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, t.i, gl.STREAM_DRAW, 0, t.ni); } t.up = false;
+          gl.drawElements(gl.TRIANGLES, t.ni, gl.UNSIGNED_INT, 0); dc++; tv += t.nv; if (st === 13) { gl.uniform4f(U.uOl, ...ol); gl.drawElements(gl.TRIANGLES, t.ni, gl.UNSIGNED_INT, 0); gl.uniform4f(U.uOl, 0, 0, 0, 0); dc++; } }
       }
-      if (AR.on && R.rain && SKY.L.rn > 0.01) dc += R.rain(proj4, dep);
-      if (PP.on) ppEnd(w, h);
+      if (AR.on && R.rain && SKY.L.rn > 0.01) try { dc += R.rain(proj4, dep); } catch (e) { R.oops('rain', e); R.rain = null; }
+      if (PP.on) try { ppEnd(w, h); } catch (e) { R.oops('post', e); PP.bad = true; ppFree(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
       gl.bindVertexArray(null); gl.depthMask(true);
       R.stats.inst = nInst; R.stats.tv = tv; R.stats.dc = dc;
     },
   };
+  // เปิดการ์ดจอ: ครั้งแรก และทุกครั้งที่การ์ดจอหลุดแล้วกลับมา (ของบนการ์ดจอหายหมด ต้องส่งขึ้นใหม่ทุกชิ้น)
+  function boot(again) {
+    PSC = gl.getExtension('KHR_parallel_shader_compile'); nRdy = 0; pollT = 0; WQ.length = 0; warm = true; R.bad.length = 0;
+    PB_ = prog(VS_BG, FS_BG); PS_ = prog(VS_S, FS_S); PG_ = prog(VS_S, FS_G); PV = []; for (const v of [2, 0, 3, 1, 5, 4, 6, 7, 8, 9, 10, 11, 12]) PV[v] = prog(vSrc(VS_I, v), vSrc(FS, v));
+    const tx = c => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); if (c) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(c)); return t; };
+    fcT = tx(); fcC = null; FCK.fill(''); atex = tx(); gtex = tx(); rtex = tx([128, 128, 128, 0]); ctex = null; shNo = null; vT = -1; bgVao = gl.createVertexArray();
+    vtex = tx([6, 8, 13, 255]); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    if (!again) return; for (const k in GEO) delete GEO[k]; for (const k in GEO0) mkGeo(k, GEO0[k]); TB.clear(); if (scW) for (const w of scW) w.terminate(); scW = null; scK = -1; PP.P = PP.F = null; PP.w = PP.h = 0; PP.bad = false; CSH.P = CSH.t = null; CSH.n = 0;
+    if (KEEP.at) R.atlas(KEEP.at); if (KEEP.rk) R.rockTex(...KEEP.rk); if (KEEP.sg) R.sigTex(KEEP.sg);
+  }
+  cvs.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; R.lostN++; console.warn('R3 lost', R.lostN); R.onLost && R.onLost(); });
+  cvs.addEventListener('webglcontextrestored', () => { lost = false; try { boot(true); console.warn('R3 back'); R.onBack && R.onBack(); } catch (e) { console.error(e); } });
+  try { boot(); PB_.u; PS_.u; PG_.u; } catch (e) { console.error(e); return R3stub(String(e)); }
   return R;
 })();
 
@@ -3670,7 +3755,7 @@ function pickMine(Ls, Ws) {
 }
 // มีคนอื่นเข้ามาในภาพ: ให้ตัวจับหาหลายคน/หลายมือชั่วคราว จะได้แยกออกว่าใครเป็นใคร (ปกติหาคนเดียว เบาเครื่องกว่า)
 function ptWant() {
-  if (is2P() || S.np !== 1 || S.busy || !landmarker || !poseLm || !S.body || S.mode !== 'cam') return; const str = S.time - PT.strT < (PT.np > 1 ? 5 : 0.6), np = str ? 2 : 1, nh = str ? 4 : 2;
+  if (is2P() || S.np !== 1 || S.busy || TRK.re || !landmarker || !poseLm || !S.body || S.mode !== 'cam') return; const str = S.time - PT.strT < (PT.np > 1 ? 5 : 0.6), np = str ? 2 : 1, nh = str ? 4 : 2;
   if ((np === PT.np && nh === PT.nh) || Math.abs(S.time - PT.optT) < 1.5) return; PT.optT = S.time; PT.np = np; PT.nh = nh; S.busy = true;
   (TRK.w ? trkOpt({ hand: { numHands: nh }, pose: { numPoses: np } }) : Promise.all([landmarker.setOptions({ numHands: nh }), poseLm.setOptions({ numPoses: np })])).catch(e => console.warn(e)).then(() => { S.busy = false; });
 }
@@ -4070,12 +4155,12 @@ function detect() {
   // เครื่องช้าจนไม่มีเฟรมว่าง: ถ้าท่าทั้งตัวค้างนานเกิน ให้ท่าทั้งตัวได้คิวก่อนหนึ่งเฟรม
   if (poseDue && (!fresh || S.time - poseAt > PERF.poseGap * 2.5)) {
     poseAt = S.time;
-    try { onPose(poseLm.detectForVideo(video, ts)); } catch (e) { console.warn(e); }
+    try { onPose(poseLm.detectForVideo(video, ts)); } catch (e) { mainErr(e); }
     return;
   }
   if (!fresh) return;
   lastVT = video.currentTime;
-  if (landmarker) try { onResults(handRemap(landmarker.detectForVideo(handSrc(), ts))); } catch (e) { console.warn(e); }
+  if (landmarker) try { const r = landmarker.detectForVideo(handSrc(), ts); TRK.me = 0; onResults(handRemap(r)); } catch (e) { mainErr(e); }
 }
 
 // ================= ตรวจคุณภาพการจับ: แสง ระยะ ขอบภาพ =================
@@ -11555,13 +11640,15 @@ function updateHint() {
 }
 
 // ================= ลูปหลัก =================
-let last = performance.now();
+let last = performance.now(); const LERR = new Set();
 function loop(now) {
   const gap = Math.max(0, now - last) / 1000, dt = Math.min(0.05, gap) * impStop() * (CN.on && !DUEL.on ? CN.slow : 1); last = now; S.time += dt;
-  perfTune(gap);
-  if (!paused()) { detect(); update(dt); } else if (CAL.on) { detect(); calTick(Math.min(0.2, gap)); calDraw(); }
-  const t0 = performance.now(); draw(); fxTune(performance.now() - t0, dt);
-  updateHint();
+  try {
+    perfTune(gap);
+    if (!paused()) { detect(); update(dt); } else if (CAL.on) { detect(); calTick(Math.min(0.2, gap)); calDraw(); }
+    const t0 = performance.now(); draw(); fxTune(performance.now() - t0, dt);
+    updateHint();
+  } catch (e) { const k = String(e && e.message || e); if (!LERR.has(k) && LERR.size < 30) { LERR.add(k); console.error('loop', e); } }      // พลาดเฟรมเดียวเกมต้องเดินต่อ
   requestAnimationFrame(loop);
 }
 SKY.load(); addEventListener('pagehide', () => SKY.save());
@@ -11669,6 +11756,7 @@ async function fetchProgress(url, onp) {
 const poseKind = () => { const q = QS.get('pose'); if (q === 'lite' || q === 'full') return q; try { if (MOBILE && localStorage.getItem('hp_pose') === 'lite') return 'lite'; } catch (e) {} return 'full'; };
 let lmkPromise = null;
 function loadModels() {
+  if (TRK.re) return new Promise((ok, no) => { const iv = setInterval(() => { if (TRK.re) return; clearInterval(iv); if (landmarker) ok({ hand: landmarker, pose: poseLm }); else no(new Error('webgl blocked')); }, 200); });      // กำลังเปิดใหม่อยู่: รอตัวนั้น ไม่เปิดซ้อน
   if (lmkPromise) return lmkPromise;
   S.loading = 'กำลังโหลดตัวจับมือ…'; S.loadErr = '';
   const mb = n => (n / 1048576).toFixed(1), got = [0, 0], tot = [0, 0];
@@ -11681,19 +11769,25 @@ function loadModels() {
       fetchProgress(MODEL, prog(0)),
       fetchProgress(POSE_URL(poseKind()), prog(1)).catch(e => { console.warn(e); return null; }),
     ]);
-    S.loading = 'กำลังเตรียมตัวจับมือและท่าทาง…';
+    S.loading = 'กำลังเตรียมตัวจับมือและท่าทาง…'; TRK.bufs = [handBuf, poseBuf];
     // ทางหลัก: ให้ตัวจับมือ/ท่าทางทำงานในเธรดแยก จอจะไม่ค้างระหว่างรอผลจับ
-    const viaWorker = await trkStart(handBuf, poseBuf).catch(e => { console.warn('เธรดแยกใช้ไม่ได้ ใช้แบบเดิม', e); return null; });
+    const viaWorker = await trkStart(handBuf, poseBuf).catch(e => { console.warn('เธรดแยกใช้ไม่ได้ ใช้แบบเดิม', e); if (/webgl lost/.test(String(e))) throw e; return null; });      // การ์ดจอหลุดระหว่างเปิด: ให้ trkAgain ลองเธรดแยกใหม่ ไม่ใช้เธรดหลัก (ช้ากว่า)
     if (viaWorker) return viaWorker;
     return loadMain(handBuf, poseBuf);
   })();
   lmkPromise.catch(() => { lmkPromise = null; });
   return lmkPromise;
 }
+// ตอนนี้เบราว์เซอร์ให้ใช้การ์ดจอไหม (ตัวจับมือรับภาพกล้องผ่านการ์ดจอเสมอ แม้คำนวณด้วย CPU) · ลองเปิดแล้วคืนทันที
+const glOK = () => { try { const g = document.createElement('canvas').getContext('webgl2'); if (!g) return false; g.getExtension('WEBGL_lose_context')?.loseContext(); return true; } catch (e) { return false; } };
+const TRK_NOGL = 'การ์ดจอยังไม่พร้อม เลยเปิดตัวจับมือไม่ได้ · ปิด Chrome แล้วเปิดใหม่ (ระหว่างนี้ใช้เมาส์เล่นได้)';
 // ทางสำรอง: จับมือ/ท่าทางในเธรดหลัก (แบบเดิม)
 async function loadMain(handBuf, poseBuf) {
+  if (!glOK()) throw new Error('webgl blocked');
+  // การ์ดจอหลุดระหว่างจับในเธรดหลัก: ต้องหยุดก่อนส่งภาพถัดไป (ตัวจับจะรอการ์ดจอไม่จบ = หน้าเว็บค้าง)
+  const lost = () => { if (landmarker && !landmarker.worker) { TRK.me = 9; mainErr('การ์ดจอรีเซ็ต'); } }, un = [self.OffscreenCanvas, self.HTMLCanvasElement].filter(Boolean).map(C => { const P = C.prototype, g = P.getContext; P.getContext = function (k, a) { const c = g.call(this, k, a); if (c && /^webgl/.test(k)) this.addEventListener('webglcontextlost', lost, { once: true }); return c; }; return () => { P.getContext = g; }; });
   if (MOBILE && poseBuf && poseBuf.length > 7e6) poseBuf = await fetchProgress(POSE_URL('lite'), () => {}).catch(() => poseBuf);      // เธรดหลักรับภาระหนักไม่ไหว: ใช้รุ่นเบา
-  {
+  try {
     const vision = await import(LIB + '/vision_bundle.mjs');
     const files = await vision.FilesetResolver.forVisionTasks(LIB + '/wasm');
     const make = async (Task, buf, extra) => {
@@ -11709,7 +11803,7 @@ async function loadMain(handBuf, poseBuf) {
         { numPoses: S.np, minPoseDetectionConfidence: 0.4, minPosePresenceConfidence: 0.25, minTrackingConfidence: 0.25 });
     } catch (e) { console.warn('โหลดตัวจับท่าทั้งตัวไม่สำเร็จ', e); }
     return { hand, pose };
-  }
+  } finally { for (const f of un) f(); }
 }
 // ================= เธรดแยกสำหรับจับมือและท่าทาง (Web Worker) =================
 // เธรดหลักวาดภาพต่อได้ลื่นๆ ส่วนเธรดแยกรับภาพจากกล้อง (ครอปแล้ว) ไปจับมือ/ท่าทาง แล้วส่งตำแหน่งจุดกลับมา
@@ -11725,7 +11819,9 @@ const TRK_SRC = [
   "  let pose = null; if (bufs.pose) try { pose = await mk(bufs.pose, { k: 'PoseLandmarker', o: opt.pose }); } catch (e) {}",
   "  return { hand, pose, d };",
   "}",
-  "const close = t => { try { t.hand.close(); } catch (e) {} try { t.pose && t.pose.close(); } catch (e) {} };",
+  "let shut = -1e9, gone = 0; const close = t => { shut = performance.now(); try { t.hand.close(); } catch (e) {} try { t.pose && t.pose.close(); } catch (e) {} };",
+  // การ์ดจอรีเซ็ต: ตัวจับจะเงียบหรือคืนผลว่างตลอดไป → บอกเธรดหลักให้เปิดเธรดใหม่ (ปิดตัวจับเองตอนเลือกตัวที่เร็วกว่า ไม่นับ)
+  "const GC = self.OffscreenCanvas && OffscreenCanvas.prototype.getContext; if (GC) OffscreenCanvas.prototype.getContext = function (k, a) { const c = GC.call(this, k, a); if (c && /^webgl/.test(k) && !this.hpL) { this.hpL = 1; this.addEventListener('webglcontextlost', () => { if (performance.now() - shut > 3000) { gone = 1; postMessage({ t: 'lost' }); } }); } return c; };",
   // เลือกตัวประมวลผลที่เร็วกว่าในเครื่องนี้: เริ่มด้วยการ์ดจอ (GPU) ถ้าช้าเกิน ลองหน่วยประมวลผลกลาง (CPU) แล้วเก็บตัวที่เร็วกว่า
   "async function probe() {",
   "  const gpuMs = st.sum / st.n; st.probe = 1;",
@@ -11738,9 +11834,11 @@ const TRK_SRC = [
   "    try {",
   "      importScripts(m.lib + '/vision_bundle.js'); V = self.Vision; bufs = { hand: m.hand, pose: m.pose }; opt = { hand: m.handOpt, pose: m.poseOpt };",
   "      files = await V.FilesetResolver.forVisionTasks(m.lib + '/wasm');",
+      // ไม่มีการ์ดจอให้ใช้: ตัวจับจะเปิดได้แต่พังทุกภาพ (และกินหน่วยความจำไปเรื่อยๆ) → บอกว่ายังไม่พร้อมตั้งแต่ตรงนี้
+  "      { let g = 1; try { const cv = () => Object.assign(new OffscreenCanvas(1, 1), { hpL: 1 }); g = cv().getContext('webgl2') || cv().getContext('webgl'); const x = g && g.getExtension('WEBGL_lose_context'); x && x.loseContext(); } catch (err) { g = 1; } if (!g) throw new Error('webgl blocked'); }",
   "      if (m.pref !== 'CPU') try { T = await build('GPU'); } catch (err) { T = {}; }",
   "      if (!T.hand) { T = await build('CPU'); st.probe = 3; }",
-  "      if (m.pref === 'GPU') st.probe = 3;",
+  "      if (m.pref === 'GPU') st.probe = 3; await new Promise(r => setTimeout(r)); if (gone) throw new Error('webgl lost');",
   "      postMessage({ t: 'ready', dg: T.d, pose: !!T.pose });",
   "    } catch (err) { postMessage({ t: 'fail', msg: String((err && err.message) || err) }); }",
   "    return;",
@@ -11752,7 +11850,7 @@ const TRK_SRC = [
   "  }",
   // เปลี่ยนรุ่นของตัวจับท่า (เครื่องช้า → รุ่นเบา)
   "  if (m.t === 'pose') {",
-  "    try { bufs.pose = m.buf; const p = await V.PoseLandmarker.createFromOptions(files, { baseOptions: { modelAssetBuffer: m.buf, delegate: T.d }, runningMode: 'VIDEO', ...opt.pose }), o = T.pose; T.pose = p; if (o) o.close(); if (other && other.pose) { const q = other.pose; other.pose = await V.PoseLandmarker.createFromOptions(files, { baseOptions: { modelAssetBuffer: m.buf, delegate: other.d }, runningMode: 'VIDEO', ...opt.pose }); q.close(); } } catch (err) {}",
+  "    try { bufs.pose = m.buf; const p = await V.PoseLandmarker.createFromOptions(files, { baseOptions: { modelAssetBuffer: m.buf, delegate: T.d }, runningMode: 'VIDEO', ...opt.pose }), o = T.pose; T.pose = p; shut = performance.now(); if (o) o.close(); if (other && other.pose) { const q = other.pose; other.pose = await V.PoseLandmarker.createFromOptions(files, { baseOptions: { modelAssetBuffer: m.buf, delegate: other.d }, runningMode: 'VIDEO', ...opt.pose }); q.close(); } } catch (err) {}",
   "    postMessage({ t: 'optok' }); return;",
   "  }",
   "  if (m.t === 'frame') {",
@@ -11870,7 +11968,7 @@ function liveTick(dt) {
     if (m) { b.mx = (b.lm[11].x + b.lm[12].x) / 2; b.my = (b.lm[11].y + b.lm[12].y) / 2; } }
 }
 const LIVE_J = [0, 11, 12, 13, 14, 15, 16, 23, 24];
-const TRK = { w: null, busy: false, kind: '', roi: null, sentT: 0, ms: [0, 0], n: 0, optWait: null, bufs: null, dead: false };
+const TRK = { w: null, busy: false, kind: '', roi: null, sentT: 0, ms: [0, 0], n: 0, optWait: null, bufs: null, dead: false, er: [0, 0], re: false, reT: -1e9, reN: 0, lostN: 0, hung: 0, bw: 0, bt: 0, me: 0, mn: 0 };
 window.__TRK = TRK;
 function trkStart(handBuf, poseBuf) {
   if (typeof Worker === 'undefined' || typeof createImageBitmap !== 'function' || QS.get('worker') === '0') return Promise.resolve(null);
@@ -11882,16 +11980,17 @@ function trkStart(handBuf, poseBuf) {
     w.onmessage = e => {
       const m = e.data;
       if (m.t === 'ready') {
-        clearTimeout(to); flwStart(); TRK.w = w; TRK.bufs = [handBuf, poseBuf]; TRK.dg = m.dg;
+        clearTimeout(to); flwStart(); TRK.w = w; TRK.dead = false; TRK.bufs = [handBuf, poseBuf]; TRK.dg = m.dg;
         const hand = { worker: true, setOptions: o => trkOpt({ hand: o }) };
         const pose = m.pose ? { worker: true, setOptions: o => trkOpt({ pose: o }) } : null;
         ok({ hand, pose });
       } else if (m.t === 'fail') { clearTimeout(to); w.terminate(); no(new Error(m.msg)); }
       else if (m.t === 'optok') { const f = TRK.optWait; TRK.optWait = null; f && f(); }
-      else if (m.t === 'res') trkResult(m);
+      else if (m.t === 'res') { if (TRK.w === w) trkResult(m); }
+      else if (m.t === 'lost') { if (TRK.w === w) { TRK.lostN++; trkAgain('การ์ดจอรีเซ็ต'); } }
     };
     // ไม่โอน (transfer) บัฟเฟอร์: ถ้าเธรดแยกพัง ยังเอาไปเปิดในเธรดหลักได้
-    w.postMessage({ t: 'init', lib: LIB, hand: handBuf, pose: poseBuf, handOpt: HAND_OPT(), poseOpt: POSE_OPT(), pref: QS.get('delegate') || '' });
+    w.postMessage({ t: 'init', lib: LIB, hand: handBuf, pose: poseBuf, handOpt: HAND_OPT(), poseOpt: POSE_OPT(), pref: QS.get('delegate') || (TRK.hung || TRK.lostN > 1 ? 'CPU' : '') });      // การ์ดจอมีปัญหาซ้ำ: ให้ซีพียูคำนวณแทน
   });
 }
 // มือถือที่จับท่ารุ่น full ไม่ทัน (เกิน 80 มิลลิวินาทีต่อครั้ง): สลับเป็นรุ่น lite กลางเกม ไม่ต้องโหลดหน้าใหม่
@@ -11904,10 +12003,21 @@ function trkOpt(o) { return new Promise(res => { TRK.optWait = res; TRK.w.postMe
 function trkResult(m) {
   TRK.busy = false; TRK.n++; if (m.dg) TRK.dg = m.dg; if (m.vffail) TRK.vf = false;
   const i = m.kind === 'hand' ? 0 : 1; TRK.ms[i] += ((m.ms || 0) - TRK.ms[i]) * 0.1; if (i && (TRK.np = (TRK.np || 0) + 1) > 45 && TRK.ms[1] > 80 && PT.np === 1) poseLite();
-  if (m.err) { console.warn(m.err); return; }
+  if (m.err) { console.warn(m.err); if (++TRK.er[i] === 6) { if (TRK.reN < 3 && performance.now() - TRK.reT > 30000) { TRK.reN++; trkAgain(m.err); } else if (!i) trkDie(m.err); } return; } TRK.er[i] = 0;      // พังซ้ำทันทีหลังเปิดใหม่ หรือเปิดใหม่ครบ 3 ครั้งแล้ว: เปลี่ยนไปจับในเธรดหลักแทน
   if (S.mode !== 'cam' || !m.r) return;
   if (m.kind === 'hand') onResults(handRemap(m.r, TRK.roi)); else onPose(m.r);
   if (!paused() && !CAL.on) { flwTick(); trkDetect(); }      // ผลเสร็จปุ๊บ ส่งภาพล่าสุดไปจับต่อเลย ไม่รอเฟรมจอถัดไป
+}
+// การ์ดจอรีเซ็ตหรือตัวจับพังกลางเกม: เปิดเธรดจับใหม่จากโมเดลที่โหลดไว้แล้ว ไม่ต้องรีเฟรชหน้า · การ์ดจอยังไม่กลับ = ลองใหม่เป็นระยะ (รวมราว 2 นาทีครึ่ง)
+async function trkAgain(why) {
+  if (TRK.re || TRK.dead || !TRK.bufs) return; TRK.re = true; console.warn('เปิดตัวจับมือใหม่:', why);
+  try { TRK.w && TRK.w.terminate(); } catch (e) {} TRK.w = null; TRK.busy = false; TRK.er = [0, 0]; if (TRK.optWait) { const f = TRK.optWait; TRK.optWait = null; f(); }
+  hands.clear(); resetBody(); S.loadErr = ''; let er = '';
+  for (let i = 0; i < 9; i++) {
+    S.loading = 'กำลังเปิดตัวจับมือใหม่…'; await new Promise(r => setTimeout(r, i ? Math.min(30000, 2500 * i * (i > 3 ? 2 : 1)) : 900)); while (document.hidden) await new Promise(r => setTimeout(r, 1000)); if (!glOK()) { er = 'webgl'; continue; }
+    try { const m = await trkStart(...TRK.bufs); if (!m) break; landmarker = m.hand; poseLm = m.pose; lmkPromise = Promise.resolve(m); TRK.re = false; TRK.reT = performance.now(); S.loading = ''; S.busy = false; await applyNP(); if (S.mode === 'cam') { S.notice = 'ตัวจับมือกลับมาแล้ว'; S.noticeT = 2; } return; } catch (e) { er = String((e && e.message) || e); console.warn('ตัวจับมือยังเปิดไม่ได้ ครั้งที่', i + 1, er); if (/webgl blocked/.test(er) && glOK()) break; }      // หน้าเว็บใช้การ์ดจอได้แต่เธรดแยกใช้ไม่ได้: ไปเธรดหลักเลย
+  }
+  TRK.re = false; S.loading = ''; await trkDie(why); if (!landmarker || landmarker.worker) S.loadErr = /importScripts|import|fetch|network/i.test(er) ? 'โหลดตัวจับมือไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วรีเฟรช (ระหว่างนี้ใช้เมาส์เล่นได้)' : TRK_NOGL;
 }
 // เธรดแยกค้างหรือพัง: เปลี่ยนไปจับในเธรดหลักแบบเดิม
 async function trkDie(why) {
@@ -11917,11 +12027,14 @@ async function trkDie(why) {
   TRK.w = null; TRK.busy = false;
   const [hb, pb] = TRK.bufs || [];
   if (!hb) return;
-  try { const m = await loadMain(hb, pb); landmarker = m.hand; poseLm = m.pose; } catch (e) { console.warn(e); }
+  if (++TRK.mn > 2) { landmarker = poseLm = lmkPromise = null; S.loadErr = TRK_NOGL; return; }
+  try { const m = await loadMain(hb, pb); landmarker = m.hand; poseLm = m.pose; lmkPromise = Promise.resolve(m); } catch (e) { console.warn(e); landmarker = poseLm = lmkPromise = null; S.loadErr = TRK_NOGL; }
 }
+// จับในเธรดหลักแล้วพังติดกันหลายภาพ (การ์ดจอหลุด): หยุดก่อนหน่วยความจำเต็ม แล้วเปิดเธรดจับใหม่
+function mainErr(e) { console.warn(e); if (++TRK.me <= 8) return; TRK.me = 0; landmarker = poseLm = null; TRK.dead = false; trkAgain(String((e && e.message) || e)); }
 function trkDetect() {
   if (S.mode !== 'cam' || S.busy || video.readyState < 2 || !TRK.w) return;
-  if (TRK.busy) { if (performance.now() - TRK.sentT > 15000) trkDie('ไม่ตอบนานเกิน 15 วิ'); return; }
+  if (TRK.busy) { const n = performance.now(); TRK.bw += Math.min(n - TRK.bt, 250); TRK.bt = n; if (TRK.bw > 15000) (TRK.hung++ ? trkDie : trkAgain)('ไม่ตอบนานเกิน 15 วิ'); return; }      // นับเฉพาะตอนหน้าเกมทำงานจริง: สลับแอปหรือปิดจอแล้วกลับมา ไม่ถือว่าค้าง
   const vw = video.videoWidth, vh = video.videoHeight; if (!vw || !vh) return;
   const fresh = video.currentTime !== lastVT;
   const poseDue = poseLm && S.body && S.time - poseAt >= PERF.poseGap;
@@ -11937,7 +12050,7 @@ function trkDetect() {
     rw = Math.min(vw, PERF.handW);
   } else { poseAt = S.time; rw = Math.min(vw, PERF.poseW); }
   const rh = Math.max(1, Math.round(rw * vh / vw)), ts = performance.now();
-  TRK.busy = true; TRK.kind = kind; TRK.sentT = ts; TRK.vt = video.currentTime;
+  TRK.busy = true; TRK.kind = kind; TRK.sentT = TRK.bt = ts; TRK.bw = 0; TRK.vt = video.currentTime;
   // ส่งเฟรมกล้องแบบ VideoFrame (แทบไม่กินเวลาเธรดหลัก) แล้วให้เธรดแยกตัด/ย่อภาพเอง · ไม่รองรับหรือพัง → กลับไปย่อในเธรดหลักแบบเดิม
   if (TRK.vf !== false && typeof VideoFrame === 'function') {
     let fr = null;
@@ -11966,7 +12079,7 @@ async function startCam(tut = false) {
     const m = await libP;
     landmarker = m.hand; poseLm = m.pose; S.loading = ''; applyNP();
     if (!poseLm) { $('#tBody').hidden = true; S.notice = 'โหลดท่าทั้งตัวไม่สำเร็จ ตอนนี้ใช้ได้เฉพาะท่ามือ'; S.noticeT = 5; }
-  } catch (e) { console.error(e); S.loading = ''; S.loadErr = 'โหลดตัวจับมือไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วรีเฟรช (ระหว่างนี้ใช้เมาส์เล่นได้)'; }
+  } catch (e) { console.error(e); S.loading = ''; if (TRK.bufs) { TRK.dead = false; trkAgain('เปิดครั้งแรกไม่สำเร็จ'); } else S.loadErr = 'โหลดตัวจับมือไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วรีเฟรช (ระหว่างนี้ใช้เมาส์เล่นได้)'; }
 }
 function stopCam() {
   const s = video.srcObject; if (s) s.getTracks().forEach(t => t.stop());
@@ -12916,6 +13029,146 @@ const VIEW_TH = ['ด้านหลัง', 'ตาเรา', 'กล้อง
 const arenaWant = () => R3.ok && S.mode !== 'intro' && !is2P() && (DUM.on || DUEL.on) && CFG.view !== 2 || R3.ok && CHS.on;
 // ---------- โลก (โมเดลนิ่ง สร้างครั้งเดียวตอนเข้าสนามครั้งแรก) ----------
 const VILLAGE = { ready: false };
+// ---------- เชดเดอร์ของโลก (HQ = รายละเอียดเต็ม) ----------
+function vilSrc(HQ) {
+  const LN2 = HQ ? 512 : 256;
+  const LIGHT_FN = `uniform vec3 uFg, uFa; uniform vec4 uSz; uniform vec4 uWt; uniform vec3 uSa, uSb;      // หมอกฝั่งแดด/ฝั่งตรงข้าม · uSz = ทิศดวงอาทิตย์ (แนวราบ) ระยะหมอก · uWt = เปียก ฝน กลางคืน · uSa/uSb = แสงฟ้า/แสงหลัก
+vec3 fogc(vec3 c, vec3 v){ float d = length(v), a = 0.5 + 0.5*dot(v.xz, uSz.xy)/max(length(v.xz), 0.01); return mix(c, mix(uFa, uFg, a*a), 1.0 - exp(-pow(d/uSz.z, 1.45))); }`;
+  // เงาจริง: uSw = เงาของฉาก (นิ่ง) uSc = เงาตัวละครและก้อนหิน (สดทุกเฟรม) · uSq = ความนุ่ม, เปิดเงาฉาก, เปิดเงาตัวละคร, ความเข้ม
+  const SHADE_FN = `uniform highp sampler2DShadow uSw, uSc; uniform vec4 uSm[3]; uniform vec4 uSn[3]; uniform vec4 uSq;
+vec3 shw(vec3 p){ vec4 q = vec4(p, 1.0); return vec3(dot(uSm[0], q), dot(uSm[1], q), dot(uSm[2], q)); }
+vec3 shn(vec3 p){ vec4 q = vec4(p, 1.0); return vec3(dot(uSn[0], q), dot(uSn[1], q), dot(uSn[2], q)); }`;
+  const V_ = `#version 300 es
+precision highp float;
+layout(location=0) in vec3 aP; layout(location=1) in vec4 aN; layout(location=2) in vec4 aC; layout(location=3) in vec2 aU;
+uniform mat3 uV; uniform vec4 uProj; uniform vec2 uDep; uniform vec3 uE; uniform float uTm; uniform vec3 uW; uniform vec2 uCS; uniform vec4 uSm[3]; out vec3 vV; out vec3 vN; out vec3 vC; out vec2 vU; out vec3 vG; out vec3 vS; out vec3 vK; flat out int vM;
+void main(){ vec3 p = aP; int m = int(aC.w*255.0 + 0.5), b = m & 31; vK = aN.xyz; if (b == 12) { float t = aU.y; p += aN.xyz*(sin(uTm*1.7 - t*4.5 + aP.x)*0.16*t + 0.10*t); }
+  vG = p; vec3 q = p - uW; vec3 w = vec3(q.x*uCS.x - q.z*uCS.y, q.y, q.x*uCS.y + q.z*uCS.x) - uE; vV = w; vN = vec3(aN.x*uCS.x - aN.z*uCS.y, aN.y, aN.x*uCS.y + aN.z*uCS.x); vC = aC.rgb*1.6; vU = aU; vM = m;
+  vec4 s = vec4(p + aN.xyz*(b == 1 ? 0.03 : 0.07), 1.0); vS = vec3(dot(uSm[0], s), dot(uSm[1], s), dot(uSm[2], s));
+  vec3 v_ = uV*w; gl_Position = vec4(v_.x*uProj.x + uProj.z*v_.z, -v_.y*uProj.y - uProj.w*v_.z, v_.z*uDep.x + uDep.y, v_.z); }`;
+  const F_ = `#version 300 es
+precision highp float; in vec3 vV; in vec3 vN; in vec3 vC; in vec2 vU; in vec3 vG; in vec3 vS; in vec3 vK; flat in int vM; uniform float uRf; uniform vec3 uL; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform int uNL; uniform sampler2D uR; uniform float uTm; uniform float uK; uniform sampler2D uF; uniform vec4 uH; uniform sampler2D uGm; out vec4 o;
+${LIGHT_FN}
+${SHADE_FN}
+const bool HQ = ${HQ};
+float h1(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1)))*43758.5); }
+float sun(vec3 N){ float s = 1.0; if (uSq.y > 0.5 && all(lessThan(abs(vS.xy - 0.5), vec2(0.495)))) { if (HQ) { float a = 6.2832*fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233)))*43758.5), c = cos(a)*uSq.x, n = sin(a)*uSq.x; mat2 R = mat2(c, n, -n, c); s = 0.0; for (int i = 0; i < 6; i++) { float t = float(i)*2.4; s += texture(uSw, vS + vec3(R*(vec2(cos(t), sin(t))*sqrt((float(i) + 0.5)/6.0)), 0.0)); } s /= 6.0; } else s = 0.5*(texture(uSw, vS) + texture(uSw, vS + vec3(uSq.x*0.7, uSq.x*0.5, 0.0))); }
+  if (uSq.z > 0.5) { vec3 q = shn(vV + N*0.03); if (all(lessThan(abs(q.xy - 0.5), vec2(0.495))) && q.z < 1.0) { float t = 0.0; for (int i = 0; i < 4; i++) t += texture(uSc, q + vec3((float(i & 1) - 0.5)*0.0022, (float(i >> 1) - 0.5)*0.0022, 0.0)); vec2 e = abs(q.xy - 0.5); s = min(s, mix(t*0.25, 1.0, smoothstep(0.42, 0.49, max(e.x, e.y)))); } } return mix(1.0, s, uSq.w); }
+vec3 bump(vec3 N, float h, float k){ if (!HQ) return N; vec3 px = dFdx(vV), py = dFdy(vV), a = cross(py, N), b = cross(N, px); float d = dot(px, a); vec3 g = sign(d)*(clamp(dFdx(h), -0.35, 0.35)*a + clamp(dFdy(h), -0.35, 0.35)*b); return normalize(max(abs(d), 1e-9)*N - g*k); }
+vec4 tri(vec3 p, vec3 n){ n = n*n; n *= n; n /= n.x + n.y + n.z + 1e-4; vec4 c = texture(uR, p.xz)*n.y; if (HQ || n.y < 0.6) c += texture(uR, p.zy)*n.x + texture(uR, p.xy)*n.z; else c /= max(n.y, 0.3); return c; }
+void main(){ int M = vM & 31; bool far = (vM & 32) != 0, mnt = (vM & 64) != 0;
+  vec3 N = normalize(vN), Vd = normalize(-vV), c = vC; float d = length(vV), em = 0.0, glz = 0.0, met = 0.0, ao = 1.0, wrp = 0.0, spk = 0.0, dt = 1.0 - smoothstep(16.0, 46.0, d); if (dot(N, Vd) < 0.0 && M != 4 && M != 1) N = -N; vec3 hot = vec3(0.0), add = vec3(0.0);
+  if (M == 1) { vec4 G = texture(uGm, (vG.xz - uH.xy)/uH.z); float n = texture(uR, vG.xz*0.055).b, m = texture(uR, vG.xz*0.31).b, l = texture(uR, vG.xz*0.013 + 0.4).b; ao = 0.45 + 0.55*G.b;
+    c *= 0.60 + 0.42*n + 0.46*m; c = mix(c, c*vec3(1.42,1.16,0.72), smoothstep(0.42, 0.72, l*0.6 + n*0.4)*0.75); c = mix(c, c*vec3(0.72,0.98,0.86), smoothstep(0.52, 0.32, l)*0.6);
+    float st = smoothstep(0.10, 0.30, 1.0 + N.y); if (st > 0.0) { vec4 r = texture(uR, vG.xz*0.12 + vG.y*0.05); c = mix(c, vec3(0.44,0.42,0.40)*(0.45 + 0.95*r.b), st*smoothstep(0.35, 0.6, r.b + st*0.4)); }
+    float pm = smoothstep(0.44, 0.56, G.r + (n - 0.5)*0.26 + (m - 0.5)*0.22);
+    if (pm > 0.0) { vec4 s = texture(uR, vG.xz*0.30), t = texture(uR, vG.xz*0.95); vec3 dirt = vec3(0.47,0.355,0.235)*(0.55 + 0.50*t.b + 0.35*n), sl = mix(vec3(0.60,0.56,0.50), vec3(0.52,0.53,0.56), smoothstep(0.35, 0.65, texture(uR, vG.xz*0.075).b))*(0.52 + 0.80*s.b); float k = smoothstep(0.50, 0.74, G.r + (s.b - 0.5)*0.5 + (n - 0.5)*0.35)*dt*(1.0 - 0.85*smoothstep(0.10, 0.55, s.a)); c = mix(c, mix(dirt, sl, k*0.85), pm); N = normalize(N + vec3(s.r - 0.5, 0.0, s.g - 0.5)*0.75*k*pm); ao *= mix(1.0, 0.72 + 0.28*smoothstep(0.44, 0.75, G.r), pm); }
+    float bk = smoothstep(0.30, 0.55, G.g + (m - 0.5)*0.35); if (bk > 0.0) { vec4 s = texture(uR, vG.xz*0.55); vec3 sd = mix(vec3(0.62,0.53,0.38), vec3(0.40,0.40,0.38)*(0.6 + 0.9*s.b), smoothstep(0.45, 0.62, s.b + n*0.2 - 0.1))*(0.7 + 0.5*m); c = mix(c, sd*mix(1.0, 0.50, smoothstep(0.75, 1.0, G.g)), bk); glz = 0.22*smoothstep(0.6, 0.95, G.g); }
+    // รอยพลังบนพื้น: R = ไหม้ (B ร่วม = ยังร้อน) G = น้ำแข็ง B = เปียก A = ดินเปลือย
+    if (uH.w > 0.5) { vec4 F = texture(uF, (vG.xz - uH.xy)/uH.z); if (F.r + F.g + F.b + F.a > 0.01) {
+      float n = texture(uR, vG.xz*0.21).b, m = texture(uR, vG.xz*0.83).b, q = (n - 0.5)*0.55 + (m - 0.5)*0.3, wet = F.b*(1.0 - F.r), ht = F.b*F.r;
+      float b = smoothstep(0.3, 0.55, F.r + q*step(0.02, F.r)), i = smoothstep(0.3, 0.48, F.g + q*step(0.02, F.g)), w = smoothstep(0.32, 0.55, wet + q*step(0.02, wet)), a = smoothstep(0.32, 0.6, F.a + q*step(0.02, F.a));
+      c = mix(c, vec3(0.36,0.25,0.15)*(0.45 + 1.1*m), a*0.92); float ck = 1.0 - smoothstep(0.0, 0.035, abs(n - 0.5)); c *= 1.0 - 0.6*a*ck;
+      c = mix(c, vec3(0.075,0.062,0.055)*(0.5 + 1.3*m), b*0.95); vec2 g2 = mat2(0.8,0.6,-0.6,0.8)*vG.xz; float n2 = texture(uR, g2*0.31).b, n3 = texture(uR, g2*0.067 + 0.3).b; hot = vec3(1.0,0.30,0.05)*(1.0 - smoothstep(0.0, 0.045, abs(n2 - 0.5)))*smoothstep(0.38, 0.62, n3*0.7 + m*0.3)*b*ht*(1.3 + 0.5*sin(uTm*2.0 + n*30.0));
+      c = mix(c, c*0.42 + vec3(0.02,0.05,0.07), w*0.85); c = mix(c, vec3(0.10,0.24,0.34), w*smoothstep(0.40, 0.50, n)*0.85); glz = max(glz, w*smoothstep(0.40, 0.50, n)*0.95);
+      float cr = max(1.0 - smoothstep(0.0, 0.022, abs(n - 0.47)), 0.7*(1.0 - smoothstep(0.0, 0.03, abs(m - 0.52)))); c = mix(c, vec3(0.50,0.76,0.92)*(0.72 + 0.5*n) + cr*vec3(0.20,0.16,0.12), i*0.94); c = mix(c, vec3(0.93,0.97,1.0), i*smoothstep(0.56, 0.72, m)*0.75); glz = max(glz, i*0.8*(1.0 - smoothstep(0.56, 0.72, m))); } } }
+  else if (M == 2) { vec2 S = vec2(0.66, 0.34), q = vU/S; float r = floor(q.y); q.x = q.x*(0.86 + 0.3*h1(vec2(r, 3.0))) + 0.5*mod(r, 2.0) + h1(vec2(r, 7.0)); vec2 f = fract(q) - 0.5, id = vec2(floor(q.x), r); vec2 e = max(abs(f)*S - S*0.5 + 0.10, 0.0); float k = 1.0 - smoothstep(0.045, 0.105, length(e)); vec4 t = texture(uR, vU*0.55 + h1(id)); float hh = h1(id + 0.5);
+    vec3 b = c*(0.74 + 0.36*h1(id))*(0.66 + 0.60*t.b); b = mix(b, b*vec3(1.10,1.0,0.86), hh); c = mix(c*(0.80 + 0.2*t.b), mix(c*0.40, b, k), 0.25 + 0.75*dt); N = bump(N, k*0.032 + t.b*0.022, dt); float ms = smoothstep(0.50, 0.72, texture(uR, vG.xz*0.17 + vG.y*0.21).b + 0.22*max(-N.y, 0.0) - 0.05); c = mix(c, vec3(0.22,0.33,0.12)*(0.6 + 0.8*t.b), ms*0.42); }
+  else if (M == 3) { vec2 q = vU/vec2(0.36, 0.30); float r = floor(q.y); float y = fract(q.y), x0 = q.x + 0.5*mod(r, 2.0), x1 = q.x + 0.5*mod(r + 1.0, 2.0), g0 = fract(x0) - 0.5, g1 = fract(x1) - 0.5, e = 0.62*sqrt(max(0.0, 1.0 - 4.0*g1*g1)); bool up = y < e; float g = up ? g1 : g0, yy = up ? y + 1.0 : y; vec2 id = up ? vec2(floor(x1), r - 1.0) : vec2(floor(x0), r);
+    float lip = up ? smoothstep(0.0, 0.10, e - y) : 1.0, sh = up ? 1.0 : smoothstep(0.0, 0.34, y - e); vec4 t = texture(uR, vU*0.42 + h1(id)); vec3 b = c*(0.72 + 0.50*h1(id))*(0.72 + 0.50*t.b); b *= (0.70 + 0.34*yy)*(0.55 + 0.45*sh)*(0.86 + 0.14*lip) ; b += c*0.30*(1.0 - lip)*float(up); c = mix(c*0.92, b, dt*0.9 + 0.1*step(d, 60.0)); N = bump(N, (yy*0.045 + 0.035*(1.0 - 4.0*g*g))*1.0, dt); float ms = smoothstep(0.56, 0.74, texture(uR, vG.xz*0.23).b); c = mix(c, vec3(0.20,0.30,0.12), ms*0.40); glz = 0.10; }
+  else if (M == 4) { float n = texture(uR, vec2(vG.x + vG.z*0.8, vG.y)*0.17).b, m = texture(uR, vec2(vG.x - vG.z*0.7, vG.y*1.2)*0.41).b; c *= 0.52 + 0.55*n + 0.42*m; wrp = 0.4; }
+  else if (M == 5) { em = 1.0; }
+  else if (M == 6) { vec2 u = vec2(vU.y, vU.x*4.3); vec2 a = texture(uR, u*0.055 + vec2(-uTm*0.030, 0.0)).rg - 0.5, b = texture(uR, u*0.13 + vec2(-uTm*0.055, uTm*0.012)).rg - 0.5, e = texture(uR, u*0.34 + vec2(-uTm*0.09, -uTm*0.02)).rg - 0.5; N = normalize(vec3(0.0, -1.0, 0.0) + vec3(a.x + b.x*0.8 + e.x*0.5, 0.0, a.y + b.y*0.8 + e.y*0.5)*0.42); float dp = 1.0 - abs(vU.x);
+    float bed = texture(uR, vG.xz*0.5 + a*0.10).b; vec3 sh = vec3(0.34,0.42,0.33)*(0.55 + 0.7*bed), dk = vec3(0.045,0.20,0.25); c = mix(sh, dk, smoothstep(0.05, 0.62, dp)); float fm = smoothstep(0.56, 0.70, texture(uR, u*0.22 + vec2(-uTm*0.05, a.x*0.3)).b + 0.34*smoothstep(0.20, 0.0, dp) + 0.10*smoothstep(4.6, 3.2, abs(length(vec2(vG.x - 0.8, 0.0)))) - 0.02); c = mix(c, vec3(0.90,0.95,0.97), fm*0.55); glz = 1.0 - 0.6*fm; spk = 1.0; }
+  else if (M == 8) { float n = texture(uR, vec2(vU.x*0.13, vU.y*1.15)).b, m = texture(uR, vec2(vU.x*0.55, vU.y*4.5)).b; c *= 0.52 + 0.55*n + 0.42*m; N = bump(N, (n*0.6 + m*0.4)*0.026, dt); }
+  else if (M == 9) { vec3 q = (vM & 96) != 0 ? vG*0.021 : vG*0.42; vec4 t = tri(q, vK), t2 = tri(q*2.7, vK); c *= 0.50 + 0.62*t.b + 0.36*t2.b; if (!mnt) c *= 1.0 - 0.45*smoothstep(0.15, 0.7, t.a); if (!far) { N = bump(N, t.b*0.10 + t2.b*0.035, dt); float ms = smoothstep(0.35, 0.80, -N.y)*smoothstep(0.38, 0.60, t.b); c = mix(c, vec3(0.24,0.37,0.12)*(0.55 + 0.9*t2.b), ms*0.75); } else if (mnt) { float sn = smoothstep(0.62, 0.80, vC.r + 0.25*(t2.b - 0.5) + 0.35*(-N.y - 0.55)); c = mix(vC*(0.62 + 0.40*t.b + 0.30*t2.b), vec3(0.93,0.96,1.0), sn); N = normalize(N + vec3(t.r - 0.5, 0.0, t.g - 0.5)*0.5); } }
+  else if (M == 10) { c = vC*(1.05 + 0.35*sin(uTm*1.6 + vG.x*0.7 + vG.y))*(1.0 + 0.7*uWt.z); em = 2.0; }
+  else if (M == 11) { vec4 t = texture(uR, vU*0.22), s = texture(uR, vU*0.9); c *= 0.80 + 0.22*t.b + 0.12*s.b; c = mix(c, c*vec3(0.66,0.62,0.52), 0.60*smoothstep(1.35, 0.75, vU.y + (t.b - 0.5)*0.9)); ao = 1.0 - 0.32*smoothstep(2.55, 3.15, vU.y)*(1.0 - step(3.2, vU.y)); N = bump(N, t.b*0.02 + s.b*0.012, dt); }
+  else if (M == 12) { vec2 q = vec2(vU.x - 0.5, vU.y - 0.42)*vec2(0.95, 4.4); float r = length(q), a = atan(q.y, q.x), sr = 0.26*(0.62 + 0.38*pow(abs(cos(a*2.0)), 3.0)); float gd = max(smoothstep(0.02, 0.0, abs(abs(vU.x - 0.5) - 0.42) - 0.022), max(smoothstep(0.02, 0.0, r - sr), smoothstep(0.02, 0.0, abs(r - 0.33) - 0.014))); vec3 cl = c*(0.8 + 0.4*texture(uR, vU*vec2(1.0, 4.0)).b); c = mix(cl, vec3(0.95,0.72,0.30), gd); met = gd*0.5; wrp = 0.3; }
+  else if (M == 13) { met = 1.0; glz = 0.25; c *= 0.8 + 0.4*texture(uR, vG.xy*0.8 + vG.z).b; }
+  else if (M == 14) { float a = texture(uR, vec2(vU.x*0.35, vU.y*0.45 - uTm*0.16)).b, b = texture(uR, vec2(vU.x*0.9 + 0.3, vU.y*1.1 - uTm*0.34)).b, e = 1.0 - abs(vU.x - 0.5)*2.0; if (e < (a*0.7 + b*0.3)*0.75*vU.y + 0.04 || vU.y > 0.90 + 0.1*b) discard; c = mix(vec3(0.60,0.80,0.93), vec3(1.0), smoothstep(0.35, 0.62, a*0.5 + b*0.5)); wrp = 0.8; }
+  else { c *= 0.86 + 0.28*texture(uR, vG.xz*0.4 + vG.y*0.3).b; glz = 0.05; }
+  if (uWt.x > 0.01 && M != 6 && M != 14 && em < 0.5) { float up = smoothstep(0.55, 0.95, -N.y); if (M == 1) { float pth = texture(uGm, (vG.xz - uH.xy)/uH.z).r, n = texture(uR, vG.xz*0.115 + 0.3).b*0.7 + texture(uR, vG.xz*0.37).b*0.3, lo = mix(0.60, 0.50, smoothstep(0.4, 0.6, pth)), pd = uWt.x*smoothstep(lo, lo + 0.08, n)*up; c *= 1.0 - 0.34*uWt.x; c = mix(c, c*0.45, pd); glz = max(glz, pd*0.95); if (pd > 0.05) { vec2 rp = vec2(texture(uR, vG.xz*1.7 + uTm*0.31).b, texture(uR, vG.xz*1.7 - uTm*0.27 + 0.5).b) - 0.5; N = normalize(N + vec3(rp.x, 0.0, rp.y)*(0.05 + 0.5*uWt.y)*pd); } } else if (M != 4) { c *= 1.0 - 0.24*uWt.x; glz = max(glz, uWt.x*(M == 3 ? 0.34 : 0.16)*(0.4 + 0.6*up)); } }      // เปียกฝน: พื้นคล้ำ แอ่งน้ำสะท้อนฟ้า หลังคาเงา
+  float nl = max(dot(N, uL), 0.0), sh = far ? 1.0 : nl > 0.0 || wrp > 0.0 ? sun(normalize(vN)) : 0.0, dl = mix(nl, 0.4 + 0.6*max(dot(N, uL)*0.7 + 0.3, 0.0), wrp)*sh; float up = 0.5 - 0.5*N.y;
+  vec3 L = (mix(vec3(0.50,0.47,0.40), vec3(0.55,0.62,0.76), up)*uSa*(0.62 + 0.48*up))*ao + vec3(1.13,1.00,0.80)*uSb*dl*1.08*mix(1.0, ao, 0.35);
+  L *= uK; for (int i = 0; i < 4; i++) { if (i >= uNL) break; vec3 Lv = uLP[i].xyz - vV; float e = length(Lv), at = 1.0/(1.0 + (e*e)/(uLP[i].w*uLP[i].w)); L += uLC[i]*(0.25 + 0.75*max(dot(N, Lv/e), 0.0))*at*0.42; } L = min(L, vec3(1.05) + 0.5*L/(1.0 + 0.45*L));
+  c *= L; glz = min(1.0, glz*uRf); vec3 R = reflect(-Vd, N); float ndv = max(dot(N, Vd), 0.0);
+  if (glz > 0.01 || met > 0.0) { float e = -R.y; vec3 sk = mix(mix(uFa, uFg, 0.5)*1.06, uFa*0.72 + vec3(0.02,0.05,0.10), smoothstep(0.05, 0.8, e)); if (M == 6) sk = mix(vec3(0.07,0.13,0.07)*uSa + 0.10*uFg, sk, smoothstep(0.02, 0.30, e + 0.4*(N.x + N.z))); sk *= uK; float fr = pow(1.0 - ndv, M == 6 ? 4.0 : 3.0); c = mix(c, sk, glz*(M == 6 ? 0.10 + 0.80*fr : 0.10 + 0.62*fr)); if (met > 0.0) c = mix(c, vC*(sk*1.1 + 0.10), met*0.45*min(uRf, 1.4)); vec3 hv = normalize(uL + Vd); float s = pow(max(dot(R, uL), 0.0), M == 6 ? 220.0 : 60.0)*(M == 6 ? 2.6 : 1.1)*glz + met*0.9*pow(max(dot(N, hv), 0.0), 40.0); c += vec3(1.0,0.96,0.86)*uSb*s*uK*max(sh, 0.0)*(M == 6 ? uRf : 1.0); }
+  c += hot; vec3 fv = vV*(mnt ? 0.52 : far ? 0.46 : 1.0); if (em > 1.5) { o = vec4(fogc(c, fv*0.6), 1.0); return; }
+  if (em > 0.5) { vec2 g = abs(vU); float vg = 0.72 + 0.4*(1.0 - g.x)*(0.4 + 0.6*g.y); vec3 day = mix(vec3(0.20,0.24,0.30), mix(uFa, uFg, 0.5)*0.75, 0.25 + 0.5*pow(1.0 - ndv, 2.0)) + vec3(0.42,0.24,0.09)*vg; c = mix(day*(0.4 + 0.6*uSa), vec3(1.0, 0.72, 0.36)*(1.05 + 0.75*vg), clamp(uWt.z + 0.35*uWt.y, 0.0, 1.0)); fv *= 1.0 - 0.45*uWt.z; }
+  o = vec4(fogc(c, fv), 1.0); }`;
+  // ใบไม้: แผ่นภาพช่อใบ ลมพัด แสงลอดใบ
+  const VL_ = `#version 300 es
+precision highp float;
+layout(location=0) in vec3 aP; layout(location=1) in vec4 aN; layout(location=2) in vec4 aC; layout(location=3) in vec2 aU;
+uniform mat3 uV; uniform vec4 uProj; uniform vec2 uDep; uniform vec3 uE; uniform float uTm; uniform vec3 uW; uniform vec2 uCS; uniform vec4 uSm[3]; uniform vec3 uSd; uniform vec4 uWt; out vec3 vV; out vec3 vN; out vec3 vC; out vec2 vU; out vec3 vS;
+void main(){ vec3 p = aP; float w = aN.w, g = (sin(uTm*0.9 + aP.x*0.21 + aP.z*0.17)*0.5 + 0.5)*(1.0 + uWt.y), f = sin(uTm*2.3 + aP.x*1.9 + aP.y*1.3)*0.6 + sin(uTm*3.7 + aP.z*2.3)*0.4; p.x += w*(0.05*g + 0.030*f*(0.5 + g)); p.z += w*0.026*sin(uTm*2.9 + aP.z*1.7 + aP.x)*(0.4 + g); p.y += w*0.014*f;
+  vec3 q = p - uW; vec3 v = vec3(q.x*uCS.x - q.z*uCS.y, q.y, q.x*uCS.y + q.z*uCS.x) - uE; vV = v; vN = vec3(aN.x*uCS.x - aN.z*uCS.y, aN.y, aN.x*uCS.y + aN.z*uCS.x); vC = aC.rgb*1.6; vU = aU; vec4 s = vec4(p + uSd*0.55, 1.0); vS = vec3(dot(uSm[0], s), dot(uSm[1], s), dot(uSm[2], s));
+  vec3 v_ = uV*v; gl_Position = vec4(v_.x*uProj.x + uProj.z*v_.z, -v_.y*uProj.y - uProj.w*v_.z, v_.z*uDep.x + uDep.y, v_.z); }`;
+  const FL_ = `#version 300 es
+precision highp float; in vec3 vV; in vec3 vN; in vec3 vC; in vec2 vU; in vec3 vS; uniform vec3 uL; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform int uNL; uniform float uK; uniform sampler2D uLf; uniform float uA2; out vec4 o;
+${LIGHT_FN}
+${SHADE_FN}
+void main(){ float nr = smoothstep(0.9, 2.1, length(vV)); if (nr < 0.999 && nr < fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233)))*43758.5453)) discard; vec4 t = texture(uLf, vU); vec2 dx = dFdx(vU), dy = dFdy(vU); float l = max(0.0, 0.5*log2(max(dot(dx, dx), dot(dy, dy))*${(LN2 * 2) ** 2}.0)), a = t.a*(1.0 + 0.26*l); if (uA2 > 0.5) { a = clamp((a - 0.45)/max(fwidth(a), 0.02) + 0.5, 0.0, 1.0); if (a < 0.04) discard; } else { if (a < 0.45) discard; a = 1.0; }
+  vec3 N = normalize(vN), Vd = normalize(-vV), c = vC*t.rgb*1.12; float sh = 1.0; if (uSq.y > 0.5 && all(lessThan(abs(vS.xy - 0.5), vec2(0.495)))) sh = ${HQ ? '0.5*(texture(uSw, vS + vec3(uSq.x*0.8, 0.0, 0.0)) + texture(uSw, vS - vec3(uSq.x*0.4, uSq.x*0.7, 0.0)))' : 'texture(uSw, vS)'}; sh = mix(1.0, sh, uSq.w);
+  float up = 0.5 - 0.5*N.y, w = max(dot(N, uL)*0.72 + 0.28, 0.0); vec3 L = mix(vec3(0.34,0.36,0.30), vec3(0.56,0.64,0.74), up)*uSa*(0.60 + 0.46*up) + vec3(1.16,1.03,0.76)*uSb*w*(0.18 + 0.82*sh)*1.10; L += vec3(0.95,1.05,0.35)*uSb*pow(max(dot(-Vd, uL), 0.0), 5.0)*0.75*(0.25 + 0.75*sh);
+  L *= uK; for (int i = 0; i < 4; i++) { if (i >= uNL) break; vec3 r = uLP[i].xyz - vV; L += uLC[i]*0.34/(1.0 + dot(r, r)/(uLP[i].w*uLP[i].w)); } L = min(L, vec3(1.1) + 0.5*L/(1.0 + 0.45*L));
+  o = vec4(fogc(c*L*(1.0 - 0.14*uWt.x), vV), a); }`;
+  // ลงความลึกจากมุมดวงอาทิตย์ (ใช้ทำเงา)
+  const VD_ = `#version 300 es
+precision highp float; layout(location=0) in vec3 aP; layout(location=3) in vec2 aU; uniform vec4 uSm[3]; out vec2 vU; void main(){ vec4 s = vec4(aP, 1.0); vU = aU; gl_Position = vec4(dot(uSm[0], s)*2.0 - 1.0, dot(uSm[1], s)*2.0 - 1.0, clamp(dot(uSm[2], s)*2.0 - 0.9994, -1.0, 1.0), 1.0); }`;
+  const FD_ = `#version 300 es
+precision mediump float; void main(){}`, FDL_ = `#version 300 es
+precision mediump float; in vec2 vU; uniform sampler2D uLf; void main(){ if (textureLod(uLf, vU, 2.0).a < 0.42) discard; }`;
+  // สำรอง: ถ้าการ์ดจอแปลผิวโลกตัวเต็มไม่ผ่าน ยังต้องเห็นแผนที่
+  const F0_ = `#version 300 es
+precision highp float; in vec3 vV; in vec3 vN; in vec3 vC; uniform vec3 uL; uniform float uK; out vec4 o;
+${LIGHT_FN}
+void main(){ float d = max(dot(normalize(vN), uL), 0.0); o = vec4(fogc(vC*(uSa*0.62 + uSb*(0.18 + 0.8*d))*uK, vV), 1.0); }`;
+  // เงาในเชดเดอร์จุดต้องอ่านด้วย texture() เท่านั้น: textureLod กับ sampler2DShadow แปลเป็นของ Windows (vs_5_0) ไม่ได้ หญ้าจะหายและการ์ดจอแปลใหม่ทุกครั้งที่วาด
+  const VG = `#version 300 es
+precision highp float; precision highp sampler2D;
+layout(location=0) in vec4 aP; layout(location=1) in vec3 aC; layout(location=2) in vec4 iP; layout(location=3) in vec4 iC;
+uniform mat3 uV; uniform vec4 uProj; uniform vec2 uDep; uniform vec3 uE; uniform float uTm; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform int uNL; uniform float uK; uniform vec3 uW; uniform vec2 uCS; uniform vec4 uT; uniform vec3 uN; uniform vec4 uH; uniform sampler2D uG; uniform sampler2D uF; out vec3 vC;
+${LIGHT_FN}
+${SHADE_FN}
+void main(){ vC = vec3(0.0); gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+  vec2 wp = uT.xy + mod(iP.xz*uT.z - uT.xy + uT.z*0.5, uT.z) - uT.z*0.5, dc = abs(wp - uT.xy)/uT.z, q = wp - uW.xz; vec2 lc = vec2(q.x*uCS.x - q.y*uCS.y, q.x*uCS.y + q.y*uCS.x); if (dot(uV*(vec3(lc.x, 0.0, lc.y) - vec3(uE.x, 0.0, uE.z)), vec3(0.0, 0.0, 1.0)) < -0.8) return;
+  if (uN.z > 0.0) { vec2 dn = abs(wp - uN.xy); if (max(dn.x, dn.y) < uN.z*0.42) return; }
+  vec4 g = textureLod(uG, (wp - uH.xy)/uH.z, 0.0); if (g.b < iP.y*0.8 + 0.15) return;
+  vec4 F = vec4(0.0); if (uH.w > 0.5) { F = textureLod(uF, (wp - uH.xy)/uH.z, 0.0); if (F.a*0.95 > iP.y + 0.12 || F.r*0.75 > iP.y + 0.25 || F.b*(1.0 - F.r)*0.8 > iP.y + 0.12) return; }
+  float ice = smoothstep(0.2, 0.6, F.g + (iP.y - 0.5)*0.3*step(0.02, F.g)), brn = smoothstep(0.12, 0.6, F.r + (iP.y - 0.5)*0.3*step(0.02, F.r)), wet = F.b*(1.0 - F.r);
+  float k = iC.w*(1.0 - smoothstep(0.4, 0.49, max(dc.x, dc.y)))*(1.0 - 0.55*brn)*(1.0 - 0.45*F.a)*(1.0 - 0.3*wet)*(1.0 - 0.2*ice); if (k < 0.05) return;
+  float c = cos(iP.w), s = sin(iP.w), t = aP.w; vec3 p = aP.xyz*vec3(1.0, k, 1.0); p.xz = vec2(p.x*c + p.z*s, -p.x*s + p.z*c); vec3 b = vec3(lc.x, -g.r + 0.02 - uW.y, lc.y) - uE; float ds = length(b); p.xz *= 1.0 + ds*0.045;
+  float wv = sin(uTm*1.7 + wp.x*0.55 + wp.y*0.4)*0.6 + sin(uTm*3.1 + wp.x*1.7 - wp.y*1.1)*0.4; wv *= 1.0 - ice; p.x += wv*0.075*t*t*k; p.y += abs(wv)*0.012*t*t;
+  float n = 0.72 + 0.4*(0.5 + 0.5*sin(wp.x*0.7 + sin(wp.y*0.4)*2.0)*sin(wp.y*0.53 + wp.x*0.21));
+  vec3 w = b + p, col = aC*iC.rgb*mix(1.0, n*g.g, uT.w); col = mix(col, vec3(0.05,0.042,0.038)*(0.7 + 1.2*t), brn*0.96); col *= 1.0 - 0.4*wet; col = mix(col, mix(vec3(0.42,0.70,0.88), vec3(0.95,0.99,1.0), t)*(0.75 + 0.4*g.g*iP.y), ice*0.94); float shd = 1.0; if (uSq.y > 0.5) { vec3 h = shw(vec3(wp.x, -g.r - 0.12, wp.y)); if (all(lessThan(abs(h.xy - 0.5), vec2(0.495)))) shd = 0.25*(texture(uSw, h) + texture(uSw, h + vec3(uSq.x, 0.0, 0.0)) + texture(uSw, h + vec3(0.0, uSq.x, 0.0)) + texture(uSw, h - vec3(uSq.x, uSq.x, 0.0))); } if (uSq.z > 0.5) { vec3 h = shn(b + vec3(0.0, -0.10, 0.0)); if (all(lessThan(abs(h.xy - 0.5), vec2(0.49))) && h.z < 1.0) shd = min(shd, 0.5*(texture(uSc, h) + texture(uSc, h + vec3(0.002, 0.0015, 0.0)))); } shd = mix(1.0, shd, uSq.w); vec3 L = (uSa*0.54 + uSb*0.56*shd)*(1.0 - 0.10*uWt.x)*uK; for (int i = 0; i < 4; i++) { if (i >= uNL) break; vec3 r = uLP[i].xyz - w; L += uLC[i]*0.32/(1.0 + dot(r, r)/(uLP[i].w*uLP[i].w)); } L = min(L, vec3(1.0) + 0.5*L/(1.0 + 0.45*L));
+  vC = fogc(col*L + vec3(1.0,0.32,0.05)*step(0.78, iP.y)*t*brn*F.b*F.r*1.6*(0.7 + 0.3*sin(uTm*6.0 + wp.x*9.0)), w); vec3 v_ = uV*w; gl_Position = vec4(v_.x*uProj.x + uProj.z*v_.z, -v_.y*uProj.y - uProj.w*v_.z, v_.z*uDep.x + uDep.y, v_.z); }`;
+  const FG = `#version 300 es
+precision mediump float; in vec3 vC; out vec4 o; void main(){ o = vec4(vC, 1.0); }`;
+  // ฝนจริงในโลก: เม็ดฝนเป็นเส้นตกตามลม + น้ำกระเซ็นบนพื้น (การ์ดจอคิดตำแหน่งเองทั้งหมด วาดครั้งเดียว)
+  const VR_ = `#version 300 es
+precision highp float; precision highp sampler2D;
+uniform mat3 uV; uniform vec4 uProj; uniform vec2 uDep; uniform vec3 uE; uniform vec3 uW; uniform vec2 uCS; uniform float uTm; uniform vec4 uT; uniform vec4 uH; uniform sampler2D uG; uniform vec4 uC; uniform vec4 uPx; out vec2 vU; out float vA; flat out int vK;
+float h1(float n){ return fract(sin(n)*43758.5453); }
+vec4 pr(vec3 w){ w = uV*w; return vec4(w.x*uProj.x + uProj.z*w.z, -w.y*uProj.y - uProj.w*w.z, w.z*uDep.x + uDep.y, w.z); }
+vec3 lo(vec2 p, float y){ vec2 q = p - uW.xz; return vec3(q.x*uCS.x - q.y*uCS.y, y, q.x*uCS.y + q.y*uCS.x) - uE; }
+void main(){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vA = 0.0; float f = float(gl_InstanceID); vec2 q = vec2(gl_VertexID & 1, gl_VertexID >> 1); vU = q*2.0 - 1.0; vK = f < uT.w ? 0 : 1; vec3 r = vec3(h1(f*1.317 + 0.7), h1(f*2.173 + 3.1), h1(f*3.731 + 9.2)); vec2 wd = vec2(1.7, 0.5);
+  if (vK == 0) { float sp = 10.5 + 3.0*r.y, H = 8.5, up = H - mod(r.y*61.0 + uTm*sp, H), S = uT.z; vec2 p = uT.xy + mod(r.xz*S - wd*up/sp - uT.xy + S*0.5, S) - S*0.5; vec3 A = lo(p, -up), B = lo(p - wd*0.045, -up - sp*0.045); vec3 A_ = uV*A, B_ = uV*B; if (min(A_.z, B_.z) < 0.35) return;
+    vec4 a = pr(A), b = pr(B), c = q.y < 0.5 ? a : b; vec2 d = (b.xy/b.w - a.xy/a.w)*uPx.xy; d = normalize(d + 1e-5); float w = max(uPx.z, 0.0052*uPx.w/c.w); c.xy += vec2(-d.y, d.x)/uPx.xy*w*vU.x*c.w; gl_Position = c; vA = uC.a*(0.55 + 0.45*r.x)*smoothstep(0.9, 2.6, A_.z)*(1.0 - smoothstep(S*0.36, S*0.5, length(A.xz)))*min(1.0, 0.0085*uPx.w/c.w/uPx.z + 0.35); }
+  else { float P = 0.42 + 0.2*r.x, ph = uTm/P + r.y*9.0, cy = floor(ph), t = fract(ph), S = 13.0; vec2 hp = vec2(h1(f*1.7 + cy*0.37), h1(f*2.3 + cy*0.61))*S, p = uT.xy + mod(hp - uT.xy + S*0.5, S) - S*0.5; float g = textureLod(uG, (p - uH.xy)/uH.z, 0.0).r; bool ring = r.z > 0.5; float s = ring ? 0.03 + 0.11*t : 0.05 + 0.05*t;
+    vec3 c = lo(p, -g - uW.y - 0.02); if ((uV*c).z < 0.5) return; c += ring ? vec3(vU.x*s, 0.0, vU.y*s) : vec3(vU.x*s, -(vU.y*0.5 + 0.5)*s*1.5, 0.0); if (ring) vK = 2; gl_Position = pr(c); vA = uC.a*1.5*(1.0 - t)*(1.0 - smoothstep(4.0, 7.0, length(c.xz))); } }`;
+  const FR_ = `#version 300 es
+precision highp float; in vec2 vU; in float vA; flat in int vK; uniform vec4 uC; out vec4 o;
+void main(){ float k; if (vK == 0) k = (1.0 - abs(vU.x))*smoothstep(1.0, -0.4, vU.y)*smoothstep(-1.0, -0.8, vU.y); else if (vK == 2) { float r = length(vU); k = smoothstep(0.62, 0.86, r)*smoothstep(1.0, 0.88, r); } else { vec2 q = vec2(abs(vU.x), vU.y*0.5 + 0.5); float a = abs(q.y - (0.15 + 3.2*q.x*(1.0 - q.x*0.9))*0.75); k = smoothstep(0.16, 0.0, a)*(1.0 - q.x) + smoothstep(0.10, 0.0, length(q - vec2(0.18, 0.85))) + smoothstep(0.09, 0.0, length(q - vec2(0.62, 0.55))); k = min(k, 1.0); }
+  k *= vA; o = vec4(uC.rgb*k, k*0.55); }`;
+  return [[V_, F_], [VL_, FL_], [VD_, FD_], [VD_, FDL_], [VG, FG], [VR_, FR_], [V_, F0_]];
+}
+// สั่งการ์ดจอแปลไว้ตั้งแต่หน้าแรก (Windows ใช้เวลาเกือบวินาที) พอกดเริ่ม โลกจะขึ้นทันที · hq/n = ใช้ได้กับระดับกราฟิกและการ์ดจอรอบไหน
+const VPC = { hq: null, n: -1, P: null };
+function vilPre(HQ = !LO) { VPC.hq = HQ; VPC.n = R3.lostN; VPC.P = vilSrc(HQ).slice(0, 6).map(q => R3.prog(...q)); }
+function vilProgs(HQ) { const c = VPC; if (c.P && (c.hq !== HQ || c.n !== R3.lostN)) { if (c.n === R3.lostN) for (const p of c.P) R3.gl.deleteProgram(p.p); c.P = null; } if (!c.P) vilPre(HQ); const P = c.P; c.P = null; return P; }
+if (R3.ok) vilPre();
 function buildVillage() {
   if (VILLAGE.ready || !R3.ok) return; VILLAGE.ready = true;
   const gl = R3.gl, D = [], FO = [], HQ = !LO, sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t, mixc = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
@@ -13133,96 +13386,7 @@ function buildVillage() {
   const GND = pack(D.slice(0, nT * 12), true), SOL = pack(D.slice(nT * 12, nS * 12), true), FAR = pack(D.slice(nS * 12), true), LEF = pack(FO, false); D.length = FO.length = 0;
   VILLAGE.vtx = { ground: GND.n, solid: SOL.n, far: FAR.n, leaf: LEF.n };
   Object.assign(VILLAGE, { HT, OBS, rivZ, onBr });
-  // ---------- เชดเดอร์ของโลก ----------
-  const LIGHT_FN = `uniform vec3 uFg, uFa; uniform vec4 uSz; uniform vec4 uWt; uniform vec3 uSa, uSb;      // หมอกฝั่งแดด/ฝั่งตรงข้าม · uSz = ทิศดวงอาทิตย์ (แนวราบ) ระยะหมอก · uWt = เปียก ฝน กลางคืน · uSa/uSb = แสงฟ้า/แสงหลัก
-vec3 fogc(vec3 c, vec3 v){ float d = length(v), a = 0.5 + 0.5*dot(v.xz, uSz.xy)/max(length(v.xz), 0.01); return mix(c, mix(uFa, uFg, a*a), 1.0 - exp(-pow(d/uSz.z, 1.45))); }`;
-  // เงาจริง: uSw = เงาของฉาก (นิ่ง) uSc = เงาตัวละครและก้อนหิน (สดทุกเฟรม) · uSq = ความนุ่ม, เปิดเงาฉาก, เปิดเงาตัวละคร, ความเข้ม
-  const SHADE_FN = `uniform highp sampler2DShadow uSw, uSc; uniform vec4 uSm[3]; uniform vec4 uSn[3]; uniform vec4 uSq;
-vec3 shw(vec3 p){ vec4 q = vec4(p, 1.0); return vec3(dot(uSm[0], q), dot(uSm[1], q), dot(uSm[2], q)); }
-vec3 shn(vec3 p){ vec4 q = vec4(p, 1.0); return vec3(dot(uSn[0], q), dot(uSn[1], q), dot(uSn[2], q)); }`;
-  const V_ = `#version 300 es
-precision highp float;
-layout(location=0) in vec3 aP; layout(location=1) in vec4 aN; layout(location=2) in vec4 aC; layout(location=3) in vec2 aU;
-uniform mat3 uV; uniform vec4 uProj; uniform vec2 uDep; uniform vec3 uE; uniform float uTm; uniform vec3 uW; uniform vec2 uCS; uniform vec4 uSm[3]; out vec3 vV; out vec3 vN; out vec3 vC; out vec2 vU; out vec3 vG; out vec3 vS; out vec3 vK; flat out int vM;
-void main(){ vec3 p = aP; int m = int(aC.w*255.0 + 0.5), b = m & 31; vK = aN.xyz; if (b == 12) { float t = aU.y; p += aN.xyz*(sin(uTm*1.7 - t*4.5 + aP.x)*0.16*t + 0.10*t); }
-  vG = p; vec3 q = p - uW; vec3 w = vec3(q.x*uCS.x - q.z*uCS.y, q.y, q.x*uCS.y + q.z*uCS.x) - uE; vV = w; vN = vec3(aN.x*uCS.x - aN.z*uCS.y, aN.y, aN.x*uCS.y + aN.z*uCS.x); vC = aC.rgb*1.6; vU = aU; vM = m;
-  vec4 s = vec4(p + aN.xyz*(b == 1 ? 0.03 : 0.07), 1.0); vS = vec3(dot(uSm[0], s), dot(uSm[1], s), dot(uSm[2], s));
-  vec3 v_ = uV*w; gl_Position = vec4(v_.x*uProj.x + uProj.z*v_.z, -v_.y*uProj.y - uProj.w*v_.z, v_.z*uDep.x + uDep.y, v_.z); }`;
-  const F_ = `#version 300 es
-precision highp float; in vec3 vV; in vec3 vN; in vec3 vC; in vec2 vU; in vec3 vG; in vec3 vS; in vec3 vK; flat in int vM; uniform float uRf; uniform vec3 uL; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform int uNL; uniform sampler2D uR; uniform float uTm; uniform float uK; uniform sampler2D uF; uniform vec4 uH; uniform sampler2D uGm; out vec4 o;
-${LIGHT_FN}
-${SHADE_FN}
-const bool HQ = ${HQ};
-float h1(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1)))*43758.5); }
-float sun(vec3 N){ float s = 1.0; if (uSq.y > 0.5 && all(lessThan(abs(vS.xy - 0.5), vec2(0.495)))) { if (HQ) { float a = 6.2832*fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233)))*43758.5), c = cos(a)*uSq.x, n = sin(a)*uSq.x; mat2 R = mat2(c, n, -n, c); s = 0.0; for (int i = 0; i < 6; i++) { float t = float(i)*2.4; s += texture(uSw, vS + vec3(R*(vec2(cos(t), sin(t))*sqrt((float(i) + 0.5)/6.0)), 0.0)); } s /= 6.0; } else s = 0.5*(texture(uSw, vS) + texture(uSw, vS + vec3(uSq.x*0.7, uSq.x*0.5, 0.0))); }
-  if (uSq.z > 0.5) { vec3 q = shn(vV + N*0.03); if (all(lessThan(abs(q.xy - 0.5), vec2(0.495))) && q.z < 1.0) { float t = 0.0; for (int i = 0; i < 4; i++) t += texture(uSc, q + vec3((float(i & 1) - 0.5)*0.0022, (float(i >> 1) - 0.5)*0.0022, 0.0)); vec2 e = abs(q.xy - 0.5); s = min(s, mix(t*0.25, 1.0, smoothstep(0.42, 0.49, max(e.x, e.y)))); } } return mix(1.0, s, uSq.w); }
-vec3 bump(vec3 N, float h, float k){ if (!HQ) return N; vec3 px = dFdx(vV), py = dFdy(vV), a = cross(py, N), b = cross(N, px); float d = dot(px, a); vec3 g = sign(d)*(clamp(dFdx(h), -0.35, 0.35)*a + clamp(dFdy(h), -0.35, 0.35)*b); return normalize(max(abs(d), 1e-9)*N - g*k); }
-vec4 tri(vec3 p, vec3 n){ n = n*n; n *= n; n /= n.x + n.y + n.z + 1e-4; vec4 c = texture(uR, p.xz)*n.y; if (HQ || n.y < 0.6) c += texture(uR, p.zy)*n.x + texture(uR, p.xy)*n.z; else c /= max(n.y, 0.3); return c; }
-void main(){ int M = vM & 31; bool far = (vM & 32) != 0, mnt = (vM & 64) != 0;
-  vec3 N = normalize(vN), Vd = normalize(-vV), c = vC; float d = length(vV), em = 0.0, glz = 0.0, met = 0.0, ao = 1.0, wrp = 0.0, spk = 0.0, dt = 1.0 - smoothstep(16.0, 46.0, d); if (dot(N, Vd) < 0.0 && M != 4 && M != 1) N = -N; vec3 hot = vec3(0.0), add = vec3(0.0);
-  if (M == 1) { vec4 G = texture(uGm, (vG.xz - uH.xy)/uH.z); float n = texture(uR, vG.xz*0.055).b, m = texture(uR, vG.xz*0.31).b, l = texture(uR, vG.xz*0.013 + 0.4).b; ao = 0.45 + 0.55*G.b;
-    c *= 0.60 + 0.42*n + 0.46*m; c = mix(c, c*vec3(1.42,1.16,0.72), smoothstep(0.42, 0.72, l*0.6 + n*0.4)*0.75); c = mix(c, c*vec3(0.72,0.98,0.86), smoothstep(0.52, 0.32, l)*0.6);
-    float st = smoothstep(0.10, 0.30, 1.0 + N.y); if (st > 0.0) { vec4 r = texture(uR, vG.xz*0.12 + vG.y*0.05); c = mix(c, vec3(0.44,0.42,0.40)*(0.45 + 0.95*r.b), st*smoothstep(0.35, 0.6, r.b + st*0.4)); }
-    float pm = smoothstep(0.44, 0.56, G.r + (n - 0.5)*0.26 + (m - 0.5)*0.22);
-    if (pm > 0.0) { vec4 s = texture(uR, vG.xz*0.30), t = texture(uR, vG.xz*0.95); vec3 dirt = vec3(0.47,0.355,0.235)*(0.55 + 0.50*t.b + 0.35*n), sl = mix(vec3(0.60,0.56,0.50), vec3(0.52,0.53,0.56), smoothstep(0.35, 0.65, texture(uR, vG.xz*0.075).b))*(0.52 + 0.80*s.b); float k = smoothstep(0.50, 0.74, G.r + (s.b - 0.5)*0.5 + (n - 0.5)*0.35)*dt*(1.0 - 0.85*smoothstep(0.10, 0.55, s.a)); c = mix(c, mix(dirt, sl, k*0.85), pm); N = normalize(N + vec3(s.r - 0.5, 0.0, s.g - 0.5)*0.75*k*pm); ao *= mix(1.0, 0.72 + 0.28*smoothstep(0.44, 0.75, G.r), pm); }
-    float bk = smoothstep(0.30, 0.55, G.g + (m - 0.5)*0.35); if (bk > 0.0) { vec4 s = texture(uR, vG.xz*0.55); vec3 sd = mix(vec3(0.62,0.53,0.38), vec3(0.40,0.40,0.38)*(0.6 + 0.9*s.b), smoothstep(0.45, 0.62, s.b + n*0.2 - 0.1))*(0.7 + 0.5*m); c = mix(c, sd*mix(1.0, 0.50, smoothstep(0.75, 1.0, G.g)), bk); glz = 0.22*smoothstep(0.6, 0.95, G.g); }
-    // รอยพลังบนพื้น: R = ไหม้ (B ร่วม = ยังร้อน) G = น้ำแข็ง B = เปียก A = ดินเปลือย
-    if (uH.w > 0.5) { vec4 F = texture(uF, (vG.xz - uH.xy)/uH.z); if (F.r + F.g + F.b + F.a > 0.01) {
-      float n = texture(uR, vG.xz*0.21).b, m = texture(uR, vG.xz*0.83).b, q = (n - 0.5)*0.55 + (m - 0.5)*0.3, wet = F.b*(1.0 - F.r), ht = F.b*F.r;
-      float b = smoothstep(0.3, 0.55, F.r + q*step(0.02, F.r)), i = smoothstep(0.3, 0.48, F.g + q*step(0.02, F.g)), w = smoothstep(0.32, 0.55, wet + q*step(0.02, wet)), a = smoothstep(0.32, 0.6, F.a + q*step(0.02, F.a));
-      c = mix(c, vec3(0.36,0.25,0.15)*(0.45 + 1.1*m), a*0.92); float ck = 1.0 - smoothstep(0.0, 0.035, abs(n - 0.5)); c *= 1.0 - 0.6*a*ck;
-      c = mix(c, vec3(0.075,0.062,0.055)*(0.5 + 1.3*m), b*0.95); vec2 g2 = mat2(0.8,0.6,-0.6,0.8)*vG.xz; float n2 = texture(uR, g2*0.31).b, n3 = texture(uR, g2*0.067 + 0.3).b; hot = vec3(1.0,0.30,0.05)*(1.0 - smoothstep(0.0, 0.045, abs(n2 - 0.5)))*smoothstep(0.38, 0.62, n3*0.7 + m*0.3)*b*ht*(1.3 + 0.5*sin(uTm*2.0 + n*30.0));
-      c = mix(c, c*0.42 + vec3(0.02,0.05,0.07), w*0.85); c = mix(c, vec3(0.10,0.24,0.34), w*smoothstep(0.40, 0.50, n)*0.85); glz = max(glz, w*smoothstep(0.40, 0.50, n)*0.95);
-      float cr = max(1.0 - smoothstep(0.0, 0.022, abs(n - 0.47)), 0.7*(1.0 - smoothstep(0.0, 0.03, abs(m - 0.52)))); c = mix(c, vec3(0.50,0.76,0.92)*(0.72 + 0.5*n) + cr*vec3(0.20,0.16,0.12), i*0.94); c = mix(c, vec3(0.93,0.97,1.0), i*smoothstep(0.56, 0.72, m)*0.75); glz = max(glz, i*0.8*(1.0 - smoothstep(0.56, 0.72, m))); } } }
-  else if (M == 2) { vec2 S = vec2(0.66, 0.34), q = vU/S; float r = floor(q.y); q.x = q.x*(0.86 + 0.3*h1(vec2(r, 3.0))) + 0.5*mod(r, 2.0) + h1(vec2(r, 7.0)); vec2 f = fract(q) - 0.5, id = vec2(floor(q.x), r); vec2 e = max(abs(f)*S - S*0.5 + 0.10, 0.0); float k = 1.0 - smoothstep(0.045, 0.105, length(e)); vec4 t = texture(uR, vU*0.55 + h1(id)); float hh = h1(id + 0.5);
-    vec3 b = c*(0.74 + 0.36*h1(id))*(0.66 + 0.60*t.b); b = mix(b, b*vec3(1.10,1.0,0.86), hh); c = mix(c*(0.80 + 0.2*t.b), mix(c*0.40, b, k), 0.25 + 0.75*dt); N = bump(N, k*0.032 + t.b*0.022, dt); float ms = smoothstep(0.50, 0.72, texture(uR, vG.xz*0.17 + vG.y*0.21).b + 0.22*max(-N.y, 0.0) - 0.05); c = mix(c, vec3(0.22,0.33,0.12)*(0.6 + 0.8*t.b), ms*0.42); }
-  else if (M == 3) { vec2 q = vU/vec2(0.36, 0.30); float r = floor(q.y); float y = fract(q.y), x0 = q.x + 0.5*mod(r, 2.0), x1 = q.x + 0.5*mod(r + 1.0, 2.0), g0 = fract(x0) - 0.5, g1 = fract(x1) - 0.5, e = 0.62*sqrt(max(0.0, 1.0 - 4.0*g1*g1)); bool up = y < e; float g = up ? g1 : g0, yy = up ? y + 1.0 : y; vec2 id = up ? vec2(floor(x1), r - 1.0) : vec2(floor(x0), r);
-    float lip = up ? smoothstep(0.0, 0.10, e - y) : 1.0, sh = up ? 1.0 : smoothstep(0.0, 0.34, y - e); vec4 t = texture(uR, vU*0.42 + h1(id)); vec3 b = c*(0.72 + 0.50*h1(id))*(0.72 + 0.50*t.b); b *= (0.70 + 0.34*yy)*(0.55 + 0.45*sh)*(0.86 + 0.14*lip) ; b += c*0.30*(1.0 - lip)*float(up); c = mix(c*0.92, b, dt*0.9 + 0.1*step(d, 60.0)); N = bump(N, (yy*0.045 + 0.035*(1.0 - 4.0*g*g))*1.0, dt); float ms = smoothstep(0.56, 0.74, texture(uR, vG.xz*0.23).b); c = mix(c, vec3(0.20,0.30,0.12), ms*0.40); glz = 0.10; }
-  else if (M == 4) { float n = texture(uR, vec2(vG.x + vG.z*0.8, vG.y)*0.17).b, m = texture(uR, vec2(vG.x - vG.z*0.7, vG.y*1.2)*0.41).b; c *= 0.52 + 0.55*n + 0.42*m; wrp = 0.4; }
-  else if (M == 5) { em = 1.0; }
-  else if (M == 6) { vec2 u = vec2(vU.y, vU.x*4.3); vec2 a = texture(uR, u*0.055 + vec2(-uTm*0.030, 0.0)).rg - 0.5, b = texture(uR, u*0.13 + vec2(-uTm*0.055, uTm*0.012)).rg - 0.5, e = texture(uR, u*0.34 + vec2(-uTm*0.09, -uTm*0.02)).rg - 0.5; N = normalize(vec3(0.0, -1.0, 0.0) + vec3(a.x + b.x*0.8 + e.x*0.5, 0.0, a.y + b.y*0.8 + e.y*0.5)*0.42); float dp = 1.0 - abs(vU.x);
-    float bed = texture(uR, vG.xz*0.5 + a*0.10).b; vec3 sh = vec3(0.34,0.42,0.33)*(0.55 + 0.7*bed), dk = vec3(0.045,0.20,0.25); c = mix(sh, dk, smoothstep(0.05, 0.62, dp)); float fm = smoothstep(0.56, 0.70, texture(uR, u*0.22 + vec2(-uTm*0.05, a.x*0.3)).b + 0.34*smoothstep(0.20, 0.0, dp) + 0.10*smoothstep(4.6, 3.2, abs(length(vec2(vG.x - 0.8, 0.0)))) - 0.02); c = mix(c, vec3(0.90,0.95,0.97), fm*0.55); glz = 1.0 - 0.6*fm; spk = 1.0; }
-  else if (M == 8) { float n = texture(uR, vec2(vU.x*0.13, vU.y*1.15)).b, m = texture(uR, vec2(vU.x*0.55, vU.y*4.5)).b; c *= 0.52 + 0.55*n + 0.42*m; N = bump(N, (n*0.6 + m*0.4)*0.026, dt); }
-  else if (M == 9) { vec3 q = (vM & 96) != 0 ? vG*0.021 : vG*0.42; vec4 t = tri(q, vK), t2 = tri(q*2.7, vK); c *= 0.50 + 0.62*t.b + 0.36*t2.b; if (!mnt) c *= 1.0 - 0.45*smoothstep(0.15, 0.7, t.a); if (!far) { N = bump(N, t.b*0.10 + t2.b*0.035, dt); float ms = smoothstep(0.35, 0.80, -N.y)*smoothstep(0.38, 0.60, t.b); c = mix(c, vec3(0.24,0.37,0.12)*(0.55 + 0.9*t2.b), ms*0.75); } else if (mnt) { float sn = smoothstep(0.62, 0.80, vC.r + 0.25*(t2.b - 0.5) + 0.35*(-N.y - 0.55)); c = mix(vC*(0.62 + 0.40*t.b + 0.30*t2.b), vec3(0.93,0.96,1.0), sn); N = normalize(N + vec3(t.r - 0.5, 0.0, t.g - 0.5)*0.5); } }
-  else if (M == 10) { c = vC*(1.05 + 0.35*sin(uTm*1.6 + vG.x*0.7 + vG.y))*(1.0 + 0.7*uWt.z); em = 2.0; }
-  else if (M == 11) { vec4 t = texture(uR, vU*0.22), s = texture(uR, vU*0.9); c *= 0.80 + 0.22*t.b + 0.12*s.b; c = mix(c, c*vec3(0.66,0.62,0.52), 0.60*smoothstep(1.35, 0.75, vU.y + (t.b - 0.5)*0.9)); ao = 1.0 - 0.32*smoothstep(2.55, 3.15, vU.y)*(1.0 - step(3.2, vU.y)); N = bump(N, t.b*0.02 + s.b*0.012, dt); }
-  else if (M == 12) { vec2 q = vec2(vU.x - 0.5, vU.y - 0.42)*vec2(0.95, 4.4); float r = length(q), a = atan(q.y, q.x), sr = 0.26*(0.62 + 0.38*pow(abs(cos(a*2.0)), 3.0)); float gd = max(smoothstep(0.02, 0.0, abs(abs(vU.x - 0.5) - 0.42) - 0.022), max(smoothstep(0.02, 0.0, r - sr), smoothstep(0.02, 0.0, abs(r - 0.33) - 0.014))); vec3 cl = c*(0.8 + 0.4*texture(uR, vU*vec2(1.0, 4.0)).b); c = mix(cl, vec3(0.95,0.72,0.30), gd); met = gd*0.5; wrp = 0.3; }
-  else if (M == 13) { met = 1.0; glz = 0.25; c *= 0.8 + 0.4*texture(uR, vG.xy*0.8 + vG.z).b; }
-  else if (M == 14) { float a = texture(uR, vec2(vU.x*0.35, vU.y*0.45 - uTm*0.16)).b, b = texture(uR, vec2(vU.x*0.9 + 0.3, vU.y*1.1 - uTm*0.34)).b, e = 1.0 - abs(vU.x - 0.5)*2.0; if (e < (a*0.7 + b*0.3)*0.75*vU.y + 0.04 || vU.y > 0.90 + 0.1*b) discard; c = mix(vec3(0.60,0.80,0.93), vec3(1.0), smoothstep(0.35, 0.62, a*0.5 + b*0.5)); wrp = 0.8; }
-  else { c *= 0.86 + 0.28*texture(uR, vG.xz*0.4 + vG.y*0.3).b; glz = 0.05; }
-  if (uWt.x > 0.01 && M != 6 && M != 14 && em < 0.5) { float up = smoothstep(0.55, 0.95, -N.y); if (M == 1) { float pth = texture(uGm, (vG.xz - uH.xy)/uH.z).r, n = texture(uR, vG.xz*0.115 + 0.3).b*0.7 + texture(uR, vG.xz*0.37).b*0.3, lo = mix(0.60, 0.50, smoothstep(0.4, 0.6, pth)), pd = uWt.x*smoothstep(lo, lo + 0.08, n)*up; c *= 1.0 - 0.34*uWt.x; c = mix(c, c*0.45, pd); glz = max(glz, pd*0.95); if (pd > 0.05) { vec2 rp = vec2(texture(uR, vG.xz*1.7 + uTm*0.31).b, texture(uR, vG.xz*1.7 - uTm*0.27 + 0.5).b) - 0.5; N = normalize(N + vec3(rp.x, 0.0, rp.y)*(0.05 + 0.5*uWt.y)*pd); } } else if (M != 4) { c *= 1.0 - 0.24*uWt.x; glz = max(glz, uWt.x*(M == 3 ? 0.34 : 0.16)*(0.4 + 0.6*up)); } }      // เปียกฝน: พื้นคล้ำ แอ่งน้ำสะท้อนฟ้า หลังคาเงา
-  float nl = max(dot(N, uL), 0.0), sh = far ? 1.0 : nl > 0.0 || wrp > 0.0 ? sun(normalize(vN)) : 0.0, dl = mix(nl, 0.4 + 0.6*max(dot(N, uL)*0.7 + 0.3, 0.0), wrp)*sh; float up = 0.5 - 0.5*N.y;
-  vec3 L = (mix(vec3(0.50,0.47,0.40), vec3(0.55,0.62,0.76), up)*uSa*(0.62 + 0.48*up))*ao + vec3(1.13,1.00,0.80)*uSb*dl*1.08*mix(1.0, ao, 0.35);
-  L *= uK; for (int i = 0; i < 4; i++) { if (i >= uNL) break; vec3 Lv = uLP[i].xyz - vV; float e = length(Lv), at = 1.0/(1.0 + (e*e)/(uLP[i].w*uLP[i].w)); L += uLC[i]*(0.25 + 0.75*max(dot(N, Lv/e), 0.0))*at*0.42; } L = min(L, vec3(1.05) + 0.5*L/(1.0 + 0.45*L));
-  c *= L; glz = min(1.0, glz*uRf); vec3 R = reflect(-Vd, N); float ndv = max(dot(N, Vd), 0.0);
-  if (glz > 0.01 || met > 0.0) { float e = -R.y; vec3 sk = mix(mix(uFa, uFg, 0.5)*1.06, uFa*0.72 + vec3(0.02,0.05,0.10), smoothstep(0.05, 0.8, e)); if (M == 6) sk = mix(vec3(0.07,0.13,0.07)*uSa + 0.10*uFg, sk, smoothstep(0.02, 0.30, e + 0.4*(N.x + N.z))); sk *= uK; float fr = pow(1.0 - ndv, M == 6 ? 4.0 : 3.0); c = mix(c, sk, glz*(M == 6 ? 0.10 + 0.80*fr : 0.10 + 0.62*fr)); if (met > 0.0) c = mix(c, vC*(sk*1.1 + 0.10), met*0.45*min(uRf, 1.4)); vec3 hv = normalize(uL + Vd); float s = pow(max(dot(R, uL), 0.0), M == 6 ? 220.0 : 60.0)*(M == 6 ? 2.6 : 1.1)*glz + met*0.9*pow(max(dot(N, hv), 0.0), 40.0); c += vec3(1.0,0.96,0.86)*uSb*s*uK*max(sh, 0.0)*(M == 6 ? uRf : 1.0); }
-  c += hot; vec3 fv = vV*(mnt ? 0.52 : far ? 0.46 : 1.0); if (em > 1.5) { o = vec4(fogc(c, fv*0.6), 1.0); return; }
-  if (em > 0.5) { vec2 g = abs(vU); float vg = 0.72 + 0.4*(1.0 - g.x)*(0.4 + 0.6*g.y); vec3 day = mix(vec3(0.20,0.24,0.30), mix(uFa, uFg, 0.5)*0.75, 0.25 + 0.5*pow(1.0 - ndv, 2.0)) + vec3(0.42,0.24,0.09)*vg; c = mix(day*(0.4 + 0.6*uSa), vec3(1.0, 0.72, 0.36)*(1.05 + 0.75*vg), clamp(uWt.z + 0.35*uWt.y, 0.0, 1.0)); fv *= 1.0 - 0.45*uWt.z; }
-  o = vec4(fogc(c, fv), 1.0); }`;
-  // ใบไม้: แผ่นภาพช่อใบ ลมพัด แสงลอดใบ
-  const VL_ = `#version 300 es
-precision highp float;
-layout(location=0) in vec3 aP; layout(location=1) in vec4 aN; layout(location=2) in vec4 aC; layout(location=3) in vec2 aU;
-uniform mat3 uV; uniform vec4 uProj; uniform vec2 uDep; uniform vec3 uE; uniform float uTm; uniform vec3 uW; uniform vec2 uCS; uniform vec4 uSm[3]; uniform vec3 uSd; uniform vec4 uWt; out vec3 vV; out vec3 vN; out vec3 vC; out vec2 vU; out vec3 vS;
-void main(){ vec3 p = aP; float w = aN.w, g = (sin(uTm*0.9 + aP.x*0.21 + aP.z*0.17)*0.5 + 0.5)*(1.0 + uWt.y), f = sin(uTm*2.3 + aP.x*1.9 + aP.y*1.3)*0.6 + sin(uTm*3.7 + aP.z*2.3)*0.4; p.x += w*(0.05*g + 0.030*f*(0.5 + g)); p.z += w*0.026*sin(uTm*2.9 + aP.z*1.7 + aP.x)*(0.4 + g); p.y += w*0.014*f;
-  vec3 q = p - uW; vec3 v = vec3(q.x*uCS.x - q.z*uCS.y, q.y, q.x*uCS.y + q.z*uCS.x) - uE; vV = v; vN = vec3(aN.x*uCS.x - aN.z*uCS.y, aN.y, aN.x*uCS.y + aN.z*uCS.x); vC = aC.rgb*1.6; vU = aU; vec4 s = vec4(p + uSd*0.55, 1.0); vS = vec3(dot(uSm[0], s), dot(uSm[1], s), dot(uSm[2], s));
-  vec3 v_ = uV*v; gl_Position = vec4(v_.x*uProj.x + uProj.z*v_.z, -v_.y*uProj.y - uProj.w*v_.z, v_.z*uDep.x + uDep.y, v_.z); }`;
-  const FL_ = `#version 300 es
-precision highp float; in vec3 vV; in vec3 vN; in vec3 vC; in vec2 vU; in vec3 vS; uniform vec3 uL; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform int uNL; uniform float uK; uniform sampler2D uLf; uniform float uA2; out vec4 o;
-${LIGHT_FN}
-${SHADE_FN}
-void main(){ float nr = smoothstep(0.9, 2.1, length(vV)); if (nr < 0.999 && nr < fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233)))*43758.5453)) discard; vec4 t = texture(uLf, vU); vec2 dx = dFdx(vU), dy = dFdy(vU); float l = max(0.0, 0.5*log2(max(dot(dx, dx), dot(dy, dy))*${(LN2 * 2) ** 2}.0)), a = t.a*(1.0 + 0.26*l); if (uA2 > 0.5) { a = clamp((a - 0.45)/max(fwidth(a), 0.02) + 0.5, 0.0, 1.0); if (a < 0.04) discard; } else { if (a < 0.45) discard; a = 1.0; }
-  vec3 N = normalize(vN), Vd = normalize(-vV), c = vC*t.rgb*1.12; float sh = 1.0; if (uSq.y > 0.5 && all(lessThan(abs(vS.xy - 0.5), vec2(0.495)))) sh = ${HQ ? '0.5*(texture(uSw, vS + vec3(uSq.x*0.8, 0.0, 0.0)) + texture(uSw, vS - vec3(uSq.x*0.4, uSq.x*0.7, 0.0)))' : 'texture(uSw, vS)'}; sh = mix(1.0, sh, uSq.w);
-  float up = 0.5 - 0.5*N.y, w = max(dot(N, uL)*0.72 + 0.28, 0.0); vec3 L = mix(vec3(0.34,0.36,0.30), vec3(0.56,0.64,0.74), up)*uSa*(0.60 + 0.46*up) + vec3(1.16,1.03,0.76)*uSb*w*(0.18 + 0.82*sh)*1.10; L += vec3(0.95,1.05,0.35)*uSb*pow(max(dot(-Vd, uL), 0.0), 5.0)*0.75*(0.25 + 0.75*sh);
-  L *= uK; for (int i = 0; i < 4; i++) { if (i >= uNL) break; vec3 r = uLP[i].xyz - vV; L += uLC[i]*0.34/(1.0 + dot(r, r)/(uLP[i].w*uLP[i].w)); } L = min(L, vec3(1.1) + 0.5*L/(1.0 + 0.45*L));
-  o = vec4(fogc(c*L*(1.0 - 0.14*uWt.x), vV), a); }`;
-  // ลงความลึกจากมุมดวงอาทิตย์ (ใช้ทำเงา)
-  const VD_ = `#version 300 es
-precision highp float; layout(location=0) in vec3 aP; layout(location=3) in vec2 aU; uniform vec4 uSm[3]; out vec2 vU; void main(){ vec4 s = vec4(aP, 1.0); vU = aU; gl_Position = vec4(dot(uSm[0], s)*2.0 - 1.0, dot(uSm[1], s)*2.0 - 1.0, clamp(dot(uSm[2], s)*2.0 - 0.9994, -1.0, 1.0), 1.0); }`;
-  const FD_ = `#version 300 es
-precision mediump float; void main(){}`, FDL_ = `#version 300 es
-precision mediump float; in vec2 vU; uniform sampler2D uLf; void main(){ if (textureLod(uLf, vU, 2.0).a < 0.42) discard; }`;
-  const PW = R3.prog(V_, F_), PL_ = R3.prog(VL_, FL_), PD = R3.prog(VD_, FD_), PDL = R3.prog(VD_, FDL_);
+  const VP = vilProgs(HQ), [PW, PL_, PD, PDL, PG, PR] = VP; let PW0 = null;
   // แผนที่เงาของฉาก: มีสองแผ่น · แดดขยับ = ค่อยๆ วาดแผ่นใหม่ทีละนิดหลายเฟรม (ไม่สะดุด) เสร็จแล้วค่อยสลับ
   const SHM = { M: [], n: 0, t: null, rows: null, d: null, job: null, sz: () => [0, PHONE ? 1024 : 2048, PHONE ? 1536 : 3072, 4096][GFX.lv] }, SLST = [...SOL.C.map(q => [0, q]), ...LEF.C.map(q => [1, q])], STOT = SOL.n + LEF.n;
   function shadowMap(L) {
@@ -13232,44 +13396,7 @@ precision mediump float; in vec2 vU; uniform sampler2D uLf; void main(){ if (tex
     let left = J.all ? 1e9 : STOT / (LO ? 10 : 36), cur = -1; while (J.i < SLST.length && left > 0) { const [k, q] = SLST[J.i++]; if (k !== cur) { cur = k; const P = k ? PDL : PD; gl.useProgram(P.p); gl.uniform4fv(P.u.uSm, J.r); if (k) { gl.uniform1i(P.u.uLf, 9); gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_2D, ltx); } gl.bindVertexArray((k ? LEF : SOL).v); } gl.drawArrays(gl.TRIANGLES, q.o, q.n); left -= q.n; }
     gl.disable(gl.POLYGON_OFFSET_FILL); gl.activeTexture(gl.TEXTURE0); gl.bindVertexArray(null); if (J.i >= SLST.length) { SHM.M.reverse(); SHM.t = SHM.M[0].t; SHM.rows = J.r; SHM.d = J.d; SHM.job = null; } return true;
   }
-  const VG = `#version 300 es
-precision highp float; precision highp sampler2D;
-layout(location=0) in vec4 aP; layout(location=1) in vec3 aC; layout(location=2) in vec4 iP; layout(location=3) in vec4 iC;
-uniform mat3 uV; uniform vec4 uProj; uniform vec2 uDep; uniform vec3 uE; uniform float uTm; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform int uNL; uniform float uK; uniform vec3 uW; uniform vec2 uCS; uniform vec4 uT; uniform vec3 uN; uniform vec4 uH; uniform sampler2D uG; uniform sampler2D uF; out vec3 vC;
-${LIGHT_FN}
-${SHADE_FN}
-void main(){ vC = vec3(0.0); gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
-  vec2 wp = uT.xy + mod(iP.xz*uT.z - uT.xy + uT.z*0.5, uT.z) - uT.z*0.5, dc = abs(wp - uT.xy)/uT.z, q = wp - uW.xz; vec2 lc = vec2(q.x*uCS.x - q.y*uCS.y, q.x*uCS.y + q.y*uCS.x); if (dot(uV*(vec3(lc.x, 0.0, lc.y) - vec3(uE.x, 0.0, uE.z)), vec3(0.0, 0.0, 1.0)) < -0.8) return;
-  if (uN.z > 0.0) { vec2 dn = abs(wp - uN.xy); if (max(dn.x, dn.y) < uN.z*0.42) return; }
-  vec4 g = textureLod(uG, (wp - uH.xy)/uH.z, 0.0); if (g.b < iP.y*0.8 + 0.15) return;
-  vec4 F = vec4(0.0); if (uH.w > 0.5) { F = textureLod(uF, (wp - uH.xy)/uH.z, 0.0); if (F.a*0.95 > iP.y + 0.12 || F.r*0.75 > iP.y + 0.25 || F.b*(1.0 - F.r)*0.8 > iP.y + 0.12) return; }
-  float ice = smoothstep(0.2, 0.6, F.g + (iP.y - 0.5)*0.3*step(0.02, F.g)), brn = smoothstep(0.12, 0.6, F.r + (iP.y - 0.5)*0.3*step(0.02, F.r)), wet = F.b*(1.0 - F.r);
-  float k = iC.w*(1.0 - smoothstep(0.4, 0.49, max(dc.x, dc.y)))*(1.0 - 0.55*brn)*(1.0 - 0.45*F.a)*(1.0 - 0.3*wet)*(1.0 - 0.2*ice); if (k < 0.05) return;
-  float c = cos(iP.w), s = sin(iP.w), t = aP.w; vec3 p = aP.xyz*vec3(1.0, k, 1.0); p.xz = vec2(p.x*c + p.z*s, -p.x*s + p.z*c); vec3 b = vec3(lc.x, -g.r + 0.02 - uW.y, lc.y) - uE; float ds = length(b); p.xz *= 1.0 + ds*0.045;
-  float wv = sin(uTm*1.7 + wp.x*0.55 + wp.y*0.4)*0.6 + sin(uTm*3.1 + wp.x*1.7 - wp.y*1.1)*0.4; wv *= 1.0 - ice; p.x += wv*0.075*t*t*k; p.y += abs(wv)*0.012*t*t;
-  float n = 0.72 + 0.4*(0.5 + 0.5*sin(wp.x*0.7 + sin(wp.y*0.4)*2.0)*sin(wp.y*0.53 + wp.x*0.21));
-  vec3 w = b + p, col = aC*iC.rgb*mix(1.0, n*g.g, uT.w); col = mix(col, vec3(0.05,0.042,0.038)*(0.7 + 1.2*t), brn*0.96); col *= 1.0 - 0.4*wet; col = mix(col, mix(vec3(0.42,0.70,0.88), vec3(0.95,0.99,1.0), t)*(0.75 + 0.4*g.g*iP.y), ice*0.94); float shd = 1.0; if (uSq.y > 0.5) { vec3 h = shw(vec3(wp.x, -g.r - 0.12, wp.y)); if (all(lessThan(abs(h.xy - 0.5), vec2(0.495)))) shd = 0.25*(textureLod(uSw, h, 0.0) + textureLod(uSw, h + vec3(uSq.x, 0.0, 0.0), 0.0) + textureLod(uSw, h + vec3(0.0, uSq.x, 0.0), 0.0) + textureLod(uSw, h - vec3(uSq.x, uSq.x, 0.0), 0.0)); } if (uSq.z > 0.5) { vec3 h = shn(b + vec3(0.0, -0.10, 0.0)); if (all(lessThan(abs(h.xy - 0.5), vec2(0.49))) && h.z < 1.0) shd = min(shd, 0.5*(textureLod(uSc, h, 0.0) + textureLod(uSc, h + vec3(0.002, 0.0015, 0.0), 0.0))); } shd = mix(1.0, shd, uSq.w); vec3 L = (uSa*0.54 + uSb*0.56*shd)*(1.0 - 0.10*uWt.x)*uK; for (int i = 0; i < 4; i++) { if (i >= uNL) break; vec3 r = uLP[i].xyz - w; L += uLC[i]*0.32/(1.0 + dot(r, r)/(uLP[i].w*uLP[i].w)); } L = min(L, vec3(1.0) + 0.5*L/(1.0 + 0.45*L));
-  vC = fogc(col*L + vec3(1.0,0.32,0.05)*step(0.78, iP.y)*t*brn*F.b*F.r*1.6*(0.7 + 0.3*sin(uTm*6.0 + wp.x*9.0)), w); vec3 v_ = uV*w; gl_Position = vec4(v_.x*uProj.x + uProj.z*v_.z, -v_.y*uProj.y - uProj.w*v_.z, v_.z*uDep.x + uDep.y, v_.z); }`;
-  const FG = `#version 300 es
-precision mediump float; in vec3 vC; out vec4 o; void main(){ o = vec4(vC, 1.0); }`;
-  const PG = R3.prog(VG, FG);
-  // ฝนจริงในโลก: เม็ดฝนเป็นเส้นตกตามลม + น้ำกระเซ็นบนพื้น (การ์ดจอคิดตำแหน่งเองทั้งหมด วาดครั้งเดียว)
-  const VR_ = `#version 300 es
-precision highp float; precision highp sampler2D;
-uniform mat3 uV; uniform vec4 uProj; uniform vec2 uDep; uniform vec3 uE; uniform vec3 uW; uniform vec2 uCS; uniform float uTm; uniform vec4 uT; uniform vec4 uH; uniform sampler2D uG; uniform vec4 uC; uniform vec4 uPx; out vec2 vU; out float vA; flat out int vK;
-float h1(float n){ return fract(sin(n)*43758.5453); }
-vec4 pr(vec3 w){ w = uV*w; return vec4(w.x*uProj.x + uProj.z*w.z, -w.y*uProj.y - uProj.w*w.z, w.z*uDep.x + uDep.y, w.z); }
-vec3 lo(vec2 p, float y){ vec2 q = p - uW.xz; return vec3(q.x*uCS.x - q.y*uCS.y, y, q.x*uCS.y + q.y*uCS.x) - uE; }
-void main(){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vA = 0.0; float f = float(gl_InstanceID); vec2 q = vec2(gl_VertexID & 1, gl_VertexID >> 1); vU = q*2.0 - 1.0; vK = f < uT.w ? 0 : 1; vec3 r = vec3(h1(f*1.317 + 0.7), h1(f*2.173 + 3.1), h1(f*3.731 + 9.2)); vec2 wd = vec2(1.7, 0.5);
-  if (vK == 0) { float sp = 10.5 + 3.0*r.y, H = 8.5, up = H - mod(r.y*61.0 + uTm*sp, H), S = uT.z; vec2 p = uT.xy + mod(r.xz*S - wd*up/sp - uT.xy + S*0.5, S) - S*0.5; vec3 A = lo(p, -up), B = lo(p - wd*0.045, -up - sp*0.045); vec3 A_ = uV*A, B_ = uV*B; if (min(A_.z, B_.z) < 0.35) return;
-    vec4 a = pr(A), b = pr(B), c = q.y < 0.5 ? a : b; vec2 d = (b.xy/b.w - a.xy/a.w)*uPx.xy; d = normalize(d + 1e-5); float w = max(uPx.z, 0.0052*uPx.w/c.w); c.xy += vec2(-d.y, d.x)/uPx.xy*w*vU.x*c.w; gl_Position = c; vA = uC.a*(0.55 + 0.45*r.x)*smoothstep(0.9, 2.6, A_.z)*(1.0 - smoothstep(S*0.36, S*0.5, length(A.xz)))*min(1.0, 0.0085*uPx.w/c.w/uPx.z + 0.35); }
-  else { float P = 0.42 + 0.2*r.x, ph = uTm/P + r.y*9.0, cy = floor(ph), t = fract(ph), S = 13.0; vec2 hp = vec2(h1(f*1.7 + cy*0.37), h1(f*2.3 + cy*0.61))*S, p = uT.xy + mod(hp - uT.xy + S*0.5, S) - S*0.5; float g = textureLod(uG, (p - uH.xy)/uH.z, 0.0).r; bool ring = r.z > 0.5; float s = ring ? 0.03 + 0.11*t : 0.05 + 0.05*t;
-    vec3 c = lo(p, -g - uW.y - 0.02); if ((uV*c).z < 0.5) return; c += ring ? vec3(vU.x*s, 0.0, vU.y*s) : vec3(vU.x*s, -(vU.y*0.5 + 0.5)*s*1.5, 0.0); if (ring) vK = 2; gl_Position = pr(c); vA = uC.a*1.5*(1.0 - t)*(1.0 - smoothstep(4.0, 7.0, length(c.xz))); } }`;
-  const FR_ = `#version 300 es
-precision highp float; in vec2 vU; in float vA; flat in int vK; uniform vec4 uC; out vec4 o;
-void main(){ float k; if (vK == 0) k = (1.0 - abs(vU.x))*smoothstep(1.0, -0.4, vU.y)*smoothstep(-1.0, -0.8, vU.y); else if (vK == 2) { float r = length(vU); k = smoothstep(0.62, 0.86, r)*smoothstep(1.0, 0.88, r); } else { vec2 q = vec2(abs(vU.x), vU.y*0.5 + 0.5); float a = abs(q.y - (0.15 + 3.2*q.x*(1.0 - q.x*0.9))*0.75); k = smoothstep(0.16, 0.0, a)*(1.0 - q.x) + smoothstep(0.10, 0.0, length(q - vec2(0.18, 0.85))) + smoothstep(0.09, 0.0, length(q - vec2(0.62, 0.55))); k = min(k, 1.0); }
-  k *= vA; o = vec4(uC.rgb*k, k*0.55); }`;
-  const PR = R3.prog(VR_, FR_), rvao = gl.createVertexArray();
+  const rvao = gl.createVertexArray();      // ฝนกับน้ำกระเซ็น: การ์ดจอคิดตำแหน่งเองทั้งหมด วาดครั้งเดียว
   const W0N = [240, PHONE ? 520 : 1100, 1700, 2800], W1N = [24, PHONE ? 46 : 90, 130, 220];
   R3.rain = (pj, dep) => { const L = SKY.L, F0 = AR.F, n0 = Math.round(W0N[GFX.lv] * L.rn), n1 = Math.round(W1N[GFX.lv] * L.rn); if (!n0) return 0; const c = vwAt(6.2), W1 = gl.drawingBufferWidth, H1 = gl.drawingBufferHeight, m = L.ho.map((x, i) => Math.min(1, (x * 0.55 + L.am[i] * 0.42) * 1.12 + 0.05)), P = PR; gl.useProgram(P.p); gl.uniformMatrix3fv(P.u.uV, false, VW.C); gl.uniform4f(P.u.uProj, ...pj); gl.uniform2f(P.u.uDep, ...dep); gl.uniform3f(P.u.uE, AR.ex, AR.ey, AR.ez); gl.uniform3f(P.u.uW, WK.ox, -WK.gy, WK.oz); gl.uniform2f(P.u.uCS, Math.cos(WK.yaw), Math.sin(WK.yaw)); gl.uniform1f(P.u.uTm, S.time % 600); gl.uniform4f(P.u.uT, c.x, c.z, 15, n0); gl.uniform4f(P.u.uH, HO[0], HO[1], HS, 0); gl.uniform4f(P.u.uC, ...m, 0.62); gl.uniform4f(P.u.uPx, W1 / 2, H1 / 2, 0.75 * Math.max(1, H1 / 700), pj[1] * H1 / 2);
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, hx); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(P.u.uG, 3); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.enable(gl.DEPTH_TEST); gl.bindVertexArray(rvao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n0 + n1); return 1; };
@@ -13282,7 +13409,7 @@ void main(){ float k; if (vK == 0) k = (1.0 - abs(vU.x))*smoothstep(1.0, -0.4, v
   const fl = []; { const st = [0.2, 0.42, 0.1]; for (const j of [[-0.004, 0, 0, 0], [0.004, 0, 0, 0], [0.01, -0.27, 0, 1]]) fl.push(...j, ...st); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, b = a + 0.62, r = 0.042, t = -0.27; for (const [x, y, z, c] of [[0.01, t, 0, 0.6], [0.01 + Math.cos(a) * r, t - 0.01 + Math.sin(a) * r * 0.75, -0.012, 1], [0.01 + Math.cos(b) * r, t - 0.01 + Math.sin(b) * r * 0.75, -0.012, 1]]) fl.push(x, y, z, 1, c, c, c); } }
   const flowers = n => { const o = []; for (let i = 0; i < n; i++) { const v = rnd(), c = v < 0.74 ? [0.16, 0.34, 1.05] : v < 0.9 ? [1.1, 1.05, 0.95] : [1.15, 0.85, 0.2]; o.push(rnd(), rnd(), rnd(), rr(-0.6, 0.6), ...c, 0.85 + 0.5 * rnd()); } return mk(fl, o); };
   let GR = null, G2 = null, FL = null, gLv = -1;
-  VILLAGE.free = () => { for (const G of [GND, SOL, FAR, LEF]) { gl.deleteVertexArray(G.v); gl.deleteBuffer(G.b); } for (const g of [GR, G2, FL]) if (g) { gl.deleteVertexArray(g.v); gl.deleteBuffer(g.a); gl.deleteBuffer(g.b); } for (const m of SHM.M) { gl.deleteTexture(m.t); gl.deleteFramebuffer(m.f); } for (const t of [hx, gmx, ltx]) gl.deleteTexture(t); for (const P of [PW, PL_, PD, PDL, PG, PR]) gl.deleteProgram(P.p); R3.world = R3.rain = R3.preWorld = R3.shadeRows = null; VILLAGE.ready = false; };
+  const GN0 = R3.lostN; VILLAGE.free = () => { if (GN0 === R3.lostN) { for (const G of [GND, SOL, FAR, LEF]) { gl.deleteVertexArray(G.v); gl.deleteBuffer(G.b); } for (const g of [GR, G2, FL]) if (g) { gl.deleteVertexArray(g.v); gl.deleteBuffer(g.a); gl.deleteBuffer(g.b); } for (const m of SHM.M) { gl.deleteTexture(m.t); gl.deleteFramebuffer(m.f); } for (const t of [hx, gmx, ltx]) gl.deleteTexture(t); for (const P of VP) gl.deleteProgram(P.p); gl.deleteVertexArray(rvao); } R3.world = R3.rain = R3.preWorld = R3.shadeRows = null; VILLAGE.ready = false; };
   VILLAGE.grow = lv => { if (HQ === LO) { VILLAGE.free(); return; } if (lv === gLv) return; gLv = lv; for (const g of [GR, G2, FL]) if (g) { gl.deleteVertexArray(g.v); gl.deleteBuffer(g.a); gl.deleteBuffer(g.b); } const n = GFX.blades[lv]; GR = grass(Math.round(n * 0.5)); G2 = grass(Math.round(n * 0.5)); FL = flowers(GFX.flowers[lv]); VILLAGE.tris = [(GND.n + SOL.n + FAR.n + LEF.n) / 3, GR.n / 3 * (GR.m + G2.m), FL.n / 3 * FL.m]; };
   VILLAGE.grow(GFX.lv);
   const VIS = (G, pj, E, cy, sy) => { const o = [], a = Math.hypot(1, pj[0]), b = pj[2], F = GFX.lv < 1 ? 70 : 1e9; for (const q of G.C) { const x = q.c[0] - WK.ox, z = q.c[2] - WK.oz, v = vwTo({ x: x * cy - z * sy - E[0], y: 0, z: x * sy + z * cy - E[2] }), X = v.x, Z = v.z; if (Z + q.r + 4 * Math.abs(VW.C[5]) < 0.1 || Math.abs(X * pj[0] + b * Z) - Z > (q.r + 4 * Math.abs(VW.C[5])) * a * 1.05 || (q.k !== 9999 && Z - q.r > F && G !== GND)) continue; o.push([Z - q.r, q]); } return o.sort((p, q) => p[0] - q[0]); };
@@ -13293,16 +13420,17 @@ void main(){ float k; if (vK == 0) k = (1.0 - abs(vU.x))*smoothstep(1.0, -0.4, v
   R3.shadeRows = () => { const m = SHM.rows; if (!m || !SHM.sz()) return null; const c = Math.cos(WK.yaw), s = Math.sin(WK.yaw); for (let i = 0; i < 12; i += 4) { SR[i] = m[i] * c - m[i + 2] * s; SR[i + 1] = m[i + 1]; SR[i + 2] = m[i] * s + m[i + 2] * c; SR[i + 3] = m[i + 3] + SR[i] * AR.ex + m[i + 1] * (AR.ey - WK.gy) + SR[i + 2] * AR.ez + m[i] * WK.ox + m[i + 2] * WK.oz; } gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, SHM.t); gl.activeTexture(gl.TEXTURE0); return [SR, SHK(SKY.L)]; };
   R3.world = (pj, dep, Lk, nl, LP, LC, SC) => {
     const E = [AR.ex, AR.ey, AR.ez], tm = S.time % 3600, K = 1 - 0.55 * clamp(R3.dark || 0, 0, 0.9), L = SKY.L, cy = Math.cos(WK.yaw), sy = Math.sin(WK.yaw), sl = Math.hypot(L.sun.x, L.sun.z) || 1, sx = (L.sun.x * cy - L.sun.z * sy) / sl, sz = (L.sun.x * sy + L.sun.z * cy) / sl, D0 = 1 - 0.45 * clamp(R3.dark || 0, 0, 0.9), fg = L.ho.map((x, i) => (x * 0.93 + L.zn[i] * 0.05) * D0), fa = L.aw.map((x, i) => (x * 0.93 + L.zn[i] * 0.05) * D0);
-    const st = SHM.sz() ? 1 : 0, sk = SHK(L); gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, st ? SHM.t : R3.noShade()); gl.activeTexture(gl.TEXTURE11); gl.bindTexture(gl.TEXTURE_2D, SC ? SC.t : R3.noShade()); gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, gmx); gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_2D, ltx); gl.activeTexture(gl.TEXTURE0);
-    const set = P => { const U = P.u; gl.useProgram(P.p); gl.uniformMatrix3fv(U.uV, false, VW.C); gl.uniform4f(U.uProj, ...pj); gl.uniform2f(U.uDep, ...dep); gl.uniform3f(U.uE, ...E); gl.uniform3f(U.uW, WK.ox, -WK.gy, WK.oz); gl.uniform2f(U.uCS, cy, sy); gl.uniform1f(U.uTm, tm); if (U.uRf) gl.uniform1f(U.uRf, clamp(CFG.rfl / 100, 0, 2)); gl.uniform1f(U.uK, K); gl.uniform1i(U.uNL, nl); if (nl) { gl.uniform4fv(U.uLP, LP); gl.uniform3fv(U.uLC, LC); }
+    const st = SHM.sz() && SHM.t ? 1 : 0, sk = SHK(L); gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, st ? SHM.t : R3.noShade()); gl.activeTexture(gl.TEXTURE11); gl.bindTexture(gl.TEXTURE_2D, SC ? SC.t : R3.noShade()); gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, gmx); gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_2D, ltx); gl.activeTexture(gl.TEXTURE0);
+    const set = P => { let U; if (P.bad) return null; try { U = P.u; } catch (e) { P.bad = true; R3.oops('world' + VP.indexOf(P), e); return null; } gl.useProgram(P.p); gl.uniformMatrix3fv(U.uV, false, VW.C); gl.uniform4f(U.uProj, ...pj); gl.uniform2f(U.uDep, ...dep); gl.uniform3f(U.uE, ...E); gl.uniform3f(U.uW, WK.ox, -WK.gy, WK.oz); gl.uniform2f(U.uCS, cy, sy); gl.uniform1f(U.uTm, tm); if (U.uRf) gl.uniform1f(U.uRf, clamp(CFG.rfl / 100, 0, 2)); gl.uniform1f(U.uK, K); gl.uniform1i(U.uNL, nl); if (nl) { gl.uniform4fv(U.uLP, LP); gl.uniform3fv(U.uLC, LC); }
       gl.uniform3f(U.uFg, ...fg); gl.uniform3f(U.uFa, ...fa); gl.uniform4f(U.uSz, sx, sz, 96 - 36 * L.rn - 10 * L.g, 0); gl.uniform4f(U.uWt, L.wet, L.rn, L.nt, 0); gl.uniform3f(U.uSa, ...L.am); gl.uniform3f(U.uSb, ...L.ky);
-      if (U.uSw) gl.uniform1i(U.uSw, 10); if (U.uSc) gl.uniform1i(U.uSc, 11); if (U.uSm && SHM.rows) gl.uniform4fv(U.uSm, SHM.rows); if (U.uSn && SC) gl.uniform4fv(U.uSn, SC.rows); if (U.uSq) gl.uniform4f(U.uSq, 0.0011, st, SC ? 1 : 0, sk); if (U.uL) gl.uniform3f(U.uL, Lk.x, Lk.y, Lk.z); };
-    set(PG); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, hx); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(PG.u.uG, 3); const fo = FIELD.sync(gl, HO, HS) ? 1 : 0; gl.uniform1i(PG.u.uF, 4); gl.uniform4f(PG.u.uH, HO[0], HO[1], HS, fo);
+      if (U.uSw) gl.uniform1i(U.uSw, 10); if (U.uSc) gl.uniform1i(U.uSc, 11); if (U.uSm && SHM.rows) gl.uniform4fv(U.uSm, SHM.rows); if (U.uSn && SC) gl.uniform4fv(U.uSn, SC.rows); if (U.uSq) gl.uniform4f(U.uSq, 0.0011, st, SC ? 1 : 0, sk); if (U.uL) gl.uniform3f(U.uL, Lk.x, Lk.y, Lk.z); return U; };
+    const fo = FIELD.sync(gl, HO, HS) ? 1 : 0; gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, hx); gl.activeTexture(gl.TEXTURE0); let dc = 0;
     const S1 = 13, S2 = 32, c1 = vwAt(S1 * 0.42), c2 = vwAt(S2 * 0.44);      // หญ้าใกล้ก่อน: บังพื้นด้านหลังไว้ ไม่ต้องลงสีซ้ำ
-    for (const [g, c, S0, nn, q] of [[GR, c1, S1, 0, 1], [G2, c2, S2, S1, 1], [FL, c2, S2, 0, 0]]) { gl.uniform4f(PG.u.uT, c.x, c.z, S0, q); gl.uniform3f(PG.u.uN, c1.x, c1.z, nn); gl.bindVertexArray(g.v); gl.drawArraysInstanced(gl.TRIANGLES, 0, g.n, g.m); }
-    let dc = 3; set(PW); gl.uniform1i(PW.u.uR, 2); gl.uniform1i(PW.u.uF, 4); gl.uniform1i(PW.u.uGm, 8); gl.uniform4f(PW.u.uH, HO[0], HO[1], HS, fo); dc += drawG(SOL, VIS(SOL, pj, E, cy, sy)); const a2 = R3.PP.on && gl.getParameter(gl.SAMPLES) > 1;
-    set(PL_); gl.uniform1i(PL_.u.uLf, 9); gl.uniform3f(PL_.u.uSd, L.dir.x, L.dir.y, L.dir.z); gl.uniform1f(PL_.u.uA2, a2 ? 1 : 0); if (a2) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); dc += drawG(LEF, VIS(LEF, pj, E, cy, sy)); if (a2) gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
-    gl.useProgram(PW.p); dc += drawG(GND, VIS(GND, pj, E, cy, sy)); dc += drawG(FAR, VIS(FAR, pj, E, cy, sy)); return dc;
+    const Ug = set(PG); if (Ug) { gl.uniform1i(Ug.uG, 3); gl.uniform1i(Ug.uF, 4); gl.uniform4f(Ug.uH, HO[0], HO[1], HS, fo); for (const [g, c, S0, nn, q] of [[GR, c1, S1, 0, 1], [G2, c2, S2, S1, 1], [FL, c2, S2, 0, 0]]) { gl.uniform4f(Ug.uT, c.x, c.z, S0, q); gl.uniform3f(Ug.uN, c1.x, c1.z, nn); gl.bindVertexArray(g.v); gl.drawArraysInstanced(gl.TRIANGLES, 0, g.n, g.m); dc++; } }
+    let Pw = PW, Uw = set(PW); if (!Uw) { if (!PW0) VP.push(PW0 = R3.prog(...vilSrc(HQ)[6])); Pw = PW0; Uw = set(PW0); }      // ผิวโลกตัวเต็มใช้ไม่ได้: ใช้แบบเรียบ
+    if (Uw) { gl.uniform1i(Uw.uR, 2); gl.uniform1i(Uw.uF, 4); gl.uniform1i(Uw.uGm, 8); gl.uniform4f(Uw.uH, HO[0], HO[1], HS, fo); dc += drawG(SOL, VIS(SOL, pj, E, cy, sy)); } const a2 = R3.PP.on && gl.getParameter(gl.SAMPLES) > 1;
+    const Ul = set(PL_); if (Ul) { gl.uniform1i(Ul.uLf, 9); gl.uniform3f(Ul.uSd, L.dir.x, L.dir.y, L.dir.z); gl.uniform1f(Ul.uA2, a2 ? 1 : 0); if (a2) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); dc += drawG(LEF, VIS(LEF, pj, E, cy, sy)); if (a2) gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); }
+    if (Uw) { gl.useProgram(Pw.p); dc += drawG(GND, VIS(GND, pj, E, cy, sy)); dc += drawG(FAR, VIS(FAR, pj, E, cy, sy)); } return dc;
   };
 }
 // ---------- ร่องรอยพลังบนสนาม: หญ้าไหม้ ทุ่งน้ำแข็ง แอ่งน้ำ พื้นแตก ฯลฯ อยู่ 2 นาทีแล้วหญ้าค่อยๆ ขึ้นใหม่ (รีแมตช์ = หายทันที) ----------
@@ -17023,7 +17151,33 @@ function calDraw() {
 $('#tHand').addEventListener('click', calOpen); $('#calClose').addEventListener('click', () => { calClose(); menuShow(true); }); $('#calRst').addEventListener('click', () => { setHand(null); calStart(0); CAL.msg = 'กลับไปใช้ค่ากลางแล้ว'; calUI(); });
 $('#calGo').addEventListener('click', () => { if (CAL.st === 'end') calStart(0); else if (CAL.st === 'wait') { CAL.st = 'prep'; CAL.t = 3; CAL.msg = ''; CAL.bad = false; calUI(); } else calStart(CAL.i); });
 setHand(HCAL);
-if (!R3.ok) { console.warn('R3', R3.err); setTimeout(() => setStatus('เครื่องนี้ไม่รองรับภาพ 3 มิติ (WebGL2) จึงแสดงพลังแบบ 2 มิติแทน'), 4000); }
+// ================= การ์ดจอหลุด / ภาพ 3 มิติไม่ขึ้น =================
+// การ์ดจอรีเซ็ตกลางเกม: R3 ส่งของขึ้นการ์ดจอใหม่เอง ที่นี่สร้างหมู่บ้านใหม่และบอกผู้เล่น · เปิดไม่ได้เลย: บอกสาเหตุกับวิธีแก้ทั้งหน้าแรกและในเมนู พอ Chrome พร้อมก็เปิดให้เอง
+const G3 = { t: 0, name: '', soft: false };
+{ let g = null; try { g = R3.ok ? R3.gl : document.createElement('canvas').getContext('webgl'); const x = g && g.getExtension('WEBGL_debug_renderer_info'); G3.name = g ? String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER) || '') : ''; } catch (e) {}
+  G3.soft = /swiftshader|basic render|llvmpipe|software/i.test(G3.name); const m = G3.name.match(/^ANGLE \([^,]*, *(.*?)( \(0x[0-9a-f]+\))?( Direct3D.*| *,.*)?\)$/i); if (m) G3.name = m[1]; G3.name = G3.name.slice(0, 80); }
+function g3Show(h, t = '', d = '') { for (const q of document.querySelectorAll('.g3')) { q.hidden = !h; q.querySelector('b').textContent = h || ''; q.querySelector('p').textContent = t; q.querySelector('small').textContent = [d, G3.name && 'การ์ดจอ ' + G3.name].filter(Boolean).join(' · '); } }
+for (const b of document.querySelectorAll('.g3 button')) b.addEventListener('click', () => { try { sessionStorage.removeItem('hp_g3'); } catch (e) {} location.reload(); });
+const G3_HOW = PHONE ? 'ปิด Chrome แล้วเปิดใหม่ · ถ้ายังไม่ขึ้น ให้อัปเดต Chrome เป็นรุ่นล่าสุด' : 'ปิด Chrome ทุกหน้าต่างแล้วเปิดใหม่ · ถ้ายังไม่ขึ้น ไปที่เมนู ⋮ > การตั้งค่า > ระบบ แล้วเปิด "ใช้การเร่งกราฟิก" จากนั้นเปิด Chrome ใหม่';
+if (R3.ok) {
+  setTimeout(() => { try { sessionStorage.removeItem('hp_g3'); } catch (e) {} }, 15000);
+  if (G3.soft) g3Show('เกมจะช้ามากในตอนนี้', 'Chrome กำลังวาดภาพโดยไม่ใช้การ์ดจอ · ' + G3_HOW);
+  R3.onLost = () => { S.notice = 'การ์ดจอรีเซ็ต · กำลังเปิดภาพ 3 มิติใหม่'; S.noticeT = 15; clearTimeout(G3.t); G3.t = setTimeout(() => { if (R3.isLost()) { g3Show('ภาพ 3 มิติหายไป', 'การ์ดจอของเครื่องรีเซ็ตแล้วยังไม่กลับมา กดปุ่มนี้เพื่อเปิดใหม่ · หรือ' + G3_HOW); if (S.mode !== 'intro' && !DUEL.on) menuShow(true); } }, 12000); };
+  R3.onBack = () => {
+    setTimeout(() => { if (S.mode === 'cam' && TRK.w && performance.now() - TRK.reT > 20000) trkAgain('การ์ดจอรีเซ็ต'); }, 2500);      // ตัวจับมือก็ใช้การ์ดจอ: ถ้ามันไม่ได้บอกเองว่าหลุด ให้เปิดใหม่ไปพร้อมกัน
+    clearTimeout(G3.t); if (!G3.soft) g3Show(''); if (VILLAGE.ready) VILLAGE.free?.(); if (R3.lostN > 1 && GFX.lv > 0) { gfxApply(GFX.lv - 1); resize(); syncGfx(); S.notice = `การ์ดจอรีเซ็ตบ่อย · ลดกราฟิกเป็น "${GFX_TH[GFX.lv][0]}" ให้แล้ว`; S.noticeT = 4; } else { S.notice = 'ภาพ 3 มิติกลับมาแล้ว'; S.noticeT = 2; }
+    vilPre(); FIELD.T = null; for (const m of FIELD.L) FIELD.touch(m);
+  };
+} else {
+  const er = String(R3.err || ''), bad = /shader/i.test(er); console.warn('R3', er);
+  g3Show('ภาพ 3 มิติยังไม่ขึ้น', bad ? 'การ์ดจอของเครื่องนี้เตรียมภาพ 3 มิติไม่สำเร็จ ตอนนี้เล่นแบบ 2 มิติไปก่อนได้ · กดลองอีกครั้ง ถ้ายังไม่ขึ้น ถ่ายจอหน้านี้ส่งให้ผู้ทำเกม' : /block|lost|reset/i.test(er) ? 'Chrome พักภาพ 3 มิติไว้ชั่วคราวเพราะการ์ดจอเพิ่งรีเซ็ต รอสักครู่เกมจะเปิดให้เอง · ถ้าเกิน 2 นาที ให้' + G3_HOW : 'Chrome ยังไม่ได้ใช้การ์ดจอของเครื่องนี้ ตอนนี้เล่นแบบ 2 มิติไปก่อนได้ · ' + G3_HOW, er.slice(0, 200));
+  if (!bad) { const iv = setInterval(() => {      // เช็กเงียบๆ ว่า Chrome เปิดภาพ 3 มิติให้หรือยัง
+    if (document.hidden) return; let g = null; try { g = document.createElement('canvas').getContext('webgl2'); } catch (e) {} if (!g) return; clearInterval(iv); g.getExtension('WEBGL_lose_context')?.loseContext(); let n = 0; try { n = +sessionStorage.getItem('hp_g3') || 0; } catch (e) { n = 9; }
+    if (n < 2 && S.mode === 'intro' && !DUEL.code && !DUEL.on && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) { try { sessionStorage.setItem('hp_g3', n + 1); } catch (e) {} location.reload(); } else g3Show('ภาพ 3 มิติพร้อมแล้ว', 'กดปุ่มนี้เพื่อเปิด (เกมจะเริ่มที่หน้าแรกใหม่)'); }, 5000); }
+}
+// บรรทัดเล็กในเมนู: การ์ดจอ สถานะภาพ 3 มิติ และความลื่น (ถ่ายจอส่งมาแล้วรู้ทันทีว่าเครื่องเป็นอย่างไร)
+function gInf() { $('#gInf').textContent = [G3.name && 'การ์ดจอ ' + G3.name, R3.ok ? 'ภาพ 3 มิติ' + (R3.isLost() ? 'หลุด' : R3.ready() < 1 ? 'กำลังเตรียม ' + Math.round(R3.ready() * 100) + '%' : R3.bad.length ? 'ใช้ได้บางส่วน (' + R3.bad.map(q => q.slice(0, 60)).join(', ') + ')' : 'พร้อม') + (R3.lostN ? ` · รีเซ็ต ${R3.lostN} ครั้ง` : '') : 'ภาพ 3 มิติเปิดไม่ได้', Math.round(1 / Math.max(0.004, PERF.fdt)) + ' ภาพ/วินาที'].filter(Boolean).join(' · '); }
+$('#tMenu').addEventListener('click', gInf); setInterval(() => { if (!$('#pause').hidden) gInf(); }, 1000);
 window.__hp = { CAL, CAL_STEP, calFit, calAcc, WK, DUEL, DUM, toLocal, toWorld, jump, AR, MP, IMP, impactFrame, VILLAGE, R3, hands, players, S, ROI, PERF, sfx, ESND, SPI, SIG, specials, targets, EK, LINK_FX, LINK_SND, linkGeo, LOCK, ROGUE };     // ไว้ตรวจดูสถานะเกมจากหน้าต่างนักพัฒนา
 </script>
 </body>
