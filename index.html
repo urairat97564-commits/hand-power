@@ -103,6 +103,7 @@ body.intro #tiB,body.intro #tiF{display:block}
 .tU>span{display:contents}.tU>span[hidden]{display:none}
 .tU button{display:grid;justify-items:center;align-content:start;gap:5px;min-width:clamp(58px,8vh,76px);padding:0;border:0;background:none;color:#fff3d6;font:600 clamp(13px,1.75vh,16px)/1.2 Kanit,system-ui,sans-serif;text-align:center;text-shadow:0 1px 3px #000,0 0 9px #000}
 .tU .ic2{width:clamp(46px,7.2vh,66px);border-width:3px;transition:transform .18s}
+#goMus .x{opacity:0;stroke:#ff9d8a;stroke-width:3}#goMus[aria-pressed=false] .x{opacity:1}#goMus[aria-pressed=false] .ic2{filter:saturate(.35) brightness(.8)}
 @media(hover:hover){.tU button:hover .ic2{transform:translateY(-4px)}}
 .tU small{display:block;max-width:13em;margin-top:1px;font:400 clamp(11px,1.4vh,13px)/1.2 Sarabun,system-ui,sans-serif;color:#e2d8f6}
 #tiP{position:fixed;left:50%;bottom:clamp(12px,3vh,34px);width:min(230px,30vw);translate:-50%;text-align:center;font:600 13px/1.4 Kanit,system-ui,sans-serif;color:#ffe9b8;text-shadow:0 1px 3px #000,0 0 8px #000}
@@ -677,6 +678,7 @@ body:has(#dGuard:not([hidden])) #jump{bottom:calc(var(--vb,84px) + 152px)}
       <button id="goEl"><i class="ic2"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 5h14l6 8-13 15L3 13ZM3 13h26M9 5l3 8 4 15 4-15 3-8"/></svg></i><span>ธาตุ<small>1–2 คน</small></span></button>
       <button id="goMv"><i class="ic2"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 7c4.500-2 9-1.700 13 1.500C20 5.300 24.500 5 29 7v18c-4.500-2-9-1.700-13 1.500C12 23.300 7.500 23 3 25ZM16 8.500v18"/></svg></i><span>คู่มือท่า</span></button>
       <button id="goSet"><i class="ic2"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="6.500"/><path stroke-width="3.600" d="M16 3v4M16 25v4M3 16h4M25 16h4M6.800 6.800l2.900 2.900M22.300 22.300l2.900 2.900M25.200 6.800l-2.900 2.900M9.700 22.300l-2.900 2.900"/></svg></i><span>ตั้งค่า</span></button>
+      <button id="goMus" aria-pressed="true"><i class="ic2"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 24V8l14-3.500V20M12 12.500l14-3.500"/><ellipse cx="8.500" cy="24" rx="3.700" ry="2.900" transform="rotate(-18 8.500 24)"/><ellipse cx="22.500" cy="20" rx="3.700" ry="2.900" transform="rotate(-18 22.500 20)"/><path class="x" d="M4 4l24 24"/></svg></i><span>เพลง</span></button>
     </div>
     <div id="tiP" hidden role="status"><span>กำลังเปิดประตูสู่โลกเวทมนตร์…</span><i></i></div>
   </div>
@@ -791,7 +793,11 @@ body:has(#dGuard:not([hidden])) #jump{bottom:calc(var(--vb,84px) + 152px)}
   <div class="pHead"><h2>ปรับเสียง</h2><button id="sndMute" aria-pressed="false">ปิดเสียง</button></div>
   <div class="vrow"><label for="vMaster">เสียงรวม<small>ดังเบาทั้งเกม</small></label><output id="oMaster" for="vMaster"></output>
     <input id="vMaster" type="range" min="0" max="100" step="5"></div>
-  <div class="vrow"><label for="vFx">เสียงท่า<small>ลำแสง ระเบิด ท่าเฉพาะธาตุ เป้าแตก</small></label><output id="oFx" for="vFx"></output>
+  <div class="vrow"><label for="vMus">เพลง<small>หน้าแรก หมู่บ้านกลางวัน/กลางคืน ต่อสู้ ราชาเวท</small></label><output id="oMus" for="vMus"></output>
+    <input id="vMus" type="range" min="0" max="100" step="5"></div>
+  <div class="vrow"><label for="vNat">เสียงธรรมชาติ<small>นก ลม แม่น้ำ จิ้งหรีด ฝน ฟ้าร้องไกลๆ</small></label><output id="oNat" for="vNat"></output>
+    <input id="vNat" type="range" min="0" max="100" step="5"></div>
+  <div class="vrow"><label for="vFx">เสียงท่า<small>ลำแสง ระเบิด ท่าเฉพาะธาตุ ฝีเท้า ปุ่มเมนู</small></label><output id="oFx" for="vFx"></output>
     <input id="vFx" type="range" min="0" max="100" step="5"></div>
   <div class="vrow"><label for="vHum">เสียงหึ่งตอนชาร์จ<small>เสียงต่อเนื่องตอนกำมือ/รวมพลัง</small></label><output id="oHum" for="vHum"></output>
     <input id="vHum" type="range" min="0" max="100" step="5"></div>
@@ -3094,9 +3100,9 @@ function fireTex(x, y, rw, rh, f, vi, a, TX = FIRE_TX) {
 }
 use(players[0]);
 
-// ================= เสียง (สังเคราะห์ด้วย Web Audio ไม่ต้องมีไฟล์เสียง) =================
-// ระดับเสียง (0–1) จำไว้ในเครื่อง · ค่าเริ่มต้นเท่ากับเสียงเดิม
-const VOL_KEY = 'handpower.vol', VOL_DEF = { master: 0.8, fx: 1, hum: 1, mute: false };
+// ================= เสียงท่า (สังเคราะห์สดด้วย Web Audio ไม่ใช้ไฟล์เสียง) =================
+// ระดับเสียง (0–1) จำไว้ในเครื่อง · mus = เพลง nat = เสียงธรรมชาติ (ดู MUZ)
+const VOL_KEY = 'handpower.vol', VOL_DEF = { master: 0.8, fx: 1, hum: 1, mus: 0.8, nat: 0.8, mute: false }, VOLK = [['master', 'Master'], ['mus', 'Mus'], ['nat', 'Nat'], ['fx', 'Fx'], ['hum', 'Hum']];
 const VOL = (() => { try { return Object.assign({}, VOL_DEF, JSON.parse(localStorage.getItem(VOL_KEY) || '{}')); } catch (e) { return { ...VOL_DEF }; } })();
 const sfx = {
   ac: null, on: !VOL.mute, last: {},
@@ -3142,7 +3148,7 @@ const sfx = {
     const ac = this.ac; if (!ac) return; const t = ac.currentTime, k = now ? 0.001 : 0.04;
     this.out.gain.setTargetAtTime(VOL.mute ? 0 : 0.8 * (VOL.master / 0.8) ** 2, t, k);
     this.master.gain.setTargetAtTime(VOL.fx ** 2, t, k);
-    this.humBus.gain.setTargetAtTime(VOL.hum ** 2, t, k);
+    this.humBus.gain.setTargetAtTime(VOL.hum ** 2, t, k); MUZ.vol(now);
   },
   ok(name, gap) { const t = performance.now(); if (t - (this.last[name] || 0) < gap) return false; this.last[name] = t; return true; },
   jp: 1,      // ตัวคูณระดับเสียงที่สุ่มใหม่ทุกครั้งที่ปล่อยท่า (ดู go)
@@ -9085,10 +9091,10 @@ Object.assign(sfx, {
   // ฝนตก (ซ่าต่อเนื่อง + เม็ดกระทบใบไม้) · กลางคืนมีจิ้งหรีดเบาๆ · tick = เสียงเฟืองนาฬิกาตอนเร่งเวลา
   sky(rn, nt, dt) {
     const ac = this.ac; if (!ac || ac.state !== 'running') return; const t = ac.currentTime, on = this.on && !paused() ? 1 : 0;
-    if (!this.rnN) { if (rn < 0.02) { if (nt > 0.6 && on) this.crick(dt); return; } const mk = (buf, type, f, q) => { const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; const b = ac.createBiquadFilter(), g = ac.createGain(); b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.value = 0; s.connect(b); b.connect(g); g.connect(this.out); s.start(0, Math.random() * 0.8); return g; }; this.rnN = [mk(this.noise, 'highpass', 1500, 0.4), mk(this.noise, 'bandpass', 480, 0.5), mk(this.crkBuf(), 'highpass', 2600, 0.5)]; }
+    if (!this.rnN) { if (rn < 0.02) { if (nt > 0.6 && on) this.crick(dt); return; } const mk = (buf, type, f, q) => { const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; const b = ac.createBiquadFilter(), g = ac.createGain(); b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.value = 0; s.connect(b); b.connect(g); g.connect(MUZ.amb || this.out); s.start(0, Math.random() * 0.8); return g; }; this.rnN = [mk(this.noise, 'highpass', 1500, 0.4), mk(this.noise, 'bandpass', 480, 0.5), mk(this.crkBuf(), 'highpass', 2600, 0.5)]; }
     [0.075, 0.05, 0.10].forEach((v, i) => this.rnN[i].gain.setTargetAtTime(on * v * rn, t, 0.35)); if (nt > 0.6 && rn < 0.3 && on) this.crick(dt);
   },
-  crick(dt) { if ((this.crT = (this.crT ?? 1) - dt) > 0) return; this.crT = 1.1 + 2.6 * Math.random(); const f = 3900 + 700 * Math.random(), n = 3 + (Math.random() * 3 | 0); for (let i = 0; i < n; i++) setTimeout(() => this.on && this.tone('sine', f, f * 1.02, 0.035, 0.0045), i * 62); },
+  crick(dt) { if (MUZ.N.cricket?.g) return; if ((this.crT = (this.crT ?? 1) - dt) > 0) return; this.crT = 1.1 + 2.6 * Math.random(); const f = 3900 + 700 * Math.random(), n = 3 + (Math.random() * 3 | 0); for (let i = 0; i < n; i++) setTimeout(() => this.on && this.tone('sine', f, f * 1.02, 0.035, 0.0045), i * 62); },
   stars(k) { if (!this.on || k < 0.04) return; const f = 2100 + 1500 * Math.random(); this.tone('sine', f * 1.5, f * 0.55, 0.9, 0.012 * k + 0.003); if (k > 0.5) { this.tone('triangle', f, f * 0.4, 1.3, 0.010 * k); this.chime(3, 1900 + 900 * Math.random(), 0.018 * k); } },
   tick(q = 0) { this.tone('square', 1500 + 500 * q, 900, 0.02, 0.012); this.tone('sine', 2600 + 900 * q, 2600, 0.05, 0.012); },
   chime(n = 3, base = 2200, vol = 0.05) {                                                                                                     // ระฆังผลึก (ฮาร์มอนิกไม่ลงตัวเหมือนแก้ว)
@@ -9274,6 +9280,111 @@ function esnd(kind, p = 1) {
   if (kind === 'hit' && !sfx.ok('hit', 40)) return;
   const f = ESND[kind] && ESND[kind][T().k]; if (f) sfx.go(f, p);
 }
+
+// ================= เพลงประกอบและเสียงธรรมชาติ (ไฟล์ใน snd/ แต่งและสังเคราะห์ด้วย tools/music) =================
+// เพลงมีช่องเสียงของตัวเองตรงไปลำโพง (ไม่ผ่านตัวกันเสียงแตก เสียงระเบิดจึงไม่กดเพลงวูบวาบ) · โหลดเฉพาะเพลงที่ใช้ · โหลดไม่ได้ = เล่นต่อได้ตามปกติ แค่ไม่มีเพลง
+const MUZ = {
+  VER: 1, X: '', PAD: 0.4, B: {}, raw: {}, N: {}, act: [], cur: null, tk: 0, rest: 0, dk: 0, ov: 0, nt: false, hr: -1, brd: 2, owl: 9, frg: 3, hwl: 60, thu: 14, bell: 0, ft: {},
+  // ความยาวหนึ่งรอบ (วินาที · ไฟล์มีหัวท้ายเผื่อ PAD จึงวนได้ไม่มีรอยต่อ) และความดังของแต่ละเพลง
+  L: { title: 99.94904, day: 82.954, night: 90.36333, battle: 64, boss: 68.57144, wind: 16, river: 12, cricket: 12 }, G: { title: 0.72, day: 0.5, night: 0.58, battle: 0.5, boss: 0.5, win: 0.6, lose: 0.62 },
+  // แผนที่คลิปสั้นในไฟล์รวม: ชื่อ → [[เริ่ม, ยาว], …]
+  T: {fauna:{robin:[[0.0,3.286]],finch:[[3.336,2.636]],tit:[[6.022,2.95]],bee:[[9.022,2.4]],warble:[[11.472,2.386]],cuckoo:[[13.908,4.21]],dove:[[18.168,3.76]],peck:[[21.978,2.891]],swallow:[[24.919,3.024]],owl:[[27.993,5.04]],frogA:[[33.083,2.0]],frogB:[[35.133,1.62]],howl:[[36.803,7.38]],bell:[[44.233,9.36]]},steps:{g:[[0.0,0.3],[0.35,0.3],[0.7,0.3],[1.05,0.3],[1.4,0.3]],s:[[1.75,0.24],[2.04,0.24],[2.33,0.24],[2.62,0.24],[2.91,0.24]],w:[[3.2,0.5],[3.75,0.5],[4.3,0.5],[4.85,0.5],[5.4,0.5]],i:[[5.95,0.32],[6.32,0.32],[6.69,0.32],[7.06,0.32],[7.43,0.32]]},ui:{hover:[[0.0,0.35]],click:[[0.4,0.7]],back:[[1.15,0.7]],open:[[1.9,1.4]],start:[[3.35,3.0]],gem:[[6.4,0.8]],page:[[7.25,0.6]]}},
+  init() {
+    const ac = sfx.ac, G = v => { const g = ac.createGain(); g.gain.value = v; return g; }; if (!ac || this.mus) return; this.fmt();
+    this.mus = G(0); this.mus.connect(ac.destination); this.dg = G(1); this.dg.connect(this.mus); this.lp = ac.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 19000; this.lp.Q.value = 0.4; this.lp.connect(this.dg);
+    this.amb = G(0); this.amb.connect(ac.destination); this.ui = G(1); this.ui.connect(sfx.out); this.vol(true); this.load('ui');
+  },
+  vol(now) { if (!this.mus) return; const t = sfx.ac.currentTime, k = now ? 0.001 : 0.05, m = VOL.mute ? 0 : (VOL.master / 0.8) ** 2; this.mus.gain.setTargetAtTime(m * (VOL.mus / 0.8) ** 2, t, k); this.amb.gain.setTargetAtTime(m * (VOL.nat / 0.8) ** 2, t, k); this.ui.gain.setTargetAtTime(VOL.fx ** 2, t, k); },
+  // โหลด + ถอดรหัส (นอกเธรดหลัก) · มือถือถอดที่ 32 kHz ประหยัดแรมหนึ่งในสาม · .ogg ไม่ได้ = ลอง .mp3 · พลาดทั้งคู่ = ลองใหม่อีกทีในหนึ่งนาที
+  load(k) {
+    if (this.B[k]) return this.B[k]; const ac = sfx.ac, get = async x => { const w = this.raw[k + x]; delete this.raw[k + x]; const d = w && await w || await this.fetch(k, x), O = window.OfflineAudioContext, c = LO && O ? new O(2, 1, 32000) : ac; return new Promise((y, n) => { const q = c.decodeAudioData(d, y, n); q?.catch?.(n); }); };
+    return this.B[k] = get(this.X).catch(e => { if (this.X === 'mp3') throw e; return get('mp3').then(b => { this.X = 'mp3'; return b; }); }).catch(() => { setTimeout(() => { delete this.B[k]; }, 60000); return null; });
+  },
+  async fetch(k, x, o) { const r = await fetch(`snd/${k}.${x}?v=${this.VER}`, o); if (!r.ok) throw new Error('snd ' + r.status); return r.arrayBuffer(); },
+  // เตรียมไฟล์ไว้ก่อน (ความสำคัญต่ำ) แตะครั้งแรกเพลงจะดังทันที
+  pre(...L) { this.fmt(); if (navigator.connection?.saveData || VOL.mute) return; for (const k of L) this.raw[k + this.X] ||= this.fetch(k, this.X, { priority: 'low' }).catch(() => null); },
+  fmt() { if (!this.X) { let q = ''; try { q = new Audio().canPlayType('audio/ogg; codecs=opus'); } catch (e) { /* เบราว์เซอร์เก่า */ } this.X = /^(probably|maybe)$/.test(q) ? 'ogg' : 'mp3'; } },
+  // เปลี่ยนเพลง: เพลงเก่าค่อยๆ เบาลงระหว่างเพลงใหม่ค่อยๆ ดังขึ้น · เพลงที่เลิกใช้คืนแรมให้เครื่อง
+  go(k, fi = 1.4, fo = 1.6) {
+    const c = this.cur; if ((c ? c.k : null) === k) return; this.cur = null; if (c && c.s) { const t = sfx.ac.currentTime; c.o.gain.setValueAtTime(1, t); c.o.gain.linearRampToValueAtTime(0, t + fo); c.s.onended = () => { c.o.disconnect(); this.free(c.k); }; c.s.stop(t + fo + 0.1); } else if (c) this.free(c.k);
+    if (k) { const v = this.cur = { k }; this.load(k).then(b => { if (this.cur !== v) this.free(k); else if (b) this.start(v, b, fi); }); }
+  },
+  start(v, b, fi) { const ac = sfx.ac, t = ac.currentTime + 0.03, s = v.s = ac.createBufferSource(), g = ac.createGain(), o = v.o = ac.createGain(), L = this.L[v.k], [l0, l1] = this.seam(b, L); s.buffer = b; s.loop = true; s.loopStart = l0; s.loopEnd = l1; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(this.G[v.k], t + fi); s.connect(g); g.connect(o); o.connect(this.lp); s.start(t, this.PAD); v.t = t; v.L = L; },
+  // จุดต่อของลูป: เลือกตรงที่คลื่นหัวกับท้ายทับกันสนิทที่สุด (การบีบอัดทำให้สองฝั่งไม่เท่ากันเป๊ะ) จึงไม่มีเสียงแกร็ก
+  seam(b, L) { const r = b.sampleRate, a = Math.round(this.PAD * r), e = Math.round((this.PAD + L) * r), n = Math.round(0.28 * r); let bi = 0, bq = 1e9; for (let c = 0, q = new Float32Array(2 * n); c < b.numberOfChannels; c++) { const d = b.getChannelData(c); for (let i = -n; i < n; i++) { const x = d[a + i] - d[e + i], y = d[a + i + 1] - d[e + i + 1]; q[i + n] += x * x + y * y; if (c === b.numberOfChannels - 1 && q[i + n] < bq) { bq = q[i + n]; bi = i; } } } return [(a + bi) / r, (e + bi) / r]; },
+  free(k) { const c = this.cur; if (c && c.k === k || !(k in this.G) || this.keep && this.keep.includes(k)) return; delete this.B[k]; },
+  // ท่อนชนะ/แพ้: เล่นครั้งเดียวจบ
+  one(k, d = 0) { this.load(k).then(b => { if (!b || !this.ov) return; const ac = sfx.ac, s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = this.G[k]; s.connect(g); g.connect(this.mus); s.start(ac.currentTime + d); this.st = { s, g }; s.onended = () => { g.disconnect(); this.free(k); }; }); },
+  // ตอนนี้ควรเป็นเพลงไหน
+  want() {
+    if (S.mode === 'intro') return 'title'; const st = DUEL.on ? DUEL.state : ''; if (st === 'count' || st === 'fight' || CN.on && CN.kind === 'vs') return BOT.on && BOT.lv === 3 ? 'boss' : 'battle';
+    if (st === 'wait' && BOT.on) return null; if (st === 'over') return sfx.ac.currentTime - this.ov < 19 ? null : this.vil(); return this.vil();
+  },
+  vil() { const nt = SKY.L ? SKY.L.nt : 0; this.nt = nt > (this.nt ? 0.35 : 0.65); return this.nt ? 'night' : 'day'; },
+  // คลิปสั้น: f = ไฟล์รวม n = ชื่อ v = ดัง pan = ซ้าย −1 ขวา 1 · at = ตำแหน่งในหมู่บ้าน (เสียงย้ายข้างตามการหันหน้า)
+  clip(f, n, v, { bus = this.amb, pan = 0, lp = 0, rate = 1, at = null, d = 0 } = {}) {
+    const T = this.T[f][n], q0 = performance.now(); if (!T || v < 0.002) return; this.load(f).then(b => {
+      if (!b || performance.now() - q0 > 450) return;      // โหลดเพิ่งเสร็จ เสียงมาช้าเกิน = ไม่เล่น
+      const ac = sfx.ac, [a, len] = T[Math.random() * T.length | 0], s = ac.createBufferSource(), g = ac.createGain(), t = ac.currentTime + d; s.buffer = b; s.playbackRate.value = rate; g.gain.value = v; let n2 = s; if (lp) { const q = ac.createBiquadFilter(); q.type = 'lowpass'; q.frequency.value = lp; n2.connect(q); n2 = q; } n2.connect(g);
+      const P = ac.createStereoPanner ? ac.createStereoPanner() : null; if (P) { P.pan.value = at ? this.side(at) : pan; g.connect(P); P.connect(bus); } else g.connect(bus); const o = { P, at }; if (P && at) this.act.push(o); s.onended = () => { (P || g).disconnect(); const i = this.act.indexOf(o); if (i >= 0) this.act.splice(i, 1); }; s.start(t, a, len);
+    });
+  },
+  side(p) { const x = p.x - WK.x, z = p.z - WK.z, d = Math.hypot(x, z); return d < 0.5 ? 0 : clamp(Math.sin(Math.atan2(x, z) - WK.yaw - (VW.a || 0)) * 0.85, -1, 1) * Math.min(1, d / 6); },
+  // เสียงพื้นหลังที่วนตลอด: ลม แม่น้ำ จิ้งหรีด
+  bed(k, v, pan = 0) {
+    const q = this.N[k], ac = sfx.ac; if (!q) { if (v < 0.01) return; const o = this.N[k] = { v: 0 }; this.load(k).then(b => { if (!b) { setTimeout(() => { delete this.N[k]; }, 61000); return; } const s = ac.createBufferSource(), g = o.g = ac.createGain(), P = o.P = ac.createStereoPanner ? ac.createStereoPanner() : null; s.buffer = b; s.loop = true; [s.loopStart, s.loopEnd] = this.seam(b, this.L[k]); g.gain.value = 0; s.connect(g); if (P) { g.connect(P); P.connect(this.amb); } else g.connect(this.amb); s.start(0, this.PAD + Math.random() * this.L[k]); }); return; }
+    if (!q.g) return; const t = ac.currentTime; if (Math.abs(v - q.v) > 0.004 || (v === 0 && q.v)) { q.v = v; q.g.gain.setTargetAtTime(v, t, 0.5); } if (q.P && Math.abs(pan - (q.p || 0)) > 0.02) { q.p = pan; q.P.pan.setTargetAtTime(pan, t, 0.12); }
+  },
+  // ชีวิตรอบๆ หมู่บ้าน: นกตามช่วงเวลา นกฮูก กบริมน้ำ หมาป่าไกลๆ ระฆังหอคอย ฟ้าร้องตอนฝนตก
+  life(dt, k, nt, h, rn, out) {
+    const far = (r0, r1) => { const a = Math.random() * TAU, r = r0 + (r1 - r0) * Math.random(); return { x: WK.x + Math.sin(a) * r, z: WK.z + Math.cos(a) * r }; }, R = (a, b) => a + (b - a) * Math.random(), dry = rn < 0.25, C = (n, v, o) => this.clip('fauna', n, v * k, o);
+    if (nt < 0.55 && dry && (this.brd -= dt) <= 0) {
+      const dawn = h > 4.8 && h < 8.5, eve = h > 16.5, n = Math.random() < (eve ? 0.3 : 0.12) ? 'swallow' : Math.random() < 0.13 ? 'cuckoo' : Math.random() < 0.16 ? 'dove' : Math.random() < 0.08 ? 'peck' : ['robin', 'finch', 'tit', 'bee', 'warble', 'robin'][Math.random() * 6 | 0], q = /cuckoo|dove|peck/.test(n), at = far(8, 30), v = (q ? R(0.05, 0.10) : R(0.035, 0.115)) * (1 - nt), lp = v < 0.06 && !q ? 5200 : 0, rate = R(0.95, 1.06), m = q || Math.random() < 0.45 ? 1 : 2;
+      for (let i = 0; i < m; i++) C(n, v, { at, lp, rate: rate * R(0.99, 1.01), d: i * R(3, 4.6) }); this.brd = dawn ? R(0.9, 3.6) : R(2.4, 8.5) * (1 + nt); }
+    if (nt > 0.6 && dry) {
+      if ((this.owl -= dt) <= 0) { C('owl', R(0.05, 0.10), { at: far(18, 40), rate: R(0.94, 1.05) }); this.owl = R(16, 42); }
+      if ((this.hwl -= dt) <= 0) { if (out && (h > 21 || h < 4)) C('howl', 0.045, { at: far(60, 90), lp: 1500, rate: R(0.9, 1.05) }); this.hwl = R(80, 190); } }
+    if (!out) return; const dv = VILLAGE.rivZ ? Math.abs(WK.z - VILLAGE.rivZ(WK.x)) : 99; if (nt > 0.45 && dv < 24 && (this.frg -= dt) <= 0) { const x = WK.x + R(-14, 14), v = 0.075 / (1 + dv / 7); C(Math.random() < 0.6 ? 'frogA' : 'frogB', v, { at: { x, z: VILLAGE.rivZ(x) + (Math.random() < 0.5 ? -3.5 : 3.5) }, rate: R(0.88, 1.12) }); this.frg = R(0.8, 4.5); }
+    const H = Math.floor(h); if (this.hr >= 0 && H !== this.hr && H % 6 === 0 && !SKY.ff) for (let i = 0; i < 3; i++) C('bell', 0.13 / (1 + Math.hypot(WK.x + 13, WK.z - 30) / 45), { at: { x: -13, z: 30 }, d: i * 2.6 }); this.hr = H;
+    if (rn > 0.6 && (this.thu -= dt) <= 0) { this.thu = R(15, 46); if (!RM) SKY.mf = Math.max(SKY.mf, R(0.25, 0.6)); this.roll(R(0.7, 2.6), R(0.10, 0.22) * k); }
+  },
+  // ฟ้าร้องไกลๆ: ครืนเป็นระลอกแล้วจางหาย
+  roll(d, v) { const ac = sfx.ac, t = ac.currentTime + d, s = sfx.nz(), f = ac.createBiquadFilter(), g = ac.createGain(), T = 4.5; f.type = 'lowpass'; f.frequency.setValueAtTime(260, t); f.frequency.exponentialRampToValueAtTime(60, t + T); s.playbackRate.value = 0.5; g.gain.setValueAtTime(0.0001, t); let q = 0; for (let i = 0; i < 7; i++) { q += 0.18 + 0.5 * Math.random(); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, v * 5 * (0.35 + 0.65 * Math.random()) * Math.exp(-q * 0.7)), t + q); } g.gain.exponentialRampToValueAtTime(0.0001, t + T); s.connect(f); f.connect(g); g.connect(this.amb); s.start(t, Math.random()); s.stop(t + T + 0.1); s.onended = () => g.disconnect(); },
+  // ฝีเท้า: ดังตรงจังหวะที่เท้าแตะพื้นจริงของตัวละคร เปลี่ยนตามพื้น (หญ้า ทางหิน/สะพาน น้ำ น้ำแข็ง)
+  ground(x, z) { const L = VILLAGE; if (L.onBr(x, z)) return 's'; if (Math.abs(z - L.rivZ(x)) < 3.4) return 'w'; for (const m of FIELD.L) if (m.e === 5 && Math.hypot(m.x - x, m.z - z) < FIELD.rad(m)) return 'i'; return L.pathD && L.pathD(x, z) < 0.3 ? 's' : 'g'; },
+  foot(id, x, z, sp, air, v) {
+    const M = MG[id], o = this.ft[id] || (this.ft[id] = { a: 0, air: 0 }); if (!M || !VILLAGE.ready || !VILLAGE.onBr) return; const a = Math.floor((M.step || 0) * 2), hit = a !== o.a && sp > 0.06, land = o.air && !air; o.a = a; o.air = air; if (air || !(hit || land)) return;
+    const g = this.ground(x, z), q = v * (land ? 1.5 : 0.35 + 0.65 * Math.min(1, sp)), O = { bus: this.ui, at: id === 'me' ? null : { x, z }, pan: id === 'me' ? (a ? 0.12 : -0.12) : 0, rate: 0.92 + 0.16 * Math.random(), lp: v < 0.1 ? 2600 : 0 }; this.clip('steps', g, q * ({ s: 0.8, w: 1.1, i: 0.9 }[g] || 1), O); if (g !== 'w' && SKY.wet > 0.5) this.clip('steps', 'w', q * 0.3, O); if (land) this.clip('steps', g, q * 0.8, { ...O, d: 0.045 });
+  },
+  // ทุกเฟรม: ฝีเท้า · ทุก 0.1 วินาที: เพลง เสียงธรรมชาติ หลบเสียงให้ฉากสำคัญ
+  frame(now) {
+    const ac = sfx.ac; if (!ac) return; if (!this.mus) this.init(); if (ac.state !== 'running' || !this.mus) return; const out = S.mode !== 'intro' && AR.on, ps = paused();
+    if (out && !ps && !VOL.mute && this.B.steps) { this.foot('me', WK.x, WK.z, WK.sp, WK.j > 0.01, 0.16); if (DUEL.on && MG.foe) { const f = foeWorld(), d = Math.hypot(f.x - WK.x, f.z - WK.z), F = this.ft, dt = Math.max(0.004, (now - (F.t || 0)) / 1000), s = Math.hypot(f.x - (F.x ?? f.x), f.z - (F.z ?? f.z)) / dt / 4.6; F.x = f.x; F.z = f.z; F.t = now; F.s = (F.s || 0) + (Math.min(1.2, s) - (F.s || 0)) * 0.2; if (d < 18) this.foot('foe', f.x, f.z, F.s, (f.j || 0) > 0.01, 0.15 / (1 + d / 4)); } }
+    if (now - this.tk < 100) return; const dt = Math.min(1, (now - this.tk) / 1000), t = ac.currentTime; this.tk = now; if (VOL.mute || VOL.master === 0) { if (this.cur) this.go(null, 0, 0.3); return; }
+    // เพลง
+    const st = DUEL.on ? DUEL.state : ''; if (st === 'over' && S.mode !== 'intro') { if (!this.ov) { this.ov = t; this.go(null, 0, 0.7); if (VOL.mus) this.one(DUEL.ovW ? 'win' : 'lose', 0.25); } } else if (this.ov) { this.ov = 0; if (this.st) { const { g } = this.st; g.gain.setTargetAtTime(0, t, 0.25); this.st = null; } }
+    const bt = DUEL.on || tpg === 'bot' || tpg === 'duel', bs = BOT.lv === 3 && (BOT.on || tpg === 'bot'); this.keep = bt ? [bs ? 'boss' : 'battle', ...(st === 'fight' ? ['win', 'lose'] : [])] : null; for (const k in this.G) if (this.B[k]) this.free(k); if (VOL.mus && bt && this.keep && (st === 'fight' || this.cur && this.cur.s)) for (const k of this.keep) this.load(k);
+    const w = VOL.mus ? this.want() : null, c = this.cur, vk = w === 'day' || w === 'night'; if (!vk) this.rest = 0;
+    if (vk && c && c.k === w && c.s && t > c.t + 2 * c.L - 6) { this.go(null, 0, 6); this.rest = t + 34 + 40 * Math.random(); }      // หมู่บ้าน: เล่นสองรอบแล้วพัก ฟังเสียงธรรมชาติ
+    else if (!(vk && t < this.rest)) { const cv = c && vk && (c.k === 'day' || c.k === 'night'); this.go(w, cv ? 5 : w === 'battle' || w === 'boss' ? 0.25 : vk ? 3 : 1.2, cv ? 6 : 1.5); }
+    // หลบเสียง: เมนูหยุดเกม = เพลงอู้ๆ อยู่ข้างหลัง · คัตซีน/ท่าไม้ตาย = เบาลง
+    const d = ps ? 0.5 : CN.on && CN.kind !== 'vs' && CN.kind !== 'end' ? 0.5 : t < this.dk ? 0.62 : 1; if (d !== this.d) { this.dg.gain.setTargetAtTime(d, t, d < (this.d ?? 1) ? 0.12 : 0.7); this.d = d; } if (ps !== this.ps) { this.ps = ps; this.lp.frequency.setTargetAtTime(ps ? 700 : 19000, t, 0.12); }
+    // ธรรมชาติ
+    for (const o of this.act) o.P.pan.setTargetAtTime(this.side(o.at), t, 0.08); const L = SKY.L, k = !VOL.nat || !L ? 0 : out ? (ps ? 0.45 : 1) : TI.on ? 0.5 : 0, nt = L ? L.nt : 0, h = TI.on ? TI.h : SKY.h, rn = out ? SKY.rn : 0; let dv = 99, rp = 0; if (out && VILLAGE.rivZ) { const z = VILLAGE.rivZ(WK.x); dv = Math.abs(WK.z - z); rp = this.side({ x: WK.x, z }); }
+    const rv = 1 / (1 + (Math.max(0, dv - 2.5) / 6.5) ** 2); this.bed('wind', k * (0.25 + 0.2 * SKY.cv + 0.2 * rn + 0.06 * Math.sin(t * 0.11) + 0.12 * Math.min(1, WK.sp) * (out ? 1 : 0)), 0); this.bed('river', out ? k * (0.02 + 0.95 * rv) : 0, rp); this.bed('cricket', k * clamp((nt - 0.3) * 1.6, 0, 1) * (1 - Math.min(1, rn * 1.6)) * 0.36 * (1 - 0.45 * rv), 0); if (k > 0.4) { this.life(dt, k, nt, h, rn, out); if (out && !this.B.steps) this.load('steps'); }
+  },
+  hit(d) { if (sfx.ac) this.dk = Math.max(this.dk, sfx.ac.currentTime + d); },
+  // เสียงเมนู
+  press(n, v = 0.3) { if (this.mus && sfx.on) this.clip('ui', n, v, { bus: this.ui }); },
+};
+for (const [k, d] of [['special', 1.8], ['bigBoom', 1.6]]) { const f = sfx[k]; sfx[k] = function (...a) { MUZ.hit(d); return f.apply(this, a); }; }
+// แตะ/กดปุ่มครั้งแรก = เปิดเสียง (เบราว์เซอร์ไม่ให้เล่นเพลงเองก่อนผู้เล่นแตะ) · สลับแท็บ/ล็อกจอ = เงียบ กลับมา = เล่นต่อ
+{ const wake = e => { if (e.type === 'pointerdown' && e.pointerType !== 'mouse') return; if (!sfx.ac || (sfx.ac.state !== 'running' && !document.hidden)) sfx.init(); }; for (const ev of ['pointerdown', 'pointerup', 'touchend', 'keydown']) addEventListener(ev, wake, { capture: true, passive: true });
+  if (document.readyState === 'complete') setTimeout(() => MUZ.pre('ui', 'title'), 1800); else addEventListener('load', () => setTimeout(() => MUZ.pre('ui', 'title'), 1800));
+  let to = 0; document.addEventListener('visibilitychange', () => { const ac = sfx.ac; clearTimeout(to); if (!ac) return; if (document.hidden) { if (!DUEL.on || BOT.on) to = setTimeout(() => document.hidden && ac.suspend?.(), 250); MUZ.mus?.gain.setTargetAtTime(0, ac.currentTime, 0.06); MUZ.amb?.gain.setTargetAtTime(0, ac.currentTime, 0.06); } else { ac.resume?.(); MUZ.vol(); } });
+  // เสียงปุ่ม: ชี้ = ติ๊งเบาๆ (เฉพาะเมาส์) · กด = ตามชนิดของปุ่ม
+  const kind = b => b.matches('.gem,.bF,.pick button,.seg button') ? 'gem' : b.matches('.pgX,#pClose,#sndClose,#elClose,#setClose') || /^(กลับ|ปิด|ออก)/.test(b.textContent.trim()) ? 'back' : b.matches('#startDum,#startCam,#startFree,#startTut,#bCam,#bFree,#dAgain,#dNext') ? 'start' : b.matches('#goEl,#goDuel,#goMv,#goBot,#goSet,#startChar,#tMenu') ? 'open' : 'click', menu = b => b && !b.disabled && b.closest('#intro,#pause,#clk,#setPanel,#sndPanel,#elPanel,#chPanel,#calPanel,#duelEnd,#gfx') || b?.id === 'tMenu'; let hv = null;
+  document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const b = e.target.closest?.('button'); if (b === hv) return; hv = b; if (menu(b) && sfx.ok('hov', 55)) MUZ.press('hover', 0.06); }, { passive: true }); document.addEventListener('click', e => { const b = e.target.closest?.('button'); if (menu(b)) MUZ.press(kind(b), { start: 0.36, open: 0.2, gem: 0.14, back: 0.15 }[kind(b)] || 0.16); }, true); }
 
 // ================= ตัวช่วยวาด/ชนสำหรับท่าเฉพาะธาตุ =================
 const RAINBOW = [[255, 70, 70], [255, 160, 50], [255, 240, 80], [90, 255, 120], [70, 200, 255], [90, 110, 255], [200, 90, 255]];
@@ -11945,6 +12056,7 @@ function loop(now) {
     if (!paused()) { detect(); update(dt); } else if (CAL.on) { detect(); calTick(Math.min(0.2, gap)); calDraw(); }
     const t0 = performance.now(); draw(); fxTune(performance.now() - t0, dt);
     updateHint();
+    MUZ.frame(now);
   } catch (e) { const k = String(e && e.message || e); if (!LERR.has(k) && LERR.size < 30) { LERR.add(k); console.error('loop', e); } }      // พลาดเฟรมเดียวเกมต้องเดินต่อ
   requestAnimationFrame(loop);
 }
@@ -12456,7 +12568,7 @@ function toggle(id, fn) {
 // ---- ปรับเสียง ----
 function saveVol() { try { localStorage.setItem(VOL_KEY, JSON.stringify(VOL)); } catch (e) {} }
 function syncVol() {
-  for (const [k, id] of [['master', 'Master'], ['fx', 'Fx'], ['hum', 'Hum']]) {
+  for (const [k, id] of VOLK) {
     const v = Math.round(VOL[k] * 100); $('#v' + id).value = v; $('#o' + id).value = v + '%';
   }
   const off = VOL.mute || VOL.master === 0, lvl = off ? 0 : VOL.master < 0.34 ? 1 : VOL.master < 0.67 ? 2 : 3;
@@ -12464,11 +12576,12 @@ function syncVol() {
   $('#tSound').querySelectorAll('.bars i').forEach((b, i) => b.classList.toggle('on', i < lvl));
   $('#tSoundTxt').textContent = off ? 'ปิดเสียง' : 'เสียง ' + Math.round(VOL.master * 100) + '%';
   $('#sndMute').setAttribute('aria-pressed', String(VOL.mute)); $('#sndMute').textContent = VOL.mute ? 'เปิดเสียง' : 'ปิดเสียง';
-  $('#sndPanel').classList.toggle('off', VOL.mute);
+  $('#sndPanel').classList.toggle('off', VOL.mute); const ms = !off && VOL.mus > 0; $('#goMus').setAttribute('aria-pressed', String(ms)); $('#goMus').setAttribute('aria-label', ms ? 'ปิดเพลง' : 'เปิดเพลง');
 }
 // เสียงตัวอย่างตอนเลื่อนแถบ (ได้ยินทันทีว่าดังแค่ไหน)
 function volPreview(k) {
   if (!sfx.ac || !sfx.on || !sfx.ok('volPrev', 140)) return;
+  if (k === 'mus') { if (!MUZ.cur) MUZ.clip('ui', 'open', 0.5, { bus: MUZ.mus }); return; } if (k === 'nat') { MUZ.clip('fauna', 'robin', 0.12); return; }
   if (k === 'hum') {   // เสียงหึ่งสั้นๆ ผ่านช่องเสียงหึ่ง (เกมคุมเสียงหึ่งหลักอยู่ทุกเฟรม จึงแยกตัวอย่างออกมา)
     const ac = sfx.ac, t = ac.currentTime, o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain();
     o.type = 'sawtooth'; o.frequency.setValueAtTime(150, t); o.frequency.linearRampToValueAtTime(260, t + 0.4);
@@ -12582,10 +12695,11 @@ $('#tSound').addEventListener('click', () => {
   const p = $('#sndPanel'), open = p.hidden; p.hidden = !open; $('#tSound').setAttribute('aria-expanded', String(open));
   if (open) { closeElPanel(); closeSetPanel(); }
 });
-for (const [k, id] of [['master', 'Master'], ['fx', 'Fx'], ['hum', 'Hum']]) $('#v' + id).addEventListener('input', e => { sfx.init(); setVol(k, e.target.value / 100); });
+for (const [k, id] of VOLK) $('#v' + id).addEventListener('input', e => { sfx.init(); setVol(k, e.target.value / 100); });
 $('#sndMute').addEventListener('click', () => { sfx.init(); setMute(!VOL.mute); });
 $('#sndReset').addEventListener('click', () => { Object.assign(VOL, VOL_DEF); sfx.applyVol(); syncVol(); saveVol(); volPreview('master'); });
 $('#sndClose').addEventListener('click', closeSndPanel);
+$('#goMus').addEventListener('click', () => { sfx.init(); if (VOL.mute || !VOL.master || !VOL.mus) { if (!VOL.master) VOL.master = VOL_DEF.master; VOL.mute = false; setVol('mus', VOL.mus || VOL_DEF.mus, false); } else setVol('mus', 0, false); });
 syncVol();
 toggle('#tTarget', v => { S.targets = v; $('#score').hidden = !v || S.mode === 'intro'; });
 toggle('#tBody', v => { S.body = v; if (!v) resetBody(); });
@@ -14061,7 +14175,7 @@ function* villageGen() {
     [[-22, 34, 60, 30, 0.16, 7], [34, 46, 96, 46, -0.12, 9], [10, 27, 30, 20, 0.24, 5], [-60, 40, -30, 40, 0.13, 7]].forEach(([x, y, z, R, w, n], i) => { const p0 = rnd(); for (let j = 0; j < n; j++) { const s = j ? (j + 1 >> 1) * (j & 1 ? 1 : -1) : 0, b = Math.abs(s); add(x, y + rr(-0.5, 0.5) - b * 0.25, z, 2, p0 - Math.sign(w) * b * 1.7 / (R * TAU) + rr(-0.3, 0.3) / (R * TAU), rr(0.62, 0.80), R + s * 1.5, w); } });
     gl.bindVertexArray(LFV); gl.bindBuffer(gl.ARRAY_BUFFER, LFB); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(A), gl.STATIC_DRAW); for (const l of [0, 1]) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 4, gl.FLOAT, false, 32, l * 16); gl.vertexAttribDivisor(l, 1); } gl.bindVertexArray(null); }
   GRD = null; FTR.length = ISL.length = 0; FTK.clear();
-  Object.assign(VILLAGE, { HT, OBS, rivZ, onBr });
+  Object.assign(VILLAGE, { HT, OBS, rivZ, onBr, pathD });
   const RVN = RIV.length / 6, RVV = gl.createVertexArray(), RVB = gl.createBuffer(); gl.bindVertexArray(RVV); gl.bindBuffer(gl.ARRAY_BUFFER, RVB); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(RIV), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 24, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 24, 16); gl.bindVertexArray(null); RIV.length = 0;
   yield; const wnx = gl.createTexture(); { const N = 256, M = 46, H = new Float32Array(N * N), B = new Uint8Array(N * N * 4), hs = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); }; sd = 8123;
     for (let k = 0; k < M; k++) { const f = 1.6 * Math.pow(14, k / M) + 0.6, a = rr(-1.15, 1.15) + (rnd() < 0.24 ? Math.PI / 2 : 0), m = Math.round(Math.cos(a) * f), n = Math.round(Math.sin(a) * f), ph = rnd() * TAU, am = Math.pow(Math.max(1, Math.hypot(m, n)), -1.25), C = new Float32Array(N), S = new Float32Array(N), P = new Float32Array(N), Q = new Float32Array(N); if (!m && !n) continue; for (let i = 0; i < N; i++) { C[i] = Math.cos(i / N * TAU * m); S[i] = Math.sin(i / N * TAU * m); P[i] = Math.cos(i / N * TAU * n + ph) * am; Q[i] = Math.sin(i / N * TAU * n + ph) * am; } for (let j = 0, o = 0; j < N; j++) { const p = P[j], q = Q[j]; for (let i = 0; i < N; i++, o++) H[o] += C[i] * p - S[i] * q; } }
@@ -17981,7 +18095,7 @@ if (R3.ok) {
 // บรรทัดเล็กในเมนู: การ์ดจอ สถานะภาพ 3 มิติ และความลื่น (ถ่ายจอส่งมาแล้วรู้ทันทีว่าเครื่องเป็นอย่างไร)
 function gInf() { $('#gInf').textContent = [G3.name && 'การ์ดจอ ' + G3.name, R3.ok ? 'ภาพ 3 มิติ' + (R3.isLost() ? 'หลุด' : R3.ready() < 1 ? 'กำลังเตรียม ' + Math.round(R3.ready() * 100) + '%' : R3.bad.length ? 'ใช้ได้บางส่วน (' + R3.bad.map(q => q.slice(0, 60)).join(', ') + ')' : 'พร้อม') + (R3.lostN ? ` · รีเซ็ต ${R3.lostN} ครั้ง` : '') : 'ภาพ 3 มิติเปิดไม่ได้', Math.round(1 / Math.max(0.004, PERF.fdt)) + ' ภาพ/วินาที'].filter(Boolean).join(' · '); }
 $('#tMenu').addEventListener('click', gInf); setInterval(() => { if (!$('#pause').hidden) gInf(); }, 1000);
-window.__hp = { CAL, CAL_STEP, calFit, calAcc, WK, DUEL, DUM, toLocal, toWorld, jump, AR, MP, IMP, impactFrame, VILLAGE, R3, hands, players, S, ROI, PERF, sfx, ESND, SPI, SIG, specials, targets, EK, LINK_FX, LINK_SND, linkGeo, LOCK, ROGUE, BOT };     // ไว้ตรวจดูสถานะเกมจากหน้าต่างนักพัฒนา
+window.__hp = { CAL, CAL_STEP, calFit, calAcc, WK, DUEL, DUM, toLocal, toWorld, jump, AR, MP, IMP, impactFrame, VILLAGE, R3, hands, players, S, ROI, PERF, sfx, ESND, SPI, SIG, specials, targets, EK, LINK_FX, LINK_SND, linkGeo, LOCK, ROGUE, BOT, MUZ, VOL, SKY };     // ไว้ตรวจดูสถานะเกมจากหน้าต่างนักพัฒนา
 </script>
 </body>
 </html>

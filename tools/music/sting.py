@@ -1,0 +1,20 @@
+# ชนะ / แพ้: ท่อนสั้นจบในตัว
+from syn import *
+def win():
+    sc = Score(104, 3, 4, tail=5, seed=61); m = 'D5:.6666667 D5:.3333333 F5:1 | -:0'; al = prog('Bb C | D | D', 4); sc.tempo((4, 104), (12, 88))
+    M = 'D5:.75 Bb4:.25 D5:.5 F5:.5 E5:.75 C5:.25 E5:.5 G5:.5 | F#5:.5 A5:.5 D6:6.5'
+    for i, lv, v, tr, l in (('tp', -19, 108, 0, .92), ('vl1f', -20, 108, 12, 1), ('vl1s', -22, 100, 12, 1.03), ('hn', -21, 104, -12, .97), ('fl', -24, 96, 12, 1)): t = sc.add(i, lv=lv, pan={'tp': .14, 'hn': -.24, 'fl': -.06}.get(i, -.38), wet=-5, eq=[('hs', 5000, .7, -2)] if i == 'tp' else ()); t.mel(M, 0, v, tr=tr, leg=l).exp((0, .8), (4, 1), (8, .85), (11.5, .1))
+    vh = voices(al, 4, 55, 77); ch = sc.add('choir', lv=-20, wet=-3, wid=1.3, eq=[('hp', 170)]).pads(vh, v=104).exp((0, .7), (4, 1), (8, .9), (11.5, .08)); st = sc.add('vlas', lv=-23, pan=.16, wet=-8).pads(vh, v=94, idx=(0, 1, 2)).exp((0, .7), (4, 1), (11.5, .1)); low = lambda c, m: next(p for p in range(m, m + 12) if p % 12 == c.bass); tb = sc.add('tb', lv=-22, pan=.3, wet=-6); tu = sc.add('tba', lv=-23, pan=.36, wet=-7); cs = sc.add('cbs', lv=-23, pan=.3, wet=-9)
+    for b, d, ps, c in voices(al, 3, 46, 62): [tb.note(b, d, p, 98, .97) for p in ps]; tu.note(b, d, low(c, 29), 98, .97); cs.note(b, d, low(c, 28), 98)
+    for t in (tb, tu, cs): t.exp((0, .8), (4, 1), (8, .8), (11.5, .08))
+    hp = sc.add('harp', lv=-23, pan=-.45, wet=-6); gliss(sc, hp, 3, 4, [2, 4, 6, 7, 9, 11, 1], 50, 91, 60, 104); [hp.note(4 + k / 4, 2, p, 88 - k * 3) for k, p in enumerate([50, 57, 62, 66, 69, 74, 78, 81, 86, 90, 93, 98])]; gl = sc.add('glock', lv=-25, pan=.3, wet=-5).mel('-:4 | F#6:.5 A6:.5 D7:1 A6:.5 D7:.5 F#7:1', 0, 84); bl = sc.add('tbell', lv=-26, wet=-4, tune=False); bl.note(4, 5, P('D5'), 92)
+    ti = sc.add('timp', lv=-22, wet=-6); [ti.note(k / 4, .3, 46 if k < 8 else 48, 66 + k * 2) for k in range(16)]; ti.note(4, 3, 50, 110); [ti.note(5 + k / 4, .3, 45 if k % 2 else 50, 84 - k * 5) for k in range(8)]; cy = sc.add('timp', kit=48, lv=-24, wet=-5, name='ฉาบ'); cy.note(4, 5, 57, 114); x = Bus(sc); x.at(1.2, swell(sc.T(4) - sc.T(1.2), .07)).at(4, drum(44, 1.8, .2)).at(4.5, tree(2, vol=.014, up=True))
+    return mix(sc, 'win.wav', lufs=-14.5, loop=False, rt=2.4, extra=[(x.y, -4)], air=2.5)
+def lose():
+    sc = Score(66, 3, 4, tail=6, seed=62); al = prog('Dm Bbmaj7 | Gm6 A7sus4 | Dmadd9', 4); M = 'A3:1 F4:.75 E4:.25 D4:2 | E4:1 D4:.5 Bb3:.5 A3:1 G3:1 | A3:.5 F3:.5 D3:2.5 -:.5'; vc = sc.add('solovc', lv=-19, pan=.15, wet=-5, eq=[('hs', 3500, .7, -4)]).mel(M, 0, 84, leg=1.03).exp((0, .6), (2, 1), (5, .9), (8, .8), (11, .2)); v2 = sc.add('vcs', lv=-24, pan=.3, wet=-7).mel(M, 0, 70, leg=1.05).exp((0, .5), (2, .9), (8, .7), (11, .15))
+    vh = voices(al, 4, 53, 73); st = sc.add('vlas', lv=-24, pan=.12, wet=-7).pads(vh, v=70, idx=(0, 1)); s2 = sc.add('vl2s', lv=-24.5, pan=-.2, wet=-7).pads(vh, v=70, idx=(2, 3)); oh = sc.add('ooh', lv=-26, wet=-1, wid=1.3).pads(vh, v=66, leg=1.05); low = lambda c, m: next(p for p in range(m, m + 12) if p % 12 == c.bass); cs = sc.add('cbs', lv=-24, pan=.3, wet=-8); [cs.note(b, d, low(c, 28), 74) for b, d, c in al]
+    for t in (st, s2, oh, cs): t.exp((0, .4), (3, .9), (6, .8), (9, .7), (11.6, .08))
+    bl = sc.add('cbell', lv=-25, wet=-2, pan=-.1, tune=False); bl.note(0, 6, P('D4'), 88); bl.note(8, 6, P('D4'), 80); hp = sc.add('harp', lv=-25, pan=-.4, wet=-5); [hp.note(b, 3, p, 62) for b, p in ((0, 50), (.5, 57), (1, 62), (1.5, 65), (2, 46), (2.5, 53), (3, 57), (3.5, 62), (4, 43), (4.5, 50), (5, 58), (5.5, 64), (6, 45), (6.5, 52), (7, 57), (7.5, 62), (8, 38), (8.5, 45), (9, 53), (9.5, 57), (10, 64))]; x = Bus(sc); x.at(0, drop(70, 32, 3, .16))
+    return mix(sc, 'lose.wav', lufs=-17, loop=False, rt=3.4, extra=[(x.y, -4)], air=1.5)
+if __name__ == '__main__':
+    for n, f in (('win', win), ('lose', lose)): y, info, stems = f(); print(n, round(len(y) / SR, 2), 'lufs', round(loud(y), 2), 'peak', round(20 * np.log10(abs(y).max()), 2), bands(y), ' '.join(f'{k}:{ldp(v):.0f}' for k, v in stems.items()))
