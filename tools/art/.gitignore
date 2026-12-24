@@ -1,0 +1,10 @@
+plant
+mount
+castle
+clouds
+*.raw
+*.f32
+*.png
+*.webp
+*.npy
+clouds.json
