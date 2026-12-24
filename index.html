@@ -2337,7 +2337,7 @@ function onResults(res) {
   for (const d of dets) {
     if (d.h) d.h.fgnT = d.own >= RK ? (d.h.fgnT || 0) + dt : 0;
     else if (d.own >= RN || (one && sus(d))) { PT.strT = S.time; ROGUE.push({ x: d.sx, y: d.sy, t: S.time }); if (ROGUE.length > 6) ROGUE.shift(); continue; }   // มือคนอื่น: ไม่นับ
-    if (!d.h) { d.h = newHand('h' + (++handSeq), d.hs); hands.set(d.h.id, d.h); used.add(d.h); }
+    if (!d.h) { d.h = newHand('h' + (++handSeq), d.hs); sideGuess(d.h, d); hands.set(d.h.id, d.h); used.add(d.h); }
     d.h.own = d.own; assignHand(d.h, d);
     use(players[d.h.pl]);               // ท่าที่ปล่อยจากมือนี้เป็นของผู้เล่นเจ้าของมือ
     trackHand(d.h, d, res.worldLandmarks?.[d.i], dt);
@@ -2367,15 +2367,29 @@ function assignHand(h, d) {
 // มือซ้ายหรือขวา (ตัวตัดสินว่าเห็นหน้ามือหรือหลังมือ): สะสมหลักฐานหลายอย่าง ไม่เชื่อป้ายของตัวจับมืออย่างเดียว
 //   1) ข้อมือซ้าย/ขวาของโครงตัวที่อยู่ใกล้มือนี้ (แม่นสุด) 2) เห็นสองมือ: มือขวาอยู่ฝั่งซ้ายของภาพกล้อง 3) ป้ายจากตัวจับมือ
 // h.hand: + = ขวา − = ซ้าย (สะสม −4..4) ต้องเห็นตรงข้ามชัดๆ ต่อเนื่องจึงสลับข้าง
+// มือที่เพิ่งโผล่: ป้ายจากภาพเดียวพลาดได้ (ภาพมืด) ดูก่อนว่าเมื่อครู่มือข้างไหนหายไปแถวนี้ · อีกมือที่เห็นอยู่เป็นข้างไหน
+const SIDE_MEM = [];
+function sideGuess(h, d) {
+  let e = 0.8 * clamp(d.hs, -1, 1); { const b = players[0].body; if (!is2P() && b.seen && b.lm && b.sw > 0 && b.lost < 1) { const sx = W - (VR.x + d.cx * VR.w), q = (sx - b.mx) / b.sw; e += 1.3 * clamp((Math.abs(q) - 0.1) / 0.5, 0, 1) * Math.sign(q); } } while (SIDE_MEM.length && S.time - SIDE_MEM[0].t > 2.5) SIDE_MEM.shift(); const live = [...hands.values()].filter(g => !g.missing && g.lm && !is2P());
+  for (const m of SIDE_MEM) { const q = Math.hypot(m.x - d.cx, m.y - d.cy), c = clamp(1.2 - q / 0.25 - (S.time - m.t) * 0.3, 0, 1); if (!live.some(g => Math.sign(g.hand) === Math.sign(m.h))) e += c * clamp(m.h, -2, 2); }
+  for (const g of live) if (Math.abs(g.hand) > 1) e -= Math.sign(g.hand) * clamp(Math.abs(g.hand), 1, 3);       // คนหนึ่งมีซ้ายหนึ่งขวาหนึ่ง: อีกข้างถูกจองแล้ว มือใหม่ต้องเป็นข้างที่เหลือ
+  h.hand = clamp(e, -2.5, 2.5) || (d.hs < 0 ? -0.5 : 0.5); h.side = h.hand < 0 ? 'Left' : 'Right';
+}
 function sideOf(h, d, dt) {
-  const b = players[h.pl || 0].body, k = clamp(dt / 0.05, 0.4, 2), sx = W - (VR.x + d.raw[0].x * VR.w), sy = VR.y + d.raw[0].y * VR.h; let e = 0.16 * d.hs; h.lb = d.hs;
+  const b = players[h.pl || 0].body, k = clamp(dt / 0.05, 0.4, 2), sx = W - (VR.x + d.raw[0].x * VR.w), sy = VR.y + d.raw[0].y * VR.h; h.lb = d.hs;
+  // ป้ายซ้าย/ขวาของตัวจับมือผิดบ่อย (วัดกับตัวจับจริง: รูปมือบนภาพถูกตลอด แต่ป้ายสลับได้เป็นชุด) และป้ายผิด = หน้ามือกลายเป็นหลังมือทันที
+  // จึงให้น้ำหนักน้อย โดยเฉพาะเมื่อขัดกับที่รู้อยู่แล้ว · ตัวตัดสินหลักคือแขนของโครงตัว อีกมือหนึ่ง และมืออยู่ฝั่งไหนของตัว
+  let e = (h.hand * d.hs < 0 && Math.abs(h.hand) > 1.2 ? 0.05 : 0.16) * d.hs; if (b.seen && b.lm && b.sw > 0 && b.lost < 1 && !is2P()) { const q = (sx - b.mx) / b.sw; e += 0.22 * clamp((Math.abs(q) - 0.15) / 0.5, 0, 1) * Math.sign(q); }
   if (b.seen && b.lm && !b.missing) {
     const R = b.raw || b.lm, ds = [15, 16].map(j => R[j].v > 0.4 ? Math.hypot(R[j].x - sx, R[j].y - sy) : 1e9), m = Math.min(...ds), o = Math.max(...ds);
     if (m < b.sw * 0.8) { if (o < 1e8) e += 0.7 * (ds[0] - ds[1]) / Math.max(1, ds[0] + ds[1]) * clamp((o - m) / (b.sw * 0.35), 0, 1); else e += ds[1] < ds[0] ? 0.2 : -0.2; }
   }
-  for (const g of hands.values()) if (g !== h && !g.missing && g.pl === h.pl && Math.abs(g.cx - d.cx) > 0.1) { const w = (g.lb || 0) * d.hs > 0 ? 0.32 : 0.08; e += g.cx > d.cx ? w : -w; }      // สองมือได้ป้ายเดียวกัน = ผิดแน่หนึ่งข้าง ให้ตำแหน่งตัดสิน · ป้ายต่างกัน = เชื่อป้าย (ไขว้มือได้)
+  for (const g of hands.values()) if (g !== h && !g.missing && g.pl === h.pl && Math.abs(g.cx - d.cx) > 0.1) { const w = (g.lb || 0) * d.hs > 0 ? 0.32 : 0.16; e += g.cx > d.cx ? w : -w; }      // สองมือได้ป้ายเดียวกัน = ผิดแน่หนึ่งข้าง ให้ตำแหน่งตัดสิน · ป้ายต่างกัน = เชื่อป้าย (ไขว้มือได้)
   h.hand = clamp(h.hand + e * k, -4, 4);
-  if (h.side === 'Right' && h.hand < -0.9) h.side = 'Left'; else if (h.side === 'Left' && h.hand > 0.9) h.side = 'Right';
+  // สลับข้างได้เมื่อหลักฐานตรงข้ามต่อเนื่องจริงๆ (ป้ายผิดแค่ไม่กี่ภาพ ไม่ทำให้แขนโมเดลสลับกัน)
+  const op = h.side === 'Right' ? h.hand < -0.9 : h.hand > 0.9, taken = op && !is2P() && [...hands.values()].some(g => g !== h && !g.missing && g.side !== h.side && (g.side === 'Right' ? g.hand : -g.hand) > 0.6); if (taken) h.hand = h.side === 'Right' ? -0.9 : 0.9;       // ข้างนั้นมีมืออื่นที่แน่ใจอยู่แล้ว: ไม่แย่ง
+  h.sdN = op ? (h.sdN || 0) + 1 : 0; if (op && !taken && h.sdN >= 3) { h.side = h.side === 'Right' ? 'Left' : 'Right'; h.sdN = 0; }
+  const m = SIDE_MEM.find(q => q.id === h.id); if (m) { m.x = d.cx; m.y = d.cy; m.t = S.time; m.h = h.hand; } else SIDE_MEM.push({ id: h.id, x: d.cx, y: d.cy, t: S.time, h: h.hand }); SIDE_MEM.sort((a, b) => a.t - b.t); if (SIDE_MEM.length > 6) SIDE_MEM.shift();
 }
 // มือชี้เข้า/ออกจากกล้อง: ตัวจับมือบางภาพอ่านความลึกกลับด้าน (ปลายนิ้วไปอยู่ข้างหลัง) แขนกับฝ่ามือจึงสะบัด
 // แก้ที่ต้นทาง: พลิกจากหน้าเป็นหลังทันทีทั้งที่ภาพแทบไม่เปลี่ยน ต้องเห็นซ้ำ 3 ภาพจึงเชื่อ · สวนกับปลายแขนจนคนทำไม่ได้ = กลับด้านให้
@@ -2508,12 +2522,12 @@ function bindWrist(h) {
   let bd = b.sw * 0.9; for (const j of [15, 16]) if (b.lm[j].v > 0.4) { const d = Math.hypot(b.lm[j].x - h.lm[0].x, b.lm[j].y - h.lm[0].y); if (d < bd) { bd = d; h.wI = j; } }
   const hw = b.fix && b.fix.hw; if (hw) for (const j of [15, 16]) if (hw[j] && hw[j].id === h.id && b.lm[j].v > 0.4) h.wI = j;
   if (h.wI) for (const g of hands.values()) if (g !== h && g.pl === h.pl && g.lm && !g.missing && g.wI === h.wI) { const w = b.lm[h.wI], d = q => Math.hypot(q.lm[0].x - w.x, q.lm[0].y - w.y); if (d(h) > d(g)) h.wI = 31 - h.wI; else g.wI = 31 - g.wI; if (g.wI !== h.wI) g.wP = xyz(b.p3[g.wI]); break; }
-  if (h.wI) h.wP = xyz(b.p3[h.wI]);
+  if (h.wI) { h.wP = xyz(b.p3[h.wI]); h.wq = null; }
 }
-function followWrist(h) {
+function followWrist(h, dt = 0.016) {
   const b = players[h.pl || 0].body; if (!h.wI || !b.p3 || !b.seen || b.missing || b.lm[h.wI].v < 0.4) return;
-  const w = b.p3[h.wI], k = clamp(h.z / Math.max(0.3, w.z), 0.2, 1.2), d = V((w.x - h.wP.x) * k, (w.y - h.wP.y) * k, clamp((w.z - h.wP.z) * k, -0.03, 0.03));
-  h.wP = xyz(w); if (len(d) > 0.25) return;
+  const w = b.p3[h.wI], k = clamp(h.z / Math.max(0.3, w.z), 0.2, 1.2), d1 = V((w.x - h.wP.x) * k, (w.y - h.wP.y) * k, clamp((w.z - h.wP.z) * k, -0.03, 0.03));
+  h.wP = xyz(w); h.wq = h.wq || V(0, 0, 0); if (len(d1) <= 0.25) h.wq = add(h.wq, d1); const d = mul(h.wq, 1 - Math.exp(-dt / 0.07)); h.wq = sub(h.wq, d);
   for (const c of [h, h.disc, h.flame, h.spc, ...(h.p3 || [])]) { c.x += d.x; c.y += d.y; c.z = Math.max(0.2, c.z + d.z); }
   const q = projC(h); if (q) { h.cx = (W - q.x - VR.x) / VR.w; h.cy = (q.y - VR.y) / VR.h; }     // ตำแหน่งบนภาพ: ใช้จับคู่ตอนเจอมืออีกครั้ง
 }
@@ -2523,13 +2537,13 @@ function ghostHand(h, dt) {
   const w = R[j], in_ = w.x > VR.x + 0.01 * VR.w && w.x < VR.x + 0.99 * VR.w && w.y > VR.y && w.y < VR.y + 0.97 * VR.h; if (w.v < 0.5 || !in_) return false;
   const o = R[31 - j], near = o.v > 0.4 && Math.hypot(w.x - o.x, w.y - o.y) < b.sw * 1.7, lim = holding(h) ? (near ? 12 : 6) : near ? 5 : 0.8; if ((h.gh || 0) > lim) return false;
   if ([...hands.values()].some(g => g !== h && g.pl === h.pl && !g.missing && g.wI === j)) return false;       // มือที่เห็นอยู่ใช้ข้อมือนี้แล้ว
-  h.gh = (h.gh || 0) + dt; h.lost = 0; h.v = V(0, 0, 0); h.vzr = 0; h.mh.length = 0; const x0 = h.wP.x, y0 = h.wP.y, z0 = h.wP.z, a = projC(h.wP); followWrist(h); const c = projC(h.wP); if (a && c && (x0 !== h.wP.x || y0 !== h.wP.y || z0 !== h.wP.z)) for (const p of h.lm) { p.x += c.x - a.x; p.y += c.y - a.y; }
+  h.gh = (h.gh || 0) + dt; h.lost = 0; h.v = V(0, 0, 0); h.vzr = 0; h.mh.length = 0; const a = projC(h), cx0 = h.cx, cy0 = h.cy; followWrist(h, dt); const c = projC(h); if (a && c) for (const p of h.lm) { p.x += c.x - a.x; p.y += c.y - a.y; } { const L = FLW.L.get(h.id); if (L && L.sh && c) { L.sh.x += h.cx - cx0; L.sh.y += h.cy - cy0; L.sh.vx = L.sh.vy = 0; L.sh.t = performance.now(); } }
   return true;
 }
 function pruneHands(dt) {
   for (const [k, h] of hands) {
     if (h.missing && (h.gh > 0 || h.lost >= 0.1) && ghostHand(h, dt)) continue;
-    if (h.missing) { h.lost += dt; const hold = holding(h); if (hold) followWrist(h); if (h.lost > (hold ? HOLD_T : 0.5)) { h.alive = false; h.charging = false; h.spc.alive = false; hands.delete(k); } }   // หลุดสั้นๆ ไม่เสียพลังที่ชาร์จไว้
+    if (h.missing) { h.lost += dt; const hold = holding(h); if (hold) followWrist(h, dt); if (h.lost > (hold ? HOLD_T : 0.5)) { h.alive = false; h.charging = false; h.spc.alive = false; hands.delete(k); } }   // หลุดสั้นๆ ไม่เสียพลังที่ชาร์จไว้
   }
 }
 const mineAll = () => [...hands.values()].filter(h => h.pl === PL.i);
@@ -2828,20 +2842,45 @@ function onPose(res) {
 // จุดที่เห็นไม่ชัด (หมอนบัง ภาพมืด หลุดขอบ): ไม่เชื่อตำแหน่งเดาของตัวจับทั้งหมด เติมจากส่วนที่ยังเห็น
 //   ไหล่ ← หัว + ระยะหัวถึงไหล่ที่จำไว้ · ข้อมือ ← มือที่จับได้ (แม่นกว่ามาก) · ศอก ← ไหล่กับข้อมือ โดยความยาวแขนคงที่
 const ARM_U = 0.79, ARM_F = 0.7;       // ต้นแขน/ปลายแขน ในหน่วยช่วงไหล่
-function fixBody(R, sw, wl) {
+// ---- ลำตัวที่รู้สัดส่วนคน ----
+// นั่ง โต๊ะ/หมอนบัง เสื้อตัวใหญ่ มือพาดตัว: ตัวจับยัง "เดา" ไหล่กับสะโพกมาให้ทั้งที่มองไม่เห็น และบางทีบอกว่ามั่นใจด้วย
+// หัวเห็นชัดเกือบตลอด จึงใช้หัวเป็นหลัก: ขนาดหน้า → ความกว้างไหล่ที่เป็นไปได้ · ไหล่อยู่ใต้หัวตามระยะที่จำไว้ · สะโพกอยู่ใต้ไหล่ตามความยาวลำตัว
+function faceSize(R) { const ear = R[7].v > 0.5 && R[8].v > 0.5 ? Math.hypot(R[7].x - R[8].x, R[7].y - R[8].y) : 0, fy = R[0].v > 0.5 && R[9] && R[2] ? Math.hypot((R[2].x + R[5].x - R[9].x - R[10].x) / 2, (R[2].y + R[5].y - R[9].y - R[10].y) / 2) * 2.05 : 0; return Math.max(ear, fy); }
+// สะโพกเชื่อได้แค่ไหน 0..1: อยู่ในภาพ ยาวเหมือนลำตัวคน และไม่แกว่งไปมา
+function hipTrust(R, dt) {
+  const M = body.fix || (body.fix = { off: {}, fa: {} }), mx = (R[11].x + R[12].x) / 2, my = (R[11].y + R[12].y) / 2, hx = (R[23].x + R[24].x) / 2, hy = (R[23].y + R[24].y) / 2, sw = body.sw || Math.hypot(R[11].x - R[12].x, R[11].y - R[12].y) || 1, l = Math.hypot(hx - mx, hy - my) / sw, yb = VR.y + VR.h * 0.97, q = { x: (hx - mx) / sw, y: (hy - my) / sw }, o = M.hq, d = o ? Math.hypot(q.x - o.x, q.y - o.y) : 0; M.hq = q; M.hn = (M.hn || 0) + (Math.min(1, d / Math.max(0.6, dt * 10)) - (M.hn || 0)) * (1 - Math.exp(-dt / 0.6));
+  const t = clamp((Math.min(R[23].v, R[24].v) - 0.5) / 0.35, 0, 1) * clamp((yb - Math.max(R[23].y, R[24].y)) / (0.06 * VR.h) + 0.3, 0, 1) * clamp((l - 0.8) / 0.25, 0, 1) * clamp((2.1 - l) / 0.3, 0, 1) * clamp(1.5 - M.hn / 0.07, 0, 1); return M.ht = (M.ht ?? t) + (t - (M.ht ?? t)) * (1 - Math.exp(-dt / (t < (M.ht ?? t) ? 0.12 : 0.8)));
+}
+function bodyScale(R, wl, dt) {
+  const ht = hipTrust(R, dt), M = body.fix, f = faceSize(R); let s = poseScale(R, wl, j => R[j].v * (j >= 23 ? ht : 1)); if (!(f > 4)) return Math.max(12, s); M.fs = M.fs && dt < 0.2 ? M.fs + (f - M.fs) * (Math.abs(f / M.fs - 1) > 0.3 ? 0.6 : 0.25) : f;
+  const r = s / M.fs, front = Math.abs(R[11].x - R[12].x) > 0.55 * s; if (r > 1.5 && r < 3.2 && Math.min(R[11].v, R[12].v) > 0.8 && front) { M.frT = (M.frT || 0) + dt; M.fr = clamp((M.fr || 2.4) + (2.4 + (r - 2.4) * 0.6 - (M.fr || 2.4)) * (1 - Math.exp(-dt / (M.frT < 1 ? 0.35 : 18))), 1.8, 2.6); }       // สัดส่วนไหล่ต่อหน้าของคนนี้ (เสื้อใหญ่ทำให้ดูกว้างเกินได้ จึงมีเพดาน) · เรียนเร็วตอนแรกแล้วแทบคงที่ ไม่งั้นขนาดตัวที่ค่อยๆ เปลี่ยนจะดูเหมือนคนเดินเข้าหากล้อง
+  const w = M.fr || 2.4, k = 0.3 + 0.45 * clamp((0.85 - Math.min(R[11].v, R[12].v)) / 0.3, 0, 1) + 0.25 * clamp((Math.abs(r / w - 1) - 0.12) / 0.2, 0, 1) + 0.5 * clamp((r - 2.62) / 0.25, 0, 1); return Math.max(12, s + (w * M.fs - s) * Math.min(0.85, k));
+}
+function fixBody(R, sw, wl, dt = 0.1) {
   const M = body.fix || (body.fix = { off: {}, fa: {} }), P = R.map(p => ({ x: p.x, y: p.y, v: p.v })), hv = Math.max(R[0].v, (R[7].v + R[8].v) / 2), H = { x: (R[0].x + R[7].x + R[8].x) / 3, y: (R[0].y + R[7].y + R[8].y) / 3 };
+  // ไหล่ข้างเดียวกระโดดหนีไปทั้งที่หัวอยู่ที่เดิม (มือหรือหมอนมาบัง) = อ่านผิด ใช้ตำแหน่งที่จำไว้ · ไหล่ที่ไม่ค่อยชัดขยับตามหัว ไม่แกว่งเอง
+  if (hv > 0.6) { const X = M.so || (M.so = {}), q = j => ({ x: (R[j].x - H.x) / sw, y: (R[j].y - H.y) / sw }), dv = [11, 12].map(j => X[j] ? Math.hypot(q(j).x - X[j].x, q(j).y - X[j].y) : 0);
+    for (const j of [11, 12]) { const n = q(j), o = X[j], a = dv[j - 11], b = dv[12 - j], v = R[j].v; if (!o || !(dt < 0.3)) { X[j] = { ...n, b: 0 }; continue; }
+      const lone = a > 0.17 && a > 2 * b + 0.05 && v < 0.93, up = R[j + 2].v > 0.6 && R[j + 2].y < R[j].y - 0.1 * sw ? 1 : 0; o.b = lone && !up ? o.b + dt : Math.max(0, o.b - 2 * dt); const hold = lone && !up && o.b < (v < 0.8 ? 3.5 : 1.2), k = hold ? 0.02 : v > 0.93 ? (a > 0.12 ? 0.55 : 1) : 1 - Math.exp(-dt / (v > 0.85 ? 0.05 + (0.93 - v) * 2 : 0.21 + (0.85 - v) * 1.4));
+      o.x += (n.x - o.x) * k; o.y += (n.y - o.y) * k; P[j].x = H.x + o.x * sw; P[j].y = H.y + o.y * sw; if (hold) P[j].v = Math.max(v, 0.7); }
+    // เสื้อพอง/เสื้อคลุม: ไหล่กว้างเกินขนาดหน้า → หุบเข้าหากันรอบจุดกลาง
+    const wx = Math.hypot(P[11].x - P[12].x, P[11].y - P[12].y); if (wx > sw * 1.04 && P[11].x !== P[12].x) { const k = 1 - (1 - sw * 1.04 / wx) * 0.85, mx = (P[11].x + P[12].x) / 2, my = (P[11].y + P[12].y) / 2; for (const j of [11, 12]) { P[j].x = mx + (P[j].x - mx) * k; P[j].y = my + (P[j].y - my) * k; } } }
   for (const j of [11, 12]) { const v = R[j].v, o = M.off[j], tw = R[23 - j]; if (hv > 0.6 && v > 0.7) { const q = { x: (R[j].x - H.x) / sw, y: (R[j].y - H.y) / sw }; M.off[j] = o ? { x: o.x + (q.x - o.x) * 0.12, y: o.y + (q.y - o.y) * 0.12 } : q; }
     else if (o && hv > 0.5 && v < 0.65) { const c = clamp((v - 0.25) / 0.4, 0, 1), oo = M.off[23 - j]; let ex = H.x + o.x * sw, ey = H.y + o.y * sw; if (tw.v > 0.7 && oo) { ex = tw.x + (o.x - oo.x) * sw; ey = tw.y + (o.y - oo.y) * sw; } P[j].x = ex + (R[j].x - ex) * c; P[j].y = ey + (R[j].y - ey) * c; P[j].v = Math.max(v, 0.56); } }
   // ข้อมือ: จับคู่มือที่เห็นกับแขน (ตำแหน่งก่อน ป้ายซ้าย/ขวาเป็นตัวช่วย)
   const hs = [...hands.values()].filter(h => (h.pl ?? 0) === PL.i && h.lm && !h.missing && h.lost < 0.15).slice(0, 2), cost = (h, j) => (R[j].v > 0.4 ? Math.min(2, Math.hypot(R[j].x - h.lm[0].x, R[j].y - h.lm[0].y) / sw) * clamp(R[j].v, 0.4, 1) : 0.6) + ((h.side === 'Left') === (j === 15) ? 0 : 0.35 + 0.1 * Math.min(4, Math.abs(h.hand || 0)));
   let mp = []; if (hs.length === 2) mp = cost(hs[0], 15) + cost(hs[1], 16) <= cost(hs[0], 16) + cost(hs[1], 15) ? [[hs[0], 15], [hs[1], 16]] : [[hs[0], 16], [hs[1], 15]]; else if (hs.length) mp = [[hs[0], cost(hs[0], 15) <= cost(hs[0], 16) ? 15 : 16]];
   M.hw = {}; for (const [h, j] of mp) { const near = clamp(body.z / Math.max(0.2, h.depth || h.z || 1), 1, 2.4), S0 = P[j - 4]; if (Math.hypot(h.lm[0].x - S0.x, h.lm[0].y - S0.y) > sw * (1.7 * near + 0.3)) continue; P[j].x = h.lm[0].x; P[j].y = h.lm[0].y; P[j].v = 0.95; M.hw[j] = { id: h.id, k: near }; }
-  for (const j of [13, 14]) { const S0 = P[j - 2], W0 = P[j + 2], E = P[j], hw = M.hw[j + 2], k = hw ? 1 + (hw.k - 1) * 0.5 : 1, U = ARM_U * sw * k, Fa = ARM_F * sw * (hw ? hw.k : 1); let c = clamp((R[j].v - (hw ? 0.45 : 0.3)) / 0.35, 0, 1);
+  for (const j of [13, 14]) { const S0 = P[j - 2], W0 = P[j + 2], E = P[j], hw = M.hw[j + 2], k = hw ? 1 + (hw.k - 1) * 0.5 : 1, U = ARM_U * sw * k, Fa = ARM_F * sw * (hw ? hw.k : 1); let c = clamp((R[j].v - (hw ? 0.58 : 0.3)) / (hw ? 0.28 : 0.35), 0, 1);
     const u = Math.hypot(E.x - S0.x, E.y - S0.y), f = Math.hypot(W0.x - E.x, W0.y - E.y); if (u > U * 1.3) c *= clamp(1 - (u / U - 1.3) / 0.35, 0, 1); if (hw && f > Fa * 1.3) c *= clamp(1 - (f / Fa - 1.3) / 0.35, 0, 1);       // กระดูกยืดเกินจริง = จุดนี้เพี้ยน
     if (hw || W0.v > 0.6) {        // หาศอกแบบ 3 มิติ: ไหล่กับข้อมือรู้แล้ว ความยาวแขนคงที่ ศอกห้อยลงและกางออกนิดหน่อย
       const h = hw && hands.get(hw.id), A3 = unprojC(S0.x, S0.y, body.z); let zw = h && h.p3 ? h.p3[0].z : body.z + (wl ? wl[j + 2].z - wl[j - 2].z : -0.2), B3 = unprojC(W0.x, W0.y, zw); if (len(sub(B3, A3)) > 0.52) { let lo = Math.min(zw, body.z), hi = body.z; for (let i = 0; i < 6; i++) { const m = (lo + hi) / 2; if (len(sub(unprojC(W0.x, W0.y, m), A3)) > 0.52) lo = m; else hi = m; } B3 = unprojC(W0.x, W0.y, hi); }
-      const e3 = armIK(A3, B3, add(A3, V(j === 13 ? -0.25 : 0.25, 0.5, 0.04)), 0.285, 0.25)[0], q = projC(e3); if (q) { E.x = q.x + (E.x - q.x) * c; E.y = q.y + (E.y - q.y) * c; } if (hw) E.v = Math.max(R[j].v, 0.56); if (R[j].v > 0.6 && W0.v > 0.6) M.fa[j] = { x: (W0.x - E.x) / sw, y: (W0.y - E.y) / sw }; }
+      const e3 = armIK(A3, B3, add(A3, V(j === 13 ? -0.25 : 0.25, 0.5, 0.04)), 0.285, 0.25)[0], q = projC(e3); if (q) { E.x = q.x + (E.x - q.x) * c; E.y = q.y + (E.y - q.y) * c; } if (hw) E.v = Math.max(R[j].v, 0.56); if (q) { const Z = M.ez || (M.ez = {}), n = { x: (E.x - q.x) / sw, y: (E.y - q.y) / sw }, o = Z[j]; if (!o || !(dt < 0.3)) Z[j] = n; else { const k = R[j].v > 0.92 ? 1 : 1 - Math.exp(-dt / (R[j].v > 0.8 ? 0.08 : 0.35)); o.x += (n.x - o.x) * k; o.y += (n.y - o.y) * k; E.x = q.x + o.x * sw; E.y = q.y + o.y * sw; } } if (R[j].v > 0.6 && W0.v > 0.6) M.fa[j] = { x: (W0.x - E.x) / sw, y: (W0.y - E.y) / sw }; }
     else if (W0.v < 0.45 && R[j].v > 0.5 && M.fa[j]) { const q = clamp(W0.v / 0.45, 0, 1) * 0.6; W0.x = E.x + M.fa[j].x * sw * (1 - q) + (W0.x - E.x) * q; W0.y = E.y + M.fa[j].y * sw * (1 - q) + (W0.y - E.y) * q; } }
+  { // สะโพก: เห็นชัด = ใช้ที่เห็น · ไม่ชัด (นั่ง โต๊ะบัง หลุดขอบภาพ) = อยู่ใต้ไหล่ตามความยาวลำตัว ตัวเอียงแล้วสะโพกยังอยู่ที่เดิม
+    const ht = M.ht ?? 0, sx = (P[11].x + P[12].x) / 2, sy = (P[11].y + P[12].y) / 2, ob = { x: (R[23].x + R[24].x) / 2, y: (R[23].y + R[24].y) / 2 }, L = M.tl || 1.4, B = M.hb; if (ht > 0.6) M.tl = clamp(L + (Math.hypot(ob.x - sx, ob.y - sy) / sw - L) * 0.05, 1.15, 1.7);
+    if (!B || !(dt < 0.3)) M.hb = ht > 0.4 ? ob : { x: sx, y: sy + L * sw }; else { const ks = 1 - Math.exp(-dt / 0.9), g = { x: B.x + (sx - B.x) * ks, y: sy + Math.sqrt(Math.max(0.3, L * L - ((B.x - sx) / sw) ** 2)) * sw }, ko = ht ** 1.5; B.x = g.x + (B.x + (ob.x - B.x) * (1 - Math.exp(-dt / 0.12)) - g.x) * ko; B.y += (g.y + (ob.y - g.y) * ko - B.y) * (1 - Math.exp(-dt / 0.12)); const dx = B.x - sx, mxl = 0.75 * sw; if (Math.abs(dx) > mxl) B.x = sx + Math.sign(dx) * mxl; }
+    const b = M.hb, wd = clamp((P[12].x - P[11].x) / sw, -1, 1) * 0.33 * sw, tr = clamp((P[12].y - P[11].y) / sw, -0.4, 0.4) * 0.12 * sw; for (const [j, s] of [[23, -1], [24, 1]]) { const mx = { x: b.x + s * wd, y: b.y + s * tr }; P[j].x = mx.x + (R[j].x - mx.x) * ht * 0.6; P[j].y = mx.y + (R[j].y - mx.y) * ht * 0.6; P[j].v = Math.max(ht > 0.4 ? R[j].v : 0, 0.5); } }
   return P;
 }
 // สิ่งที่บอกว่าตัวเอียงไปทางไหน (หน่วยเมตร/องศา ในพิกัดจอที่กลับซ้ายขวาแล้ว: + = ขวามือผู้เล่น)
@@ -2872,10 +2911,10 @@ function poseFor(det) {
   body.seen = (s1 > 0.5 && s2 > 0.5) || (Math.max(s1, s2) > 0.6 && Math.min(s1, s2) > 0.1);   // หันข้าง: ไหล่ฝั่งไกลถูกตัวบัง ความมั่นใจต่ำ แต่ยังเป็นคนเดิม
   if (!body.seen && was && !is2P() && (Math.max(s1, s2) > 0.3 || R[0].v > 0.6)) body.seen = true;       // คนที่ล็อกไว้แล้ว: ไหล่ถูกบังก็ยังนับว่าเห็น ถ้ายังเห็นหัวหรือไหล่ข้างเดียว
   body.missing = false; body.lost = 0; if (!body.seen) return;
-  const swN = Math.max(12, poseScale(R, det.wl));     // ยืนไกล: ไหล่บนจออาจแคบกว่า 40 px
+  const swN = bodyScale(R, det.wl, dt);     // ยืนไกล: ไหล่บนจออาจแคบกว่า 40 px
   body.sw = body.sw > 0 && swN < body.sw * 1.8 && swN > body.sw / 1.8 ? body.sw + (swN - body.sw) * (is2P() ? 0.5 : clamp((Math.min(s1, s2) - 0.55) * 1.4, 0.15, 0.5)) : swN;       // ไหล่ไม่ชัด: ขนาดตัวเปลี่ยนตามช้าๆ
   { const w0 = body.wp0, u = body.wv || (body.wv = {}); for (const j of [15, 16]) u[j] = w0 ? Math.hypot(R[j].x - w0[j].x, R[j].y - w0[j].y) / body.sw / dt : 9; body.wp0 = { 15: { x: R[15].x, y: R[15].y }, 16: { x: R[16].x, y: R[16].y } }; }      // ความเร็วข้อมือ (ช่วงไหล่/วิ)
-  const P = body.lm = fixBody(R, body.sw, det.wl); leanCue(P, R, det.wl);
+  const P = body.lm = fixBody(R, body.sw, det.wl, dt); leanCue(P, R, det.wl);
   { const sw = body.sw, nx = p => (W - p.x - VR.x) / VR.w, ny = p => (p.y - VR.y) / VR.h; for (const j of LIVE_J) if (P[j].v > 0.35 && !(body.fix.hw && body.fix.hw[j])) { const o = body.l0[j], ex = o.x - R[j].x, ey = o.y - R[j].y, g = P[j].v > 0.6 ? clamp((Math.hypot(ex, ey) / sw - 0.02) / 0.08, 0, 1) : 0, q = { x: P[j].x + ex * g, y: P[j].y + ey * g }; flwSeed('b' + PL.i + '_' + j, [nx(q), ny(q)], clamp(sw / VR.w * 0.14, 0.014, 0.055)); } }
   body.mx = (P[11].x + P[12].x) / 2; body.my = (P[11].y + P[12].y) / 2;
   // ระยะห่างจากกล้อง: ไหล่คนกว้างราว 36 ซม.
@@ -10989,12 +11028,12 @@ function flwMsg(m) {
   if (m.t === 'x') { FLW.busy = false; if (++FLW.err > 5) flwOff(m.msg); return; } const now = performance.now(), A = (T, p) => { const [, a, b, tx, ty] = T, H = m.h, o = []; for (let i = 0; i < p.length; i += 2) { const x = p[i] * 192, y = p[i + 1] * H; o.push((a * x - b * y + tx) / 192, (b * x + a * y + ty) / H); } return o; };
   if (m.t === 'f') {
     FLW.busy = false; FLW.err = 0; FLW.n++; FLW.ms += (m.ms - FLW.ms) * 0.08; if (FLW.n === 60 && FLW.ms > 45) { flwOff('slow ' + FLW.ms.toFixed(0)); return; }
-    const d = clamp(m.vt - (FLW.fv ?? m.vt), 0.01, 0.2); FLW.fv = m.vt; for (const T of m.g) { const L = FLW.L.get(T[0]); if (!L) continue; const q = A(T, L.p); let vx = 0, vy = 0; for (let i = 0; i < q.length; i += 2) { vx += q[i] - L.p[i]; vy += q[i + 1] - L.p[i + 1]; } const n = q.length / 2; L.v[0] += (vx / n / d - L.v[0]) * 0.6; L.v[1] += (vy / n / d - L.v[1]) * 0.6; L.p = q; L.c = T[5]; L.t = now; }
+    const d = clamp(m.vt - (FLW.fv ?? m.vt), 0.01, 0.2); FLW.fv = m.vt; for (const T of m.g) { const L = FLW.L.get(T[0]); if (!L) continue; const q = A(T, L.p); FLW.gap = (FLW.gap || d) + (d - (FLW.gap || d)) * (T === m.g[0] ? 0.12 : 0); let vx = 0, vy = 0; for (let i = 0; i < q.length; i += 2) { vx += q[i] - L.p[i]; vy += q[i + 1] - L.p[i + 1]; } const n = q.length / 2; L.v[0] += (vx / n / d - L.v[0]) * 0.6; L.v[1] += (vy / n / d - L.v[1]) * 0.6; L.p = q; L.c = T[5]; L.t = now; }
   } else if (m.t === 's') { const P = FLW.pend.get(m.n); FLW.pend.delete(m.n); if (P) for (const T of m.g) { const s = P.find(q => q[0] === T[0]); if (s) liveFix(T[0], A(T, s[2]), s[1], now); } }
 }
 // จุดที่ควรเป็น (M) เทียบกับที่แสดงอยู่: ต่างนิดเดียว = ภาพสั่น ขยับตามแค่บางส่วน · ต่างมาก = ตามเต็ม · ไล่เข้าหาใน ~50 มิลลิวินาที
 function liveFix(k, M, r, now) {
-  const L = FLW.L.get(k); if (!L || L.p.length !== M.length || now - L.t > 450) { FLW.L.set(k, { p: M, r: M.map(() => 0), v: [0, 0], t: now, st: now, s: r, c: 1 }); return; }
+  const L = FLW.L.get(k); if (!L || L.p.length !== M.length || now - L.t > 450) { FLW.L.set(k, { p: M, r: M.map(() => 0), v: [0, 0], t: now, st: now, s: r, c: 1, sh: L && L.p.length === M.length && L.sh && now - L.sh.t < 700 ? L.sh : null }); return; }
   let e = 0; const n = M.length / 2, d = M.map((v, i) => v - L.p[i]); for (let i = 0; i < d.length; i += 2) e += Math.hypot(d[i], d[i + 1]) / n; if (e > 0.3) { L.p = M; L.r = d.map(() => 0); L.v = [0, 0]; L.t = L.st = now; return; }
   const q = clamp((e / r - 0.12) / 0.5, 0, 1), g = 0.35 + 0.65 * q * q * (3 - 2 * q); L.r = d.map(v => v * g); L.st = L.t = now; L.s = r;
 }
@@ -11005,9 +11044,17 @@ function flwSend() {
   const lat = TRK.w ? clamp((now - TRK.sentT) / 1000, 0, 0.16) : 0; for (const [k, r, p] of q) { const L = FLW.L.get(k), t0 = now / 1000 - lat, o = L && L.o; let v = [0, 0]; if (o && t0 - o.t > 0.02 && t0 - o.t < 0.35 && o.p.length === p.length) { const n = p.length / 2; for (let i = 0; i < p.length; i += 2) { v[0] += (p[i] - o.p[i]) / n / (t0 - o.t); v[1] += (p[i + 1] - o.p[i + 1]) / n / (t0 - o.t); } }
     const u = L ? L.v : v, w = [(u[0] + v[0]) / 2, (u[1] + v[1]) / 2], sp = clamp((Math.hypot(...w) / r - 1.5) / 4, 0, 1) * (u[0] * v[0] + u[1] * v[1] > 0 ? 1 : 0.3), l2 = lat * 0.5 * sp; liveFix(k, p.map((x, i) => x + w[i % 2] * l2), r, now); const N = FLW.L.get(k); N.v = w.map(x => x * sp); N.o = { p, t: t0 }; N.nf = true; }
 }
+// กล้องในห้องมืดส่งภาพแค่ 10-15 ภาพ/วินาที ผลจึงมาเป็นขั้นๆ: จุดกลางที่แสดงบนจอเคลื่อนด้วยสปริงที่รู้ความเร็วล่วงหน้า (ความเร็วคงที่ = ไม่หน่วง) ขั้นจึงกลายเป็นเส้นเรียบ
+// อยู่นิ่งๆ = สปริงอ่อนลง จุดสั่นจากภาพมืดไม่ออกมาที่มือ · เจอมืออีกครั้งหลังหลุด = ไหลไปหาตำแหน่งใหม่ ไม่กระโดด
+function liveShow(L, ld, w, dt, now) {
+  let cx = 0, cy = 0; const n = L.p.length / 2; for (let i = 0; i < L.p.length; i += 2) { cx += L.p[i] / n; cy += L.p[i + 1] / n; } const sp = Math.hypot(L.v[0], L.v[1]), mv = ease3(clamp((sp - 0.04) / 0.14, 0, 1)), vx = L.v[0] * mv, vy = L.v[1] * mv, tx = cx + vx * ld, ty = cy + vy * ld, o = L.sh;
+  if (!o || !(dt < 0.2) || Math.hypot(tx - o.x, ty - o.y) > 0.45) { L.sh = { x: tx, y: ty, vx, vy, t: now }; return [vx * ld, vy * ld]; }
+  const N = Math.max(1, Math.ceil(dt / 0.009)), h = dt / N; for (let i = 0; i < N; i++) { const ex = tx - o.x, ey = ty - o.y, e = Math.hypot(ex, ey), g = w * (0.36 + 0.64 * Math.max(mv, ease3(clamp((e - 0.004) / 0.03, 0, 1)))); o.vx += (g * g * ex + 2 * g * (vx - o.vx)) * h; o.vy += (g * g * ey + 2 * g * (vy - o.vy)) * h; o.x += o.vx * h; o.y += o.vy * h; }
+  o.t = now; return [o.x - cx, o.y - cy];
+}
 // ทุกเฟรมจอ: เอาตำแหน่งสดใส่กลับเข้ามือและโครงตัว
 function liveTick(dt) {
-  if (S.mode !== 'cam' || !FLW.L.size) return; const now = performance.now(), k = 1 - Math.exp(-dt / 0.045), at = L => { for (let i = 0; i < L.p.length; i++) { const s = L.r[i] * k; L.p[i] += s; L.r[i] -= s; } const a = (now - L.t) / 1000, ld = L.nf ? Math.min(a, 0.08) * 0.6 : Math.min(a, 0.05), o = []; for (let i = 0; i < L.p.length; i += 2) o.push(toScreen({ x: L.p[i] + L.v[0] * ld, y: L.p[i + 1] + L.v[1] * ld })); return o; };
+  if (S.mode !== 'cam' || !FLW.L.size) return; const now = performance.now(), k = 1 - Math.exp(-dt / 0.045), at = L => { for (let i = 0; i < L.p.length; i++) { const s = L.r[i] * k; L.p[i] += s; L.r[i] -= s; } const a = (now - L.t) / 1000, gp = clamp(FLW.gap || 0.034, 0.034, 0.13), ld = L.nf ? Math.min(a, 0.08) * 0.6 : Math.min(a, 1.15 * gp + 0.012), o = [], q = liveShow(L, ld, L.nf ? 48 : clamp(4.2 / gp, 32, 70), dt, now); for (let i = 0; i < L.p.length; i += 2) o.push(toScreen({ x: L.p[i] + q[0], y: L.p[i + 1] + q[1] })); return o; };
   for (const [q, L] of FLW.L) if (now - L.st > 900) FLW.L.delete(q);
   for (const h of hands.values()) { const L = FLW.L.get(h.id); if (!L || !h.p3 || h.gh > 0 || (h.missing && (now - L.st > 380 || L.c < 0.3 || L.nf))) continue; const s = at(L); let cx = 0, cy = 0; for (const j of PALM) { cx += s[j].x / 5; cy += s[j].y / 5; } h.lm = s; const zl = (h.zs || h.depth) / (L.nf || !h.ss ? 1 : clamp(palmSz(L.p) / h.ss, 0.72, 1.45)); h.zl = h.zl && dt < 0.1 ? h.zl + (zl - h.zl) * (1 - Math.exp(-dt / 0.05)) : zl; const d0 = h.p3[9].z, dz = h.depth + clamp(h.zl - h.depth, -0.12, 0.12) - d0; h.p3 = s.map((p, j) => unprojC(p.x, p.y, h.p3[j].z + dz)); setP(h, unprojC(cx, cy, d0 + dz)); }
   for (const pl of players) { const b = pl.body; if (!b.lm || !b.p3 || !b.seen || b.missing) continue; let m = 0; for (const j of LIVE_J) { const L = FLW.L.get('b' + pl.i + '_' + j); if (!L) continue; const s = at(L)[0]; b.lm[j].x = s.x; b.lm[j].y = s.y; b.p3[j] = unprojC(s.x, s.y, b.p3[j].z); m = 1; } if (b.fix && b.fix.hw && b.zp) for (const j in b.fix.hw) { const h = hands.get(b.fix.hw[j].id), q = b.zp[j]; if (!h || !h.zl || !q || h.missing) continue; if (q.id !== h.id || !q.h) { q.id = h.id; q.h = h.zl; } const e = h.zl - q.h, d = Math.sign(e) * clamp(Math.abs(e) - 0.035, 0, 0.35), l = h.lm[0]; b.p3[j] = unprojC(l.x, l.y, q.z + d); }      // ชกเข้ากล้อง: มือใหญ่ขึ้นบนภาพ = แขนเหยียดออกไปทันที ไม่รอผลจับโครงรอบหน้า
@@ -12475,6 +12522,17 @@ function armSolve(Sh, T, hint, s, f, Y, wY, E, A, dt, x0) {
 function offBody(p, Sh, f, x0) { const ix = (p.x - x0) / 0.2, y = p.y - Sh.y; if (y < 0 && y > -0.62 && Math.abs(ix) < 1.15) { const q = ix / 1.15, z = 0.24 * Math.sqrt(1 - q * q) * clamp(-y / 0.1, 0, 1) * clamp((0.62 + y) / 0.12, 0, 1), d = f * (p.z - Sh.z); return d < z && d > -0.3 ? V(p.x, p.y, Sh.z + f * z) : p; }      // หน้าและหมวก: มืออ้อมมาข้างหน้า ไม่ทะลุหัว
   if (y < 0 || y > 0.76 || Math.abs(ix) >= 1) return p; const z = 0.2 * Math.sqrt(1 - ix * ix) * clamp(y / 0.1, 0, 1) * clamp((0.76 - y) / 0.1, 0, 1), d = f * (p.z - Sh.z); return d < z && d > -0.35 ? V(p.x, p.y, Sh.z + f * z) : p; }
 // แขนตามกระดูกที่กล้องจับได้ตรงๆ: ทิศต้นแขน/ปลายแขนจริง + ความยาวแขนของตัวละคร · T = จุดที่พลังออกจากมือ (ขยับมือเข้าหานิดเดียวตามแนวสายตา แขนจึงไม่ผิดรูปและพลังยังอยู่ในมือ)
+// แขนในมุมมองบุคคลที่หนึ่ง: ศอกอยู่ใกล้ตาคนดู ขยับนิดเดียวก็เห็นเป็นกระตุก จึงคิดศอกจากสูตรตรงๆ (ห้อยลงและกางออกข้างตัวเสมอ ไม่พับข้ามตัว ไม่ค้นหาหลายคำตอบ)
+// มือ: ทิศจากตาคนดูตามกล้องไว · ระยะลึกตามช้ากว่า (กล้องเดาความลึกแกว่ง) · เห็นมือ = ยกขึ้นมาจากขอบล่าง หลุดกล้อง = ค้างไว้แล้วค่อยๆ ลง ไม่โผล่ๆ หายๆ
+function armView(Sh, T, Y, want, s, f, E, R, dt) {
+  const S1 = s ? 1 : -1, l = 0.3, new_ = !R.vd || !(dt < 0.099), RS = V(Sh.x + S1 * 0.1, Sh.y + 0.46, Sh.z + f * 0.2); if (new_) { R.pr = want; R.prv = 0; }
+  spr(R, 'pr', want, want > R.pr ? 13 : 6.5, 1, dt); const pr = clamp(R.pr, 0, 1), e = pr * pr * (3 - 2 * pr);
+  let m = sub(T || RS, E), d = Math.max(0.12, len(m)), u = mul(m, 1 / d); { const o = sub(E, Sh), b = dot(o, u), c = dot(o, o) - 0.585 * 0.585, D = b * b - c, far = D > 0 ? -b + Math.sqrt(D) : -b; d = Math.min(d, Math.max(0.2, far)); }      // ไกลเกินแขน: ดึงเข้ามาตามแนวสายตา บนจออยู่ที่เดิม
+  if (new_ || (e < 0.02 && want < 0.5)) { R.vd = u; R.vdt = u; R.vdw = V(0, 0, 0); R.vdf = V(0, 0, 0); R.dp = d; R.dpv = 0; } const dir = sprDir(R, 'vd', u, dt, 32, 9), dd = spr(R, 'dp', d, 11, 1, dt), W0 = lerp3(RS, add(E, mul(dir, dd)), e);
+  const g = sub(W0, Sh), L0 = len(g), n = L0 > 0.02 ? mul(g, 1 / L0) : V(0, 0.3, f), L = clamp(L0, 0.17, 0.59), pp = q => sub(q, mul(n, dot(q, n)));
+  let p = pp(V(S1 * 0.62, 0.8, -f * 0.18)); p = len(p) > 0.05 ? norm(p) : V(S1, 0, 0); if (Y) { const y = pp(mul(Y, -1)), q = clamp(dot(y, p) * 0.5 + 0.7, 0, 1); p = norm(add(p, mul(y, 0.55 * q))); }
+  p = norm(pp(sprDir(R, 'vp', p, dt, 9, 5))); const El = add(add(Sh, mul(n, L / 2)), mul(p, Math.sqrt(Math.max(0, l * l - L * L / 4)))), Wr = add(Sh, mul(n, L)); R.ua = norm(sub(El, Sh)); R.fa = norm(sub(Wr, El)); R.uaw = R.faw = V(0, 0, 0); R.vis = e; return [El, Wr];
+}
 function armTrack(Sh, D, T, f, E, A, dt, s, x0) {
   const l = 0.3, k = A.u && dt < 0.09 ? 1 - Math.exp(-dt * 12) : 1; if (D) { A.adT = 0.35; A.u = D.u; A.f = D.f; } else A.adT -= dt;
   const S1 = s ? 1 : -1; let El = add(Sh, mul(A.u, l)), Wr = add(El, mul(A.f, l)); let W2 = offBody(Wr, Sh, f, x0), g = V(0, 0, 0); if (T) { const ray = E ? norm(sub(E, T)) : V(0, 0, -f), T2 = add(T, mul(ray, dot(sub(W2, T), ray))); g = sub(T2, W2); const L = len(g); A.gap = L; g = mul(g, Math.min(1, 0.09 / Math.max(L, 1e-3))); }
@@ -12554,16 +12612,22 @@ function drawMage(id, J0, f, el, o = {}) {      // f = 1 หันไปทา�
     const Sh = o.fp ? (s ? j.sr : j.sl) : sh[s], h = J.hands && J.hands[s], tk = !!(h && h.p3), G1 = tk ? handPose(h, s) : null, H0 = HO[s], w1 = s ? j.wr : j.wl;
     const lw = 1 - (BA.low ? BA.low[s] : 0), rz = tk ? 1 : 0.45 * lw, Yt = tk ? G1.Y : norm(V((s ? 1 : -1) * 0.08, -0.78, f * 0.62)), sm_ = M.arm || (M.arm = [{}, {}]);
     const eye = id === 'me' ? V(AR.ex * iK, (AR.ey - (tf0 ? tf0.y : 0)) * iK, AR.ez * iK) : null, Tw = H0 && H0.Y && H0.c > 0.02 ? sub(w1, mul(H0.Y, 0.058 * HANDK * H0.c)) : w1;
-    const [El0, Wr0] = !o.fp && J.ad && (J.ad[s] || sm_[s].adT > 0) ? armTrack(Sh, J.ad[s], tk ? Tw : null, f, eye, sm_[s], dt, s, x0, BA.low ? BA.low[s] : 0) : armSolve(Sh, Tw, s ? j.er : j.el, s, f, len(Yt) > 0.1 ? Yt : V(0, -1, 0), rz, eye, sm_[s], dt, x0);
+    if (o.fp) {
+      const R = H0 || (HO[s] = { c: 0, wk: 15 }), lost = S.time - (R.lt ?? -9), up = w1.y < (R.raise ? -0.99 : -1.06); R.raise = !tk && up; if (tk) R.vT = Tw; else if (lost > 0.45 && up) R.vT = w1;
+      const want = tk || lost < 0.7 || (up && !!R.vT) ? 1 : 0, EY = eye || V(0, -1.6, -0.28 * f), Sv = V(EY.x + (s ? 0.2 : -0.2), EY.y + 0.27, EY.z - f * 0.02), [El, Wr] = armView(Sv, R.vT, tk && H0 && H0.Y ? H0.Y : null, R.vT ? want : 0, s, f, EY, R, dt), gp = UP && UP.g[s];       // ไหล่อยู่ใต้ตาข้างลำตัวจริง (กล้องถอยหลังไว้ให้เห็นมือ ถ้าใช้ไหล่ของตัว ต้นแขนกับศอกจะโผล่มาพับอยู่หน้าจอเหมือนแขนหัก)
+      if (gp && gp.w > 0.02) { const A = umArm(V(EY.x + (s ? 0.3 : -0.3), EY.y + 0.42, EY.z - f * 0.08), gp.p, UP.d, s, f, HANDK, gp.spin), w = gp.w, W2 = lerp3(Wr, A.Wr, w), E2 = lerp3(El, A.El, w); GP[s] = { ...A, w, sp: gp.spin }; return { Sh: Sv, El: E2, Wr: W2, h, tk: false, G1: null, w1: W2, lw: Math.max(lw, w), fd: norm(sub(W2, E2)) }; }
+      return { Sh: Sv, El, Wr, h, tk, G1, w1, lw, fd: norm(sub(Wr, El)) };
+    }
+    const [El0, Wr0] = J.ad && (J.ad[s] || sm_[s].adT > 0) ? armTrack(Sh, J.ad[s], tk ? Tw : null, f, eye, sm_[s], dt, s, x0, BA.low ? BA.low[s] : 0) : armSolve(Sh, Tw, s ? j.er : j.el, s, f, len(Yt) > 0.1 ? Yt : V(0, -1, 0), rz, eye, sm_[s], dt, x0);
     // แรงเฉื่อย + ขีดจำกัดข้อต่อ: กล้องอ่านกระโดดหรือพลิก แขนก็ยังหมุนไปหาอย่างนุ่มนวลด้วยความยาวกระดูกคงที่
     const R = H0 || (HO[s] = { c: 0, wk: 15 }), live = tk || (J.ad && sm_[s].adT > 0), jump = !R.ua || dt >= 0.099, S1 = s ? 1 : -1; R.wk += ((live ? (FLW.w && !o.duel ? 21 : 16) : 30) - R.wk) * (1 - Math.exp(-dt * (live ? 12 : 2.5))); if (jump) R.ua = R.fa = R.Y = null; let [u0, f0] = armLimit(norm(sub(El0, Sh)), norm(sub(Wr0, El0)), s, f);
     if (R.fa) { const a = Math.acos(clamp(dot(R.fa, f0), -1, 1)); if (a > 0.8) f0 = norm(add(f0, V(0, 0, f * Math.min(1.3, (a - 0.8) * 1.3)))); }      // ศอกเป็นบานพับ: แขนยกขึ้น/ลงไกลๆ ต้องอ้อมทางหน้าตัว ไม่ลอดผ่านลำตัว
-    u0 = sprDir(R, 'ua', u0, dt, R.wk, 16, V(S1 * 0.6, 0.6, f * 0.4)); f0 = sprDir(R, 'fa', f0, dt, R.wk * 1.1, 20, V(S1 * 0.3, -0.4, f)); f0 = R.fa = armLimit(u0, f0, s, f)[1]; let El = add(Sh, mul(u0, 0.3)), Wr = add(El, mul(f0, 0.3)); if (!o.fp) { const pen = Math.max(0, f * (offBody(Wr, Sh, f, x0).z - Wr.z)); if (jump) { R.ob = pen; R.obv = 0; } spr(R, 'ob', pen, 32, 1, dt); if (R.ob > 0.002) [El, Wr] = armIK(Sh, V(Wr.x, Wr.y, Wr.z + f * R.ob), El); }
+    u0 = sprDir(R, 'ua', u0, dt, R.wk, 16, V(S1 * 0.6, 0.6, f * 0.4)); f0 = sprDir(R, 'fa', f0, dt, R.wk * 1.1, 20, V(S1 * 0.3, -0.4, f)); f0 = R.fa = armLimit(u0, f0, s, f)[1]; let El = add(Sh, mul(u0, 0.3)), Wr = add(El, mul(f0, 0.3)); { const pen = Math.max(0, f * (offBody(Wr, Sh, f, x0).z - Wr.z)); if (jump) { R.ob = pen; R.obv = 0; } spr(R, 'ob', pen, 32, 1, dt); if (R.ob > 0.002) [El, Wr] = armIK(Sh, V(Wr.x, Wr.y, Wr.z + f * R.ob), El); }
     const gp = UP && UP.g[s]; if (gp && gp.w > 0.02) { const A = umArm(Sh, gp.p, UP.d, s, f, HANDK, gp.spin), w = gp.w, W2 = lerp3(Wr, A.Wr, w), E2 = lerp3(El, A.El, w); GP[s] = { ...A, w, sp: gp.spin }; if (w > 0.5) { R.ua = norm(sub(E2, Sh)); R.fa = norm(sub(W2, E2)); R.uaw = R.faw = V(0, 0, 0); } return { Sh, El: E2, Wr: W2, h, tk: false, G1: null, w1: W2, lw: Math.max(lw, w), fd: norm(sub(W2, E2)) }; } return { Sh, El, Wr, h, tk, G1, w1, lw, fd: norm(sub(Wr, El)) }; });
   // ผ้าช่วงไหล่พาดบนต้นแขน: ความสูงผิวบนของแขนที่จุด (x, z) · back = ดันผ้าคลุมหลังไปอยู่หลังแขน
   const AS = o.fp ? [] : ARM.flatMap(A => Array.from({ length: 7 }, (_, i) => { const c = lerp3(A.Sh, A.El, i / 6 * 0.7); return V(c.x, Math.max(c.y, A.Sh.y - 0.1), c.z); })), RA = 0.082;
   const lift = (x, y, z, m = 0) => { let b = 9; for (const c of AS) { const d2 = (x - c.x) ** 2 + (z - c.z) ** 2; if (d2 < 0.034) b = Math.min(b, c.y - RA - m + 0.62 * d2 / RA); } const h = clamp(0.5 + (y - b) / 0.07, 0, 1); return b > 8 ? y : y + (b - y) * h - 0.035 * h * (1 - h); };       // โค้งมนเหมือนผ้าพาด ไม่หักเป็นมุม
-  const sr = [0.106, 0.066, 0.094, 0.114, 0.088][fit], AB = o.fp ? [] : ARM.flatMap(A => Array.from({ length: 12 }, (_, i) => { const v = i / 11 * 0.92, c = v < 0.52 ? lerp3(A.Sh, A.El, v / 0.52) : lerp3(A.El, A.Wr, (v - 0.52) / 0.48); c.r = Math.max(RA, 0.064 + (sr - 0.05) * v ** 2.2 + 0.024); return c; }));
+  const sr_ = [0.106, 0.066, 0.094, 0.114, 0.088][fit], AB = o.fp ? [] : ARM.flatMap(A => Array.from({ length: 12 }, (_, i) => { const v = i / 11 * 0.92, c = v < 0.52 ? lerp3(A.Sh, A.El, v / 0.52) : lerp3(A.El, A.Wr, (v - 0.52) / 0.48); c.r = Math.max(RA, 0.064 + (sr_ - 0.05) * v ** 2.2 + 0.024); return c; }));
   const back = (x, y, z) => { for (const c of AB) { const d2 = (x - c.x) ** 2 + (y - c.y) ** 2; if (d2 < c.r * c.r) { const e = Math.sqrt(c.r * c.r - d2), q = f * (z - c.z); if (q > -e && q < e + 0.12) z = c.z - f * e; } } return z; };
   if (!o.fp) {
     const top = y0 - 0.03, FH = -0.015 - top, hem = [-0.015, -0.5, -0.03, -0.01, -0.36][fit], H1 = hem - top, vk = H1 / FH, ru = hi ? 40 : 24;
@@ -12701,13 +12765,13 @@ function drawMage(id, J0, f, el, o = {}) {      // f = 1 หันไปทา�
   }
   // แขน: แขนเสื้อผืนเดียวตั้งแต่ในตัว ผ่านไหล่ ศอก ถึงปลายแขน แล้วพับเข้าเป็นซับใน · ปลอกแขนหนังโค้งต่อกับมือ
   for (const s of [0, 1]) {
-    if (o.fp && !ARM[s].tk && !GP[s] && ARM[s].w1.y > -1.04) continue; const { Sh, El, Wr, h, tk, G1, w1, lw, fd } = ARM[s], nu = hi ? 24 : 14, vup = clamp(-fd.y, 0, 1), End = lerp3(El, Wr, o.fp ? 0.8 : 0.9 - 0.14 * vup), r0 = 0.061 * lp(1, C.sw, 0.7);      // ชูแขน = แขนเสื้อรูดลงนิดหน่อย
-    const cl = smP(o.fp ? [add(Sh, V(0, 0.12, -f * 0.08)), Sh, lerp3(Sh, El, 0.5), lerp3(Sh, El, 0.86), lerp3(El, End, 0.2), lerp3(El, End, 0.62), End] : [lerp3(V(x0, Sh.y + 0.05, Sh.z), Sh, 0.45), Sh, lerp3(Sh, El, 0.5), lerp3(Sh, El, 0.86), lerp3(El, End, 0.2), lerp3(El, End, 0.62), End], hi ? 3 : 2), n = cl.length - 1, vs = [0], tn = [], fa = [], fb = [], gv = [], sl = (M.sl || (M.sl = [{}, {}]))[s], sv = sl.p && dt > 0.001 && dt < 0.099 ? limV(mul(sub(Wr, sl.p), 1 / dt), 5) : V(0, 0, 0); sl.p = Wr; const gS = norm(V(spr(sl, 'x', -0.16 * (sv.x + 0.5 * BA.vx), 10, 0.34, dt), 1, spr(sl, 'z', -0.16 * sv.z, 10, 0.34, dt)));       // ชายแขนเสื้อเหวี่ยงตามแรงแขน
+    if (o.fp && !GP[s] && HO[s].vis < 0.02) continue; const { Sh, El, Wr, h, tk, G1, w1, lw, fd } = ARM[s], nu = hi ? 24 : 14, vup = clamp(-fd.y, 0, 1), End = lerp3(El, Wr, o.fp ? 0.56 : 0.9 - 0.14 * vup), r0 = (o.fp ? 0.05 : 0.061) * lp(1, C.sw, 0.7), sr = o.fp ? 0.052 + (sr_ - 0.052) * 0.34 : sr_, FO = o.fp ? 1 : 0;      // ชูแขน = แขนเสื้อรูดลงนิดหน่อย
+    const cl = smP(o.fp ? [add(Sh, V(0, 0.12, -f * 0.08)), Sh, lerp3(Sh, El, 0.5), lerp3(Sh, El, 0.86), lerp3(El, End, 0.2), lerp3(El, End, 0.62), End] : [lerp3(V(x0, Sh.y + 0.05, Sh.z), Sh, 0.45), Sh, lerp3(Sh, El, 0.5), lerp3(Sh, El, 0.86), lerp3(El, End, 0.2), lerp3(El, End, 0.62), End], o.fp ? (hi ? 6 : 4) : hi ? 3 : 2), n = cl.length - 1, vs = [0], tn = [], fa = [], fb = [], gv = [], sl = (M.sl || (M.sl = [{}, {}]))[s], sv = sl.p && dt > 0.001 && dt < 0.099 ? limV(mul(sub(Wr, sl.p), 1 / dt), 5) : V(0, 0, 0); sl.p = Wr; const gS = norm(V(spr(sl, 'x', -0.16 * (sv.x + 0.5 * BA.vx), 10, 0.34, dt), 1, spr(sl, 'z', -0.16 * sv.z, 10, 0.34, dt)));       // ชายแขนเสื้อเหวี่ยงตามแรงแขน
     for (let i = 1; i <= n; i++) vs.push(vs[i - 1] + len(sub(cl[i], cl[i - 1]))); for (let i = 0; i <= n; i++) { vs[i] /= vs[n] || 1; }
     for (let i = 0; i <= n; i++) { const d = norm(sub(cl[Math.min(n, i + 1)], cl[Math.max(0, i - 1)])); tn.push(d); let A = i ? fa[i - 1] : V(0, 0.2, 1); A = sub(A, mul(d, dot(A, d))); A = len(A) > 0.05 ? norm(A) : R3.frame(d)[0]; fa.push(A); fb.push(cross(d, A)); const g0 = dot(gS, d); gv.push(V(gS.x - d.x * g0, gS.y - d.y * g0, gS.z - d.z * g0)); }       // แกนส่งต่อกันไปทีละวง: ผ้าไม่บิดเกลียว
     const sq = fit === 1 ? 0.75 : 1, cc = fit === 1 || fit === 4 ? RB : CL, lc = EC.map(v => v * 0.45 + 14), row = (u, i, inn, q, e = 0) => { const a = u * TAU, v = vs[i], b = v ** 2.6, ca = cos(a), sa = sin(a), A = fa[i], B2 = fb[i], G2 = gv[i], c = cl[i], x = A.x * ca + B2.x * sa, y = A.y * ca + B2.y * sa, z = A.z * ca + B2.z * sa, g = Math.max(0, x * G2.x + y * G2.y + z * G2.z);
-      const w = sin(a * 5 + s * 2 + v * 2.4), w2 = sin(v * 26 + 1.9 * sin(a + s)), r = r0 * (sq + (1 - sq) * Math.min(1, v * 2.2)) + (sr - r0) * b + 0.0085 * (0.35 + v) * w + 0.0022 * w2 * (1 - b) - (inn ? 0.013 : 0) + e, dr = g * (sr - 0.03) * 1.6 * b * (inn ? 0.92 : 1), tl = g * 0.055 * b;
-      set(q, c.x + x * r + G2.x * dr + tn[i].x * tl, c.y + y * r + G2.y * dr + tn[i].y * tl, c.z + z * r + G2.z * dr + tn[i].z * tl, inn ? lc : cc, 0.78 + 0.2 * w + 0.12 * w2 * (1 - b), C1); };
+      const w = sin(a * 5 + s * 2 + v * 2.4), w2 = FO ? sin(v * 40 + 2.6 * sin(a + s) + 1.3 * sin(a * 2 - v * 9)) * (0.55 + 0.45 * sin(a * 2 + v * 13 + s)) : sin(v * 26 + 1.9 * sin(a + s)), r = r0 * (sq + (1 - sq) * Math.min(1, v * 2.2)) + (sr - r0) * b + (FO ? 0.0034 : 0.0085) * (0.35 + v) * w + (FO ? 0.0036 : 0.0022) * w2 * (1 - b) - (inn ? 0.013 : 0) + e, dr = g * (sr - 0.03) * 1.6 * b * (inn ? 0.92 : 1), tl = g * 0.055 * b;
+      set(q, c.x + x * r + G2.x * dr + tn[i].x * tl, c.y + y * r + G2.y * dr + tn[i].y * tl, c.z + z * r + G2.z * dr + tn[i].z * tl, inn ? lc : cc, FO ? 0.86 + 0.08 * w + 0.17 * w2 * (1 - 0.6 * b) : 0.78 + 0.2 * w + 0.12 * w2 * (1 - b), C1); };
     const RW = []; for (let i = 0; i <= n; i++) RW.push([i, 0]); for (let i = n; i > n * 0.62; i--) RW.push([i, 1]); const cap0 = cl[Math.ceil(n * 0.62)], nr = RW.length;
     R3.grid(nu, nr, (u, v, q) => { const i = Math.round(v * nr); if (i < nr) row(u, RW[i][0], RW[i][1], q); else set(q, cap0.x, cap0.y, cap0.z, lc, 0.5, C1); }, true);       // วงสุดท้ายหุบเข้าแกนแขน: มองจากปลายแขนเข้าไปไม่เห็นรู
     const hoop = (i, r, e, c, m) => R3.tube(Array.from({ length: nu }, (_, z) => { row(z / nu, i, 0, hq, e); return V(hq[0], hq[1], hq[2]); }), r, c, m, 'cloth', { seg: hi ? 5 : 4, close: true }); hoop(n, 0.0068, -0.004, ...(fit === 2 ? [LE, LT] : [G, GO])); if (fit !== 2) hoop(n - 1, 0.0032, 0.001, G, GO);
@@ -12721,14 +12785,17 @@ function drawMage(id, J0, f, el, o = {}) {      // f = 1 หันไปทา�
       if (tk) {         // เป้าของมือเปลี่ยนเฉพาะเมื่อกล้องอ่านภาพใหม่ · อ่านกลับด้าน/กระโดดไกลต้องเห็นซ้ำ 3 ภาพจึงเชื่อ · นิ้วใช้ค่ากลางของ 3 ภาพล่าสุด
         const q = h.mh && h.mh.length ? h.mh[h.mh.length - 1].t : S.time; if (q !== H0.sm || !H0.T) { H0.sm = q; let Y1 = G1.Y, N1 = palmLimit(G1.Y, G1.N, uA, fd, s); const T0 = H0.T;
           if (T0 && S.time - T0.t < 0.7) { const far = dot(T0.Y, Y1) < -0.1, flip = dot(T0.N, N1) < -0.2; if (far || flip) { H0.fc = H0.fc && dot(H0.fN, N1) > 0.3 ? H0.fc + 1 : 1; H0.fN = N1; if (H0.fc < (Math.abs(Y1.z) > 0.72 ? 3 : 2)) { if (far) Y1 = T0.Y; N1 = perpTo(Y1, T0.N, N1); } else H0.fc = 0; } else H0.fc = 0; }
+          if (T0 && S.time - T0.t < 0.7) { const Xt = cross(Y1, N1), X0 = cross(T0.Y, T0.N), ev = mul(add(add(cross(X0, Xt), cross(T0.Y, Y1)), cross(T0.N, N1)), 0.5), an = Math.acos(clamp((dot(X0, Xt) + dot(T0.Y, Y1) + dot(T0.N, N1) - 1) / 2, -1, 1)), s0 = len(ev), e = s0 > 1e-4 ? mul(ev, an / s0) : V(0, 0, 0);
+            H0.tE = lerp3(H0.tE || V(0, 0, 0), e, 0.45); H0.tA = (H0.tA || 0) + (an - (H0.tA || 0)) * 0.45; const cs2 = clamp(len(H0.tE) / Math.max(0.02, H0.tA), 0, 1), mvS = clamp((len(h.v) - 0.12) / 0.5, 0, 1), al = clamp(0.16 + 0.95 * Math.max(cs2 ** 3 * clamp((an - 0.06) / 0.3, 0, 1), ease3((an - 0.55) / 0.6), 0.5 * mvS), 0.16, 1);
+            if (al < 0.99) { const r = mul(e, al); Y1 = norm(rotV(T0.Y, r)); N1 = rotV(T0.N, r); N1 = norm(sub(N1, mul(Y1, dot(N1, Y1)))); } } else { H0.tE = V(0, 0, 0); H0.tA = 0; }
           H0.T = { Y: Y1, N: N1, t: S.time }; const F3 = H0.f3 && S.time - H0.lt < 0.5 ? H0.f3 : (H0.f3 = []); F3.push({ f: G1.f, th: G1.th }); if (F3.length > 3) F3.shift(); const md = g => { const v = F3.map(g).sort((a, b) => a - b); return v.length === 2 ? (v[0] + v[1]) / 2 : v[v.length >> 1]; }; H0.fm = G1.f.map((r, i) => r.map((_, n) => md(z => z.f[i][n]))); H0.tm = md(z => z.th); }
         H0.lt = S.time; G0 = { Y: H0.T.Y, N: H0.T.N, f: H0.fm, th: H0.tm, c: 1 }; }
       else if (hold > 0) { G0.Y = norm(lerp3(G0.Y, H0.Y, hold)); G0.N = norm(lerp3(G0.N, H0.N, hold)); if (H0.fm) { G0.f = G0.f.map((r, i) => r.map((v, n) => lp(v, H0.fm[i][n], hold))); G0.th = lp(G0.th, H0.tm, hold); } }      // มือหลุดกล้องชั่วครู่: ค้างรูปมือเดิมติดไปกับแขน แล้วค่อยๆ คลาย
       if (!tk) H0.T = null; const on = gq && gq.w > 0.5; if (on) G0 = { Y: gq.Y, N: gq.N, f: gq.sp > 0.5 ? HPOSE.cast.f : UMG.f, th: gq.sp > 0.5 ? 0 : UMG.th, c: 1 }; else [G0.Y, G0.N] = wristLim(G0.Y, G0.N, fd, 0.72);
       const kh = jumpT(dt) ? 1 : 1 - Math.exp(-dt * 15); H0.c += (G0.c - H0.c) * kh; H0.th += (G0.th - H0.th) * kh; H0.f.forEach((q, i) => { for (let n = 0; n < 4; n++) q[n] += (G0.f[i][n] - q[n]) * kh; });
       if (on && gq.w > 0.92 || !H0.Y) { H0.Y = G0.Y; H0.N = norm(sub(G0.N, mul(G0.Y, dot(G0.N, G0.Y)))); H0.hw = V(0, 0, 0); H0.pf = fd; } else { const Nt = norm(sub(G0.N, mul(G0.Y, dot(G0.N, G0.Y)))); sprHand(H0, G0.Y, on ? Nt : palmLimit(G0.Y, palmRoute(H0.N, G0.Y, Nt, uA, fd, s), uA, fd, s), fd, dt, on ? 34 : tk ? 17 : 12); if (!on) { [H0.Y, H0.N] = wristLim(H0.Y, H0.N, fd, 0.82); H0.N = palmLimit(H0.Y, H0.N, uA, fd, s, jumpT(dt) ? 1 : 1 - Math.exp(-dt * 14)); } }
-      const Bw = add(Wr, mul(H0.Y, 0.008)), bc = fit === 1 ? ST : LE, bm2 = fit === 1 ? GO : LT, a0 = lerp3(El, Wr, 0.5), a1 = lerp3(El, Wr, 0.9);        // ปลอกแขนโค้งต่อเข้าโคนมือ: งอข้อมือแล้วไม่มีรอยแยก
-      R3.tube(smP([a0, a1, lerp3(El, Wr, 0.985), add(Bw, mul(H0.Y, 0.012))], hi ? 4 : 2), q => 0.041 - 0.008 * q, bc, bm2, 'cloth', { seg: hi ? 12 : 9 }); for (const q of [0.35, 0.93]) R3.tube([lerp3(a0, a1, q), lerp3(a0, a1, q + 0.07)], 0.042 - 0.003 * q, G, GO, 'cloth', { seg: hi ? 12 : 9 });
+      const Bw = add(Wr, mul(H0.Y, 0.008)), bc = fit === 1 ? ST : LE, bm2 = fit === 1 ? GO : LT, a0 = lerp3(El, Wr, o.fp ? 0.42 : 0.5), a1 = lerp3(El, Wr, 0.9), bk_ = o.fp ? 0.01 : 0.008;        // ปลอกแขนโค้งต่อเข้าโคนมือ: งอข้อมือแล้วไม่มีรอยแยก
+      R3.tube(smP([a0, a1, lerp3(El, Wr, 0.985), add(Bw, mul(H0.Y, 0.012))], hi ? 4 : 2), q => 0.041 - bk_ * q, bc, bm2, 'cloth', { seg: hi ? 12 : 9 }); for (const q of [0.35, 0.93]) R3.tube([lerp3(a0, a1, q), lerp3(a0, a1, q + 0.07)], 0.042 - 0.003 * q, G, GO, 'cloth', { seg: hi ? 12 : 9 });
       const gw = tk ? Math.max(h.charge || 0, h.disc?.charge || 0, h.flame?.charge || 0, h.spc?.charge || 0) : s && o.chg ? 0.8 : 0;
       drawHand(Bw, axN(s, H0.Y, H0.N), H0.Y, H0.N, H0.f, H0.th, HANDK, { lea: [112, 70, 42], skin: SK, gold: G, gem: EC, hi: hi && (o.fp || o.hi || GFX.lv > 1), glow: 0.35 + gw }); }
   }
@@ -13684,7 +13751,9 @@ function umDetect(dt) {
     if (umTry(g, [ux, uy])) return; }
   // พุ่งไม้ไปข้างหน้า / ดึงกลับ (ดูจากขนาดมือกับความลึกของแขน)
   for (const s of [0, 1]) if (nw[s]) { const g = umPush(UW.a[s], from); if (g && M[g]) { UW.a[s].d.length = 0; if (UM.fd && UM.fg === 'th' && g === 'pl' && t < UM.lock + 0.5) continue; UM.fg = g; if (umTry(g)) return; } }
-  if (UM.up && gd) UM.up = null; if (UM.up && t - UM.up.t > 0.26) { const u = UM.up; UM.up = null; if (!hi || M.up) umTry(u.g, u.dir); }
+  if (UM.up && gd) UM.up = null; if (UM.up && t - UM.up.t > 0.32) {      // มือเริ่มตกลงมาแล้ว = เงื้อเพื่อฟาดลง รอให้เห็นการฟาดก่อน
+    if (t - UM.up.t < 0.62 && UW.a.some(a => { const q = a.q, L = q[q.length - 1]; if (!L || t - L.t > 0.25) return false; let m = L.y; for (let i = q.length - 1; i >= 0 && q[i].t >= UM.up.t - 0.1; i--) m = Math.min(m, q[i].y); return L.y - m > 0.035 && (L.y - m > 0.08 || umSpd(a) > 0.3); })) return;
+    const u = UM.up; UM.up = null; if (!hi || M.up) umTry(u.g, u.dir); }
 }
 // สองมือไปคนละทาง: ดูระยะระหว่างสองมือที่เปลี่ยนไป (แม่นกว่าดูทีละมือ) · แยกออกข้าง = sp · มือหนึ่งขึ้นอีกมือลง = op
 function umTwo(A, B, from) {
@@ -14379,7 +14448,7 @@ function drawPip() {
   if (S.bones && CFG.walk && S.body) leanAxis();
   ctx.restore(); if (CFG.walk && S.body && poseLm) leanDial(x + pw - 27, y + ph - 27, 21); const st = pipStatus(), good = st.some(q => q[1] === '#7dffb0');
   ctx.save(); ctx.globalAlpha = 1; ctx.strokeStyle = ok ? '#7dffb0' : good ? 'rgba(125,255,176,.75)' : 'rgba(255,255,255,.4)'; ctx.lineWidth = ok ? 4 : 2; rrect(x, y, pw, ph, 12); ctx.stroke();
-  if (ok) st.unshift(['ใช้ท่าติด: ' + setName(ELEMS[L.e], L.k), '#fff']);
+  if (ok) { const u = UMK.indexOf(L.k); st.unshift(['ใช้ท่าติด: ' + (u >= 0 ? UMS[L.e][u].n : setName(ELEMS[L.e], L.k)), '#fff']); }
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = '600 13px Kanit, sans-serif'; let ty = y + ph + 5;
   st.forEach(([t, c], i) => { const w = Math.min(W - 80, ctx.measureText(t).width + 16), big = ok && i === 0; ctx.fillStyle = big ? 'rgba(20,150,85,.95)' : 'rgba(6,9,14,.72)'; rrect(x, ty, w, 22, 8); ctx.fill(); ctx.fillStyle = c; ctx.fillText(t, x + 8, ty + 12); ty += 25; });
   ctx.restore();
