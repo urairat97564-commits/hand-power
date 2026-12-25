@@ -1236,13 +1236,13 @@ window.__PREP = PREP;
 // ลดแล้วไม่ช่วย = คืนค่าเดิม · เพิ่มแล้วช้า = ถอยทันทีและเว้นช่วงนานขึ้นเรื่อยๆ ก่อนลองใหม่ · จำค่าที่พอดีของเครื่องนี้ไว้ครั้งหน้า
 const clp = (v, a, b) => Math.max(a, Math.min(b, v)), DPRS = lv => [PHONE ? 0.8 : 1, PHONE ? 1 : 2, PHONE ? 1.7 : 2, 2][lv];
 const GOV = {
-  s: 1, lo: 0.6, hi: 1, nat: 1, q: 0, q0: 0, c: 0, G: [], J: [], sum: 0, acc: 0, wait: 0, ok: 0, bad: 0, tr: null, pr: null, cool: 0, cw: 10, off: 0, ow: 20, a: 0, pk: 0, jk: 0, tg: 1 / 60, vs: 16.67, vb: 0, k: 1, R: [], rl: 0, sv: 0,
+  s: 1, lo: 0.6, hi: 1, nat: 1, q: 0, q0: 0, c: 0, G: [], J: [], sum: 0, acc: 0, wait: 0, ok: 0, bad: 0, tr: null, pr: null, cool: 0, cw: 10, off: 0, ow: 20, a: 0, pk: 0, jk: 0, cap: 1, md: 0, tg: 1 / 60, vs: 16.67, vb: 0, k: 1, R: [], rl: 0, sv: 0,
   range() {      // ขอบเขตของความละเอียด (พิกเซลต่อ 1 หน่วยจอ) ตามระดับกราฟิกและจอ
     const nat = clp(devicePixelRatio || 1, 0.5, 3); this.nat = nat; this.hi = GFX.lv === 3 ? Math.max(2, Math.min(nat, 2.5)) : Math.min(nat, DPRS(GFX.lv)); this.lo = Math.min(this.hi * 0.8, PHONE ? 0.6 : clp(620 / Math.max(200, innerHeight), 0.4, 0.75)); this.put(this.s);
   },
   start() {      // เริ่มใหม่ (เปิดเกม/เปลี่ยนระดับ): ใช้ค่าที่จำไว้ ไม่มีก็เดาจากจำนวนพิกเซล
     const px = Math.max(1, innerWidth * innerHeight); let m = {}; try { m = JSON.parse(localStorage.getItem('hp_px') || '{}') || {}; } catch (e) { }
-    this.q = this.q0 = GFX.lv === 1 && !PHONE ? 1 : 0; this.c = this.ok = this.bad = this.cool = this.off = this.pk = this.jk = 0; this.acc = 0; this.cw = 10; this.ow = 20; this.tr = this.pr = null; this.wait = 1; this.clear();
+    this.q = this.q0 = GFX.lv === 1 && !PHONE ? 1 : 0; this.c = this.ok = this.bad = this.cool = this.off = this.pk = this.jk = 0; this.acc = 0; this.cap = 1; this.cw = 10; this.ow = 20; this.tr = this.pr = null; this.wait = 1; this.clear();
     const v = +m[GFX.lv]; this.s = PHONE && !(v > 0) ? [9, 9, 1.3, 1.4][GFX.lv] : Math.sqrt((v > 2e4 && v < 4e7 ? v : [1.4e6, 2.2e6, 2.8e6, 3.4e6][GFX.lv]) / px); this.range(); this.feat();
   },
   clear() { this.G.length = this.J.length = 0; this.sum = 0; },
@@ -1253,7 +1253,7 @@ const GOV = {
     const A = R3.AO, p = [500, PHONE ? 1100 : 2400, 2400, 4200][GFX.lv], d = this.q > 4 ? Math.min(DPRS(GFX.lv), 1) : DPRS(GFX.lv); if (A) { A.off = this.q >= 1; A.tr = GFX.lv === 1 && !PHONE; } R3.ppOff = this.q >= 4; if (PERF.dpr !== d) { PERF.dpr = d; if (W) resize(); }
     PERF.parts = Math.min(p, [p, 1500, 900, 600, 400][this.c]); PERF.poseGap = Math.max(PHONE ? 0.1 : 0.066, this.c ? 0.12 : 0); if (this.c > 3) camLow();
   },
-  chg() { this.feat(); this.wait = 0.35; this.bad = 0; this.ok = 0; R3.gpuNew?.(); },
+  chg() { this.feat(); this.wait = 0.35; this.bad = 0; this.ok = 0; this.md = 0; R3.gpuNew?.(); },
   // จอ 120-240 Hz: วาดทุก 2-4 จังหวะของจอ (60-90 ภาพ/วินาที จังหวะสม่ำเสมอ) เหลือแรงให้ตัวจับมือกับความคม · คืนค่าจริง = ข้ามจังหวะนี้
   skip(now, last) {
     const d = now - this.rl; this.rl = now; if (d > 1 && d < 100) { const R = this.R; R.push(d); if (R.length >= 50) { R.sort((a, b) => a - b); let p = clp(R[5], 3.5, 40); if (p > 17.5 && p < 30) p /= 2; R.length = 0; if (p < this.vs * 1.03 || ++this.vb > 12) { this.vs = p; this.vb = 0; } this.k = GFX.lv === 0 && !PHONE ? 1 : Math.max(1, Math.floor(17.2 / this.vs)); const t = this.vs * this.k / 1000; this.tg = t > 0.0104 && t < 0.0175 ? t : 1 / 60; } }
@@ -1271,16 +1271,19 @@ const GOV = {
     this.jk = Math.max(js, this.jk * 0.985); this.pk = g ? Math.max(g / s2, this.pk * 0.985) : 0;      // งานหนักสุดช่วง ~ครึ่งนาทีที่ผ่านมา: เพิ่มความคมเฉพาะเมื่อฉากหนักก็ยังไหว ไม่งั้นจะขึ้นๆ ลงๆ
     // การ์ดจอกับซีพียูว่างทั้งคู่ แต่จังหวะเท่ากันเป๊ะที่ช้ากว่าเป้า = จอ/โหมดประหยัดแบตให้แค่นี้ (50 Hz, 30 Hz) ไม่ต้องลดอะไร
     if (this.acc && a < this.acc * 0.9) this.acc = 0; if (a > tg * 1.12 && g && Math.max(g, js) < 0.6 * tg && G[n - 1] < G[0] * 1.1) this.acc = a;
-    if (this.acc ? a > this.acc * 1.1 : a > tg * 1.12 || mi > 0.13) {
+    // พลาดจังหวะจอนิดๆ แต่ตลอดเวลา (เช่น 54 จาก 60) = รู้สึกหน่วงเหมือนกัน: ถ้าเป็นแบบนั้นนานราว 5 วินาทีและซีพียูว่าง ให้ลดลงอีกนิด
+    this.md = !this.acc && !cb && (g ? g > 0.45 * tg : js < 0.7 * tg) ? this.md + (Math.max(mi, a / tg - 1) - this.md) * 0.15 : 0; const ml = this.md > 0.045;
+    if (this.acc ? a > this.acc * 1.1 : a > tg * 1.12 || mi > 0.13 || ml) {
+      if (g && !cb && !this.acc) this.cap = Math.min(this.cap, g);      // งานการ์ดจอของเราเท่านี้ก็เริ่มไม่ทันแล้ว = มีคนอื่นใช้การ์ดจออยู่ด้วย (ตัวจับมือ โปรแกรมอื่น) → อย่าเพิ่มจนถึงจุดนี้อีก
       this.ok = 0; const T = this.tr; if (T) { this.tr = null; this.q = T.q; this.c = T.c; this.put(T.s); this.cool = t + this.cw; this.cw = Math.min(300, this.cw * 2); this.chg(); return; }
-      if (++this.bad < 2 && a < tg * 1.45) return; let did = false;
+      if (++this.bad < 2 && a < tg * 1.45 && !ml) return; let did = false;
       if (cb && this.c < 4) { this.c++; this.jk = 0; did = true; }
-      const gb = g ? g > 0.84 * ex : a > ex * (cb ? 1.35 : 1.08) || (!cb && mi > 0.13); if ((gb || (g && !cb && this.bad > 8)) && t > this.off) did = this.down(t, a, gb ? g : 0, ex, js) || did; if (did) this.chg(); return;
+      const gb = g ? g > 0.84 * ex : a > ex * (cb ? 1.35 : 1.08) || (!cb && mi > 0.13); if ((gb || ml || (g && !cb && this.bad > (g > 0.45 * tg ? 2 : 8))) && t > this.off) did = this.down(t, a, gb ? g : 0, ex, js) || did; if (did) this.chg(); return;
     }
-    this.bad = 0; if (a > Math.max(tg * 1.06, this.acc * 1.02)) return; this.ok += this.sum; if (this.ok > 3) this.pr = null;
+    this.bad = 0; if (a > Math.max(tg * 1.06, this.acc * 1.02)) return; if (this.cap < tg) this.cap += (tg - this.cap) * 0.008; else this.cap = 1; this.ok += this.sum; if (this.ok > 3) this.pr = null;
     if (this.tr) { if (this.ok > 2.5) { this.tr = null; this.cw = Math.max(10, this.cw / 2); this.ok = 0; } return; }
     if (this.ok > 8 && t - this.sv > 10) { this.sv = t; try { const m = JSON.parse(localStorage.getItem('hp_px') || '{}') || {}; m[GFX.lv] = Math.round(s2 * innerWidth * innerHeight); localStorage.setItem('hp_px', JSON.stringify(m)); } catch (e) { } }
-    if (t < this.cool) return; const old = { s: this.s, q: this.q, c: this.c }, bu = tg * (S.mode === 'cam' ? 0.66 : 0.76), up = this.s < this.hi * 0.985, rs = this.q > this.q0 || (this.q > 0 && !up), try_ = () => { this.tr = old; this.chg(); };
+    if (t < this.cool) return; const old = { s: this.s, q: this.q, c: this.c }, bu = Math.min(tg * (S.mode === 'cam' ? 0.66 : 0.76), this.cap * 0.88), up = this.s < this.hi * 0.985, rs = this.q > this.q0 || (this.q > 0 && !up), try_ = () => { this.tr = old; this.chg(); };
     if (this.c > 0 && this.ok > 6 && this.jk * 1.2 < 0.7 * tg) { this.c--; try_(); return; } if (!R3.ok) return;
     if (rs && (!up || this.s >= Math.min(1.1, this.hi * 0.98))) { if (g ? this.ok < 3 || this.pk * s2 * 1.2 > bu : this.ok < 10) return; do this.q--; while (this.q > 0 && this.q < 4 && !this.pp()); this.pk = 0; try_(); return; }
     if (!up || this.ok < (g ? 1.4 : 5)) return; const r = g ? Math.sqrt(bu / (this.pk * s2)) : 1.1; if (r < 1.04) return; this.put(this.s * Math.min(1.18, r)); try_();
