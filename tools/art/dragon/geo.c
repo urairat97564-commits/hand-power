@@ -40,7 +40,7 @@ int main(int c, char **a) {
   FILE *f = fopen(a[4], "wb"); int H[4] = { nG, nT, nSC, (int)sizeof(GV) }; fwrite(H, 4, 4, f); fwrite(G, sizeof(GV), nG, f); fwrite(T, 12, nT, f); fwrite(S, sizeof(GS), nSC, f);
   // ข้อมูลกระดูกท่าพัก
   flames(lo); int nb = B_SIDE + NSIDE; fwrite(&nb, 4, 1, f); int q2[2] = { nFL, (int)sizeof(GF) }; fwrite(q2, 4, 2, f); fwrite(FL, sizeof(GF), nFL, f); fclose(f);
-  if (!lo) { FILE *j = fopen("../m/rest.json", "w"); fprintf(j, "{\"bs\":["); for (int i = 0; i < NS; i++) fprintf(j, "%s%g", i ? "," : "", BS[i]); fprintf(j, "]");
+  if (!lo) { char rp[600]; snprintf(rp, sizeof rp, "%s", a[4]); char *sl = strrchr(rp, '/'); strcpy(sl ? sl + 1 : rp, "rest.json"); FILE *j = fopen(rp, "w"); fprintf(j, "{\"bs\":["); for (int i = 0; i < NS; i++) fprintf(j, "%s%g", i ? "," : "", BS[i]); fprintf(j, "]");
 #define JV(nm, A, n) fprintf(j, ",\"" nm "\":["); for (int i = 0; i < n; i++) fprintf(j, "%s[%g,%g,%g]", i ? "," : "", (A)[i].x, (A)[i].y, (A)[i].z); fprintf(j, "]")
     JV("fore", J_fore, 4); JV("hind", J_hind, 4); JV("wing", J_wing, 3); JV("mid", J_mid, 5); JV("tip", J_tip, 5); JV("fk", FK, 2); JV("ff", FF, 2); fprintf(j, ",\"ftl\":[%g,%g],\"bf\":[%g,%g,%g],\"hinge\":[%g,%g],\"eye\":[%g,%g,%g],\"HS\":%g,\"HY\":%g,\"HX\":%g,\"HZ\":%g}", FTL[0], FTL[1], J_bf.x, J_bf.y, J_bf.z, HINGE.x, HINGE.y, EYE.x, EYE.y, EYE.z, HS, HY, HX, HZ); fclose(j); } printf("lo %d: verts %d tris %d scales %d flip %d GV %d GS %d\n", lo, nG, nT, nSC, fl, (int)sizeof(GV), (int)sizeof(GS)); return 0;
 }

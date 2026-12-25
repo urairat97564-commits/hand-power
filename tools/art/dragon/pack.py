@@ -1,7 +1,7 @@
-# รวมเป็นไฟล์ของเกม: pack.py lo|hi ที่เก็บ [tex] · ภาพ dragon_<l|h>c.webp (สี) x y (แนวตั้งฉาก) e (เรืองไฟ) k (ร่อง) + dragon_<l|h>.bin
-import sys, json, numpy as np
+# รวมเป็นไฟล์ของเกม: pack.py lo|hi โฟลเดอร์ผลลัพธ์ [tex] · ภาพ dragon_<l|h>c.webp (สี) x y (แนวตั้งฉาก) e (เรืองไฟ) k (ร่อง) + dragon_<l|h>.bin
+import os, sys, json, numpy as np
 from PIL import Image
-D = '/tmp/claude-0/s/788251548947/scratchpad/dr/m/'; hi = sys.argv[1] == 'hi'; nm = sys.argv[1]; x = 'h' if hi else 'l'; out = sys.argv[2]
+D = os.environ.get('M', 'm') + '/'; hi = sys.argv[1] == 'hi'; nm = sys.argv[1]; x = 'h' if hi else 'l'; out = sys.argv[2]
 GV = np.dtype([('p', 'f4', 3), ('n', 'f4', 3), ('uv', 'f4', 2), ('reg', 'i4'), ('b', 'i4', 4), ('w', 'f4', 4), ('ao', 'f4'), ('fx', 'f4')])
 GS = np.dtype([('p', 'f4', 3), ('n', 'f4', 3), ('t', 'f4', 3), ('c', 'f4', 3), ('w', 'f4'), ('L', 'f4'), ('lift', 'f4'), ('h', 'f4'), ('id', 'f4'), ('b', 'i4', 4), ('bw', 'f4', 4), ('ao', 'f4'), ('hot', 'f4')])
 GF = np.dtype([('p', 'f4', 3), ('d', 'f4', 3), ('len', 'f4'), ('wid', 'f4'), ('seed', 'f4'), ('k', 'f4'), ('b', 'i4', 4), ('bw', 'f4', 4)])
@@ -54,4 +54,4 @@ if len(sys.argv) > 3:
     raw = open(D + nm + '.raw', 'rb').read(); A = np.frombuffer(raw, 'u1', R * R * 7, 4).reshape(R, R, 7); qc, qg = (82, 76) if hi else (80, 74)
     Image.fromarray(A[..., :3]).save(f'{out}/dragon_{x}c.webp', quality=qc, method=6)
     for i, k in ((3, 'x'), (4, 'y'), (5, 'e'), (6, 'k')): Image.fromarray(np.repeat(A[..., i][..., None], 3, 2)).save(f'{out}/dragon_{x}{k}.webp', quality=qg, method=6)      # x y = แนวตั้งฉาก e = เรืองไฟ k = ร่อง
-import os; print(nm, 'verts', n, 'tris', len(F2), 'scales', nS, 'flames', nF, {f: os.path.getsize(f'{out}/{f}') for f in sorted(os.listdir(out)) if f.startswith('dragon_' + x)})
+print(nm, 'verts', n, 'tris', len(F2), 'scales', nS, 'flames', nF, {f: os.path.getsize(f'{out}/{f}') for f in sorted(os.listdir(out)) if f.startswith('dragon_' + x)})
