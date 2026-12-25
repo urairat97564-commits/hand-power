@@ -3698,6 +3698,8 @@ function classify(h, w, q = w) {
   if (f[0] && f[3] && n === 2) return 'horns';      // 🤘 ชูนิ้วชี้กับนิ้วก้อย = ร่ายเวทท่าไม้ตาย
   return 'other';
 }
+// ชูนิ้วชัดแค่ไหน: นิ้วที่เหยียดกับนิ้วที่งอต้องต่างกันชัด · วัดจากรูปคนชูสองนิ้วจริง 2,349 รูป 99.9% ต่างกันเกิน 2.2 (ชี้นิ้ว ปืนนิ้ว 🤘 สามนิ้ว 🤙 ก็เกิน 2.5) · มือปล่อยหลวมๆ ต่างแค่ 1.2–1.8
+const CRISP = 2.2, crisp = h => { let a = 9, b = -9; for (let i = 0; i < 4; i++) if (h.fing[i]) a = Math.min(a, h.fs[i]); else b = Math.max(b, h.fs[i]); return a - b; };
 function newHand(key, hs) {
   return Object.assign(caster(key, 0.06), { side: hs < 0 ? 'Left' : 'Right', hand: hs, gesture: 'none', cand: '', cnt: 0, lost: 0, missing: false, depth: 0,
     lm: null, p3: null, n: V(0, 0, -1), nRaw: V(0, 0, -1), idir: V(0, -1, 0), gdir: V(0, -1, 0), pdir: V(0, -1, 0), up: false, gunT: 0, gunAlt: false,
@@ -3705,7 +3707,7 @@ function newHand(key, hs) {
     spc: Object.assign(caster('sp', 0.12), { ct: SP_TIME, pull: 1.4 }),
     disc: { charge: 0, x: 0, y: 0, z: 1, n: V(0, -1, 0), spin: 0 }, flame: { charge: 0, x: 0, y: 0, z: 1 },
     xs: 'none', xc: '', xn: 0, xsT: 0, xsPrev: '', thumb: false, pinch: false, relT: 0, vzr: 0, tdir: V(0, 1, 0), mh: [], v: V(), sg: {}, cl: '',
-    born: S.time, reT: -9, candT0: 0, upT: 0, pcT: 0, gConf: 0 });
+    born: S.time, reT: -9, rest: false, rsT: 0, rsO: 0, candT0: 0, upT: 0, pcT: 0, gConf: 0 });
 }
 // เวลาที่ต้องเห็นท่ามือต่อเนื่องก่อนนับว่า "ตั้งใจทำท่านี้" (วินาที)
 const GEST_IN = { fist: 0.25, point: 0.25, peace: 0.25, horns: 0.3, other: 0.15, open: 0.1 };
@@ -3752,6 +3754,15 @@ function ownRatio(d) {
   if (any && one) for (const o of PT.oth) { if (S.time - o.t > 0.45) continue; const q = Math.min(...o.p.map(p => Math.hypot(p.x - sx, p.y - sy))) / o.sw; if (q < 0.9 && q < best * 0.8) best = Math.max(best, 3); }        // ติดข้อมือคนข้างๆ มากกว่าเรา
   return any ? best : -1;
 }
+// มือหลอน: ตัวจับมือบางทีเห็นรอยพับแขนเสื้อ/ข้อพับแขนเป็นมือ ทั้งที่มือจริงอยู่นอกภาพหรืออยู่ที่อื่น (เคยดึงแขนโครงตัวไปทับศอก)
+// รู้ได้จาก: "ข้อมือ" ของมือนี้ทับศอกตัวเองพอดี ทั้งที่โครงตัวบอกว่าข้อมืออยู่ที่อื่น และมือไม่ได้อยู่ใกล้กล้องกว่าตัว (แขนชี้เข้ากล้องจริงๆ มือต้องใกล้กว่าตัวราวหนึ่งช่วงปลายแขน) = คนจริงทำไม่ได้
+// จงใจไม่ตัดมือที่อยู่แถวต้นแขน/ไหล่: ยกมือเร็วๆ โครงตัวอ่านข้อมือตามไม่ทัน จะกลายเป็นตัดมือจริงทิ้ง
+function sleeve(d) {
+  const b = players[0].body, L = b.raw, R = d.raw; if (is2P() || S.mode !== 'cam' || !S.body || !L || !b.seen || b.missing || b.lost > 0.4 || !(b.sw > 0)) return false;
+  const x = W - (VR.x + R[0].x * VR.w), y = VR.y + R[0].y * VR.h, r2 = (i, j) => Math.hypot((R[i].x - R[j].x) * VR.w, (R[i].y - R[j].y) * VR.h), zh = F / Math.max(8, r2(0, 9) / 0.092, r2(5, 17) / 0.07); if (zh < Math.max(b.z * 0.78, b.z - 0.17)) return false;
+  const far = j => Math.hypot(L[j].x - x, L[j].y - y) / b.sw; if (Math.min(far(15), far(16)) < 0.6) return false;       // ข้อมือของโครงตัวอยู่แถวนี้จริง (ข้างไหนก็ได้ เช่น เอามืออีกข้างจับศอก)
+  return [13, 14].some(j => L[j].v > 0.6 && L[j - 2].v > 0.5 && far(j) < 0.3);
+}
 function onResults(res) {
   const now = performance.now(), dt = Math.min(0.2, Math.max(0.01, (now - detT) / 1000)); detT = now;
   const n = res.landmarks ? res.landmarks.length : 0, dets = [];
@@ -3760,7 +3771,7 @@ function onResults(res) {
     let cx = 0, cy = 0; for (const j of PALM) { cx += raw[j].x / 5; cy += raw[j].y / 5; }
     dets.push({ i, raw, cx, cy, hs: c ? (c.categoryName === 'Left' ? -1 : 1) * (c.score ?? 1) : 0, h: null });
   }
-  for (const d of dets) d.own = ownRatio(d);
+  for (const d of dets) { d.own = ownRatio(d); d.ph = sleeve(d); }
   const one = !is2P(), solo = PT.np === 2 && S.time - PT.optT > 0.6 && !PT.oth.some(o => S.time - o.t < 1), strict = one && !solo && (S.time - PT.strT < 3 || dets.length > 2), RN = strict ? 1.05 : LOCK.r, RK = strict ? 1.6 : LOCK.keep, KT = strict ? 0.25 : LOCK.keepT;       // มีคนอื่นอยู่ในภาพ: เข้มขึ้น
   const b0 = players[0].body, sus = d => !solo && d.own > 0.75 && d.arm && b0.raw && b0.lost < 0.5 && b0.raw[d.arm].v > 0.6 && (b0.wv?.[d.arm] || 0) < 2.2;      // ข้อมือของผู้เล่นเห็นชัดว่าอยู่ที่อื่น แต่มือโผล่ตรงนี้: น่าจะเป็นมือคนอื่น
   // จับคู่กับมือเดิมตามตำแหน่งที่ใกล้ที่สุด (ป้ายซ้าย/ขวาของตัวจับมือบางครั้งสลับเอง จึงใช้เป็นแค่ตัวช่วย)
@@ -3769,6 +3780,7 @@ function onResults(res) {
     let dd = Math.hypot((d.cx - h.cx) * ax, (d.cy - h.cy) * ay);      // วัดเป็นสัดส่วนด้านยาวของภาพเท่ากันทั้งสองแกน มือที่ฟาดลงเร็วๆ จะได้ไม่หลุด
     if (Math.abs(h.hand) > 1.5 && d.hs * h.hand < 0) dd += 0.04;
     if (d.own >= RK && (h.fgnT || 0) + dt > KT) continue;    // หลุดห่างโครงตัวนานเกิน: ไม่ใช่มือผู้เล่นแล้ว
+    if (d.ph && (h.phT || 0) + dt > 0.45) continue;          // เกาะอยู่บนแขนเสื้อนานเกิน: ไม่ใช่มือจริง
     if (strict && d.own >= 2.9) continue;      // ไม่ใช่มือของคนที่ล็อกไว้แน่ๆ
     if (strict && (dd > 0.08 + 2.4 * dt + (h.lost || 0) * 1.5 + Math.min(0.2, h.gh || 0) || (dd > 0.05 && d.own > RN))) continue;      // มีคนอื่นอยู่: มือที่กระโดดไปไกลในเฟรมเดียว = มือคนละคน
     if (dd < 0.3 + far + Math.min(h.lost > 0.1 && holding(h) ? 0.6 : 0.25, (h.lost || 0) * 1.5 + (h.gh || 0))) cand.push([dd, d, h]);     // มือที่ถือพลังค้างไว้: รับกลับได้ไกลขึ้น จะได้ทำท่าต่อ
@@ -3780,7 +3792,8 @@ function onResults(res) {
   if (one) { const sc = d => (d.own < 0 ? 0.6 : d.own) - (d.h ? 0.4 : 0), L = dets.filter(d => d.own < RK || d.h).sort((a, b) => sc(a) - sc(b)), arm = {}; let n2 = 0;
     for (const d of L) { const dup = d.arm && arm[d.arm] && d.own > 0.75 && strict; if (n2 >= 2 || dup) { d.own = Math.max(d.own, 9); d.x2 = true; if (d.h) { used.delete(d.h); d.h = null; } } else { n2++; if (d.arm) arm[d.arm] = 1; } } }
   for (const d of dets) {
-    if (d.h) d.h.fgnT = d.own >= RK ? (d.h.fgnT || 0) + dt : 0;
+    if (d.h) { d.h.fgnT = d.own >= RK ? (d.h.fgnT || 0) + dt : 0; d.h.phT = d.ph ? (d.h.phT || 0) + dt : 0; }
+    else if (d.ph) continue;
     else if (d.own >= RN || (one && sus(d))) { PT.strT = S.time; ROGUE.push({ x: d.sx, y: d.sy, t: S.time }); if (ROGUE.length > 6) ROGUE.shift(); continue; }   // มือคนอื่น: ไม่นับ
     if (!d.h) { d.h = newHand('h' + (++handSeq), d.hs); sideGuess(d.h, d); hands.set(d.h.id, d.h); used.add(d.h); }
     d.h.own = d.own; assignHand(d.h, d);
@@ -3844,6 +3857,31 @@ function handZ(h, raw) {
     if (arm < 0) flip = true; else if (old && old.z * zn < 0 && Math.abs(old.z) > 0.4 && !arm) { h.zfN = (h.zfN || 0) + 1; if (h.zfN < 3) flip = true; else h.zfN = 0; } else h.zfN = 0; } else h.zfN = 0;
   h.zf = { z: flip ? -zn : zn, t: now }; if (!flip) return raw; const z0 = raw[0].z || 0; return raw.map(p => ({ ...p, z: 2 * z0 - (p.z || 0) }));
 }
+// ================= มือพัก =================
+// คนไม่ได้ยกมือร่ายตลอดเวลา: มือห้อยจากที่วางแขน วางบนตัก กอดอก พาดแขนอีกข้าง · นิ้วที่ปล่อยหลวมๆ ดูเหมือน "ชูสองนิ้ว/แบมือ" มาก เคยยิงเองทั้งที่ไม่ได้ทำท่า
+// พัก = 1) นิ้วที่ค่อนข้างตรงห้อยลงพื้น หรือ 2) ฝ่ามือวางทับแขนอีกข้างที่ระยะเดียวกับตัว · มือที่ถือพลังอยู่หรือกำลังทำท่าเฉพาะธาตุค้างอยู่ไม่นับ
+// นิ้วชี้ลงแค่ไหน (1 = ลงตรงๆ · -1 = ไม่นับ) ดูเฉพาะนิ้วที่ไม่ได้กำ
+// ไม่นับ: กำหมัด · แบมือเรียบ (สามนิ้วขึ้นไปตรงแนวเดียวกับฝ่ามือ = ตั้งใจแบ เช่น กวาดน้ำคว่ำมือ · วัดจากรูปมือแบจริง 974 รูป เข้าเกณฑ์ 97%)
+function fingDown(h, q) {
+  if (h.fistOK) return -1; let s = 0, y = 0, fl = 0; const pd = norm(sub(q[9], q[0]));
+  FINGERS.forEach(([m, , , t], i) => { const k = clamp((FCH[i][0] - 0.62) / 0.2, 0, 1); if (!k) return; const d = norm(sub(q[t], q[m])); s += k; y += k * d.y; if (h.fs[i] > 0.6 && dot(d, pd) > 0.7) fl++; });
+  return s > 1.4 && fl < 3 ? y / s : -1;
+}
+function onArm(h) {      // 2 = วางบนต้นแขนอีกข้าง (กอดอก) · 1 = วางบนปลายแขนหรือข้อมืออีกข้างที่ตัวจับมือมองไม่เห็น · 0 = ไม่ได้วาง
+  const b = players[h.pl || 0].body, R = b.raw, w = h.lm && h.lm[0], j = h.wI; if (!R || !w || !j || !b.seen || b.missing || !(b.sw > 0) || R[j].v < 0.4 || h.depth < Math.max(b.z * 0.72, b.z - 0.32)) return 0;       // มือยื่นมาข้างหน้าตัว = กำลังทำท่า ไม่ใช่วางพาด
+  const o = 31 - j, S0 = R[o - 4], E = R[o - 2], O = R[o], mine = Math.hypot(R[j].x - w.x, R[j].y - w.y) / b.sw, oth = O.v > 0.3 ? Math.hypot(O.x - w.x, O.y - w.y) / b.sw : 9; if (E.v < 0.5 || S0.v < 0.4 || mine > 0.45 || mine + 0.12 > oth) return 0;       // ต้องแน่ใจก่อนว่าข้อมือไหนเป็นของมือนี้
+  let x = 0, y = 0; for (const k of PALM) { x += h.lm[k].x / 5; y += h.lm[k].y / 5; }
+  const seg = (A, B, t0, t1) => { const dx = B.x - A.x, dy = B.y - A.y, t = clamp(((x - A.x) * dx + (y - A.y) * dy) / Math.max(1, dx * dx + dy * dy), t0, t1); return Math.hypot(x - A.x - dx * t, y - A.y - dy * t) / b.sw; }, lim = h.rest ? 0.27 : 0.2;
+  let g = null; for (const q of hands.values()) if (q !== h && q.pl === h.pl && q.lm && !q.missing && !(q.gh > 0)) g = q; const by = g && Math.hypot(g.lm[9].x - h.lm[9].x, g.lm[9].y - h.lm[9].y) < 0.62 * b.sw;      // สองมืออยู่ใกล้กันและเห็นทั้งคู่ = อาจเป็นท่าสองมือ
+  if (!by && seg(S0, E, 0.12, 1) < lim) return 2; return !g && !h.fistOK && O.v > 0.35 && seg(E, O, 0, 1.15) < lim ? 1 : 0;
+}
+function restHand(h, q, dt) {
+  if (S.mode !== 'cam' || UM.on || CAL.on) { h.rest = false; h.rsT = 0; return; }
+  const a = actLive(), busy = holding(h) || (a && a.ids.has(h.id) && a.k.startsWith('sig:') && S.time - a.t0 > 0.35) || S.time - (h.postT ?? -9) < 0.5 || players[h.pl || 0].body.move === 'cross'; if (busy) { h.rest = false; h.rsT = 0; return; }
+  // ชูนิ้วชัดๆ (เล็งปืนนิ้วลงต่ำ) ต้องชี้ลงมากกว่ามือหลวมๆ ถึงนับว่าพัก
+  const dn = h.dn = fingDown(h, q), n = h.fing.filter(Boolean).length, k = (h.rest ? 0.34 : 0.5) + (h.n.y < -0.6 ? 0.12 : 0) + (n && n < 4 && crisp(h) > 3 ? 0.2 : 0), arm = dn > k ? 0 : onArm(h), cue = dn > k || arm;
+  if (cue) { h.rsO = 0; if (h.rest || hspd(h) < 0.6) h.rsT = (h.rsT || 0) + dt; if (h.rsT >= (arm === 1 ? 0.28 : 0.1)) h.rest = true; } else if ((h.rsO = (h.rsO || 0) + dt) > 0.07) { h.rest = false; h.rsT = 0; }
+}
 function trackHand(h, d, wr, dt) {
   const raw = handZ(h, d.raw);
   // จุดบนมือแบบ 3 มิติจริง (เมตร) ถ้าไม่มีใช้ค่าประมาณจากภาพ
@@ -3887,10 +3925,11 @@ function trackHand(h, d, wr, dt) {
   h.up = h.n.y < (h.up ? -0.45 : -0.6);        // หงายฝ่ามือ (มีช่วงกันสั่น · เอียงเข้าหากล้องได้นิดหน่อย)
   h.d = h.n;
   // อ่านท่าจากจุด 3 มิติดิบ (ไม่กรอง) จะได้ตอบสนองเร็วตอนแบมือปล่อยพลัง
-  const g = classify(h, wr, qR);
+  let g = classify(h, wr, qR); if (g === h.gesture ? g === 'peace' && crisp(h) < 1.5 : (g === 'point' || g === 'peace' || g === 'horns') && crisp(h) < CRISP) g = 'other';      // ท่าชูนิ้วต้องชูชัดจริง (มือปล่อยหลวมๆ นิ้วงอครึ่งเดียวไม่นับ ไม่งั้นปืนนิ้วยิงเองตอนพักมือ)
   // รูปมือละเอียด + ความเร็วมือ (ใช้กับท่าเฉพาะธาตุ)
   handExtra(h, wr, dt, qR);
   if (CAL.on) { calFrame(h); return; }      // กำลังฝึกมือ: เก็บตัวอย่างอย่างเดียว ไม่ปล่อยพลัง
+  restHand(h, qR, dt); if (h.rest) { h.xs = 'none'; h.xc = ''; h.xn = 0; h.pinch = h.bowP = h.up = h.halfFist = false; h.pinchT = h.bowPT = 0; if (h.gesture !== 'other') { h.gesture = 'other'; h.charging = false; } }       // มือพัก: ไม่เป็นท่าไหนทั้งนั้น
   h.mh.push({ t: performance.now() / 1000, x: h.x, y: h.y, z, zr, tx: h.p3[8].x, ty: h.p3[8].y, pt: g === 'point' });
   while (h.mh.length > 2 && h.mh[h.mh.length - 1].t - h.mh[0].t > 1.6) h.mh.shift();
   h.v = handVel(h);
@@ -3899,6 +3938,7 @@ function trackHand(h, d, wr, dt) {
   if (h.xs === 'claw' || h.xc === 'claw') h.clawT = S.time;
   if (isFist(h)) h.curlT = S.time;
   if (g === 'point' && h.fs[0] > 0.8) h.pdir = norm(ease(xyz(h.pdir), h.idir, 0.6));   // จำทิศตอนนิ้วชี้ตรงๆ ไม่ใช่ตอนกำลังงอนิ้ว
+  if (h.rest) g = 'other';
   if (g === h.cand) h.cnt++; else { h.cand = g; h.cnt = 1; h.candT0 = S.time; }
   // ตัวตัดสินท่า: ท่ามือใหม่ต้องเห็นต่อเนื่องครบ "จำนวนเฟรม" และ "เวลา" ก่อนถึงจะนับ (มือที่แค่ผ่านรูปนั้นตอนเปลี่ยนท่าจะไม่ถูกนับ)
   // ยกเว้นตอนปล่อยพลัง (เลิกกำมือ/เลิกชี้/เลิก 🤘) ใช้ 2 เฟรมให้ไว ไม่หน่วงจังหวะยิง
@@ -4220,7 +4260,9 @@ function classifyPose(P) {
     const midY = (LW.y + RW.y) / 2;
     // ข้อมือสลับข้างกัน = ไขว้แขน
     const swapped = (LW.x - RW.x) * (LS.x - RS.x) < 0 && Math.abs(LW.x - RW.x) > sw * 0.15;
-    if (swapped && midY > N.y && midY < body.my + sw * 1.8) return 'cross';
+    // กอดอกเฉยๆ (ปลายแขนนอนราบ มือสองข้างพาดต้นแขนอีกฝั่ง) คือพัก ไม่ใช่ตั้งโล่ · ตั้งโล่ = ข้อมือยกสูงกว่าศอก ไขว้กันตรงหน้าอก
+    const LE = P[13], RE = P[14], a = LE.y - LW.y, b = RE.y - RW.y, fold = body.move !== 'cross' && LE.v > 0.5 && RE.v > 0.5 && a + b < sw * 0.6 && Math.max(a, b) < sw * 0.42 && Math.abs(LW.x - RW.x) > sw * 0.55;
+    if (swapped && !fold && midY > N.y && midY < body.my + sw * 1.8) return 'cross';
     // ประกบมือ: ต้องยกมือขึ้นมาระดับอก (มือที่ห้อยประสานกันไว้ระดับเอวไม่นับ)
     if (Math.hypot(LW.x - RW.x, LW.y - RW.y) < sw * 0.55 && midY > N.y && midY < body.my + sw * 0.9) return 'together';
   }
@@ -4323,11 +4365,13 @@ function fixBody(R, sw, wl, dt = 0.1) {
   const hs = [...hands.values()].filter(h => (h.pl ?? 0) === PL.i && h.lm && !h.missing && h.lost < 0.15).slice(0, 2), cost = (h, j) => (R[j].v > 0.4 ? Math.min(2, Math.hypot(R[j].x - h.lm[0].x, R[j].y - h.lm[0].y) / sw) * clamp(R[j].v, 0.4, 1) : 0.6) + ((h.side === 'Left') === (j === 15) ? 0 : 0.35 + 0.1 * Math.min(4, Math.abs(h.hand || 0)));
   let mp = []; if (hs.length === 2) mp = cost(hs[0], 15) + cost(hs[1], 16) <= cost(hs[0], 16) + cost(hs[1], 15) ? [[hs[0], 15], [hs[1], 16]] : [[hs[0], 16], [hs[1], 15]]; else if (hs.length) mp = [[hs[0], cost(hs[0], 15) <= cost(hs[0], 16) ? 15 : 16]];
   M.hw = {}; for (const [h, j] of mp) { const near = clamp(body.z / Math.max(0.2, h.depth || h.z || 1), 1, 2.4), S0 = P[j - 4]; if (Math.hypot(h.lm[0].x - S0.x, h.lm[0].y - S0.y) > sw * (1.7 * near + 0.3)) continue; P[j].x = h.lm[0].x; P[j].y = h.lm[0].y; P[j].v = 0.95; M.hw[j] = { id: h.id, k: near }; }
-  for (const j of [13, 14]) { const S0 = P[j - 2], W0 = P[j + 2], E = P[j], hw = M.hw[j + 2], k = hw ? 1 + (hw.k - 1) * 0.5 : 1, U = ARM_U * sw * k, Fa = ARM_F * sw * (hw ? hw.k : 1); let c = clamp((R[j].v - (hw ? 0.58 : 0.3)) / (hw ? 0.28 : 0.35), 0, 1);
+  for (const j of [13, 14]) { const S0 = P[j - 2], W0 = P[j + 2], E = P[j], hw = M.hw[j + 2], k = hw ? 1 + (hw.k - 1) * 0.5 : 1, U = ARM_U * sw * k, Fa = ARM_F * sw * (hw ? hw.k : 1); let c = clamp((R[j].v - (hw ? 0.58 : 0.3)) / (hw ? 0.28 : 0.35), 0, 1), ev = R[j].v;
     const u = Math.hypot(E.x - S0.x, E.y - S0.y), f = Math.hypot(W0.x - E.x, W0.y - E.y); if (u > U * 1.3) c *= clamp(1 - (u / U - 1.3) / 0.35, 0, 1); if (hw && f > Fa * 1.3) c *= clamp(1 - (f / Fa - 1.3) / 0.35, 0, 1);       // กระดูกยืดเกินจริง = จุดนี้เพี้ยน
     if (hw || W0.v > 0.6) {        // หาศอกแบบ 3 มิติ: ไหล่กับข้อมือรู้แล้ว ความยาวแขนคงที่ ศอกห้อยลงและกางออกนิดหน่อย
-      const h = hw && hands.get(hw.id), A3 = unprojC(S0.x, S0.y, body.z); let zw = h && h.p3 ? h.p3[0].z : body.z + (wl ? wl[j + 2].z - wl[j - 2].z : -0.2), B3 = unprojC(W0.x, W0.y, zw); if (len(sub(B3, A3)) > 0.52) { let lo = Math.min(zw, body.z), hi = body.z; for (let i = 0; i < 6; i++) { const m = (lo + hi) / 2; if (len(sub(unprojC(W0.x, W0.y, m), A3)) > 0.52) lo = m; else hi = m; } B3 = unprojC(W0.x, W0.y, hi); }
-      const e3 = elbowAt(M, j, A3, B3, E, R[j].v, sw, dt), q = projC(e3); if (q) { c *= clamp((R[j].v - 0.76) / 0.12, 0, 1); E.x = q.x + (E.x - q.x) * c; E.y = q.y + (E.y - q.y) * c; } if (hw) E.v = Math.max(R[j].v, 0.56); if (q) { const Z = M.ez || (M.ez = {}), n = { x: (E.x - q.x) / sw, y: (E.y - q.y) / sw }, o = Z[j]; if (!o || !(dt < 0.3)) Z[j] = n; else { const k = R[j].v > 0.92 ? 1 : 1 - Math.exp(-dt / (R[j].v > 0.8 ? 0.08 : 0.35)); o.x += (n.x - o.x) * k; o.y += (n.y - o.y) * k; E.x = q.x + o.x * sw; E.y = q.y + o.y * sw; } } if (R[j].v > 0.6 && W0.v > 0.6) M.fa[j] = { x: (W0.x - E.x) / sw, y: (W0.y - E.y) / sw }; }
+      const h = hw && hands.get(hw.id), A3 = unprojC(S0.x, S0.y, body.z); let zw = h && h.p3 ? h.p3[0].z : body.z + (wl ? wl[j + 2].z - wl[j - 2].z : -0.2), B3 = unprojC(W0.x, W0.y, zw); let on = 0;
+      if (hw && f < Fa * 0.42) { const ze = zw + Math.sqrt(Math.max(0.01, 0.0625 - (f / F * zw) ** 2)), ua = len(sub(unprojC(E.x, E.y, ze), A3)); on = clamp((0.42 - f / Fa) / 0.2, 0, 1) * clamp((0.235 - ua) / 0.05, 0, 1); if (on) { c *= 1 - on; ev = Math.min(ev, 0.93 - 0.33 * on); } }       // ศอกมาทับข้อมือที่มองเห็นอยู่: ถ้าแขนชี้เข้ากล้องจริง ต้นแขนต้องยังยาวเท่าเดิม · สั้นผิดคน = ตัวจับเดาผิดทั้งที่มั่นใจ ใช้ศอกที่คำนวณจากความยาวกระดูกแทน
+      const mx = 0.52 - 0.05 * on; if (len(sub(B3, A3)) > mx) { let lo = Math.min(zw, body.z), hi = body.z; for (let i = 0; i < 6; i++) { const m = (lo + hi) / 2; if (len(sub(unprojC(W0.x, W0.y, m), A3)) > mx) lo = m; else hi = m; } B3 = unprojC(W0.x, W0.y, hi); }
+      const e3 = elbowAt(M, j, A3, B3, E, ev, sw, dt), q = projC(e3); if (q) { c *= clamp((ev - 0.76) / 0.12, 0, 1); E.x = q.x + (E.x - q.x) * c; E.y = q.y + (E.y - q.y) * c; } if (hw) E.v = Math.max(R[j].v, 0.56); if (q) { const Z = M.ez || (M.ez = {}), n = { x: (E.x - q.x) / sw, y: (E.y - q.y) / sw }, o = Z[j]; if (!o || !(dt < 0.3)) Z[j] = n; else { const k = ev > 0.92 ? 1 : 1 - Math.exp(-dt / (ev > 0.8 ? 0.08 : 0.35)); o.x += (n.x - o.x) * k; o.y += (n.y - o.y) * k; E.x = q.x + o.x * sw; E.y = q.y + o.y * sw; } } if (R[j].v > 0.6 && W0.v > 0.6) M.fa[j] = { x: (W0.x - E.x) / sw, y: (W0.y - E.y) / sw }; }
     else if (W0.v < 0.45 && R[j].v > 0.5 && M.fa[j]) { const q = clamp(W0.v / 0.45, 0, 1) * 0.6; W0.x = E.x + M.fa[j].x * sw * (1 - q) + (W0.x - E.x) * q; W0.y = E.y + M.fa[j].y * sw * (1 - q) + (W0.y - E.y) * q; } }
   { // สะโพก: เห็นชัด = ใช้ที่เห็น · ไม่ชัด (นั่ง โต๊ะบัง หลุดขอบภาพ) = อยู่ใต้ไหล่ตามความยาวลำตัว ตัวเอียงแล้วสะโพกยังอยู่ที่เดิม
     const ht = M.ht ?? 0, sx = (P[11].x + P[12].x) / 2, sy = (P[11].y + P[12].y) / 2, ob = { x: (R[23].x + R[24].x) / 2, y: (R[23].y + R[24].y) / 2 }, L = M.tl || 1.4, B = M.hb; if (ht > 0.6) M.tl = clamp(L + (Math.hypot(ob.x - sx, ob.y - sy) / sw - L) * 0.05, 1.15, 1.7);
@@ -4718,7 +4762,7 @@ function update(dt) {
   mousePos();
   tickCharge(mouse, dt);
   if (mouse.down) mouse.charging = ready('beam');
-  else if (S.time - mouse.moveT < 0.05 && !STR.on) {
+  else if (S.time - mouse.moveT < 0.05 && !STR.on && S.mode !== 'cam') {        // เปิดกล้องเล่นด้วยมืออยู่: ขยับเมาส์ไม่ทิ้งเส้นพลังไว้บนภาพ
     const tr = mouse.trail, l = tr[tr.length - 1];
     if (!l || Math.hypot(mouse.sx - l.x, mouse.sy - l.y) > 2) tr.push({ x: mouse.sx, y: mouse.sy, t: S.time });
     addP({ x: mouse.x, y: mouse.y, z: mouse.z, vx: (Math.random() - 0.5) * 0.15, vy: -0.05 - Math.random() * 0.1, vz: 0, t: 0,
@@ -5374,29 +5418,30 @@ function label(text, x, y) { if (AR.pip) return;
 }
 // โครงกระดูกมือ: สีตามนิ้ว เส้นทึบ = นิ้วเหยียด เส้นประ = นิ้วงอ จุดข้อต่อใหญ่ตอนอยู่ใกล้กล้อง
 function drawBones(h) {
-  const L = h.lm, P = h.p3, k = F / Math.max(0.2, h.depth);
+  const L = h.lm, P = h.p3, k = F / Math.max(0.2, h.depth), dim = h.rk = clamp((h.rk || 0) + (h.rest ? 0.12 : -0.2), 0, 1), A = 1 - 0.55 * dim;       // มือพัก: โครงมือจางลง ไม่มีลูกศร
   const jr = j => Math.min(8, Math.max(2.2, 0.0055 * F / Math.max(0.15, P[j].z)));
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   ctx.beginPath(); for (const j of PALM) ctx.lineTo(L[j].x, L[j].y); ctx.closePath();
-  ctx.fillStyle = 'rgba(255,255,255,0.07)'; ctx.fill();
+  ctx.globalAlpha = A; ctx.fillStyle = 'rgba(255,255,255,0.07)'; ctx.fill();
   ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = Math.min(4, Math.max(1.5, 0.004 * k)); ctx.stroke();
   for (let f = 0; f < 5; f++) {
     const ext = f === 0 || h.fing[f - 1], ch = FCHAIN[f];
-    ctx.setLineDash(ext ? [] : [5, 5]);
-    ctx.globalAlpha = ext ? 0.95 : 0.6;
+    ctx.setLineDash(ext || h.rest ? [] : [5, 5]);
+    ctx.globalAlpha = (ext || h.rest ? 0.95 : 0.6) * A;
     ctx.strokeStyle = FCOL[f]; ctx.lineWidth = Math.min(8, Math.max(2, 0.006 * k));
     ctx.beginPath(); for (const j of ch) ctx.lineTo(L[j].x, L[j].y); ctx.stroke();
   }
-  ctx.setLineDash([]); ctx.globalAlpha = 1;
+  ctx.setLineDash([]); ctx.globalAlpha = A;
   for (let f = 0; f < 5; f++) for (const j of FCHAIN[f]) {
     if (j === 0 && f) continue;
     const r = jr(j), tip = TIPS.includes(j);
     ctx.fillStyle = tip ? '#fff' : FCOL[f]; ctx.beginPath(); ctx.arc(L[j].x, L[j].y, tip ? r * 1.15 : r * 0.8, 0, TAU); ctx.fill();
     if (tip) { ctx.strokeStyle = FCOL[f]; ctx.lineWidth = 2; ctx.stroke(); }
   }
+  ctx.globalAlpha = 1;
   // ลูกศรสีเหลือง: ทิศที่ฝ่ามือหัน
   const a = proj(h), b = proj(add(h, mul(h.n, 0.11)));
-  if (a && b) {
+  if (a && b && dim < 0.5) {
     const dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy);
     ctx.strokeStyle = '#ffe14d'; ctx.fillStyle = '#ffe14d'; ctx.lineWidth = 3;
     if (Math.abs(h.n.z) > 0.75) {     // หันเข้ากล้อง = จุดในวง · หันออกจากกล้อง = กากบาทในวง
@@ -5410,7 +5455,7 @@ function drawBones(h) {
     }
   }
   const side = (is2P() ? `P${h.pl + 1} ` : '') + (h.side === 'Left' ? 'มือซ้าย' : 'มือขวา');
-  label(STR.on ? `${side} · พักพลังอยู่` : `${side} · ${h.bowP && h.gesture !== 'open' ? 'จีบนิ้ว' : h.gesture !== 'fist' && h.halfFist && h.xs !== 'claw' ? 'กำให้สุดอีกนิด' : GESTURE_TH[h.gesture] || '…'}${h.up && h.gesture === 'open' ? ' (หงาย)' : ''} · ${Math.round(h.depth * 100)} ซม.`, L[0].x, L[0].y + 30);
+  label(STR.on ? `${side} · พักพลังอยู่` : h.rest ? `${side} · พักมือ` : `${side} · ${h.bowP && h.gesture !== 'open' && players[h.pl || 0].el === 5 ? 'จีบนิ้ว' : h.gesture !== 'fist' && h.halfFist && h.xs !== 'claw' ? 'กำให้สุดอีกนิด' : GESTURE_TH[h.gesture] || '…'}${h.up && h.gesture === 'open' ? ' (หงาย)' : ''} · ${Math.round(h.depth * 100)} ซม.`, L[0].x, L[0].y + 30);
 }
 // โครงกระดูกตัว: กระดูกเรียวหัวท้ายมีเงา ข้อต่อเป็นอัญมณี กระดูกสันหลังโค้งตามตัวจริง · แขนซ้าย/ขวาคนละสี ส่วนที่ถูกบังจางลงแต่ไม่ขาดหาย
 const BNC = { l: ['#e8fbff', '#4dd2ff', '#1266c9'], r: ['#fff3d8', '#ffb04d', '#c25a10'], c: ['#ffffff', '#cfe0ff', '#5f78b8'], g: ['#f2fff7', '#7dffb0', '#0f9a5a'], y: ['#fffbe6', '#ffd873', '#b87914'] };
@@ -9425,9 +9470,9 @@ function handExtra(h, wr, dt, q = wr) {
   const n = f.filter(Boolean).length;
   const xs = isClawHand() ? 'claw'
     : (h.pinch || (pn < 0.4 && FCH[0][0] < 0.93)) && f[1] && f[2] && f[3] ? 'ok'
-    : n === 1 && f[0] ? (h.thumb ? 'gun' : 'point')
-    : n === 3 && !f[3] ? 'three'
-    : n === 1 && f[3] && h.thumb ? 'shaka'
+    : n === 1 && f[0] ? (h.xs !== 'gun' && h.xs !== 'point' && crisp(h) < CRISP ? 'other' : h.thumb ? 'gun' : 'point')
+    : n === 3 && !f[3] ? (h.xs !== 'three' && crisp(h) < CRISP ? 'other' : 'three')       // แบมือชี้เข้ากล้อง นิ้วก้อยมองยาก: ต้องงอชัดจริงถึงนับเป็นสามนิ้ว
+    : n === 1 && f[3] && h.thumb ? (h.xs !== 'shaka' && crisp(h) < CRISP ? 'other' : 'shaka')
     : n === 0 && !h.fistOK ? (h.imgOpen ? 'open' : 'other')     // นิ้วไม่ได้พับจริง (ดู classify)
     : n === 0 && h.thumb ? 'thumb'
     : n === 0 ? 'fist' : n === 4 ? 'open' : 'other';
@@ -10613,7 +10658,7 @@ function sigDetect(dt) {
   if (S.mode !== 'cam' || STR.on) return;
   if (PL === players[0] && AR.on) { umDetect(dt); if (UM.on || UM.dr > 0.1) return; }
   // มือที่เพิ่งโผล่หรือเพิ่งกลับมาหลังหลุด: ตำแหน่งกระโดด ความเร็วเชื่อไม่ได้ ยังไม่ให้ปล่อยท่า
-  const hs = mineAll().filter(h => h.lost < 0.15 && h.p3 && S.time - h.born > 0.4 && S.time - h.reT > 0.2), L = sigOf(PL);
+  const hs = mineAll().filter(h => h.lost < 0.15 && h.p3 && !h.rest && S.time - h.born > 0.4 && S.time - h.reT > 0.2), L = sigOf(PL);
   for (let i = 0; i < 3; i++) {
     const m = L[i], st = PL.sg[m.id] || (PL.sg[m.id] = {});
     if (!ready(SIGK[i])) continue;
@@ -10745,7 +10790,7 @@ const SIGPOSE = {
 function sigIntent(hs) {
   PL.claim = new Map();
   if (S.mode !== 'cam') return;
-  const L = sigOf(PL), ok = hs.filter(h => h.p3);
+  const L = sigOf(PL), ok = hs.filter(h => h.p3 && !h.rest);      // มือพักไม่ใช่ท่าเตรียมของท่าไหน
   for (let i = 0; i < 3; i++) {
     const m = L[i], f = SIGPOSE[m.id]; if (!f) continue;
     const st = PL.sg[m.id] || (PL.sg[m.id] = {});
@@ -11656,7 +11701,7 @@ const SIG = {
       art: () => svg(`<g transform="translate(0 0)">${HX.down}</g><g transform="translate(120 0)">${HX.down}</g>` + arr(50, 96, 50, 118) + arr(170, 96, 170, 118)),
       // คว่ำสองมือ (ฝ่ามือหันลงพื้น) ค้าง ≥0.2 วิ ที่ระดับใกล้กัน = พร้อม · จากนั้นภายใน 0.8 วิ กดสองมือลงพร้อมกัน = ปล่อย
       // (มือคว่ำชี้ไปข้างหน้า นิ้วมักถูกอ่านเพี้ยน จึงนับทั้งแบมือและท่ากึ่งกลาง แต่ไม่นับกำมือ)
-      both(hs) { const d = hs.filter(h => h.n.y > 0.3 && (h.gesture === 'open' || h.gesture === 'other')); return d.length >= 2 && Math.abs(d[0].y - d[1].y) < 0.25 ? d.slice(0, 2) : null; },
+      both(hs) { const d = hs.filter(h => !h.rest && h.n.y > 0.3 && (h.gesture === 'open' || h.gesture === 'other')); return d.length >= 2 && Math.abs(d[0].y - d[1].y) < 0.25 ? d.slice(0, 2) : null; },
       claim(h, hs) { const b = this.both(hs), st = PL.sg.spikes; return (b && b.includes(h)) || (st && st.ids && st.ids.includes(h.id)) ? 'p' : ''; },
       detect(hs, st, dt) {
         const b = this.both(hs);
@@ -18654,6 +18699,7 @@ function pipStatus() {           // [ข้อความ, สี] เขีย
     if (h.lost) { if (holding(h)) o.push([n + ': ค้างท่าไว้ รอเจอมือ', '#ffd166']); }
     else if (h.gh > 0.25) o.push([n + ': มือซ้อนกัน จับจากแขนแทน ✓', '#7dffb0']);
     else if (UM.on) continue;
+    else if (h.rest) o.push([n + ': พักมือ · ยกมือทำท่าได้เลย', '#cfd6e4']);
     else if (h.gConf > 0 && h.gConf < 1) o.push([n + ': กำลังอ่านท่า…', '#ffd166']);
     else if (!GESTURE_TH[h.gesture] || h.gesture === 'other') o.push([n + (h.halfFist && h.xs !== 'claw' ? ': กำให้สุดอีกนิด' : ': เห็นมือ ยังไม่เป็นท่า'), h.halfFist ? '#ffd166' : '#cfd6e4']);
     else o.push([n + ': ' + GESTURE_TH[h.gesture] + ' ✓', '#7dffb0']); }
