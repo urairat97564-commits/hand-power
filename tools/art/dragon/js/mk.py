@@ -9,6 +9,7 @@ def rep(a, b, n=1):
 rep("gl, ST, frame, prog, grid, sculptAll, mkGeo, world: null,", "gl, ST, frame, prog, done, skin: null, grid, sculptAll, mkGeo, world: null,")
 rep("    gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindVertexArray(null); return CSH;\n", "    if (R.skin && R.skin.n) R.skin.shadow(CSH.rows);\n    gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindVertexArray(null); return CSH;\n")
 rep("      if (AR.on && R.world) { gl.disable(gl.BLEND); gl.depthMask(true); try { dc += R.world(proj4, dep, Lk, nl, LP, LC, SC, nw); } catch (e) { R.oops('world', e); } }\n", "      if (AR.on && R.world) { gl.disable(gl.BLEND); gl.depthMask(true); try { dc += R.world(proj4, dep, Lk, nl, LP, LC, SC, nw); } catch (e) { R.oops('world', e); } }\n      if (R.skin && R.skin.n) { gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); if (stn) gl.stencilFunc(gl.ALWAYS, 0, 255); try { dc += R.skin.draw(setP, SC); } catch (e) { R.oops('dragon', e); R.skin.off(); } cur = null; }      // มังกรเพลิง (โมเดลมีกระดูก)\n")
+rep("      for (const st of ORDER) { if (st === 1) { try { sfz", "      for (const st of ORDER) { if (st === 11 && R.skin && R.skin.n) { try { dc += R.skin.late(setP); } catch (e) { R.oops('dragon fire', e); R.skin.off(); } cur = null; } if (st === 1) { try { sfz")
 rep("      if (!lost) boost();\n    },\n", "      if (!lost) boost(); if (R.skin) R.skin.begin();\n    },\n")
 rep("    if (KEEP.at) R.atlas(KEEP.at);", "    if (R.skin) R.skin.boot(); if (KEEP.at) R.atlas(KEEP.at);")
 # --- ตัวโหลด ตัววาด ท่าทาง ---
