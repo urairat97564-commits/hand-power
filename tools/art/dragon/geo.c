@@ -26,7 +26,7 @@ static void flames(int lo) {      // เปลวไฟแผงคอ: สั�
   for (int k = 0; k < (lo ? 3 : 6); k++) { float u = .20f + .085f * k * (lo ? 2 : 1), h = hash1(k * 5.1f + 9); v3 q, n; if (!onBody(.03f + .05f * (k & 1), u, &q, &n)) continue; flame(mad(q, n, .014f), V(-1, .30f - .55f * u, .34f), .42f * (.8f + .5f * h), .080f * (.8f + .4f * h), 1, weightAt(q)); }
   for (int k = 0; k < (lo ? 3 : 7); k++) { float s = .24f + .15f * k * (lo ? 2 : 1), u = .28f + .08f * hash1(k * 3.3f), h = hash1(k * 7.7f + 2); v3 q, n; if (!onBody(s, u, &q, &n)) continue; flame(mad(q, n, .014f), V(-1, .10f, .42f), .31f * (.8f + .5f * h), .066f, 1, weightAt(q)); }
   Wt T = { { 0 }, { 0 }, 0 }; wSpine(&T, 4.40f, 1); for (int k = 0; k < (lo ? 2 : 4); k++) flame(V(-4.50f - .10f * k, .008f, k ? .06f : 0), V(-1, .10f, .25f * k), .40f, .080f, k ? 1 : 0, T);
-  { Wt W = { { W_HUM, W_FORE }, { .5f, .5f }, 2 }; flame(add(J_wing[1], V(-.08f, .06f, 0)), V(-1, .35f, .05f), .30f, .062f, 1, W); flame(add(J_wing[2], V(.02f, .06f, 0)), V(-.6f, .7f, .1f), .30f, .062f, 1, one(W_FIN)); } if (!lo) for (int f = 0; f < 5; f++) { Wt W = { { 0 }, { 0 }, 0 }; wFinger(&W, f, .97f, 1); v3 d = norm(sub(J_tip[f], J_mid[f])); flame(fPt(f, .97f), d, .24f, .048f, 1, W); }
+  // ปีกมีแค่เกล็ด: ไม่มีเปลวที่ข้อปีกหรือปลายนิ้วปีก (มองไกลๆ คล้ายกรงเล็บ)
 }
 int main(int c, char **a) {
   int lo = atoi(a[1]); initShape(); initSkin(); initWing(); G = 0; T = 0; addMesh(a[2], 0); addMesh(a[3], 1); buildParts(lo); buildScales(lo);
