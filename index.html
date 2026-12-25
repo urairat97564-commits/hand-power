@@ -1810,7 +1810,7 @@ void fx(){
   if (ty < 0.5) {   // หลุมดำ: เงาดำ วงแสงโฟตอน จานมวลสารบังหน้า และภาพจานด้านหลังที่โดนแรงโน้มถ่วงดัดขึ้นมาเป็นวง
     vec2 u = q*4.5; float R = length(u), st = 0.12 + P.x*0.2, e = length(vec2(u.x, u.y/st)), ea = atan(u.y/st, u.x)/6.2831853 + 0.5, dop = clamp(1.0 - 0.60*u.x/max(R, 0.4), 0.25, 1.8);
     float sh = smoothstep(1.10, 1.02, R); k = vec4(0.0, 0.0, 0.0, sh); vec4 b = dsk(e, ea, c); if (u.y < 0.0 || R > 1.0) { float hid = u.y < 0.0 ? smoothstep(1.0, 1.5, R) : 1.0; if (u.y < 0.0) k = vec4(k.rgb*(1.0 - b.a*hid) + b.rgb*dop*hid, max(k.a, b.a*hid)); }
-    vec4 h = dsk(1.62 + max(R - 1.10, 0.0)*2.6, an, c); float hw = smoothstep(1.04, 1.16, R)*(u.y < 0.0 ? 1.0 : 0.55); k = vec4(k.rgb*(1.0 - h.a*hw) + h.rgb*hw*dop, max(k.a, h.a*hw)); float ph = exp(-pow((R - 1.10)*19.0, 2.0)); k.rgb += mix(vec3(1.0), c, 0.18)*ph*1.6*dop;
+    vec4 h = dsk(1.62 + max(R - 1.10, 0.0)*2.6, an, c); float hw = smoothstep(1.04, 1.16, R)*(u.y < 0.0 ? 1.0 : 0.55); k = vec4(k.rgb*(1.0 - h.a*hw) + h.rgb*hw*dop, max(k.a, h.a*hw)); float ph = exp(-sq((R - 1.10)*19.0)); k.rgb += mix(vec3(1.0), c, 0.18)*ph*1.6*dop;
     if (u.y >= 0.0) k = vec4(k.rgb*(1.0 - b.a) + b.rgb*dop*1.15, max(k.a, b.a)); float ar = smoothstep(0.66, 0.92, TX(vec2(an*4.0 + 0.05*T, R*1.3), 0.0).b)*smoothstep(1.5, 2.2, R); k.rgb += c*(ar*0.35 + 0.42/(R*R + 0.6)*(1.0 - sh)); k *= 1.0 - smoothstep(0.72, 1.0, r); }
   else if (ty < 1.5) {   // เปลวโคโรนา: ลิ้นพลาสมาพุ่งรอบดวงอาทิตย์ (ขอบดวงที่ 0.4)
     float h = max(r - 0.385, 0.0)/0.6, f = TX(vec2(an*2.0, r*0.42 - T*0.10), 1.5).b, f2 = TX(vec2(an*5.0 + 0.3, r*0.8 - T*0.19), 0.5).b, m = f*0.62 + f2*0.38, b = exp(-h*(8.0 - 7.2*smoothstep(0.34, 0.72, m)))*smoothstep(0.345, 0.40, r)*(0.45 + 1.25*smoothstep(0.36, 0.72, m));
@@ -1818,9 +1818,9 @@ void fx(){
   else if (ty < 2.5) {   // เมฆพายุหมุนเป็นตา: P = เปิดกว้าง, รัศมีตา, แรงฟ้าแลบ
     float lr = log(r + 0.04), sA = an + lr*0.34 + T*0.028, n = TX(vec2(sA*2.0, lr*0.42 + T*0.004), 1.5).b, n2 = TX(vec2(sA*5.0, lr*1.15 - T*0.012), 0.5).b, arm = 0.5 + 0.5*cos(6.2831853*(sA*3.0)), d = smoothstep(0.26, 0.66, n*0.52 + n2*0.30 + arm*0.22), eye = smoothstep(P.y, P.y + 0.10 + 0.05*n2, r), rm = 1.0 - smoothstep(0.55*P.x, P.x, r + 0.22*(n - 0.5)), A = clamp(d*1.25, 0.0, 1.0)*eye*rm;
     float li = smoothstep(0.30, 0.85, n2*0.6 + n*0.25 + 0.35*exp(-(r - P.y)*4.5)); vec3 dk = mix(vec3(0.045, 0.05, 0.075), c*0.16, 0.45), cl = mix(dk, c*0.62 + vec3(0.12), li); float fl = P.z*smoothstep(0.45, 0.8, TX(q*0.55 + floor(T*11.0)*0.37, 2.0).b); cl += (c*0.5 + vec3(0.5))*fl*(0.4 + n2);
-    float gl = exp(-pow((r - P.y - 0.03)*13.0, 2.0)); k = vec4(cl*A + (c*0.7 + vec3(0.3))*gl*rm*(0.35 + 0.8*n2) + (c*0.5 + vec3(0.35))*(1.0 - eye)*exp(-r*9.0)*0.7, A*0.95); }
+    float gl = exp(-sq((r - P.y - 0.03)*13.0)); k = vec4(cl*A + (c*0.7 + vec3(0.3))*gl*rm*(0.35 + 0.8*n2) + (c*0.5 + vec3(0.35))*(1.0 - eye)*exp(-r*9.0)*0.7, A*0.95); }
   else if (ty < 3.5) {   // ซูเปอร์โนวา: เปลือกเส้นใยขยาย เนบิวลาสองสี · P.x = 0..1
-    float p = P.x, wb = TX(vec2(an*2.0 + P.y, 0.3 + p*0.1), 2.0).b, R1 = (0.10 + 0.74*(1.0 - pow(1.0 - p, 2.6)))*(0.80 + 0.40*wb), n = TX(vec2(an*3.0, r*0.55 - p*0.35), 1.0).b, n2 = TX(q*0.75 + P.y, 1.0).b, n3 = TX(q*2.1 - P.y, 2.0).b*0.6 + TX(q*4.9 + P.y, 1.0).b*0.4, fi = pow(1.0 - abs(n - 0.5)*2.0, 3.0), fi2 = pow(1.0 - abs(n3 - 0.5)*2.0, 5.0), wd = 0.07 + 0.12*p, sh = exp(-pow((r - R1 + 0.10*(n - 0.5))/wd, 2.0)), nb = smoothstep(0.38, 0.75, n2)*(1.0 - smoothstep(R1*0.7, R1 + 0.05, r)), f = 1.0 - smoothstep(0.45, 1.0, p);
+    float p = clamp(P.x, 0.0, 1.0), wb = TX(vec2(an*2.0 + P.y, 0.3 + p*0.1), 2.0).b, R1 = (0.10 + 0.74*(1.0 - pow(1.0 - p, 2.6)))*(0.80 + 0.40*wb), n = TX(vec2(an*3.0, r*0.55 - p*0.35), 1.0).b, n2 = TX(q*0.75 + P.y, 1.0).b, n3 = TX(q*2.1 - P.y, 2.0).b*0.6 + TX(q*4.9 + P.y, 1.0).b*0.4, fi = pow(1.0 - abs(n - 0.5)*2.0, 3.0), fi2 = pow(1.0 - abs(n3 - 0.5)*2.0, 5.0), wd = 0.07 + 0.12*p, sh = exp(-sq((r - R1 + 0.10*(n - 0.5))/wd)), nb = smoothstep(0.38, 0.75, n2)*(1.0 - smoothstep(R1*0.7, R1 + 0.05, r)), f = 1.0 - smoothstep(0.45, 1.0, p);
     vec3 cc = mix(vec3(1.0, 0.62, 0.30), c, smoothstep(0.75, 1.05, r/R1)); float fq = smoothstep(0.35, 0.75, n3); k = vec4((cc*sh*(0.16 + 0.75*fi*fq + 0.95*fi2) + mix(P.z > 0.5 ? c*c*0.75 : vec3(0.42, 0.10, 0.80), c*0.8, n3)*nb*(0.22 + 0.85*fi2*fq) + vec3(1.0, 0.95, 0.85)*exp(-r*r*30.0/(0.12 + p))*(1.0 - p)*1.1)*f*ef, clamp(0.55*nb + 0.35*sh, 0.0, 0.8)*f*ef); }
 #elif V == 11
   if (ty < 4.5) {   // รัศมีแสงหมุน
@@ -2125,6 +2125,7 @@ void main(){
   float vz_ = 1.0/gl_FragCoord.w, nf = uS == 13 ? smoothstep(0.10, 0.18, vz_) : smoothstep(0.14, 0.34, vz_);     // ใกล้เลนส์มาก: ค่อยๆ จางหาย (กันจอขาวทั้งจอ)
   if (uS == 0 || uS == 10 || uS == 13) { if (nf < 0.999 && nf < fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233)))*43758.5453)) discard; }
   else o *= nf;
+  o = clamp(o, 0.0, 64.0);      // ค่าเสีย/ล้น = 0 ไม่ให้เปื้อนภาพข้างหลัง
 }`;
   // ภาพ 2 มิติลอยในฉาก 3 มิติ (บิลบอร์ด): ไฟ ควัน แสงนุ่ม ประกาย หิมะ · เบากว่าทรงกลมมาก (สี่เหลี่ยม 2 สามเหลี่ยม)
   const VS_S = `#version 300 es
@@ -2142,7 +2143,7 @@ in vec2 vU; in vec4 vC; in highp float vZ; in float vS; uniform sampler2D uA; un
 out vec4 o;
 void main(){
   vec4 t = texture(uA, vU); float k = vC.a*smoothstep(0.14, 0.34, vZ); if (uSf.z*vS > 0.0) { highp float d = texelFetch(uSd, ivec2(gl_FragCoord.xy), 0).r; k *= clamp((uSf.y/(d*2.0 - 1.0 - uSf.x) - vZ)*vS + 0.08, 0.0, 1.0); }
-  o = uM == 7 ? vec4(t.rgb*vC.rgb*k, 0.0) : vec4(t.rgb*vC.rgb*uSt*k, t.a*k);
+  o = clamp(uM == 7 ? vec4(t.rgb*vC.rgb*k, 0.0) : vec4(t.rgb*vC.rgb*uSt*k, t.a*k), 0.0, 64.0);
 }`;
   // วงเวทย์: เลือกชั้นจากช่องสี (a = ชั้น×4 + ความครบ 0..1) · ค่อยๆ วาดเส้นวนรอบวงจนครบ แกนเส้นขาวร้อน ขอบสีธาตุ
   const FS_G = `#version 300 es
@@ -2214,7 +2215,7 @@ void main(){
   if (uEx.x > 0.01 && y > 0.0) c += aur(w)*uEx.x;
   if (uMn.w > 0.01) { float md = dot(w, uMn.xyz); if (md > 0.6) {   // ดวงจันทร์เวท: ผิวจริงมีหลุม วงแสงบางรอบดวง
     vec3 mx = normalize(cross(vec3(0.0, 1.0, 0.0), uMn.xyz)), my = cross(uMn.xyz, mx); vec2 q = vec2(dot(w, mx), dot(w, my))/0.066; float r = length(q), k = smoothstep(1.02, 0.975, r);
-    c += uMn.w*vec3(0.42, 0.52, 0.86)*(0.46*exp(-r*0.40) + 0.14*exp(-pow((r - 2.45)*6.0, 2.0)) + 0.08*exp(-pow((r - 2.9)*11.0, 2.0)));
+    c += uMn.w*vec3(0.42, 0.52, 0.86)*(0.46*exp(-r*0.40) + 0.14*exp(-sq((r - 2.45)*6.0)) + 0.08*exp(-sq((r - 2.9)*11.0)));
     if (k > 0.0) { float z = sqrt(max(0.0, 1.0 - r*r)), l = smoothstep(-0.10, 0.45, dot(vec3(q, z), vec3(-0.50, 0.34, 0.80))), n = uEx.w > 0.5 ? textureLod(uNt, vec2((q.x*0.494 + 0.5)*0.125, 0.66667 + (0.5 - q.y*0.494)*0.33333), 0.6).r : 0.85; c = mix(c, mix(c*1.1, vec3(1.0, 0.975, 0.90)*n*1.10, l), k*uMn.w); } } }
   if (uMc > 0) c += met(w)*smoothstep(0.0, 0.06, y);
   if (uEx.y > 0.01) { float a = (degrees(acos(clamp(dot(w, uRb), -1.0, 1.0))) - 39.6), x = a/3.1, x2 = (14.6 - a)/3.8;      // รุ้งหลัก + รุ้งรอง (สีกลับด้าน จางกว่า)
@@ -2290,8 +2291,10 @@ void main(){ vec2 t = vT; if (uK.w > 0.5) { vec2 n = textureLod(uR, t*5.3 + vec2
   // Chrome บน Windows แปลเชดเดอร์ช้ากว่าเครื่องอื่นมาก (เชดเดอร์ใหญ่ก้อนเดียวใช้ 12 วินาที จนการ์ดจอถูกรีเซ็ตและภาพ 3 มิติหายทั้งหมด) จึงแยกตามวัสดุเป็น 13 ชุดเล็ก ชุดละไม่เกิน 0.3 วินาที
   // prog คืนทันที · อ่าน P.u ครั้งแรก = เก็บผล (รอถ้ายังไม่เสร็จ) · done(P) = เสร็จหรือยัง โดยไม่รอ
   let PSC = null, lost = false;
+  // การ์ดจอบน Windows: pow ของเลขติดลบ (แค่ −0.0000001 จากการปัดเศษ) = ค่าเสีย (NaN) แล้วลามเป็นจอดำ/ขาวทั้งแผ่น → ทุกเชดเดอร์ใช้ pow ที่ฐานไม่ต่ำกว่า 0 · กำลังสองของค่าที่ติดลบได้ให้ใช้ sq()
+  const SAFE = x => x.replace('#version 300 es', '#version 300 es\n#define pow(a_, b_) pow(max(a_, 1e-8), b_)\n#define sq(a_) ((a_)*(a_))');
   function prog(vs, fs) {
-    const p = gl.createProgram(), S = [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].map(([t, x]) => { const h = gl.createShader(t); gl.shaderSource(h, x); gl.compileShader(h); gl.attachShader(p, h); return h; }); gl.linkProgram(p);
+    const p = gl.createProgram(), S = [[gl.VERTEX_SHADER, SAFE(vs)], [gl.FRAGMENT_SHADER, SAFE(fs)]].map(([t, x]) => { const h = gl.createShader(t); gl.shaderSource(h, x); gl.compileShader(h); gl.attachShader(p, h); return h; }); gl.linkProgram(p);
     const P = { p, S, U: null, fr: -1, get u() { return P.U || fin(P); } }; return P;
   }
   function fin(P) {
@@ -2548,7 +2551,7 @@ void main(){ vec2 t = vT; if (uK.w > 0.5) { vec2 n = textureLod(uR, t*5.3 + vec2
 out vec2 vU; void main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); vU = p; gl_Position = vec4(p*2.0 - 1.0, 0.0, 1.0); }`;
   const FS_D = `#version 300 es
 precision highp float; in vec2 vU; uniform sampler2D uT; uniform vec2 uP; uniform float uTh; out vec4 o;
-vec3 g(vec2 d){ return min(texture(uT, vU + d*uP).rgb, vec3(6.0)); }
+vec3 g(vec2 d){ return min(max(texture(uT, vU + d*uP).rgb, 0.0), vec3(6.0)); }
 void main(){ vec3 c = (g(vec2(-1.0)) + g(vec2(1.0, -1.0)) + g(vec2(-1.0, 1.0)) + g(vec2(1.0)))*0.25;
   if (uTh > 0.0) { float m = max(c.r, max(c.g, c.b)), k = clamp(m - uTh + 0.18, 0.0, 0.36); k = k*k*1.39; c *= max(k, m - uTh)/max(m, 1e-3); }
   o = vec4(c, 1.0); }`;
@@ -2561,7 +2564,7 @@ void main(){ vec2 d = (uS.xy - vU)/20.0; vec2 p = vU + d*fract(sin(dot(gl_FragCo
   vec2 q = (vU - uS.xy)*vec2(uAs, 1.0); o = vec4(c/20.0*uS.z*exp(-dot(q, q)*1.7), 1.0); }`;
   const FS_F = `#version 300 es
 precision highp float; in vec2 vU; uniform sampler2D uT, uB; uniform vec4 uK; uniform vec3 uGr, uSh, uHl; out vec4 o;      // uK = แสงฟุ้ง ความสว่าง สีสด ขอบมืด · uSh uHl = สีย้อมส่วนมืด/ส่วนสว่างตามเวลา
-void main(){ vec3 c = texture(uT, vU).rgb + texture(uB, vU).rgb*uK.x; c *= uK.y*uGr; float l = dot(c, vec3(0.30, 0.59, 0.11)); c *= mix(uSh, uHl, smoothstep(0.04, 0.80, l)); c = max(mix(vec3(l), c, uK.z), 0.0);
+void main(){ vec3 c = clamp(texture(uT, vU).rgb, 0.0, 64.0) + texture(uB, vU).rgb*uK.x; c *= uK.y*uGr; float l = dot(c, vec3(0.30, 0.59, 0.11)); c *= mix(uSh, uHl, smoothstep(0.04, 0.80, l)); c = max(mix(vec3(l), c, uK.z), 0.0);
   vec3 h = max(c - 0.78, 0.0); c = min(c, vec3(0.78)) + 0.22*(1.0 - exp(-h*3.4)); c = mix(c, c*c*(3.0 - 2.0*c), 0.16); vec2 q = vU - 0.5; c *= 1.0 - uK.w*smoothstep(0.25, 0.72, dot(q, q)*1.6);
   o = vec4(c + (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233)))*43758.5453) - 0.5)/255.0, 1.0); }`;
   // เงานุ่มตามซอก: อ่านความลึกของฉาก ย่อครึ่ง → ดูรอบจุดว่ามีผิวอื่นบังแค่ไหน → เกลี่ยเม็ด 2 รอบ → คูณลงภาพ (ก่อนวาดไฟ ควัน น้ำ จึงไม่ทำให้พลังหมอง)
@@ -2588,7 +2591,7 @@ vec3 P(ivec2 p, float z){ vec2 n = (vec2(p*uDv + uDv/2) + 0.5)*uS.xy*2.0 - 1.0; 
   const DF_H = `#version 300 es
 precision highp float; uniform sampler2D uT, uD; uniform vec3 uDp, uF; uniform vec2 uP; in vec2 vU; out vec4 o;
 float coc(float d){ float z = uDp.y/(d*2.0 - 1.0 - uDp.x); return min(uF.z, uF.y*max(0.0, z - uF.x)/z); }
-`, FS_FA = DF_H + `void main(){ ivec2 p = ivec2(gl_FragCoord.xy)*2, m = textureSize(uT, 0) - 1; vec3 s = vec3(0.0); float w = 0.0, a = 0.0; for (int j = 0; j < 4; j++) { ivec2 q = min(p + ivec2(j & 1, j >> 1), m); vec3 c = min(texelFetch(uT, q, 0).rgb, vec3(5.0)); float r = coc(texelFetch(uD, q, 0).r), k = r + 0.001; s += c*k; w += k; a = max(a, r); } o = vec4(s/w, a); }`;
+`, FS_FA = DF_H + `void main(){ ivec2 p = ivec2(gl_FragCoord.xy)*2, m = textureSize(uT, 0) - 1; vec3 s = vec3(0.0); float w = 0.0, a = 0.0; for (int j = 0; j < 4; j++) { ivec2 q = min(p + ivec2(j & 1, j >> 1), m); vec3 c = min(max(texelFetch(uT, q, 0).rgb, 0.0), vec3(5.0)); float r = coc(texelFetch(uD, q, 0).r), k = r + 0.001; s += c*k; w += k; a = max(a, r); } o = vec4(s/w, a); }`;
   const FS_FB = DF_H + `void main(){ vec4 c = texture(uT, vU); float R = max(c.a, max(max(texture(uT, vU + uP*vec2(3.0, 0.0)).a, texture(uT, vU - uP*vec2(3.0, 0.0)).a), max(texture(uT, vU + uP*vec2(0.0, 3.0)).a, texture(uT, vU - uP*vec2(0.0, 3.0)).a))), w = c.a > 0.2 ? 1.0 : 0.001; vec3 s = c.rgb*w;
   if (R > 0.4) for (int i = 1; i < 29; i++) { float r = sqrt(float(i)/28.0)*R, a = float(i)*2.3999632; vec4 t = textureLod(uT, vU + vec2(cos(a), sin(a))*r*uP, 0.0); float k = clamp(t.a - r + 1.0, 0.0, 1.0)*step(0.02, t.a); k *= 1.0 + 0.7*max(t.r, max(t.g, t.b)); s += t.rgb*k; w += k; }
   o = vec4(s/w, 1.0); }`;
@@ -2691,7 +2694,7 @@ float coc(float d){ float z = uDp.y/(d*2.0 - 1.0 - uDp.x); return min(uF.z, uF.y
     // วงเวทย์ 1 ชั้น: X Y = แกนของวง (ยาว = รัศมี) e = ธาตุ l = ชั้น a = ความครบ 0..1
     // แผ่นเอฟเฟกต์จากสูตร (ty: 0 หลุมดำ 1 โคโรนา 2 ตาพายุ 3 ซูเปอร์โนวา 4 รัศมีแสง 5 แสงเหนือ 6 รอยแยก 7 น้ำวน 8 ทะเลสาบน้ำแข็ง 9 กาแล็กซีกังหัน 10 รอยฝ่ามือ 11 ทะเลลาวา) · fx = วางตามแกน X Y · fb = หันหากล้องเสมอ
     fx(ty, p, X, Y, col, a = 1, p1 = 0, p2 = 0, p3 = 0) { if (a > 0.004) inst('quad', 14, p, X, Y, V(p1 * 1e-3, p2 * 1e-3, p3 * 1e-3 + 1e-7), col, ty * 2 + Math.min(1, a)); },
-    fb(ty, p, r, col, a = 1, rot = 0, p1 = 0, p2 = 0, p3 = 0) { if (!(a > 0.004) || !(r > 0)) return; const q = arV(p), c = Math.cos(rot) * r * q.s, n = Math.sin(rot) * r * q.s; if (vwZ(q) < 0.2) return; inst0('quad', 14, q, vwFrom(c, n, 0), vwFrom(-n, c, 0), V(p1 * 1e-3, p2 * 1e-3, p3 * 1e-3 + 1e-7), col, ty * 2 + Math.min(1, a)); },
+    fb(ty, p, r, col, a = 1, rot = 0, p1 = 0, p2 = 0, p3 = 0) { if (!(a > 0.004) || !(r > 0) || (ty === 3 && p1 >= 0.999)) return; const q = arV(p), c = Math.cos(rot) * r * q.s, n = Math.sin(rot) * r * q.s; if (vwZ(q) < 0.2) return; inst0('quad', 14, q, vwFrom(c, n, 0), vwFrom(-n, c, 0), V(p1 * 1e-3, p2 * 1e-3, p3 * 1e-3 + 1e-7), col, ty * 2 + Math.min(1, a)); },
     sigil(c, X, Y, e, l, col, a = 1) { if (SIG_OK && a > 0.01) inst('quad', 12, c, X, Y, V((e % 3) / 3, ((e / 3) | 0) / 3, 1 / 3), col, l * 4 + Math.min(1, a)); },
     rockTex(d, n) { KEEP.rk = [d, n]; gl.bindTexture(gl.TEXTURE_2D, rtex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, n, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, d); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); },
     // ภาพหันหน้าเข้ากล้อง: s = ครึ่งความกว้าง (เมตร) · cell = ช่องใน atlas · mode 'add' (เรืองแสง) / 'alpha' (ควัน ฝุ่น)
