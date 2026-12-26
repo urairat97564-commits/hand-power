@@ -287,9 +287,14 @@ body.arena .brand{visibility:hidden}
 #fpsQ button{flex:1 1 52px;min-height:42px;padding:0 6px;font-size:15px;font-variant-numeric:tabular-nums}
 #fpsQ button[aria-pressed=true]{background:var(--gold);color:#2a1504;border-color:transparent}
 #fpsH{font:400 13px/1.45 Sarabun,system-ui,sans-serif;color:var(--dim);margin-top:4px}
-#gq{margin-top:12px;padding:10px 12px 12px;border:1px solid var(--ln);border-radius:14px;background:rgba(8,4,24,.38)}
-#gq h4{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin:0;font:600 16px/1.3 Kanit,system-ui,sans-serif;color:var(--g1)}
-#gq h4 small{font:400 13px/1.35 Sarabun,system-ui,sans-serif;color:var(--dim)}
+#sty>div{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:9px}
+#sty button{position:relative;min-height:0;padding:0;aspect-ratio:1;border:2px solid rgba(234,194,108,.25);border-radius:10px;overflow:hidden;background:#1b1238 url(art/style.webp) calc(var(--i)*25%) 0/500% 100% border-box}
+#sty button span{position:absolute;inset:auto 0 0;padding:14px 1px 4px;background:linear-gradient(transparent,rgba(6,3,20,.86) 55%);font:600 clamp(11px,2.7vw,14px)/1.15 Kanit,system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px #000}
+#sty button[aria-pressed=true]{border-color:#ffd36b;box-shadow:0 0 0 1px #3a2208,0 0 14px rgba(255,200,100,.55)}
+#sty button[aria-pressed=true] span{color:#ffe2a0}
+#gq,#sty{margin-top:12px;padding:10px 12px 12px;border:1px solid var(--ln);border-radius:14px;background:rgba(8,4,24,.38)}
+#gq h4,#sty h4{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin:0;font:600 16px/1.3 Kanit,system-ui,sans-serif;color:var(--g1)}
+#gq h4 small,#sty h4 small{font:400 13px/1.35 Sarabun,system-ui,sans-serif;color:var(--dim)}
 #gq .vrow{margin-top:10px;padding-top:10px;border-top:1px solid rgba(234,194,108,.16)}
 #gq .vrow>label i{font-style:normal;font-weight:400;color:var(--dim);margin-inline-start:7px;font-size:13px}
 .stp{display:grid;grid-template-columns:44px minmax(104px,1fr) 44px;align-items:center;border-radius:12px;background:rgba(8,4,24,.55);box-shadow:inset 0 0 0 1px rgba(234,194,108,.28)}
@@ -808,6 +813,7 @@ body:has(#dGuard:not([hidden])) #jump{bottom:calc(var(--vb,84px) + 152px)}
     </div>
     <div id="gfx" role="group" aria-label="ระดับกราฟิก"><h3>กราฟิก</h3><div class="seg"></div><p></p>
       <div id="gq" role="group" aria-labelledby="gqH"><h4 id="gqH">คุณภาพของภาพ<small></small></h4></div>
+      <div id="sty" role="group" aria-labelledby="styH"><h4 id="styH">สไตล์ภาพ<small></small></h4><div></div></div>
       <div class="vrow" id="fpsR" role="group" aria-labelledby="lFps"><label id="lFps" for="nFps">เฟรมต่อวินาที (FPS)<small>ล็อกไว้ที่เลขไหนก็ได้ ตั้งแต่ 1 ถึง 500 หรือไม่จำกัด</small></label><output id="oFps" for="vFps nFps"></output>
         <div class="seg" id="fpsM"><button type="button">อัตโนมัติ</button><button type="button">ล็อก</button><button type="button">ไม่จำกัด</button></div>
         <div id="fpsL" hidden><input id="vFps" type="range" min="1" max="500" step="1" aria-label="ล็อกเฟรมไว้ที่"><input id="nFps" type="number" inputmode="numeric" min="1" max="500" step="1" aria-label="พิมพ์เลขเฟรม 1 ถึง 500">
@@ -1299,6 +1305,14 @@ const GQ = {
   smp(w, h) { let n = { off: 0, fxaa: 0, m2: 2, m4: 4, mf: 4, m8: 8 }[this.v.aa]; while (n > 2 && w * h * n > 7e7) n /= 2; return n; },      // จุดลบรอยหยักต่อพิกเซล
   fx() { return this.v.aa === 'fxaa' || this.v.aa === 'mf'; },
 }; GQ.load();
+// สไตล์ภาพ (เมนู > กราฟิก): a = สีสด ความต่างแสง ยกส่วนมืด แกมมา · b c = สีย้อมส่วนมืด/สว่าง · k = แสงฟุ้ง ขอบมืด · f = แบบย่อสำหรับเครื่องที่ไม่มีขั้นสุดท้ายของภาพ
+const STY = [
+  { n: 'Classic', th: 'ต้นฉบับ', a: [1, 1, 0, 1], b: [1, 1, 1], c: [1, 1, 1], k: [1, 0.16], f: '' },
+  { n: 'Colorful', th: 'สีสด', a: [1.38, 1.05, 0, 0.95], b: [0.98, 1.0, 1.06], c: [1.03, 1.02, 1.0], k: [1.1, 0.10], f: 'saturate(1.35) contrast(1.05)' },
+  { n: 'Realistic', th: 'สมจริง', a: [0.70, 1.08, 0, 1.06], b: [0.97, 1.0, 1.03], c: [1.0, 0.995, 0.97], k: [0.75, 0.20], f: 'saturate(.7) contrast(1.08) brightness(.97)' },
+  { n: 'Soft', th: 'นุ่มนวล', a: [0.90, 0.87, 0.028, 0.88], b: [1.05, 1.0, 1.05], c: [1.04, 1.0, 0.97], k: [1.5, 0.05], f: 'saturate(.88) contrast(.86) brightness(1.06)' },
+  { n: 'Movie', th: 'ภาพยนตร์', a: [0.86, 1.20, 0.012, 1.10], b: [0.82, 1.03, 1.18], c: [1.11, 1.0, 0.84], k: [1.15, 0.42], f: 'saturate(.86) contrast(1.18) brightness(.93) sepia(.10)' },
+];
 const FHZ = [24, 25, 30, 48, 50, 60, 72, 75, 85, 90, 100, 120, 144, 160, 165, 170, 175, 180, 200, 240, 270, 280, 300, 320, 360, 390, 480, 500, 540, 600];
 const FPL = {
   n: 0, v: 1000 / 60, vb: 0, k: 1, T: 0, x: 1, nx: 0, lp: 0, lt: 0, hd: 0, w: 4, xc: 0, xd: 0, ge: 0, t0: 0, cap: 1, u: 1, lim: 99, hold: 0, H: [], N: [], ut: 0, bd: 0, fc: 0, pw: 0, ow: 0, mt: 0, ng: 0, id: 0, pl: 0, dn: 0, pv: 0, ex: false, sc: '', cn: 0, cr: [], c: { n: 0, l: 0, x: 0, t: 0 },      // n: 0 อัตโนมัติ · 1-500 ล็อก · -1 ไม่จำกัด · v = จังหวะจอ (มิลลิวินาที) · k = วาดทุกกี่จังหวะ (0 = ไม่ลงตัว) · T = ห่างต่อภาพ · x = ภาพต่อหนึ่งจังหวะจอที่อยากได้
@@ -2848,9 +2862,9 @@ precision highp float; in vec2 vU; uniform sampler2D uT; out vec4 o; ${SHP}
 void main(){ o = vec4(pic(vU), 1.0); }`;
   const FS_F = `#version 300 es
 precision highp float; in vec2 vU; uniform sampler2D uT, uB; ${SHP}
-uniform vec4 uK; uniform vec3 uGr, uSh, uHl; out vec4 o;      // uK = แสงฟุ้ง ความสว่าง สีสด ขอบมืด · uSh uHl = สีย้อมส่วนมืด/ส่วนสว่างตามเวลา
+uniform vec4 uK, uSa, uSb, uSc; uniform vec3 uGr, uSh, uHl; out vec4 o;      // uK = แสงฟุ้ง ความสว่าง สีสด ขอบมืด · uSh uHl = สีย้อมส่วนมืด/ส่วนสว่างตามเวลา
 void main(){ vec3 c = clamp(pic(vU), 0.0, 64.0) + texture(uB, vU).rgb*uK.x; c *= uK.y*uGr; float l = dot(c, vec3(0.30, 0.59, 0.11)); c *= mix(uSh, uHl, smoothstep(0.04, 0.80, l)); c = max(mix(vec3(l), c, uK.z), 0.0);
-  vec3 h = max(c - 0.78, 0.0); c = min(c, vec3(0.78)) + 0.22*(1.0 - exp(-h*3.4)); c = mix(c, c*c*(3.0 - 2.0*c), 0.16); vec2 q = vU - 0.5; c *= 1.0 - uK.w*smoothstep(0.25, 0.72, dot(q, q)*1.6);
+  vec3 h = max(c - 0.78, 0.0); c = min(c, vec3(0.78)) + 0.22*(1.0 - exp(-h*3.4)); c = mix(c, c*c*(3.0 - 2.0*c), 0.16); if (uSb.w > 0.5) { l = dot(c, vec3(0.30, 0.59, 0.11)); c = mix(vec3(l), c, uSa.x + (1.0 - uSa.x)*0.35*smoothstep(0.25, 0.75, max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b)))*step(1.0, uSa.x)); c = max((c - 0.42)*uSa.y + 0.42, 0.0); c = pow(c, vec3(uSa.w))*mix(uSb.rgb, uSc.rgb, smoothstep(0.08, 0.80, l)); c = min(c*(1.0 - uSa.z) + uSa.z, vec3(1.0)); } vec2 q = vU - 0.5; c *= 1.0 - uK.w*smoothstep(0.25, 0.72, dot(q, q)*1.6);
   o = vec4(c + (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233)))*43758.5453) - 0.5)/255.0, 1.0); }`;
   // เงานุ่มตามซอก: อ่านความลึกของฉาก ย่อครึ่ง → ดูรอบจุดว่ามีผิวอื่นบังแค่ไหน → เกลี่ยเม็ด 2 รอบ → คูณลงภาพ (ก่อนวาดไฟ ควัน น้ำ จึงไม่ทำให้พลังหมอง)
   const AO_H = `#version 300 es
@@ -2937,7 +2951,7 @@ float coc(float d){ float z = uDp.y/(d*2.0 - 1.0 - uDp.x); return min(uF.z, uF.y
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); for (let i = B.length - 1; i > 0; i--) { if (i === 1) ppRay(w, h, go, D, Y); go(U, B[i], B[i - 1], u => { gl.uniform2f(u.uP, 1 / B[i].w, 1 / B[i].h); gl.uniform1f(u.uK, 0.86); }); }
       gl.disable(gl.BLEND);
     } else { gl.bindFramebuffer(gl.FRAMEBUFFER, B[0].f); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
-    go(E, PP.rs, null, u => { gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, B[0].t); gl.uniform1i(u.uB, 7); picU(u, w, h); gl.uniform4f(u.uK, 0.34 * bl * (1 + 0.35 * L.nt), CFG.bri / 100, 1.07, 0.16); gl.uniform3f(u.uGr, ...L.gr); const tw = SKY.tw(L.h) * (1 - 0.8 * L.g) * (1 - 0.7 * L.nt), T = (d, w, n) => d.map((x, j) => (x + (w[j] - x) * tw) * (1 - L.nt) + (n[j] + (w[j] - n[j]) * tw) * L.nt); gl.uniform3f(u.uSh, ...T([0.965, 0.995, 1.085], [0.975, 0.97, 1.16], [0.90, 0.985, 1.25])); gl.uniform3f(u.uHl, ...T([1.025, 1.006, 0.965], [1.075, 1.0, 0.915], [1.05, 1.0, 0.94])); }); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0);
+    go(E, PP.rs, null, u => { gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, B[0].t); gl.uniform1i(u.uB, 7); picU(u, w, h); const Y = STY[CFG.sty] || STY[0]; gl.uniform4f(u.uSa, ...Y.a); gl.uniform4f(u.uSb, ...Y.b, CFG.sty ? 1 : 0); gl.uniform4f(u.uSc, ...Y.c, 0); gl.uniform4f(u.uK, 0.34 * bl * (1 + 0.35 * L.nt) * Y.k[0], CFG.bri / 100, 1.07, Y.k[1]); gl.uniform3f(u.uGr, ...L.gr); const tw = SKY.tw(L.h) * (1 - 0.8 * L.g) * (1 - 0.7 * L.nt), T = (d, w, n) => d.map((x, j) => (x + (w[j] - x) * tw) * (1 - L.nt) + (n[j] + (w[j] - n[j]) * tw) * L.nt); gl.uniform3f(u.uSh, ...T([0.965, 0.995, 1.085], [0.975, 0.97, 1.16], [0.90, 0.985, 1.25])); gl.uniform3f(u.uHl, ...T([1.025, 1.006, 0.965], [1.075, 1.0, 0.915], [1.05, 1.0, 0.94])); }); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0);
   }
   // ความคมที่ใช้จริง: ค่าที่ตั้ง (ไม่ได้ตั้ง = ตามระดับ + ชดเชยตอนวาดเล็กกว่าจอ)
   const shpK = w => GQ.v.sh != null ? GQ.v.sh / 100 : Math.min(0.6, GQ.def('sh') / 100 + clamp((cvs.width / w - 1.02) * 1.3, 0, 0.35)), picU = (u, w, h) => { gl.uniform3f(u.uSp, 1 / Math.min(w, cvs.width), 1 / Math.min(h, cvs.height), shpK(w)); gl.uniform2f(u.uAa, GQ.fx() ? 1 : 0, w < cvs.width * 0.97 ? 1 : 0); };
@@ -3192,7 +3206,7 @@ const S = { mode: 'intro', time: 0, shake: 0, flash: 0, targets: true, bones: tr
   light: -1, lightT: 0, tip: '', tipCand: '', tipT: 0, dark: 0, banner: null, ovl: [] };
 // ---- พักพลัง (แยกของใครของมัน ตามผู้เล่นที่กำลังทำงานอยู่ PL) ----
 // ตั้งค่าการใช้พลัง (ปุ่ม ตั้งค่า): cd = คูณคูลดาวน์ · hp = เลือดผู้เล่นตอนดวล · dum = เลือดหุ่น · off = ท่าที่ปิดไว้ { 'fire:beam': 1 }
-const CFG_KEY = 'hp_power_cfg', CFG_DEF = { cd: 1, hp: 100, dum: 100, mp: 100, um: 100, ums: 1, lock: true, lkr: 11, fx: 100, marks: true, shk: true, mtr: true, fps: 0, fpn: 0, cine: true, impact: true, walk: false, wk2: 1, sky: null, met: 8, bri: 100, rfl: 100, glow: 100, nbr: 100, lean: 100, keys: false, look: true, land: true, run1: false, msn: 100, mcap: false, view: 0, off: {}, cds: {} };       // fps = 0 อัตโนมัติ · 1-500 ล็อกเฟรม · -1 ไม่จำกัด (fpn = เลขล็อกล่าสุด) · keys = ปุ่มลัดของท่าบนคีย์บอร์ด (ค่าเริ่มต้นปิด)
+const CFG_KEY = 'hp_power_cfg', CFG_DEF = { cd: 1, hp: 100, dum: 100, mp: 100, um: 100, ums: 1, lock: true, lkr: 11, fx: 100, marks: true, shk: true, mtr: true, fps: 0, fpn: 0, cine: true, impact: true, walk: false, wk2: 1, sky: null, met: 8, bri: 100, rfl: 100, glow: 100, nbr: 100, sty: 0, lean: 100, keys: false, look: true, land: true, run1: false, msn: 100, mcap: false, view: 0, off: {}, cds: {} };       // fps = 0 อัตโนมัติ · 1-500 ล็อกเฟรม · -1 ไม่จำกัด (fpn = เลขล็อกล่าสุด) · keys = ปุ่มลัดของท่าบนคีย์บอร์ด (ค่าเริ่มต้นปิด)
 const CFG = (() => { try { const s = JSON.parse(localStorage.getItem(CFG_KEY) || '{}'), c = Object.assign({}, CFG_DEF, s); if (!s.wk2) c.walk = false;       /* เดินด้วยการเอียงตัว: เดิมเปิดไว้เองตั้งแต่แรก ตอนนี้ปิดจนกว่าผู้เล่นจะเปิดเอง */ c.off = Object.assign({}, c.off); c.cds = Object.assign({}, c.cds); return c; } catch (e) { return { ...CFG_DEF, off: {}, cds: {} }; } })();
 // อันติ (โหมดไม้คฑา): g = เกจ 0-100 · on = เปิดอยู่
 // ความเร็วเกจ: เล่นคนเดียว = ค่าของตัวเอง · ห้องดวล = ค่าที่เจ้าของห้องตั้งไว้ ใช้เท่ากันทั้งสองคน (ล็อกตอนเริ่มรอบ)
@@ -13552,15 +13566,17 @@ $('#setClose').addEventListener('click', closeSetPanel);
 const GFX_TH = [['ลื่น', 'เน้นประสิทธิภาพ: ลดความคมและรายละเอียด ให้ลื่นที่สุด'], ['สมดุล', 'ราบลื่นและสวยพอดี · ความคมปรับเองตามแรงเครื่อง'], ['คุณภาพ', 'เน้นสวย: หญ้าแน่น รายละเอียดเต็ม · ภาพคมเกือบเต็มจอเสมอ'], ['สูงสุด', 'สำหรับเครื่องแรง: ทุกอย่างสุด · ภาพคมเต็มความละเอียดจอเสมอ ไม่ลดลงเอง']];
 function lockR() { return Math.max(4, Math.min(25, Math.round(+CFG.lkr || 11))); }        // ระยะที่ล็อกเป้า (เมตร)
 const LITE = [['Bri', 'bri'], ['Nbr', 'nbr'], ['Rfl', 'rfl'], ['Glo', 'glow']];
-function litCss() { const e = $('#gl'), v = CFG.bri === 100 || (R3.ok && R3.ppWant() && AR.on) ? '' : `brightness(${CFG.bri / 100})`; if (litCss.v !== v) { litCss.v = v; e.style.filter = v; } }       // ไม่มีขั้นสุดท้ายของภาพ: ปรับความสว่างที่ผืนภาพแทน
+function litCss() { const e = $('#gl'), v = R3.ok && R3.ppWant() && AR.on ? '' : [CFG.bri === 100 ? '' : `brightness(${CFG.bri / 100})`, AR.on ? (STY[CFG.sty] || STY[0]).f : ''].filter(Boolean).join(' '); if (litCss.v !== v) { litCss.v = v; e.style.filter = v; } }       // ไม่มีขั้นสุดท้ายของภาพ: ปรับความสว่างที่ผืนภาพแทน
 function syncGfx() {
   $('#gfx .seg').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === GFX.lv))); $('#gfx p').textContent = GFX_TH[GFX.lv][1];
   const r = lockR(); $('#vLkr').value = r; $('#oLkr').value = r + ' ม.'; $('#nLkr').textContent = !CFG.lock ? 'ตอนนี้ปิดล็อกเป้าอยู่ (เปิดที่ปุ่ม ล็อกเป้า)' : r > 13 ? 'ล็อกได้ไกล แต่ท่าไปถึงแค่ 8-13 เมตร ต้องเดินเข้าไปอีก' : 'เข้าใกล้กว่านี้ ตัวละครจะหันหาคู่ต่อสู้เอง';
   $('#vFxA').value = CFG.fx; $('#oFxA').value = CFG.fx + '%';
   for (const [q, k] of LITE) { $('#v' + q).value = CFG[k]; $('#o' + q).value = CFG[k] + '%'; } $('#nGlo').textContent = R3.ok && R3.ppWant() ? 'แสงรอบพลัง หน้าต่าง ดวงอาทิตย์ ดวงจันทร์' : R3.ppOff ? 'ปิดเองเพราะเครื่องเริ่มช้า · กดเลือกกราฟิกใหม่เพื่อเปิดอีกครั้ง' : 'ต้องใช้กราฟิก คุณภาพ ขึ้นไป'; litCss();
   for (const [q, v] of [['#vMrk', CFG.marks], ['#vShk', CFG.shk], ['#vMtr', CFG.mtr]]) { $(q).setAttribute('aria-pressed', String(!!v)); $(q).textContent = v ? 'เปิด' : 'ปิด'; }
-  gqUI(); fpsUI();
+  gqUI(); styUI(); fpsUI();
 }
+STY.forEach((s, i) => { const b = document.createElement('button'); b.type = 'button'; b.style.setProperty('--i', i); b.innerHTML = `<span>${s.n}</span>`; b.setAttribute('aria-label', `${s.n} ${s.th}`); b.addEventListener('click', () => { CFG.sty = i; saveCfg(); syncGfx(); }); $('#sty>div').append(b); });
+function styUI() { const v = STY[CFG.sty] ? CFG.sty : 0; $('#styH small').textContent = STY[v].th; [...$('#sty>div').children].forEach((b, i) => b.setAttribute('aria-pressed', String(i === v))); }
 // คุณภาพของภาพ 5 อย่าง (แบบเกมคอม): ‹ ค่า › เปลี่ยนแล้วเห็นผลทันที · ไม่แตะ = ตามระดับกราฟิก
 const GQ_TH = {
   rs: ['Render Scale', 'ความละเอียดภาพ', 'ความละเอียดที่ใช้วาดภาพ · 100% = เท่าจอ · มากกว่า 100% เนียนขึ้นอีกแต่กินเครื่อง', v => v ? v + '%' : 'อัตโนมัติ'],
@@ -17213,7 +17229,7 @@ function mtrTick() {       // เรียกทุกภาพที่วา�
   if (t - MTR.st > 1900) { MTR.st = t; const c = NET.c; c?.peerConnection?.getStats?.().then(R => { let p = null; R.forEach(s => { if (s.type === 'transport' && s.selectedCandidatePairId) p = R.get(s.selectedCandidatePairId) || p; }); if (!p) R.forEach(s => { if (s.type === 'candidate-pair' && (s.selected || s.nominated) && (!p || (s.bytesSent || 0) > (p.bytesSent || 0))) p = s; }); const k = p?.responsesReceived; if (!p || !(p.currentRoundTripTime > 0) || NET.c !== c || (k !== undefined && k === MTR.nr)) return; MTR.nr = k; MTR.nv = p.currentRoundTripTime * 1000; MTR.na = performance.now(); }).catch(() => {}); }       // เบราว์เซอร์วัดเวลาเน็ตล้วนๆ (ไม่รวมเวลาที่เครื่องกำลังวาดภาพ)
   const P = MTR.P, live = S.time - DUEL.lastRx < 3, e = P.length && t - MTR.a < 3000 ? [...P].sort((a, b) => a - b)[P.length >> 2] : 1e9, w = live && t - MTR.na < 7000 ? MTR.nv : 1e9, v = Math.min(e, w) < 1e9 ? Math.max(1, Math.round(Math.min(e, w))) : -1; mtrPut(MTR.p, v < 0 ? '–' : v + ' ms', v < 0 ? '' : v < 100 ? '' : v < 200 ? 'm' : 'l')
 }
-function hudTick(dt) {
+function hudTick(dt) { litCss();
   dt += FPL.hd; FPL.hd = 0; mtrTick();
   { const s = S.mode !== 'intro' && !TUT.on; if (STR.sh !== s) { STR.sh = s; $('#tStr').hidden = !s; if (!s) strTog(false, true); } STR.k += ((STR.on ? 1 : 0) - STR.k) * (1 - Math.exp(-dt * 3)); }
   const a = AR.on && S.mode !== 'intro', c = a && cenOk(), l = a && (DUEL.on || DUM.on), f = CFG.lock && !WK.lk, k = (c ? 1 : 0) + (l ? 2 : 0) + (f ? 4 : 0); if (k !== TGT.hk) { TGT.hk = k; $('#tCen').hidden = !c; $('#tLk').hidden = !l; $('#tLk').classList.toggle('far', f); if (!l) tgtShut(); }
