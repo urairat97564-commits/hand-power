@@ -287,6 +287,21 @@ body.arena .brand{visibility:hidden}
 #fpsQ button{flex:1 1 52px;min-height:42px;padding:0 6px;font-size:15px;font-variant-numeric:tabular-nums}
 #fpsQ button[aria-pressed=true]{background:var(--gold);color:#2a1504;border-color:transparent}
 #fpsH{font:400 13px/1.45 Sarabun,system-ui,sans-serif;color:var(--dim);margin-top:4px}
+#gq{margin-top:12px;padding:10px 12px 12px;border:1px solid var(--ln);border-radius:14px;background:rgba(8,4,24,.38)}
+#gq h4{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin:0;font:600 16px/1.3 Kanit,system-ui,sans-serif;color:var(--g1)}
+#gq h4 small{font:400 13px/1.35 Sarabun,system-ui,sans-serif;color:var(--dim)}
+#gq .vrow{margin-top:10px;padding-top:10px;border-top:1px solid rgba(234,194,108,.16)}
+#gq .vrow>label i{font-style:normal;font-weight:400;color:var(--dim);margin-inline-start:7px;font-size:13px}
+.stp{display:grid;grid-template-columns:44px minmax(104px,1fr) 44px;align-items:center;border-radius:12px;background:rgba(8,4,24,.55);box-shadow:inset 0 0 0 1px rgba(234,194,108,.28)}
+.stp button{min-height:44px;padding:0;border-color:transparent;background:none;font-size:22px;line-height:1}
+.stp button:disabled{opacity:.28}
+#gq .stp output{min-width:0;text-align:center;color:#fff}
+#gq .own output{color:var(--acc)}
+.stp u{grid-column:1/-1;display:flex;gap:3px;justify-content:center;height:3px;margin:-5px 44px 5px;text-decoration:none}
+.stp u b{flex:0 1 12px;border-radius:2px;background:rgba(234,194,108,.25)}
+.stp u b.on{background:var(--g1)}
+#gq>button{width:100%;margin-top:12px}
+#gqN{display:block;margin-top:10px;font:400 13px/1.45 Sarabun,system-ui,sans-serif;color:var(--dim)}
 #gfx p{margin:8px 2px 0;font:400 14px/1.45 Sarabun,system-ui,sans-serif;color:var(--dim)}
 @media(max-height:520px){.pCard{width:min(720px,100%)}.tools{grid-template-columns:repeat(3,1fr)}#pPlay{min-height:44px;margin:6px 0 10px}}
 /* ---- เลือกตัวละคร: เวที 3 มิติ + แผ่นตัวเลือก ---- */
@@ -792,6 +807,7 @@ body:has(#dGuard:not([hidden])) #jump{bottom:calc(var(--vb,84px) + 152px)}
       <button id="menu" hidden>กลับหน้าแรก</button>
     </div>
     <div id="gfx" role="group" aria-label="ระดับกราฟิก"><h3>กราฟิก</h3><div class="seg"></div><p></p>
+      <div id="gq" role="group" aria-labelledby="gqH"><h4 id="gqH">คุณภาพของภาพ<small></small></h4></div>
       <div class="vrow" id="fpsR" role="group" aria-labelledby="lFps"><label id="lFps" for="nFps">เฟรมต่อวินาที (FPS)<small>ล็อกไว้ที่เลขไหนก็ได้ ตั้งแต่ 1 ถึง 500 หรือไม่จำกัด</small></label><output id="oFps" for="vFps nFps"></output>
         <div class="seg" id="fpsM"><button type="button">อัตโนมัติ</button><button type="button">ล็อก</button><button type="button">ไม่จำกัด</button></div>
         <div id="fpsL" hidden><input id="vFps" type="range" min="1" max="500" step="1" aria-label="ล็อกเฟรมไว้ที่"><input id="nFps" type="number" inputmode="numeric" min="1" max="500" step="1" aria-label="พิมพ์เลขเฟรม 1 ถึง 500">
@@ -1269,6 +1285,20 @@ const clp = (v, a, b) => Math.max(a, Math.min(b, v)), DPRS = lv => [PHONE ? 0.8 
 //   เลขที่จอหารลงตัว → วาดทุก k จังหวะเป๊ะๆ · หารไม่ลงตัว → วาดที่จังหวะใกล้เวลาที่ควรเป็นที่สุด (เฉลี่ยได้เท่าเลขที่ตั้ง ห่างเท่าๆ กันที่สุดเท่าที่จอทำได้)
 //   สูงกว่าจอ หรือไม่จำกัด (คอม) → วาดเพิ่มระหว่างจังหวะจอเท่าที่เครื่องว่างจริง ภาพที่จะขึ้นจอต้องมาก่อนเสมอ ไม่ทันก็ทิ้งภาพเพิ่ม
 //   ต่ำกว่า ~28 → เว้นเฉพาะการวาด ตัวเกม เน็ต เพลง และการจับมือยังเดินราว 60 ก้าวต่อวินาที
+// ================= คุณภาพของภาพแบบเลือกเอง (เมนู > กราฟิก) =================
+// ไม่ได้เลือก (null) = ตามระดับกราฟิก · rs ความละเอียดที่ใช้วาด 50-200% ของจอ (เลือกแล้วเกมไม่ลดเอง) · aa ลบรอยหยัก · tx ความละเอียดพื้นผิว 0-3 · af ความคมของพื้นผิวไกล 1-16 · sh เพิ่มความคม 0-100
+const GQ = {
+  v: { rs: null, aa: null, tx: null, af: null, sh: null }, cut: 1,
+  OP: { rs: [0, 50, 60, 70, 80, 90, 100, 110, 125, 150, 175, 200], aa: ['off', 'fxaa', 'm2', 'm4', 'mf', 'm8'], tx: [0, 1, 2, 3], af: [1, 2, 4, 8, 16] },
+  def(k) { const l = GFX.lv; return k === 'rs' ? 0 : k === 'aa' ? 'm4' : k === 'tx' ? (PHONE ? [0, 0, 1, 1] : [0, 2, 2, 3])[l] : k === 'af' ? (PHONE ? [1, 1, 2, 4] : [1, 2, 4, 8])[l] : (PHONE ? [0, 0, 15, 20] : [0, 20, 25, 30])[l]; },
+  get(k) { return this.v[k] ?? this.def(k); }, any() { return Object.values(this.v).some(x => x != null); }, own() { return this.v.aa != null || this.v.sh != null; },
+  save() { try { localStorage.setItem('hp_gq', JSON.stringify(this.v)); } catch (e) { } },
+  load() { try { const m = JSON.parse(localStorage.getItem('hp_gq') || '{}') || {}; for (const k in this.OP) if (this.OP[k].includes(m[k])) this.v[k] = m[k]; if (m.sh != null && m.sh >= 0 && m.sh <= 100) this.v.sh = +m.sh; } catch (e) { } if (!this.v.rs) this.v.rs = null; },
+  clear() { for (const k in this.v) this.v[k] = null; this.save(); },
+  px(nat) { const s = nat * this.v.rs / 100, m = PHONE ? 6.2e6 : 17e6, k = Math.min(1, Math.sqrt(m / Math.max(1, innerWidth * innerHeight * s * s)), 8192 / Math.max(1, Math.max(innerWidth, innerHeight) * s)); this.cut = k; return s * k; },      // พิกเซลต่อ 1 หน่วยจอ ไม่เกินที่หน่วยความจำการ์ดจอรับไหว
+  smp(w, h) { let n = { off: 0, fxaa: 0, m2: 2, m4: 4, mf: 4, m8: 8 }[this.v.aa]; while (n > 2 && w * h * n > 7e7) n /= 2; return n; },      // จุดลบรอยหยักต่อพิกเซล
+  fx() { return this.v.aa === 'fxaa' || this.v.aa === 'mf'; },
+}; GQ.load();
 const FHZ = [24, 25, 30, 48, 50, 60, 72, 75, 85, 90, 100, 120, 144, 160, 165, 170, 175, 180, 200, 240, 270, 280, 300, 320, 360, 390, 480, 500, 540, 600];
 const FPL = {
   n: 0, v: 1000 / 60, vb: 0, k: 1, T: 0, x: 1, nx: 0, lp: 0, lt: 0, hd: 0, w: 4, xc: 0, xd: 0, ge: 0, t0: 0, cap: 1, u: 1, lim: 99, hold: 0, H: [], N: [], ut: 0, bd: 0, fc: 0, pw: 0, ow: 0, mt: 0, ng: 0, id: 0, pl: 0, dn: 0, pv: 0, ex: false, sc: '', cn: 0, cr: [], c: { n: 0, l: 0, x: 0, t: 0 },      // n: 0 อัตโนมัติ · 1-500 ล็อก · -1 ไม่จำกัด · v = จังหวะจอ (มิลลิวินาที) · k = วาดทุกกี่จังหวะ (0 = ไม่ลงตัว) · T = ห่างต่อภาพ · x = ภาพต่อหนึ่งจังหวะจอที่อยากได้
@@ -1324,7 +1354,7 @@ const xNext = (() => { try { const c = new MessageChannel(); c.port1.onmessage =
 const GOV = {
   s: 1, lo: 0.6, hi: 1, nat: 1, q: 0, q0: 0, c: 0, g1: 0, G: [], J: [], sum: 0, acc: 0, wait: 0, ok: 0, bad: 0, tr: null, pr: null, cool: 0, cw: 10, off: 0, ow: 20, a: 0, pk: 0, jk: 0, cap: 1, md: 0, tg: 1 / 60, vs: 16.67, vb: 0, k: 1, R: [], rl: 0, sv: 0,
   range() {      // ขอบเขตของความละเอียด (พิกเซลต่อ 1 หน่วยจอ) ตามระดับกราฟิกและจอ
-    const nat = clp(devicePixelRatio || 1, 0.5, 3); this.nat = nat; this.hi = GFX.lv === 3 ? Math.max(2, Math.min(nat, 2.5)) : Math.min(nat, DPRS(GFX.lv)); if (FPL.x > 1) this.hi = Math.min(this.hi, nat); const n1 = nat > 1.5 ? Math.max(1.5, nat * 0.8) : nat, b = PHONE ? 0.6 : clp(620 / Math.max(200, innerHeight), 0.4, 0.75); this.lo = Math.min(this.hi, GFX.lv > 2 ? (PHONE ? 1.25 : n1) : GFX.lv > 1 ? (PHONE ? 0.9 : Math.max(b, 0.85 * Math.min(nat, 1.5))) : Math.min(this.hi * 0.8, b)); this.put(this.s);
+    const nat = clp(devicePixelRatio || 1, 0.5, 3); this.nat = nat; this.hi = GFX.lv === 3 ? Math.max(2, Math.min(nat, 2.5)) : Math.min(nat, DPRS(GFX.lv)); if (FPL.x > 1) this.hi = Math.min(this.hi, nat); if (GQ.v.rs) { this.s = this.lo = this.hi = GQ.px(nat); PERF.rs = Math.round(this.s * 1000) / 1000; return; } const n1 = nat > 1.5 ? Math.max(1.5, nat * 0.8) : nat, b = PHONE ? 0.6 : clp(620 / Math.max(200, innerHeight), 0.4, 0.75); this.lo = Math.min(this.hi, GFX.lv > 2 ? (PHONE ? 1.25 : n1) : GFX.lv > 1 ? (PHONE ? 0.9 : Math.max(b, 0.85 * Math.min(nat, 1.5))) : Math.min(this.hi * 0.8, b)); this.put(this.s);
   },
   start() {      // เริ่มใหม่ (เปิดเกม/เปลี่ยนระดับ): ใช้ค่าที่จำไว้ ไม่มีก็เดาจากจำนวนพิกเซล
     const px = Math.max(1, innerWidth * innerHeight); let m = {}; try { m = JSON.parse(localStorage.getItem('hp_px') || '{}') || {}; } catch (e) { }
@@ -1332,7 +1362,7 @@ const GOV = {
     const L = FPL.n && m['L' + GFX.lv], own = L && L[0] === FPL.n && +L[1] > 0, v = own ? +L[1] : +m[GFX.lv]; this.s = PHONE && !(v > 0) ? [9, 9, 1.3, 1.4][GFX.lv] : Math.sqrt((v > 2e4 && v < 4e7 ? v : [1.4e6, 2.2e6, 2.8e6, 3.4e6][GFX.lv]) * (FPL.n && !own ? clp(this.tg * 64, 0.45, 1) : 1) / px); this.range(); this.feat();
   },
   relock() {      // เปลี่ยนเลขล็อก: เริ่มนับใหม่ ความคมเท่าเดิม ยกเว้นรู้อยู่แล้วว่าการ์ดจอไม่ทันเลขใหม่
-    if (!FPL.n) this.auto(); this.ok = this.bad = this.cool = this.off = this.acc = this.md = 0; this.tr = this.pr = null; this.cap = 1; this.cw = 10; this.ow = 20; this.wait = 1; this.clear(); this.range(); if (this.pk > 0) { const s = Math.sqrt(this.bud() / this.pk); if (s < this.s) this.put(s); }
+    if (!FPL.n) this.auto(); this.ok = this.bad = this.cool = this.off = this.acc = this.md = 0; this.tr = this.pr = null; this.cap = 1; this.cw = 10; this.ow = 20; this.wait = 1; this.clear(); this.range(); if (this.pk > 0 && !GQ.v.rs) { const s = Math.sqrt(this.bud() / this.pk); if (s < this.s) this.put(s); }
   },
   auto() { this.k = GFX.lv === 0 && !PHONE ? 1 : Math.max(1, Math.floor(17.2 / this.vs)); const t = this.vs * this.k / 1000; this.tg = t > 0.0104 && t < 0.0175 ? t : 1 / 60; },
   // เวลาการ์ดจอต่อภาพที่ยอมให้ใช้ตอนเพิ่มความคม (เหลือที่ให้ตัวจับมือ/ฉากหนัก/ภาพเพิ่ม)
@@ -1375,13 +1405,13 @@ const GOV = {
     }
     this.bad = 0; if (a > Math.max(tg * 1.06, this.acc * 1.02)) return; if (this.cap < tg) this.cap += (tg - this.cap) * 0.008; else this.cap = 1; this.ok += this.sum; if (this.ok > 3) this.pr = null;
     if (this.tr) { if (this.ok > 2.5) { this.tr = null; this.cw = Math.max(10, this.cw / 2); this.ok = 0; } return; }
-    if (this.ok > 8 && t - this.sv > 10) { this.sv = t; try { const m = JSON.parse(localStorage.getItem('hp_px') || '{}') || {}; const v = Math.round(s2 * innerWidth * innerHeight); if (FPL.n) m['L' + GFX.lv] = [FPL.n, v]; else m[GFX.lv] = v; localStorage.setItem('hp_px', JSON.stringify(m)); } catch (e) { } }
+    if (this.ok > 8 && t - this.sv > 10 && !GQ.v.rs) { this.sv = t; try { const m = JSON.parse(localStorage.getItem('hp_px') || '{}') || {}; const v = Math.round(s2 * innerWidth * innerHeight); if (FPL.n) m['L' + GFX.lv] = [FPL.n, v]; else m[GFX.lv] = v; localStorage.setItem('hp_px', JSON.stringify(m)); } catch (e) { } }
     if (t < this.cool) return; const old = { s: this.s, q: this.q, c: this.c }, bu = this.bud(), up = this.s < this.hi * 0.985, rs = this.q > this.q0 || (this.q > 0 && !up), try_ = () => { this.tr = old; this.chg(); };
     if (this.c > 0 && this.ok > 6 && this.jk * 1.2 < 0.7 * tg) { this.c--; try_(); return; } if (!R3.ok) return;
     if (rs && (!up || this.s >= Math.min(1.1, this.hi * 0.98))) { if (g ? this.ok < 3 || this.pk * s2 * 1.2 > bu : this.ok < 10) return; do this.q--; while (this.q > 0 && this.q < 4 && !this.pp()); this.pk = 0; try_(); return; }
     if (!up || this.ok < (g ? 1.4 : 5)) return; const r = g ? Math.sqrt(bu / (this.pk * s2)) : 1.1; if (r < 1.04) return; this.put(this.s * Math.min(1.18, r)); try_();
   },
-  down(t, a, g, ex, js) {      // การ์ดจอไม่ทัน: ลดความละเอียดถึงพื้นของขั้นนั้นก่อน แล้วค่อยปิดของหนักทีละขั้น · ลดสุดแล้วไม่เร็วขึ้นเลย = ไม่ใช่เพราะการ์ดจอ คืนของเดิม
+  down(t, a, g, ex, js) { if (GQ.v.rs) return false;      // การ์ดจอไม่ทัน: ลดความละเอียดถึงพื้นของขั้นนั้นก่อน แล้วค่อยปิดของหนักทีละขั้น · ลดสุดแล้วไม่เร็วขึ้นเลย = ไม่ใช่เพราะการ์ดจอ คืนของเดิม
     const P = this.pr || (this.pr = { s: this.s, q: this.q, a }), lo = this.pp() ? Math.max(this.lo, Math.min(this.hi, [Math.min(0.95, this.nat), 0.85, 0.75, 0, 0, 0][this.q])) : this.lo;
     if (this.s > lo + 0.01) { const r = g ? Math.sqrt(Math.max(0.2, (0.78 * ex - 0.2 * g) / (0.8 * g))) : Math.sqrt(this.tg * 0.93 / a); this.put(Math.max(lo, this.s * clp(r, 0.55, 0.94))); return true; }
     if (this.q < (PERF.dpr > 1 && !PHONE ? 5 : 4) && R3.ok) { do this.q++; while (this.q < 4 && !this.pp()); this.pk = 0; return true; }
@@ -1928,7 +1958,7 @@ function SCULPT_SRC() {
 }
 const R3 = (() => {
   const cvs = document.getElementById('gl'); let why = ''; cvs && cvs.addEventListener('webglcontextcreationerror', e => { why = e.statusMessage || ''; });
-  const AA0 = PHONE && GFX.lv < 2;      // จอจริงลบรอยหยักเองเฉพาะมือถือที่วาดลงจอตรงๆ · นอกนั้นวาดลงผืนของเราเองอยู่แล้ว ลบซ้ำที่จอเปลืองแรงการ์ดจอเปล่าๆ
+  const AA0 = PHONE && GFX.lv < 2 && !GQ.own();      // จอจริงลบรอยหยักเองเฉพาะมือถือที่วาดลงจอตรงๆ · นอกนั้นวาดลงผืนของเราเองอยู่แล้ว ลบซ้ำที่จอเปลืองแรงการ์ดจอเปล่าๆ
   const gl = cvs && cvs.getContext('webgl2', { antialias: AA0, alpha: false, depth: true, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
   if (!gl) return R3stub('no webgl2 ' + why);
   const ST = { lit: 0, glass: 1, energy: 2, soft: 3, smoke: 4, add: 5, ice: 1, water: 6, rock: 9, cloth: 10, flow: 11, sigil: 12, toon: 13, fx: 14 };
@@ -2418,9 +2448,13 @@ void main(){ vec2 t = vT; if (uK.w > 0.5) { vec2 n = textureLod(uR, t*5.3 + vec2
   // ภาพที่อบไว้ล่วงหน้า (โฟลเดอร์ art): โหลดไม่ได้ = ยังเล่นได้ แค่ไม่มีก้อนเมฆ
   const ART = {}, ARTV = { 'cloudA.webp': 2, 'cloudB.webp': 2 }, artGet = (n, k) => fetch('art/' + n + '?v=' + (ARTV[n] || 1)).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }).catch(e => k ? new Promise(r => setTimeout(r, 2500 * (3 - k))).then(() => artGet(n, k - 1)) : (console.warn('art', n, String(e)), null)), art = n => ART[n] || (ART[n] = artGet(n, 2));      // เน็ตสะดุดลองใหม่ให้อีก 2 ครั้ง
   // ส่งภาพขึ้นการ์ดจอแถบละไม่เกิน ~1 เมกะไบต์ (ภาพภูเขาแผ่นเดียว 32 เมกะไบต์ ส่งรวดเดียวจอค้าง) · ok() = ยังต้องใช้อยู่ไหม · fn(t) = ครบแล้ว · o: r1 ช่องสีเดียว, lv จำนวนขั้นย่อที่ใช้, P ค่าตั้งของภาพ
+  // Anisotropic Filtering: จำพื้นผิวที่ใช้ไว้ ปรับได้ทันทีจากเมนู · เรียกตอนพื้นผิวผูกอยู่ · fl = อย่างน้อยเท่านี้เมื่อไม่ได้เลือกเอง
+  const AFT = new Map(), afV = ([, , fl, mx], x) => Math.min(mx, gl.getParameter(x.MAX_TEXTURE_MAX_ANISOTROPY_EXT) || 1, GQ.v.af == null ? Math.max(fl, GQ.def('af')) : GQ.v.af);
+  function aniso(k, t, tg, fl = 1, mx = 16) { const x = gl.getExtension('EXT_texture_filter_anisotropic'), a = [t, tg, fl, mx]; if (!x) return; AFT.set(k, a); gl.texParameterf(tg, x.TEXTURE_MAX_ANISOTROPY_EXT, afV(a, x)); }
+  function afAll() { const x = gl.getExtension('EXT_texture_filter_anisotropic'); if (!x || lost) return; gl.activeTexture(gl.TEXTURE12); for (const [k, a] of AFT) { if (!gl.isTexture(a[0])) { AFT.delete(k); continue; } const b = gl.getParameter(a[1] === gl.TEXTURE_2D ? gl.TEXTURE_BINDING_2D : gl.TEXTURE_BINDING_2D_ARRAY); gl.bindTexture(a[1], a[0]); gl.texParameterf(a[1], x.TEXTURE_MAX_ANISOTROPY_EXT, afV(a, x)); gl.bindTexture(a[1], b); } gl.activeTexture(gl.TEXTURE0); }
   function* texUp(m, ok, fn, o = {}) {
     const w = m.width, h = m.height, n = Math.min(o.lv ?? 12, Math.floor(Math.log2(Math.max(w, h)))) + 1, rows = Math.max(8, Math.floor((PHONE ? 524288 : 1048576) / w / (o.r1 ? 1 : 4))), t = gl.createTexture(), g0 = R.lostN, live = () => g0 === R.lostN && ok(), bd = f => { gl.activeTexture(gl.TEXTURE12); gl.bindTexture(gl.TEXTURE_2D, t); f(); gl.activeTexture(gl.TEXTURE0); };
-    bd(() => { gl.texStorage2D(gl.TEXTURE_2D, n, o.r1 ? gl.R8 : gl.RGBA8, w, h); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], ...(o.P || [])]) gl.texParameteri(gl.TEXTURE_2D, k, v); });
+    bd(() => { gl.texStorage2D(gl.TEXTURE_2D, n, o.r1 ? gl.R8 : gl.RGBA8, w, h); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], ...(o.P || [])]) gl.texParameteri(gl.TEXTURE_2D, k, v); if (o.af) aniso(o.af[0], t, gl.TEXTURE_2D, o.af[1]); });
     for (let y = 0; y < h; y += rows) { if (!live()) { if (g0 === R.lostN) gl.deleteTexture(t); m.close?.(); return; } bd(() => { gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, w, Math.min(rows, h - y), o.r1 ? gl.RED : gl.RGBA, gl.UNSIGNED_BYTE, m); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0); }); yield; }
     m.close?.(); if (!live()) return; bd(() => gl.generateMipmap(gl.TEXTURE_2D)); yield; if (live()) fn(t);
   }
@@ -2740,7 +2774,7 @@ void main(){ vec2 t = vT; if (uK.w > 0.5) { vec2 n = textureLod(uR, t*5.3 + vec2
   // ---------- พื้นหลัง: ภาพกล้อง ----------
   let vtex = null, bgVao = null;
   // แผ่นรวมภาพ (atlas) 8×8 ช่อง ช่องละ 128 พิกเซล: ใส่ทีหลังด้วย R.atlas(canvas) (สร้างจากเท็กซ์เจอร์นอยส์ของเกม)
-  let rtex = null;      // ภาพผิวหิน (ใส่ทีหลังด้วย R.rockTex)
+  let rtex = null, rtH = null, rtN = 256;      // ภาพผิวหิน (ใส่ทีหลังด้วย R.rockTex) · rtH = ชุดละเอียดสูงของฉากกับพลัง (ท้องฟ้าใช้ชุดเดิม)
   let atex = null, gtex = null, SPR_OK = false, SIG_OK = false, tick = 0; const KEEP = { at: null, sg: null, rk: null };      // KEEP = ต้นฉบับภาพ ไว้ส่งขึ้นการ์ดจอใหม่
   const CU = 124 / 1024;
   // ภาพเดียวกินพื้นที่ไม่เกิน ~1/4 จอ (ใหญ่กว่านั้นย่อลงและจางลง) · ภาพใหญ่ซ้อนกันหลายชั้นคือสาเหตุหลักที่เกมกระตุกตอนปล่อยสกิล
@@ -2793,8 +2827,22 @@ void main(){ vec3 c = texture(uT, vU).rgb*4.0; for (int i = 0; i < 4; i++) { vec
 precision highp float; in vec2 vU; uniform sampler2D uT; uniform vec3 uS; uniform float uAs; out vec4 o;     // ลำแสงจากดวงอาทิตย์: ไล่เก็บแสงฟ้าจากจุดนี้ไปหาดวงอาทิตย์ ต้นไม้/บ้านบังเป็นเงา
 void main(){ vec2 d = (uS.xy - vU)/20.0; vec2 p = vU + d*fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233)))*43758.5453); vec3 c = vec3(0.0); float w = 1.0; for (int i = 0; i < 20; i++) { vec3 s = texture(uT, p).rgb; float m = max(s.r, max(s.g, s.b)); c += s*smoothstep(0.80, 1.25, m)*w; w *= 0.955; p += d; }
   vec2 q = (vU - uS.xy)*vec2(uAs, 1.0); o = vec4(c/20.0*uS.z*exp(-dot(q, q)*1.7), 1.0); }`;
-  // ขยายภาพขึ้นจอ: ตอนภาพ 3 มิติละเอียดน้อยกว่าจอ เพิ่มความคมของขอบ (ไม่เกินค่าของจุดข้างๆ จึงไม่มีขอบขาวดำ) · uSp = 1/กว้าง 1/สูง ความแรง
-  const SHP = `uniform vec3 uSp; vec3 pic(vec2 v){ vec3 c = textureLod(uT, v, 0.0).rgb; if (uSp.z > 0.0) { vec3 a = textureLod(uT, v + vec2(uSp.x, 0.0), 0.0).rgb, b = textureLod(uT, v - vec2(uSp.x, 0.0), 0.0).rgb, d = textureLod(uT, v + vec2(0.0, uSp.y), 0.0).rgb, e = textureLod(uT, v - vec2(0.0, uSp.y), 0.0).rgb; c = clamp(c + (c*4.0 - a - b - d - e)*uSp.z, min(c, min(min(a, b), min(d, e))), max(c, max(max(a, b), max(d, e)))); } return c; }`;
+  // ภาพ 3 มิติขึ้นจอ: ขยายแบบคมเมื่อวาดเล็กกว่าจอ (Catmull-Rom) · ลบรอยหยักแบบ FXAA ถ้าเลือก · เพิ่มความคมโดยไม่ให้ขอบไหม้ (แบบ RCAS) · uSp = 1/กว้าง 1/สูง ความคม · uAa = ใช้ FXAA, กำลังขยาย
+  const SHP = `uniform vec3 uSp; uniform vec2 uAa; vec3 px(vec2 v){ return textureLod(uT, v, 0.0).rgb; } float lm(vec3 c){ return dot(min(c, vec3(1.0)), vec3(0.30, 0.59, 0.11)); }
+vec3 big(vec2 v){ vec2 q = v/uSp.xy, t = floor(q - 0.5) + 0.5, f = q - t, w0 = f*(-0.5 + f*(1.0 - 0.5*f)), w1 = 1.0 + f*f*(-2.5 + 1.5*f), w2 = f*(0.5 + f*(2.0 - 1.5*f)), w3 = f*f*(-0.5 + 0.5*f), wm = w1 + w2, a = (t - 1.0)*uSp.xy, b = (t + w2/wm)*uSp.xy, d = (t + 2.0)*uSp.xy;
+  vec4 s = vec4(px(vec2(b.x, a.y)), 1.0)*wm.x*w0.y + vec4(px(vec2(a.x, b.y)), 1.0)*w0.x*wm.y + vec4(px(b), 1.0)*wm.x*wm.y + vec4(px(vec2(d.x, b.y)), 1.0)*w3.x*wm.y + vec4(px(vec2(b.x, d.y)), 1.0)*wm.x*w3.y; return s.rgb/s.a; }
+vec3 pic(vec2 v){ vec3 m = px(v); if (uSp.z <= 0.0 && uAa.x + uAa.y < 0.5) return m; vec2 p = uSp.xy; vec3 n = px(v - vec2(0.0, p.y)), s = px(v + vec2(0.0, p.y)), w = px(v - vec2(p.x, 0.0)), e = px(v + vec2(p.x, 0.0)), c = m; float ed = 1.0;
+  if (uAa.y > 0.5) c = clamp(big(v), min(m, min(min(n, s), min(w, e))), max(m, max(max(n, s), max(w, e))));
+  if (uAa.x > 0.5) { float M = lm(m), N = lm(n), S = lm(s), W = lm(w), E = lm(e), hi = max(M, max(max(N, S), max(W, E))), rg = hi - min(M, min(min(N, S), min(W, E)));
+    if (rg > max(0.035, hi*0.11)) { float nw = lm(px(v - p)), se = lm(px(v + p)), ne = lm(px(v + vec2(p.x, -p.y))), sw = lm(px(v + vec2(-p.x, p.y)));
+      bool hz = abs(nw + sw - 2.0*W) + 2.0*abs(N + S - 2.0*M) + abs(ne + se - 2.0*E) >= abs(nw + ne - 2.0*N) + 2.0*abs(W + E - 2.0*M) + abs(sw + se - 2.0*S);
+      float l1 = hz ? N : W, l2 = hz ? S : E, g1 = abs(l1 - M), g2 = abs(l2 - M), gs = 0.25*max(g1, g2), st = hz ? p.y : p.x, la = 0.5*((g1 >= g2 ? l1 : l2) + M); if (g1 >= g2) st = -st;
+      vec2 sd = hz ? vec2(0.0, st) : vec2(st, 0.0), of = hz ? vec2(p.x, 0.0) : vec2(0.0, p.y), a = v + sd*0.5 - of, b = v + sd*0.5 + of; float da = lm(px(a)) - la, db = lm(px(b)) - la, k = 1.0;
+      for (int i = 0; i < 7; i++) { if (abs(da) >= gs && abs(db) >= gs) break; if (abs(da) < gs) { a -= of*k; da = lm(px(a)) - la; } if (abs(db) < gs) { b += of*k; db = lm(px(b)) - la; } if (i > 2) k = 2.0; }
+      float A = hz ? v.x - a.x : v.y - a.y, B = hz ? b.x - v.x : b.y - v.y, r = ((A < B ? da : db) < 0.0) != (M < la) ? 0.5 - min(A, B)/(A + B) : 0.0, u = clamp(abs((2.0*(N + S + W + E) + nw + ne + sw + se)/12.0 - M)/rg, 0.0, 1.0); u = u*u*(3.0 - 2.0*u);
+      c = px(v + sd*max(r, u*u*0.6)); ed = 0.4; } }
+  if (uSp.z > 0.0) { vec3 I = vec3(1.0), c1 = min(c, I), a = min(n, I), b = min(s, I), d = min(w, I), g = min(e, I), l = min(min(a, b), min(d, g)), h = max(max(a, b), max(d, g)), q = max(-min(l, c1)/(4.0*h + 1e-3), (1.0 - max(h, c1))/(4.0*l - 4.001)); float k = clamp(max(q.r, max(q.g, q.b)), -0.1875, 0.0)*uSp.z*ed; c += (k*(a + b + d + g) + c1)/(4.0*k + 1.0) - c1; }
+  return c; }`;
   const FS_CP = `#version 300 es
 precision highp float; in vec2 vU; uniform sampler2D uT; out vec4 o; ${SHP}
 void main(){ o = vec4(pic(vU), 1.0); }`;
@@ -2871,9 +2919,9 @@ float coc(float d){ float z = uDp.y/(d*2.0 - 1.0 - uDp.x); return min(uF.z, uF.y
     const tx = (a, b) => { const f = gl.createFramebuffer(), t = gl.createTexture(); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, I, a, b, 0, FO, TY, null); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); const o = { f, t, w: a, h: b }; PP.F.push(o); return o; };
     const ms = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, ms); PP.ms = { f: ms, r: [rb(I, gl.COLOR_ATTACHMENT0), rb(gl.DEPTH24_STENCIL8, gl.DEPTH_STENCIL_ATTACHMENT)] }; PP.F.push(PP.ms); let ok = fbOk('m' + sm);
     PP.rs = tx(w, h); ok = ok && fbOk('r'); PP.B = []; let a = w, b = h; const n = Math.max(4, Math.min(6, Math.round(Math.log2(h / 18)))); for (let i = 0; i < n; i++) { a = Math.max(2, Math.round(a / 2)); b = Math.max(2, Math.round(b / 2)); PP.B.push(tx(a, b)); } PP.sh = tx(PP.B[1].w, PP.B[1].h);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.activeTexture(gl.TEXTURE0); if (!ok) { PP.bad = true; ppFree(); return false; } PP.w = w; PP.h = h; return true;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.activeTexture(gl.TEXTURE0); if (!ok) { if (GQ.v.rs || GQ.v.aa) { console.warn('render size', w, h, sm); GQ.v.rs = GQ.v.aa = null; GQ.save(); GOV.start(); syncGfx(); } else PP.bad = true; ppFree(); return false; } PP.w = w; PP.h = h; return true;
   }
-  const aaN = (w, h) => Math.min(GOV.q >= 3 && GFX.lv < 3 ? 2 : 4, w * h > 4.2e6 ? 2 : 4);      // ภาพละเอียดมากอยู่แล้ว: ลบรอยหยัก 2 จุดก็เนียนพอ
+  const aaN = (w, h) => GQ.v.aa ? GQ.smp(w, h) : Math.min(GOV.q >= 3 && GFX.lv < 3 ? 2 : 4, w * h > 4.2e6 ? 2 : 4);      // ภาพละเอียดมากอยู่แล้ว: ลบรอยหยัก 2 จุดก็เนียนพอ
   function ppStart(w, h) { PP.on = AR.on && !PP.bad && R.ppWant(); if (PP.on) { ppP(); if (!PP.P.every(done)) PP.on = false; } if (!PP.on) { if (PP.F && !AR.on) ppFree(); if (AO.F) aoFree(); return null; } if ((PP.w !== w || PP.h !== h || PP.sw !== aaN(w, h)) && !ppInit(w, h)) { PP.on = false; return null; } return PP.ms.f; }
   // ลำแสงอาทิตย์: เฉพาะตอนดวงอาทิตย์อยู่ในจอ (หรือเลยขอบไม่ไกล) และไม่ใช่วันเมฆหนา
   function ppRay(w, h, go, D, Y) {
@@ -2889,19 +2937,20 @@ float coc(float d){ float z = uDp.y/(d*2.0 - 1.0 - uDp.x); return min(uF.z, uF.y
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); for (let i = B.length - 1; i > 0; i--) { if (i === 1) ppRay(w, h, go, D, Y); go(U, B[i], B[i - 1], u => { gl.uniform2f(u.uP, 1 / B[i].w, 1 / B[i].h); gl.uniform1f(u.uK, 0.86); }); }
       gl.disable(gl.BLEND);
     } else { gl.bindFramebuffer(gl.FRAMEBUFFER, B[0].f); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
-    go(E, PP.rs, null, u => { gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, B[0].t); gl.uniform1i(u.uB, 7); gl.uniform3f(u.uSp, 1 / w, 1 / h, shpK(w)); gl.uniform4f(u.uK, 0.34 * bl * (1 + 0.35 * L.nt), CFG.bri / 100, 1.07, 0.16); gl.uniform3f(u.uGr, ...L.gr); const tw = SKY.tw(L.h) * (1 - 0.8 * L.g) * (1 - 0.7 * L.nt), T = (d, w, n) => d.map((x, j) => (x + (w[j] - x) * tw) * (1 - L.nt) + (n[j] + (w[j] - n[j]) * tw) * L.nt); gl.uniform3f(u.uSh, ...T([0.965, 0.995, 1.085], [0.975, 0.97, 1.16], [0.90, 0.985, 1.25])); gl.uniform3f(u.uHl, ...T([1.025, 1.006, 0.965], [1.075, 1.0, 0.915], [1.05, 1.0, 0.94])); }); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0);
+    go(E, PP.rs, null, u => { gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, B[0].t); gl.uniform1i(u.uB, 7); picU(u, w, h); gl.uniform4f(u.uK, 0.34 * bl * (1 + 0.35 * L.nt), CFG.bri / 100, 1.07, 0.16); gl.uniform3f(u.uGr, ...L.gr); const tw = SKY.tw(L.h) * (1 - 0.8 * L.g) * (1 - 0.7 * L.nt), T = (d, w, n) => d.map((x, j) => (x + (w[j] - x) * tw) * (1 - L.nt) + (n[j] + (w[j] - n[j]) * tw) * L.nt); gl.uniform3f(u.uSh, ...T([0.965, 0.995, 1.085], [0.975, 0.97, 1.16], [0.90, 0.985, 1.25])); gl.uniform3f(u.uHl, ...T([1.025, 1.006, 0.965], [1.075, 1.0, 0.915], [1.05, 1.0, 0.94])); }); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0);
   }
-  const shpK = w => clamp((cvs.width / w - 1.02) * 0.55, 0, 0.16);
+  // ความคมที่ใช้จริง: ค่าที่ตั้ง (ไม่ได้ตั้ง = ตามระดับ + ชดเชยตอนวาดเล็กกว่าจอ)
+  const shpK = w => GQ.v.sh != null ? GQ.v.sh / 100 : Math.min(0.6, GQ.def('sh') / 100 + clamp((cvs.width / w - 1.02) * 1.3, 0, 0.35)), picU = (u, w, h) => { gl.uniform3f(u.uSp, 1 / Math.min(w, cvs.width), 1 / Math.min(h, cvs.height), shpK(w)); gl.uniform2f(u.uAa, GQ.fx() ? 1 : 0, w < cvs.width * 0.97 ? 1 : 0); };
   // ไม่มีแสงฟุ้ง (กราฟิกระดับลื่น หน้ากล้อง ภาพโปรไฟล์): วาดลงผืนลบรอยหยักของเราเอง แล้วย่อ/ขยายขึ้นจอทีเดียว · ช่อง 0 ฉากหลัก 1 ภาพโปรไฟล์
   const FT = [null, null]; let PC_ = null, FTx = false; const flatFree = i => { const f = FT[i]; if (!f) return; gl.deleteFramebuffer(f.ms); for (const r of f.r) gl.deleteRenderbuffer(r); if (f.t) { gl.deleteFramebuffer(f.t.f); gl.deleteTexture(f.t.t); } FT[i] = null; };
   function flatMs(i, w, h) {
-    if (FTx || !PC_) return null; let f = FT[i]; if (f && f.w === w && f.h === h) return f; flatFree(i); const n = Math.min(4, PP.m8 ??= (gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA8, gl.SAMPLES) || [0])[0] || 0); f = FT[i] = { w, h, ms: gl.createFramebuffer(), r: [], t: null };
+    if (!PC_ && AA0 && !FTx) PC_ = prog(VS_P, FS_CP); if (FTx || !PC_ || !done(PC_)) return null; let f = FT[i]; const nw = i || !GQ.v.aa ? 4 : GQ.smp(w, h); if (f && f.w === w && f.h === h && f.nw === nw) return f; flatFree(i); const n = Math.min(nw, PP.m8 ??= (gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA8, gl.SAMPLES) || [0])[0] || 0); f = FT[i] = { w, h, nw, ms: gl.createFramebuffer(), r: [], t: null };
     try { gl.bindFramebuffer(gl.FRAMEBUFFER, f.ms); for (const [I, a] of [[gl.RGBA8, gl.COLOR_ATTACHMENT0], [gl.DEPTH24_STENCIL8, gl.DEPTH_STENCIL_ATTACHMENT]]) { const r = gl.createRenderbuffer(); f.r.push(r); gl.bindRenderbuffer(gl.RENDERBUFFER, r); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, I, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, a, gl.RENDERBUFFER, r); } if (!fbOk('f' + n)) throw new Error('flat'); f.t = aoTx(gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, w, h, gl.COLOR_ATTACHMENT0, gl.LINEAR); return f; }
     catch (e) { R.oops('flat', e); FTx = true; flatFree(i); return null; } finally { gl.activeTexture(gl.TEXTURE0); }
   }
   function flatEnd(f, so) {
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, f.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, f.t.f); gl.disable(gl.SCISSOR_TEST); gl.blitFramebuffer(0, 0, f.w, f.h, 0, 0, f.w, f.h, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.invalidateFramebuffer?.(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_STENCIL_ATTACHMENT]);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); if (so) gl.viewport(0, cvs.height - f.h, f.w, f.h); else gl.viewport(0, 0, cvs.width, cvs.height); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(false); gl.useProgram(PC_.p); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, f.t.t); gl.uniform1i(PC_.u.uT, 6); gl.uniform3f(PC_.u.uSp, 1 / f.w, 1 / f.h, so ? 0 : shpK(f.w)); gl.bindVertexArray(bgVao); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); if (so) gl.viewport(0, cvs.height - f.h, f.w, f.h); else gl.viewport(0, 0, cvs.width, cvs.height); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(false); gl.useProgram(PC_.p); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, f.t.t); gl.uniform1i(PC_.u.uT, 6); if (so) { gl.uniform3f(PC_.u.uSp, 1 / f.w, 1 / f.h, 0); gl.uniform2f(PC_.u.uAa, 0, 0); } else picU(PC_.u, f.w, f.h); gl.bindVertexArray(bgVao); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0);
   }
   // จับเวลาการ์ดจอจริง (ถ้าเบราว์เซอร์ให้): เฟรมเว้นเฟรม ไม่หยุดรอผล · old = เฟรมที่วัดอยู่เป็นของก่อนเปลี่ยนความละเอียด (ไม่นับ)
   const TQ = { x: null, q: null, st: 0, n: 0, ms: 0, at: -9, old: false };
@@ -2955,13 +3004,20 @@ float coc(float d){ float z = uDp.y/(d*2.0 - 1.0 - uDp.x); return min(uF.z, uF.y
     },
     sigTex(cv) { KEEP.sg = cv; gl.bindTexture(gl.TEXTURE_2D, gtex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       const x = gl.getExtension('EXT_texture_filter_anisotropic'); if (x) gl.texParameterf(gl.TEXTURE_2D, x.TEXTURE_MAX_ANISOTROPY_EXT, LO ? 2 : 8); SIG_OK = true; },
-    sigUp(cv) { const x = gl.getExtension('EXT_texture_filter_anisotropic'); return texUp(cv, () => true, t => { gl.deleteTexture(gtex); gtex = t; KEEP.sg = cv; SIG_OK = true; }, { P: [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], ...(x ? [[x.TEXTURE_MAX_ANISOTROPY_EXT, LO ? 2 : 8]] : [])] }); },
+    sigUp(cv) { return texUp(cv, () => true, t => { gl.deleteTexture(gtex); gtex = t; KEEP.sg = cv; SIG_OK = true; }, { P: [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]], af: ['sig', LO ? 2 : 8] }); },
     // วงเวทย์ 1 ชั้น: X Y = แกนของวง (ยาว = รัศมี) e = ธาตุ l = ชั้น a = ความครบ 0..1
     // แผ่นเอฟเฟกต์จากสูตร (ty: 0 หลุมดำ 1 โคโรนา 2 ตาพายุ 3 ซูเปอร์โนวา 4 รัศมีแสง 5 แสงเหนือ 6 รอยแยก 7 น้ำวน 8 ทะเลสาบน้ำแข็ง 9 กาแล็กซีกังหัน 10 รอยฝ่ามือ 11 ทะเลลาวา) · fx = วางตามแกน X Y · fb = หันหากล้องเสมอ
     fx(ty, p, X, Y, col, a = 1, p1 = 0, p2 = 0, p3 = 0) { if (a > 0.004) inst('quad', 14, p, X, Y, set3(tZ, p1 * 1e-3, p2 * 1e-3, p3 * 1e-3 + 1e-7), col, ty * 2 + Math.min(1, a)); },
     fb(ty, p, r, col, a = 1, rot = 0, p1 = 0, p2 = 0, p3 = 0) { if (!(a > 0.004) || !(r > 0) || (ty === 3 && p1 >= 0.999)) return; const q = AR.on ? arMapV(p, iP) : arV(p), c = Math.cos(rot) * r * q.s, n = Math.sin(rot) * r * q.s; if (vwZ(q) < 0.2) return; inst0('quad', 14, q, vwXY(iX, c, n), vwXY(iY, -n, c), set3(tZ, p1 * 1e-3, p2 * 1e-3, p3 * 1e-3 + 1e-7), col, ty * 2 + Math.min(1, a)); },
     sigil(c, X, Y, e, l, col, a = 1) { if (SIG_OK && a > 0.01) inst('quad', 12, c, X, Y, set3(tZ, (e % 3) / 3, ((e / 3) | 0) / 3, 1 / 3), col, l * 4 + Math.min(1, a)); },
-    rockTex(d, n) { KEEP.rk = [d, n]; gl.bindTexture(gl.TEXTURE_2D, rtex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, n, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, d); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); },
+    rockTex(d, n) { KEEP.rk = [d, n]; gl.bindTexture(gl.TEXTURE_2D, rtex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, n, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, d); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); aniso('rk', rtex, gl.TEXTURE_2D); },
+    rockN: () => rtN, aniso, afAll,
+    rockHi(d, n) {      // ส่งขึ้นการ์ดจอทีละแถบ เสร็จแล้วค่อยสลับ
+      if (!d) { if (rtH) gl.deleteTexture(rtH); rtH = null; rtN = 256; return; } const g0 = R.lostN, bd = f => { gl.activeTexture(gl.TEXTURE12); gl.bindTexture(gl.TEXTURE_2D, t); f(); gl.activeTexture(gl.TEXTURE0); }, t = gl.createTexture(), rows = PHONE ? 64 : 256;
+      return (function* () { bd(() => { gl.texStorage2D(gl.TEXTURE_2D, Math.log2(n) + 1, gl.RGBA8, n, n); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); aniso('rkH', t, gl.TEXTURE_2D); });
+        for (let y = 0; y < n; y += rows) { if (g0 !== R.lostN) return; bd(() => { gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, n, rows, gl.RGBA, gl.UNSIGNED_BYTE, d, y * n * 4); }); yield; }
+        if (g0 !== R.lostN) return; bd(() => gl.generateMipmap(gl.TEXTURE_2D)); yield; if (g0 !== R.lostN) return; if (rtH) gl.deleteTexture(rtH); rtH = t; rtN = n; })();
+    },
     // ภาพหันหน้าเข้ากล้อง: s = ครึ่งความกว้าง (เมตร) · cell = ช่องใน atlas · mode 'add' (เรืองแสง) / 'alpha' (ควัน ฝุ่น)
     spr(p, s, cell, col, a = 1, rot = 0, mode = 'add', sy = 1) { if (!SPR_OK || !(s > 0)) return; const c = Math.cos(rot) * s, sn = Math.sin(rot) * s; if (VW.on && AR.on) { const q = arMapV(p, iP), k = q.s; return sp0(q, vwXY(iX, c * k, sn * k), vwXY(iY, -sn * sy * k, c * sy * k), cell, col, a, mode); } sp(p, set3(tX, c, sn, 0), set3(tY, -sn * sy, c * sy, 0), cell, col, a, mode); },
     // ภาพยืดจาก top ถึง bot (หมุนตามแนวเส้น หันหน้าเข้ากล้องให้มากที่สุด) · w = ครึ่งความกว้าง
@@ -2981,7 +3037,7 @@ float coc(float d){ float z = uDp.y/(d*2.0 - 1.0 - uDp.x); return min(uF.z, uF.y
     rim(i, c, a) { HFc.set([c[0] / 255, c[1] / 255, c[2] / 255, a], i * 4); },       // แสงขอบตัว: โดนตี = วาบทั้งตัว · ชาร์จ/อันติ/ชนะ = ขอบเรืองสีธาตุ
     toon(c) { TN = c ? (AR.on ? arV(c) : c) : null; TNr = c; }, rig, flex(x) { if (RC) RC.fx = x; },       // เริ่ม/เลิกวาดตัวละครแนวอนิเมะ (c = กลางลำตัว)
     // ผืนจอ = คมเท่าจอเสมอ · ภาพ 3 มิติวาดที่ PERF.rs แล้วค่อยย่อ/ขยายขึ้นจอ · มือถือระดับลื่น/สมดุลวาดลงจอตรงๆ (เร็วกว่า) ผืนจอจึงใช้ PERF.rs เลย
-    resize() { const d = AA0 && !(AR.on && !PP.bad && R.ppWant()) ? PERF.rs : DPR, w = Math.max(2, Math.round(W * d)), h = Math.max(2, Math.round(H * d)); if (cvs.width !== w || cvs.height !== h) { cvs.width = w; cvs.height = h; } R.rw = Math.max(2, Math.round(W * PERF.rs)); R.rh = Math.max(2, Math.round(H * PERF.rs)); },
+    resize() { const d = AA0 && !GQ.own() && !(AR.on && !PP.bad && R.ppWant()) ? PERF.rs : GQ.v.rs ? Math.max(DPR, Math.min(PERF.rs, devicePixelRatio || 1)) : DPR, w = Math.max(2, Math.round(W * d)), h = Math.max(2, Math.round(H * d)); if (cvs.width !== w || cvs.height !== h) { cvs.width = w; cvs.height = h; } R.rw = Math.max(2, Math.round(W * PERF.rs)); R.rh = Math.max(2, Math.round(H * PERF.rs)); },
     begin(sx, sy, dark, cam, tint) {
       Q.forEach(b => { b.n = 0; }); TB.forEach(t => { t.nv = 0; t.ni = 0; t.nk = 0; }); LQ.length = 0; nInst = 0; HDc.fill(1e4); HDu.fill(0); HFc.fill(0); sh = [sx, sy]; tick = (performance.now() / 80) | 0;
       R.resize(); gl.viewport(0, 0, cvs.width, cvs.height);
@@ -3051,7 +3107,7 @@ float coc(float d){ float z = uDp.y/(d*2.0 - 1.0 - uDp.x); return min(uF.z, uF.y
     end() {
       if (lost || gl.isContextLost()) return;       // การ์ดจอหลุด: รอสร้างใหม่ (boot)
       const vm3 = new Float32Array(AR.on ? VW.C : [1, 0, 0, 0, 1, 0, 0, 0, 1]); let w = cvs.width, h = cvs.height, fb = null, fl = null;
-      const SO = R.solo; if (!SO) tqStart(); if (AR.on) SKY.look(); let SC = null; if (AR.on && R.world && !SO) { try { R.preWorld && R.preWorld(); } catch (e) { R.oops('sun shadow', e); R.preWorld = null; } try { SC = castShadow(); } catch (e) { R.oops('shadow', e); CSH.on = () => false; SC = null; } } if (SO) PP.on = false; else fb = ppStart(R.rw, R.rh); if (!fb && !AA0 && (fl = flatMs(SO ? 1 : 0, SO ? SO[0] : R.rw, SO ? SO[1] : R.rh))) fb = fl.ms; if (fb && !SO) { w = R.rw; h = R.rh; } R.vw = w; R.vh = h;
+      const SO = R.solo; if (!SO) tqStart(); if (AR.on) SKY.look(); let SC = null; if (AR.on && R.world && !SO) { try { R.preWorld && R.preWorld(); } catch (e) { R.oops('sun shadow', e); R.preWorld = null; } try { SC = castShadow(); } catch (e) { R.oops('shadow', e); CSH.on = () => false; SC = null; } } if (SO) PP.on = false; else fb = ppStart(R.rw, R.rh); if (!fb && (!AA0 || GQ.own()) && (fl = flatMs(SO ? 1 : 0, SO ? SO[0] : R.rw, SO ? SO[1] : R.rh))) fb = fl.ms; if (fb && !SO) { w = R.rw; h = R.rh; } R.vw = w; R.vh = h;
       gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, SO && fl ? SO[1] - h : 0, w, h); if (SO) { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, fl ? 0 : h - SO[1], SO[0], SO[1]); }      // SO = [กว้าง, สูง] พิกเซล: วาดเฉพาะมุมซ้ายบน ไม่มีฉาก ไม่มีแสงฟุ้ง (ภาพโปรไฟล์)
       gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(false);
       // พื้นหลัง
@@ -3065,7 +3121,7 @@ float coc(float d){ float z = uDp.y/(d*2.0 - 1.0 - uDp.x); return min(uF.z, uF.y
       const F0 = AR.on ? AR.F : F, proj4 = [2 * F0 / W, 2 * F0 / H, 2 * sh[0] / W, 2 * (sh[1] + (AR.on ? AR.shy : 0)) / H], nr = AR.on ? 0.15 : 0.03, fa = AR.on ? 460 : 120, dep = [(fa + nr) / (fa - nr), -2 * fa * nr / (fa - nr)];
       const DL = AR.on ? SKY.L : null, ONE = [1, 1, 1]; let Lk = DL ? DL.dir : norm(V(-0.4, -0.8, -0.45)); if (AR.on && !SO) { const c = Math.cos(WK.yaw), n = Math.sin(WK.yaw); Lk = V(Lk.x * c - Lk.z * n, Lk.y, Lk.x * n + Lk.z * c); }
       gl.useProgram(PS_.p); gl.uniformMatrix3fv(PS_.u.uV, false, vm3); gl.uniform4f(PS_.u.uProj, ...proj4); gl.uniform2f(PS_.u.uDep, ...dep); gl.uniform1i(PS_.u.uA, 1); { const k = DL ? DL.ch.map((x, i) => Math.max(0.5, (x + DL.kh[i]) / 2)) : ONE; gl.uniform3f(PS_.u.uSt, ...k); }
-      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, atex); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, rtex); gl.activeTexture(gl.TEXTURE0);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, atex); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, rtH || rtex); gl.activeTexture(gl.TEXTURE0);
       // ค่าประจำเฟรมของชุดเชดเดอร์: ใส่ครั้งเดียวต่อเฟรม เฉพาะชุดที่ได้วาดจริง
       const SR = AR.on && !SO && R.shadeRows ? R.shadeRows() : null, tm = (performance.now() / 1000) % 600; if (!SR) { noShade(); gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, shNo); gl.activeTexture(gl.TEXTURE0); } fr = (fr + 1) & 0xffff; let cur = null;
       const setP = P => { const U = P.u; gl.uniformMatrix3fv(U.uV, false, vm3); gl.uniform4f(U.uProj, ...proj4); gl.uniform2f(U.uDep, ...dep); gl.uniform3f(U.uL, Lk.x, Lk.y, Lk.z); if (DL) gl.uniform3f(U.uAmb, 0.55 * DL.am[0], 0.58 * DL.am[1], 0.66 * DL.am[2]); else gl.uniform3f(U.uAmb, 0.42, 0.45, 0.55); gl.uniform3f(U.uKc, ...(DL ? DL.ky : ONE)); gl.uniform3f(U.uTa, ...(DL ? DL.ch : ONE)); gl.uniform3f(U.uTk, ...(DL ? DL.kh : ONE)); gl.uniform1f(U.uEv, DL ? DL.ev : 1); gl.uniform1f(U.uRf, clamp(CFG.rfl / 100, 0, 2)); gl.uniform1i(U.uR, 2); gl.uniform1i(U.uFc, 5); gl.uniform1i(U.uSw, 10); gl.uniform2f(U.uSq, SR ? 1 : 0, SR ? SR[1] : 0); if (SR) gl.uniform4fv(U.uSm, SR[0]); gl.uniform3fv(U.uHd, HDc); gl.uniform3fv(U.uHu, HDu); if (U.uHf) gl.uniform4fv(U.uHf, HFc); if (U.uHr) { gl.uniform4fv(U.uHr, HRc); gl.uniform3fv(U.uHt, HRt); } gl.uniform1f(U.uTm, tm);
@@ -3112,12 +3168,12 @@ float coc(float d){ float z = uDp.y/(d*2.0 - 1.0 - uDp.x); return min(uF.z, uF.y
   function* progGen() { for (const P of [SK.P, SK.C, ...(PP.P || []), ...(CSH.P || []), ...(AO.P || [])]) { while (!done(P)) yield 1; try { P.u; } catch (e) { R.oops('prog', e); } yield; } R.pOk = true; }      // เก็บผลเชดเดอร์ที่เหลือทีละชุด
   function boot(again) {
     if (again) PREP.q = PREP.q.filter(j => j.keep); R.pOk = false;
-    PSC = gl.getExtension('KHR_parallel_shader_compile'); for (const x of ['EXT_color_buffer_float', 'EXT_texture_filter_anisotropic']) gl.getExtension(x); FBV.clear(); nRdy = 0;      // ขอส่วนเสริมก่อนสั่งแปล (ขอทีหลัง = ยืนรอแปลเสร็จทั้งคิว) pollT = 0; WQ.length = 0; warm = true; R.bad.length = 0;
+    PSC = gl.getExtension('KHR_parallel_shader_compile'); for (const x of ['EXT_color_buffer_float', 'EXT_texture_filter_anisotropic']) gl.getExtension(x); FBV.clear(); nRdy = pollT = WQ.length = 0; warm = true; R.bad.length = 0;      // ขอส่วนเสริมก่อนสั่งแปล (ขอทีหลัง = ยืนรอแปลเสร็จทั้งคิว)
     PC_ = AA0 ? null : prog(VS_P, FS_CP); FT[0] = FT[1] = null; FTx = false; PP.mx = PP.m8 = undefined; SY.length = 0; TQ.x = gl.getExtension('EXT_disjoint_timer_query_webgl2'); TQ.q = null; TQ.st = 0; TQ.at = -9;
     PB_ = prog(VS_BG, FS_BG); SK.P = prog(VS_BG, FS_SKY); SK.C = prog(VS_CLD, FS_CLD); SK.bad = false; SK.T = null; SK.v = null; skyArt(); PS_ = prog(VS_S, FS_S); PG_ = prog(VS_S, FS_G); PV = []; for (const v of [2, 0, 3, 1, 5, 4, 6, 7, 8, 9, 10, 11, 12]) PV[v] = prog(vSrc(VS_I, v), vSrc(FS, v));
     { const old = again && [AO.P, PP.P, CSH.P]; if (old) AO.P = PP.P = CSH.P = null; if (GFX.lv >= 2 || (GFX.lv === 1 && !PHONE)) { ppP(); cshP(); if (GFX.lv >= 2) aoP(); } PREP.add('cloud', cloudGen()); PREP.add('prog', progGen()); }
     const tx = c => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); if (c) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(c)); return t; };
-    fcT = tx(); fcC = null; FCK.fill(''); FCP.fill(0); atex = tx(); gtex = tx(); rtex = tx([128, 128, 128, 0]); ctex = null; shNo = null; vT = -1; bgVao = gl.createVertexArray();
+    fcT = tx(); fcC = null; FCK.fill(''); FCP.fill(0); atex = tx(); gtex = tx(); rtex = tx([128, 128, 128, 0]); rtH = null; rtN = 256; AFT.clear(); ctex = null; shNo = null; vT = -1; bgVao = gl.createVertexArray();
     vtex = tx([6, 8, 13, 255]); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     if (!again) return; for (const k in GEO) delete GEO[k]; for (const k in GEO0) mkGeo(k, GEO0[k]); TB.clear(); if (scW) for (const w of scW) w.terminate(); scW = null; scK = -1; scBad = false; scR.clear(); scP = 0; AO.F = AO.D = null; AO.w = AO.h = AO.k = 0; AO.bad = false; PP.F = null; PP.w = PP.h = 0; PP.bad = false; CSH.t = null; CSH.n = 0;
     if (R.skin) R.skin.boot(); if (KEEP.at) R.atlas(KEEP.at); if (KEEP.rk) R.rockTex(...KEEP.rk); if (KEEP.sg) R.sigTex(KEEP.sg);
@@ -3308,11 +3364,11 @@ const T = () => ELEMS[CUR_E];
 const SPRS = ELEMS.map(e => [sprite(e.main), sprite(e.deep), sprite([255, 255, 255])]);
 // ================= เอฟเฟกต์สมจริง: เท็กซ์เจอร์จากนอยส์ (ไฟ ควัน ไอหมอก) =================
 // สร้างตอนเริ่มเกม ไม่ต้องโหลดไฟล์ภาพ · ไฟไล่สีตามอุณหภูมิ (ขาวร้อน → เหลือง → ส้ม → แดง → ดับเป็นควัน)
-function fbmGrid(n, seed, f0, oct) {
+function fbmGrid(n, seed, f0, oct, per, ex = 0) {      // per = ต่อขอบได้สนิท · ex = รายละเอียดเล็กเพิ่ม (ความสว่างเฉลี่ยเท่าเดิม)
   const out = new Float32Array(n * n); let amp = 1, tot = 0, f = f0, s = (seed * 9973 + 7) % 2147483647;
   const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  for (let o = 0; o < oct; o++, f *= 2, amp *= 0.5) {
-    const m = f + 1, g = new Float32Array(m * m); for (let i = 0; i < g.length; i++) g[i] = rnd();
+  for (let o = 0; o < oct + ex; o++, f *= 2, amp *= 0.5) {
+    const m = f + 1, z = o < oct ? 0 : 0.5, g = new Float32Array(m * m); for (let i = 0; i < g.length; i++) g[i] = rnd() - z; if (per) { for (let y = 0; y < m; y++) g[y * m + f] = g[y * m]; for (let x = 0; x < m; x++) g[f * m + x] = g[x]; }
     for (let y = 0; y < n; y++) {
       const fy = y / n * f, iy = fy | 0, ty = fy - iy, sy = ty * ty * (3 - 2 * ty);
       for (let x = 0; x < n; x++) {
@@ -3321,7 +3377,7 @@ function fbmGrid(n, seed, f0, oct) {
         out[y * n + x] += amp * (a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy);
       }
     }
-    tot += amp;
+    if (o < oct) tot += amp;
   }
   for (let i = 0; i < out.length; i++) out[i] /= tot;
   return out;
@@ -3500,12 +3556,10 @@ function buildAtlas() {
   return c;
 }
 R3.atlas(buildAtlas());
-// ภาพผิวหิน 256×256 ต่อขอบได้: แผ่นหินแตกเป็นเหลี่ยม (แต่ละแผ่นเอียงคนละทิศ) + เกรนหยาบ + แนวรอยแตก
-// rg = ทิศผิว (นูนต่ำ) · b = ความสว่างเนื้อหิน · a = รอยแตก (ใช้เรืองพลังทอง)
-if (R3.ok) {
+function rockPic(n) {      // (ใช้ในเธรดแยกด้วย: ห้ามอ้างของนอกฟังก์ชัน ยกเว้น fbmGrid)
   const hash = q => { const x = Math.sin(q * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const n = 256, H1 = new Float32Array(n * n), AL = new Float32Array(n * n), CR = new Float32Array(n * n), out = new Uint8Array(n * n * 4);
-  const F1 = fbmGrid(n, 977, 4, 5), F2 = fbmGrid(n, 1201, 24, 3), F3 = fbmGrid(n, 541, 3, 3), WX = fbmGrid(n, 71, 6, 4), WY = fbmGrid(n, 137, 6, 4);
+  const K = 7 * n / 256, X = Math.log2(n / 256) | 0, H1 = new Float32Array(n * n), AL = new Float32Array(n * n), CR = new Float32Array(n * n), out = new Uint8Array(n * n * 4);
+  const F1 = fbmGrid(n, 977, 4, 5, 1, X), F2 = fbmGrid(n, 1201, 24, 3, 1, X), F3 = fbmGrid(n, 541, 3, 3, 1), WX = fbmGrid(n, 71, 6, 4, 1), WY = fbmGrid(n, 137, 6, 4, 1);
   const voro = (g, sd) => { const C = []; for (let i = 0; i < g * g; i++) C.push([hash(i * 1.7 + sd), hash(i * 2.9 + sd + 5), hash(i * 4.3 + sd + 9), hash(i * 5.1 + sd + 13)]);
     return (x, y) => { const X = x * g, Y = y * g, cx = Math.floor(X), cy = Math.floor(Y); let a = 9, b = 9, m = null, dx = 0, dy = 0;
       for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const c = C[((cy + j + g) % g) * g + (cx + i + g) % g], ex = cx + i + c[0] - X, ey = cy + j + c[1] - Y, d = Math.hypot(ex, ey); if (d < a) { b = a; a = d; m = c; dx = ex; dy = ey; } else if (d < b) b = d; }
@@ -3517,8 +3571,21 @@ if (R3.ok) {
     const w1 = 0.035 + 0.05 * F3[i], crk = Math.exp(-((e1 / w1) ** 2)) * clamp((F3[i] - 0.3) * 4, 0, 1), fine = Math.exp(-((e2 / 0.06) ** 2)) * clamp((F1[i] - 0.52) * 6, 0, 1);
     H1[i] = F1[i] * 0.35 + tilt1 + tilt2 + F2[i] * 0.10 - crk * 0.22 - fine * 0.07;
     AL[i] = clamp(0.2 + F1[i] * 0.5 + (c1[2] - 0.5) * 0.18 + (c2[3] - 0.5) * 0.16 + (F2[i] - 0.5) * 0.35 - fine * 0.2, 0, 1); CR[i] = Math.min(1, crk + fine * 0.18); }
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x, h = (a, b) => H1[((y + b + n) % n) * n + (x + a + n) % n], gx = (h(1, 0) - h(-1, 0)) * 7, gy = (h(0, 1) - h(0, -1)) * 7, l = 1 / Math.sqrt(gx * gx + gy * gy + 1);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x, h = (a, b) => H1[((y + b + n) % n) * n + (x + a + n) % n], gx = (h(1, 0) - h(-1, 0)) * K, gy = (h(0, 1) - h(0, -1)) * K, l = 1 / Math.sqrt(gx * gx + gy * gy + 1);
     out[i * 4] = 127.5 - gx * l * 127; out[i * 4 + 1] = 127.5 - gy * l * 127; out[i * 4 + 2] = AL[i] * 255; out[i * 4 + 3] = CR[i] * 255; }
+  return out;
+}
+const rockN = () => [256, 512, 512, 1024][GQ.get('tx')];
+let rockW = null;
+function rockUp() {      // Texture Quality: ลายเดิมแต่ละเอียดกว่า 2-4 เท่า ปั้นในเธรดแยกหลังเข้าฉากแล้ว แล้วสลับให้เงียบๆ
+  if (!R3.ok) return; const n = rockN(); if (n === R3.rockN()) return; if (rockW) { rockW.terminate(); rockW = null; } if (n <= 256) { R3.rockHi(null, 0); return; }
+  try { const u = URL.createObjectURL(new Blob([fbmGrid + ';' + rockPic + ';onmessage = e => { const d = rockPic(e.data); postMessage(d, [d.buffer]); };'], { type: 'text/javascript' })), w = rockW = new Worker(u); URL.revokeObjectURL(u);
+    w.onmessage = e => { w.terminate(); if (rockW === w) { rockW = null; PREP.add('rock', R3.rockHi(e.data, n)); } }; w.onerror = () => { w.terminate(); if (rockW === w) rockW = null; }; w.postMessage(n); } catch (e) { }
+}
+// ภาพผิวหิน 256×256 ต่อขอบได้: แผ่นหินแตกเป็นเหลี่ยม (แต่ละแผ่นเอียงคนละทิศ) + เกรนหยาบ + แนวรอยแตก
+// rg = ทิศผิว (นูนต่ำ) · b = ความสว่างเนื้อหิน · a = รอยแตก (ใช้เรืองพลังทอง)
+if (R3.ok) {
+  const n = 256, out = rockPic(n);
   R3.rockTex(out, n);
 }
 const ICE_L = norm(V(-0.45, -0.8, -0.4));      // ทิศแสงที่ส่องผลึกน้ำแข็ง
@@ -9347,7 +9414,7 @@ void main(){ float v = (float(gl_InstanceID) + float(gl_VertexID & 1))/18.0, u =
     // ห้าภาพรวมเป็นสองผืน (สี+เรืองไฟ · แนวตั้งฉาก+ร่อง) ด้วยการ์ดจอ
     const BM = [], put = (i, w, mk) => { let b = null; let y = 0; const rw = Math.max(16, MB >> (2 + Math.log2(d.R))); J.push(() => { const m = BM[i]; if (!m) return false; if (!b) b = tx(d.R, 1); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, b); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, d.R, Math.min(rw, d.R - y), gl.RGBA, gl.UNSIGNED_BYTE, m); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0); if ((y += rw) < d.R) return 2; m.close && m.close(); }, () => { if (!R3.done(PC)) return false; const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, g.T[w], 0); gl.viewport(0, 0, d.R, d.R); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.colorMask(...mk); gl.useProgram(PC.p); gl.uniform1i(PC.u.uT, 0); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, b); gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.colorMask(true, true, true, true); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(f); gl.bindTexture(gl.TEXTURE_2D, null); gl.deleteTexture(b); }); createImageBitmap(d.im[i], { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).then(m => { if (k === gen && D === d) BM[i] = m; }, e => { console.warn('dragon image', String(e)); J.length = 0; key = ''; }); };
     put(0, 0, [true, true, true, false]); put(3, 0, [false, false, false, true]); put(1, 1, [true, false, false, false]); put(2, 1, [false, true, false, false]); put(4, 1, [false, false, true, false]);
-    const an = gl.getExtension('EXT_texture_filter_anisotropic'); for (const w of [0, 1]) J.push(() => { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, g.T[w]); gl.generateMipmap(gl.TEXTURE_2D); if (an && !LO) gl.texParameteri(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 4); gl.bindTexture(gl.TEXTURE_2D, null); });
+    for (const w of [0, 1]) J.push(() => { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, g.T[w]); gl.generateMipmap(gl.TEXTURE_2D); R3.aniso('dr' + w, g.T[w], gl.TEXTURE_2D, LO ? 1 : 4); gl.bindTexture(gl.TEXTURE_2D, null); });
     J.push(() => { if (!R3.done(P) || !R3.done(PS) || !R3.done(PM) || !R3.done(PJ)) return false; for (const p of [P, PS, PM]) { p.u; gl.uniformBlockBinding(p.p, gl.getUniformBlockIndex(p.p, 'Bn'), 0); } free(G); G = g; rdy = true; warm = 2; });
   }
   let ub = []; const S0 = { ready: () => rdy && !!G, get rest() { return G.rest; }, get F() { return G.F; }, load, NB,
@@ -13479,7 +13546,7 @@ $('#vCen').addEventListener('click', e => { if (cenOk()) { closeSetPanel(); menu
 $('#vCine').addEventListener('click', () => { CFG.cine = CFG.cine === false; saveCfg(); syncSet(); });
 $('#vImp').addEventListener('click', () => { CFG.impact = !CFG.impact; saveCfg(); syncSet(); });
 $('#setAll').addEventListener('click', () => { for (const [k] of SET_MV) { delete CFG.off[ELEMS[setEl].k + ':' + k]; delete CFG.cds[ELEMS[setEl].k + ':' + k]; } saveCfg(); syncSet(); });
-$('#setReset').addEventListener('click', () => { Object.assign(CFG, CFG_DEF, { off: {}, cds: {} }); saveCfg(); syncSet(); syncGfx(); metSync(); syncLock(); DUM.max = CFG.dum; dumReset(); duelUI(); });
+$('#setReset').addEventListener('click', () => { Object.assign(CFG, CFG_DEF, { off: {}, cds: {} }); saveCfg(); syncSet(); gqClear(); syncGfx(); metSync(); syncLock(); DUM.max = CFG.dum; dumReset(); duelUI(); });
 $('#setClose').addEventListener('click', closeSetPanel);
 // ---- ระดับกราฟิก ----
 const GFX_TH = [['ลื่น', 'เน้นประสิทธิภาพ: ลดความคมและรายละเอียด ให้ลื่นที่สุด'], ['สมดุล', 'ราบลื่นและสวยพอดี · ความคมปรับเองตามแรงเครื่อง'], ['คุณภาพ', 'เน้นสวย: หญ้าแน่น รายละเอียดเต็ม · ภาพคมเกือบเต็มจอเสมอ'], ['สูงสุด', 'สำหรับเครื่องแรง: ทุกอย่างสุด · ภาพคมเต็มความละเอียดจอเสมอ ไม่ลดลงเอง']];
@@ -13492,7 +13559,34 @@ function syncGfx() {
   $('#vFxA').value = CFG.fx; $('#oFxA').value = CFG.fx + '%';
   for (const [q, k] of LITE) { $('#v' + q).value = CFG[k]; $('#o' + q).value = CFG[k] + '%'; } $('#nGlo').textContent = R3.ok && R3.ppWant() ? 'แสงรอบพลัง หน้าต่าง ดวงอาทิตย์ ดวงจันทร์' : R3.ppOff ? 'ปิดเองเพราะเครื่องเริ่มช้า · กดเลือกกราฟิกใหม่เพื่อเปิดอีกครั้ง' : 'ต้องใช้กราฟิก คุณภาพ ขึ้นไป'; litCss();
   for (const [q, v] of [['#vMrk', CFG.marks], ['#vShk', CFG.shk], ['#vMtr', CFG.mtr]]) { $(q).setAttribute('aria-pressed', String(!!v)); $(q).textContent = v ? 'เปิด' : 'ปิด'; }
-  fpsUI();
+  gqUI(); fpsUI();
+}
+// คุณภาพของภาพ 5 อย่าง (แบบเกมคอม): ‹ ค่า › เปลี่ยนแล้วเห็นผลทันที · ไม่แตะ = ตามระดับกราฟิก
+const GQ_TH = {
+  rs: ['Render Scale', 'ความละเอียดภาพ', 'ความละเอียดที่ใช้วาดภาพ · 100% = เท่าจอ · มากกว่า 100% เนียนขึ้นอีกแต่กินเครื่อง', v => v ? v + '%' : 'อัตโนมัติ'],
+  aa: ['Anti-Aliasing', 'ลบรอยหยัก', 'ลดรอยหยักตามขอบตัวละครและวัตถุ', v => ({ off: 'ปิด', fxaa: 'FXAA', m2: 'MSAA ×2', m4: 'MSAA ×4', mf: 'MSAA ×4 + FXAA', m8: 'MSAA ×8' })[v]],
+  tx: ['Texture Quality', 'พื้นผิว', 'เพิ่มความละเอียดของพื้นผิว หิน ดิน ไม้ ใบไม้', v => ['ต่ำ', 'กลาง', 'สูง', 'สูงสุด'][v]],
+  af: ['Anisotropic Filtering', 'พื้นผิวไกล', 'ทำให้พื้นผิวที่อยู่ไกลหรือมองเฉียงๆ ยังคมชัด', v => v > 1 ? '×' + v : 'ปิด'],
+  sh: ['Sharpening', 'ความคม', 'เพิ่มความคมของภาพ · มากไปขอบจะดูแข็ง', v => v ? v + '%' : 'ปิด'],
+};
+function gqPut(k, v) {
+  const a = GQ.get('tx') < 2; GQ.v[k] = k === 'rs' ? v || null : v === GQ.def(k) ? null : v; GQ.save();
+  if (k === 'rs') { GOV.start(); resize(); } if (k === 'af' && R3.ok) R3.afAll(); if (k === 'tx') gqTex(a); syncGfx(); rngFill(); gInf();
+}
+function gqTex(a) { if (!R3.ok) return; if (GQ.get('tx') < 2 !== a && VILLAGE.ready) VILLAGE.free?.(); else rockUp(); }      // ภาพชุดเล็ก/ใหญ่คนละไฟล์: สร้างฉากใหม่ · ไม่งั้นเปลี่ยนแค่ลายผิว
+const gqRow = {};
+for (const k in GQ_TH) {
+  const [n, th, tip, f] = GQ_TH[k], r = document.createElement('div'); r.className = 'vrow'; r.innerHTML = k === 'sh' ? `<label for="gq_sh">${n}<i>${th}</i><small>${tip}</small></label><output id="gqO_sh" for="gq_sh"></output><input id="gq_sh" type="range" min="0" max="100" step="5">` : `<label id="gqL_${k}">${n}<i>${th}</i><small>${tip}</small></label><div class="stp" role="group" aria-labelledby="gqL_${k}"><button type="button" aria-label="ลด ${n}">‹</button><output aria-live="polite"></output><button type="button" aria-label="เพิ่ม ${n}">›</button><u aria-hidden="true">${GQ.OP[k].map(() => '<b></b>').join('')}</u></div>`;
+  $('#gq').append(r); gqRow[k] = r; if (k === 'sh') { r.querySelector('input').addEventListener('input', e => gqPut(k, +e.target.value)); continue; }
+  r.querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => { const O = GQ.OP[k], j = O.indexOf(GQ.get(k)) + (i ? 1 : -1); if (j >= 0 && j < O.length) gqPut(k, O[j]); }));
+}
+{ const s = document.createElement('small'), b = document.createElement('button'); s.id = 'gqN'; b.type = 'button'; b.id = 'gq0'; b.textContent = 'คืนค่าตามระดับกราฟิก'; b.addEventListener('click', () => { gqClear(); syncGfx(); rngFill(); gInf(); }); $('#gq').append(s, b); }
+function gqClear() { if (!GQ.any()) return; const a = GQ.get('tx') < 2, r = GQ.v.rs; GQ.clear(); if (r) { GOV.start(); resize(); } if (R3.ok) { R3.afAll(); gqTex(a); } }
+function gqUI() {
+  const own = GQ.any(); $('#gqH small').textContent = own ? 'กำหนดเอง' : `ตามระดับ "${GFX_TH[GFX.lv][0]}"`; $('#gq0').hidden = !own;
+  for (const k in gqRow) { const r = gqRow[k], v = GQ.get(k); r.classList.toggle('own', GQ.v[k] != null); r.querySelector('output').textContent = GQ_TH[k][3](v); if (k === 'sh') { r.querySelector('input').value = v; continue; } const j = GQ.OP[k].indexOf(v), [d, u] = r.querySelectorAll('button'); d.disabled = j <= 0; u.disabled = j >= GQ.OP[k].length - 1; r.querySelectorAll('u b').forEach((b, i) => b.classList.toggle('on', i <= j)); }
+  const w = Math.round(innerWidth * PERF.rs), h = Math.round(innerHeight * PERF.rs), q = [`ตอนนี้วาดที่ ${w}×${h}`]; if (GQ.v.rs) q.push(GQ.cut < 0.99 ? 'เต็มที่เท่าที่การ์ดจอรับไหวแล้ว' : 'ล็อกไว้ เกมจะไม่ลดเอง ถ้าหน่วงให้ลดเลขนี้ก่อน'); else q.push('เกมปรับตามแรงเครื่องให้ลื่น'); if (GQ.v.aa === 'm8' && R3.ok && R3.PP.mx && R3.PP.mx < 8) q.push(`การ์ดจอนี้ทำ MSAA ได้ถึง ×${R3.PP.mx}`);
+  const x = q.join(' · '), e = $('#gqN'); if (e.textContent !== x) e.textContent = x;
 }
 // เฟรมต่อวินาที: อัตโนมัติ · ล็อก 1-500 (เลื่อน พิมพ์ หรือกดเลขที่จอนี้หารลงตัว) · ไม่จำกัด
 const fpsEv = () => { const h = FPL.hz(), o = []; for (let k = 1; k < 9 && o.length < 5; k++) { const q = Math.round(h / k); if (q >= 20 && !o.includes(q)) o.push(q); } return o; };
@@ -13522,7 +13616,7 @@ $('#vLit0').addEventListener('click', () => { for (const [, k] of LITE) CFG[k] =
 $('#vMrk').addEventListener('click', () => { CFG.marks = !CFG.marks; if (!CFG.marks) FIELD.clear(); saveCfg(); syncGfx(); });
 $('#vShk').addEventListener('click', () => { CFG.shk = !CFG.shk; saveCfg(); syncGfx(); });
 $('#vMtr').addEventListener('click', () => { CFG.mtr = !CFG.mtr; saveCfg(); syncGfx(); });
-GFX_TH.forEach(([n], i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.addEventListener('click', () => { gfxApply(i); try { localStorage.setItem('hp_gfx', i); } catch (e) {} resize(); VILLAGE.grow?.(i); syncGfx(); }); $('#gfx .seg').append(b); });
+GFX_TH.forEach(([n], i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.addEventListener('click', () => { const a = GQ.get('tx') < 2; GQ.clear(); gfxApply(i); R3.ok && R3.afAll(); if (VILLAGE.ready && GQ.get('tx') < 2 !== a) VILLAGE.free?.(); else rockUp(); try { localStorage.setItem('hp_gfx', i); } catch (e) {} resize(); VILLAGE.grow?.(i); syncGfx(); }); $('#gfx .seg').append(b); });
 syncGfx(); if (FPL.n) GOV.start();
 $('#tSound').addEventListener('click', () => {
   sfx.init(); sfx.applyVol();
@@ -14901,7 +14995,7 @@ void main(){ float t = uTm, T = floor(t/3.7), a = t - T*3.7; vec2 bk = vec2(uRp.
 // สั่งการ์ดจอแปลไว้ตั้งแต่หน้าแรก (Windows ใช้เวลาเกือบวินาที) พอกดเริ่ม โลกจะขึ้นทันที · hq/n = ใช้ได้กับระดับกราฟิกและการ์ดจอรอบไหน
 const VPC = { hq: null, n: -1, P: null };
 // ภาพของฉาก (ภูเขา ปราสาท ต้นไม้ ใบไม้ ดอกไม้) อบไว้ล่วงหน้าในโฟลเดอร์ art: ดาวน์โหลดตั้งแต่หน้าแรก · มือถือใช้ขนาดครึ่งเดียว · โหลดไม่ได้ก็ยังเล่นได้
-const LART = ['leaf', 'tleaf', 'bark', 'tree', 'treen', 'pano', 'panol', 'panor', 'castle', 'castlel'], lartF = n => n === 'panor' ? n + '.webp' : n + (PHONE || LO ? '_s' : '') + '.webp', treF = () => PHONE || LO || !window.DecompressionStream ? 'trees_s.bin' : 'trees.bin', vilArt = () => [treF(), ...LART.map(lartF)].map(n => R3.art(n));      // trees = โมเดลต้นไม้ (ชุดใหญ่บีบอัด gzip) · tleaf = ภาพช่อใบ · bark = เปลือกไม้ 4 แบบ
+const LART = ['leaf', 'tleaf', 'bark', 'tree', 'treen', 'pano', 'panol', 'panor', 'castle', 'castlel'], lartF = n => n === 'panor' ? n + '.webp' : n + (GQ.get('tx') < 2 ? '_s' : '') + '.webp', treF = () => PHONE || LO || !window.DecompressionStream ? 'trees_s.bin' : 'trees.bin', vilArt = () => [treF(), ...LART.map(lartF)].map(n => R3.art(n));      // trees = โมเดลต้นไม้ (ชุดใหญ่บีบอัด gzip) · tleaf = ภาพช่อใบ · bark = เปลือกไม้ 4 แบบ
 function vilPre(HQ = !LO) { VPC.hq = HQ; VPC.n = R3.lostN; VPC.P = vilSrc(HQ).filter((_, i) => i < 10 || i > 11).map(q => R3.prog(...q)); vilArt(); }
 function vilProgs(HQ) { const c = VPC; if (c.P && (c.hq !== HQ || c.n !== R3.lostN)) { if (c.n === R3.lostN) for (const p of c.P) R3.gl.deleteProgram(p.p); c.P = null; } if (!c.P) vilPre(HQ); const P = c.P; c.P = null; return P; }
 if (R3.ok) { vilPre(); setTimeout(() => HND.pre(), 0); setTimeout(() => HND.rest(), 9000); }
@@ -14941,7 +15035,7 @@ function prepTick() {
 function buildVillage(ms = 0) {
   if (VILLAGE.ready || !R3.ok) return VILLAGE.ready; if (VGEN && (VGEN.hq !== !LO || VGEN.n !== R3.lostN)) VGEN = null;      // เปลี่ยนระดับกราฟิก/การ์ดจอรีเซ็ตระหว่างสร้าง = เริ่มใหม่
   const g = VGEN || (VGEN = Object.assign(villageGen(), { hq: !LO, n: R3.lostN })), t0 = performance.now(); while (!g.next().done) { g.i = (g.i || 0) + 1; if (ms && performance.now() - t0 > ms) return false; }
-  VGEN = null; return VILLAGE.ready = true;
+  VGEN = null; setTimeout(rockUp, 1500); return VILLAGE.ready = true;
 }
 // ที่เก็บจุดแบบขยายได้ (เลข 32 บิตเรียงติดกัน): เร็วและไม่เป็นภาระตัวเก็บขยะเหมือนอาเรย์ธรรมดาหลายล้านช่อง
 const vbuf = n => ({ a: new Float32Array(n * 12), n: 0 });
@@ -15618,13 +15712,13 @@ function* villageGen() {
   yield;
   // ---------- ภาพจริง: แตกไฟล์นอกเธรดหลัก แล้วส่งขึ้นการ์ดจอเฟรมละแผ่น (ไม่สะดุด) ----------
   let bkT = gl.createTexture(); { gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D_ARRAY, bkT); gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA, 1, 1, 4, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(16).map((_, i) => i % 4 === 3 ? 128 : 180)); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.activeTexture(gl.TEXTURE0); }      // เปลือกไม้ก่อนภาพมาถึง: เรียบ
-  const LT = {}, VK = VILLAGE.vk = (VILLAGE.vk || 0) + 1, ANI = gl.getExtension('EXT_texture_filter_anisotropic'); let artD = 0; VILLAGE.art = () => artD / (LART.length + 1);      // ส่วนของภาพกับโมเดลต้นไม้ที่เสร็จแล้ว (หรือโหลดไม่ได้)
+  const LT = {}, VK = VILLAGE.vk = (VILLAGE.vk || 0) + 1; let artD = 0; VILLAGE.art = () => artD / (LART.length + 1);      // ส่วนของภาพกับโมเดลต้นไม้ที่เสร็จแล้ว (หรือโหลดไม่ได้)
   for (const n of LART) { const lf = n === 'leaf', on = () => VK === VILLAGE.vk, put = t => { artD++; if (lf) { gl.deleteTexture(ltx); ltx = t; SHM.d = null; } else LT[n] = t; if (LT.pano && LT.panol && LT.panor) LT.fd = LT.fd || 0.02; if (n === 'tleaf') SHM.d = SHM.job = null; }, bad = () => { artD++; if (n === 'tleaf' && on()) treAdd(null); };
     if (n === 'bark') { const op = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }; R3.art(lartF(n)).then(b => b && on() && createImageBitmap(b, op)).then(m => m && Promise.all([0, 1, 2, 3].map(i => createImageBitmap(m, i * m.width / 4, 0, m.width / 4, m.height, op))).then(L => { m.close(); return L; })).then(L => { if (!L) { bad(); return; } PREP.add(n, (function* () {
-        const w = L[0].width, h = L[0].height, t = gl.createTexture(), A = gl.TEXTURE_2D_ARRAY, at = () => { gl.activeTexture(gl.TEXTURE15); gl.bindTexture(A, t); }; if (!on()) return; at(); gl.texStorage3D(A, Math.log2(w) - 1, gl.RGBA8, w, h, 4); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT], ...(ANI && HQ ? [[ANI.TEXTURE_MAX_ANISOTROPY_EXT, 4]] : [])]) gl.texParameteri(A, k, v); gl.activeTexture(gl.TEXTURE0);
+        const w = L[0].width, h = L[0].height, t = gl.createTexture(), A = gl.TEXTURE_2D_ARRAY, at = () => { gl.activeTexture(gl.TEXTURE15); gl.bindTexture(A, t); }; if (!on()) return; at(); gl.texStorage3D(A, Math.log2(w) - 1, gl.RGBA8, w, h, 4); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT]]) gl.texParameteri(A, k, v); R3.aniso(n, t, A, HQ ? 4 : 1); gl.activeTexture(gl.TEXTURE0);
         for (let i = 0; i < 4; i++) { yield; if (!on()) { gl.deleteTexture(t); return; } at(); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texSubImage3D(A, 0, 0, 0, i, w, h, 1, gl.RGBA, gl.UNSIGNED_BYTE, L[i]); L[i].close(); gl.activeTexture(gl.TEXTURE0); }
         yield; if (!on()) { gl.deleteTexture(t); return; } at(); gl.generateMipmap(A); gl.activeTexture(gl.TEXTURE0); gl.deleteTexture(bkT); bkT = t; artD++; })()); }).catch(e => { bad(); console.warn('art', n, String(e)); }); continue; }
-    R3.art(lartF(n)).then(b => b && on() && createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })).then(m => { if (!m) { bad(); return; } if (!on()) { m.close(); return; } PREP.add(n, R3.texUp(m, on, put, { r1: n === 'panor', lv: lf || n[0] === 't' ? 5 : 2, P: [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], ...(ANI && HQ && (lf || n[0] === 'p') ? [[ANI.TEXTURE_MAX_ANISOTROPY_EXT, 4]] : [])] })); }).catch(e => { bad(); console.warn('art', n, String(e)); }); }
+    R3.art(lartF(n)).then(b => b && on() && createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })).then(m => { if (!m) { bad(); return; } if (!on()) { m.close(); return; } PREP.add(n, R3.texUp(m, on, put, { r1: n === 'panor', lv: lf || n[0] === 't' ? 5 : 2, P: [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]], ...(lf || n[0] === 'p' ? { af: [n, HQ ? 4 : 1] } : {}) })); }).catch(e => { bad(); console.warn('art', n, String(e)); }); }
   // ---------- แผนที่พื้น: ทางเดิน (ทางหลัก + ทางเข้าบ้านทุกหลัง) ริมน้ำ เงาใต้ของ ----------
   const HN = 256, HS = 150, HO = [-HS / 2, 8 - HS / 2], hx = gl.createTexture(), gmx = gl.createTexture();
   const tex2 = (u, t, I, w, F, T, A) => { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, I, w, w, 0, F, T, A); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.activeTexture(gl.TEXTURE0); };
@@ -15666,7 +15760,7 @@ function* villageGen() {
     for (let k = 0; k < M; k++) { if (k % 8 === 7) yield; const f = 1.6 * Math.pow(14, k / M) + 0.6, a = rr(-1.15, 1.15) + (rnd() < 0.24 ? Math.PI / 2 : 0), m = Math.round(Math.cos(a) * f), n = Math.round(Math.sin(a) * f), ph = rnd() * TAU, am = Math.pow(Math.max(1, Math.hypot(m, n)), -1.25); if (!m && !n) continue; for (let i = 0; i < N; i++) { C[i] = Math.cos(i / N * TAU * m); S[i] = Math.sin(i / N * TAU * m); P[i] = Math.cos(i / N * TAU * n + ph) * am; Q[i] = Math.sin(i / N * TAU * n + ph) * am; } wave(); }
     yield; (() => { let mx = 0; for (let i = 0; i < H.length; i++) mx = Math.max(mx, Math.abs(H[i])); for (let i = 0; i < H.length; i++) H[i] = 1 - Math.pow(1 - Math.min(1, 0.5 + 0.62 * H[i] / mx), 1.35); })(); const wt = (G, s) => { const T = new Float64Array(G * G * 2); for (let q = 0; q < G; q++) for (let p = 0; p < G; p++) { T[(q * G + p) * 2] = hs(p, q + s); T[(q * G + p) * 2 + 1] = hs(p + 31, q + s); } return T; }, W1 = wt(7, 0), W2 = wt(15, 9), wb = (x, y, G, T) => { x *= G; y *= G; const i = Math.floor(x), j = Math.floor(y); let d = 9, e = 9; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const o = (((j + b + G) % G) * G + (i + a + G) % G) * 2, u = i + a + T[o] - x, v = j + b + T[o + 1] - y, r = Math.sqrt(u * u + v * v); if (r < d) { e = d; d = r; } else if (r < e) e = r; } return 1 - Math.min(1, (e - d) * 1.7); };
     const rowW = j => { for (let i = 0; i < N; i++) { const o = j * N + i, X = H[j * N + (i + 1) % N] - H[j * N + (i + N - 1) % N], Y = H[((j + 1) % N) * N + i] - H[((j + N - 1) % N) * N + i], u = i / N + 0.012 * H[o], v = j / N + 0.012 * H[(o + 77) % H.length]; B[o * 4] = clamp(127.5 - X * 1500, 0, 255); B[o * 4 + 1] = clamp(127.5 - Y * 1500, 0, 255); B[o * 4 + 2] = 255 * clamp(0.72 * wb(u, v, 7, W1) + 0.34 * wb(u, v, 15, W2), 0, 1); B[o * 4 + 3] = 255 * H[o]; } }; for (let j = 0; j < N; j++) { if (!(j & 31)) yield; rowW(j); } yield;
-    gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, wnx); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, N, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, B); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); const x = gl.getExtension('EXT_texture_filter_anisotropic'); if (x) gl.texParameterf(gl.TEXTURE_2D, x.TEXTURE_MAX_ANISOTROPY_EXT, LO ? 2 : 6); gl.activeTexture(gl.TEXTURE0); }
+    gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, wnx); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, N, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, B); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); R3.aniso('wnx', wnx, gl.TEXTURE_2D, LO ? 2 : 6); gl.activeTexture(gl.TEXTURE0); }
   yield; const VP = vilProgs(HQ), [PW, PL_, PD, PDL, PG, PR, PM, PI_, PZ, PQ, PT, PTD] = VP; let PW0 = null, PWL = null, prN = 0;
   VILLAGE.pr = () => { while (prN < 12 && R3.done(VP[prN])) { try { VP[prN].u; } catch (e) { VP[prN].no = 1; } prN++; if (prN < 12) return false; } return prN >= 12; };      // เชดเดอร์ของฉากแปลเสร็จครบหรือยัง (เก็บผลเฟรมละชุด ไม่ยืนรอ)
   // แผนที่เงาของฉาก: มีสองแผ่น · แดดขยับ = ค่อยๆ วาดแผ่นใหม่ทีละนิดหลายเฟรม (ไม่สะดุด) เสร็จแล้วค่อยสลับ
@@ -20241,7 +20335,7 @@ if (R3.ok) {
   R3.onLost = () => { S.notice = 'การ์ดจอรีเซ็ต · กำลังเปิดภาพ 3 มิติใหม่'; S.noticeT = 15; clearTimeout(G3.t); G3.t = setTimeout(() => { if (R3.isLost()) { g3Show('ภาพ 3 มิติหายไป', 'การ์ดจอของเครื่องรีเซ็ตแล้วยังไม่กลับมา กดปุ่มนี้เพื่อเปิดใหม่ · หรือ' + G3_HOW); if (S.mode !== 'intro' && !DUEL.on) menuShow(true); } }, 12000); };
   R3.onBack = () => {
     setTimeout(() => { if (S.mode === 'cam' && TRK.w && performance.now() - TRK.reT > 20000) trkAgain('การ์ดจอรีเซ็ต'); }, 2500);      // ตัวจับมือก็ใช้การ์ดจอ: ถ้ามันไม่ได้บอกเองว่าหลุด ให้เปิดใหม่ไปพร้อมกัน
-    clearTimeout(G3.t); if (!G3.soft) g3Show(''); if (VILLAGE.ready) VILLAGE.free?.(); if (R3.lostN > 1 && GFX.lv > 0) { gfxApply(GFX.lv - 1); resize(); syncGfx(); S.notice = `การ์ดจอรีเซ็ตบ่อย · ลดกราฟิกเป็น "${GFX_TH[GFX.lv][0]}" ให้แล้ว`; S.noticeT = 4; } else { S.notice = 'ภาพ 3 มิติกลับมาแล้ว'; S.noticeT = 2; }
+    clearTimeout(G3.t); if (!G3.soft) g3Show(''); if (VILLAGE.ready) VILLAGE.free?.(); if (GQ.v.rs || GQ.v.aa) { GQ.v.rs = GQ.v.aa = null; GQ.save(); GOV.start(); syncGfx(); } if (R3.lostN > 1 && GFX.lv > 0) { gfxApply(GFX.lv - 1); resize(); syncGfx(); S.notice = `การ์ดจอรีเซ็ตบ่อย · ลดกราฟิกเป็น "${GFX_TH[GFX.lv][0]}" ให้แล้ว`; S.noticeT = 4; } else { S.notice = 'ภาพ 3 มิติกลับมาแล้ว'; S.noticeT = 2; }
     vilPre(); FIELD.T = null; for (const m of FIELD.L) FIELD.touch(m);
   };
 } else {
@@ -20252,8 +20346,8 @@ if (R3.ok) {
     if (n < 2 && S.mode === 'intro' && !DUEL.code && !DUEL.on && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) { try { sessionStorage.setItem('hp_g3', n + 1); } catch (e) {} location.reload(); } else g3Show('ภาพ 3 มิติพร้อมแล้ว', 'กดปุ่มนี้เพื่อเปิด (เกมจะเริ่มที่หน้าแรกใหม่)'); }, 5000); }
 }
 // บรรทัดเล็กในเมนู: การ์ดจอ สถานะภาพ 3 มิติ และความลื่น (ถ่ายจอส่งมาแล้วรู้ทันทีว่าเครื่องเป็นอย่างไร)
-function gInf() { $('#gInf').textContent = [G3.name && 'การ์ดจอ ' + G3.name, R3.ok ? 'ภาพ 3 มิติ' + (R3.isLost() ? 'หลุด' : R3.ready() < 1 ? 'กำลังเตรียม ' + Math.round(R3.ready() * 100) + '%' : R3.bad.length ? 'ใช้ได้บางส่วน (' + R3.bad.map(q => q.slice(0, 60)).join(', ') + ')' : 'พร้อม') + (R3.lostN ? ` · รีเซ็ต ${R3.lostN} ครั้ง` : '') : 'ภาพ 3 มิติเปิดไม่ได้', Math.round(MTR.v || 1 / Math.max(0.004, PERF.fdt)) + ' ภาพ/วินาที', R3.ok && AR.on && `ภาพ 3 มิติ ${R3.rw}×${R3.rh}` + (GOV.q > GOV.q0 || GOV.c ? ` (ลดให้ลื่น ${GOV.q - GOV.q0}/${GOV.c})` : '')].filter(Boolean).join(' · '); }
-$('#tMenu').addEventListener('click', gInf); setInterval(() => { if (!$('#pause').hidden) { gInf(); fpsTip(); } }, 1000);
+function gInf() { $('#gInf').textContent = [G3.name && 'การ์ดจอ ' + G3.name, R3.ok ? 'ภาพ 3 มิติ' + (R3.isLost() ? 'หลุด' : R3.ready() < 1 ? 'กำลังเตรียม ' + Math.round(R3.ready() * 100) + '%' : R3.bad.length ? 'ใช้ได้บางส่วน (' + R3.bad.map(q => q.slice(0, 60)).join(', ') + ')' : 'พร้อม') + (R3.lostN ? ` · รีเซ็ต ${R3.lostN} ครั้ง` : '') : 'ภาพ 3 มิติเปิดไม่ได้', Math.round(MTR.v || 1 / Math.max(0.004, PERF.fdt)) + ' ภาพ/วินาที', R3.ok && AR.on && `ภาพ 3 มิติ ${R3.rw}×${R3.rh}` + (GOV.q > GOV.q0 || GOV.c ? ` (ลดให้ลื่น ${GOV.q - GOV.q0}/${GOV.c})` : ''), !PHONE && /Intel|Iris|UHD|Radeon\(TM\) Graphics|Vega/i.test(G3.name) && !/Arc|RX/i.test(G3.name) && 'ตอนนี้ใช้การ์ดจอติดซีพียูอยู่ ถ้าเครื่องมีการ์ดจอแยก ให้เปิด ตั้งค่า Windows > ระบบ > จอภาพ > กราฟิก เลือก Chrome เป็น ประสิทธิภาพสูง แล้วเปิด Chrome ใหม่ ภาพจะลื่นและคมขึ้นมาก'].filter(Boolean).join(' · '); }
+$('#tMenu').addEventListener('click', gInf); setInterval(() => { if (!$('#pause').hidden) { gInf(); gqUI(); fpsTip(); } }, 1000);
 window.__hp = { CAL, CAL_STEP, calFit, calAcc, WK, DUEL, DUM, toLocal, toWorld, jump, AR, MP, IMP, impactFrame, VILLAGE, R3, hands, players, S, ROI, PERF, sfx, ESND, SPI, SIG, specials, targets, EK, LINK_FX, LINK_SND, linkGeo, LOCK, ROGUE, BOT, MUZ, VOL, SKY, GOV };     // ไว้ตรวจดูสถานะเกมจากหน้าต่างนักพัฒนา
 </script>
 </body>
