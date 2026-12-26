@@ -598,7 +598,7 @@ body.arena.phone #jump,body.arena.touch #jump{display:block}
 #joy.run{border-color:#7fe3ff;box-shadow:0 0 0 7px rgba(127,227,255,.22),0 0 18px rgba(127,227,255,.55)}
 /* ล็อกมุมกล้อง: กากบาทกลางจอ */
 #cross{display:none;position:fixed;z-index:2;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;pointer-events:none;filter:drop-shadow(0 0 2px rgba(0,0,0,.85))}
-body.slk.arena #cross{display:block}body.cine #cross{display:none!important}body.slk #stage{cursor:none}
+body.slk.arena #cross{display:block}body.cine #cross{display:none!important}body.slk,body.slk *{cursor:none!important;pointer-events:none!important}body.slk #stage{pointer-events:auto!important}
 #cross:before,#cross:after{content:'';position:absolute;background:linear-gradient(90deg,#fff3cf 0 32%,transparent 32% 68%,#fff3cf 68%)}
 #cross:before{left:0;right:0;top:12px;height:2px}#cross:after{top:0;bottom:0;left:12px;width:2px;background:linear-gradient(#fff3cf 0 32%,transparent 32% 68%,#fff3cf 68%)}
 #cross i{position:absolute;left:11px;top:11px;width:4px;height:4px;border-radius:50%;background:#8fe6ff}
@@ -1008,6 +1008,7 @@ body:has(#dGuard:not([hidden])) #jump{bottom:calc(var(--vb,84px) + 152px)}
   <div class="vrow"><label for="vRun1">กดครั้งเดียว = วิ่งค้าง<small id="nRun1"></small></label><button id="vRun1" type="button" aria-pressed="false">ปิด</button></div>
   <div class="vrow" id="rowMsn"><label for="vMsn">ความไวเมาส์หันกล้อง<small>ใช้ตอนลากเมาส์หมุนกล้อง และตอนล็อกมุมกล้อง (ปุ่ม CTRL)</small></label><output id="oMsn" for="vMsn"></output>
     <input id="vMsn" type="range" min="20" max="300" step="10"></div>
+  <div class="vrow" id="rowCap"><label for="vCap">ให้เบราว์เซอร์จับเมาส์ตอนล็อกมุมกล้อง<small>ปิด = ไม่มีแถบข้อความของ Chrome เมาส์ชนขอบจอแล้วกล้องหันต่อเอง · เปิด = เมาส์ไม่ชนขอบจอเลย แต่ Chrome จะขึ้นแถบ “press Esc” สั้นๆ</small></label><button id="vCap" type="button" aria-pressed="false">ปิด</button></div>
   <div class="vrow"><label for="vLook">หันหน้า เงย ก้ม = กล้องตามหัว<small>โหมดกล้อง: วิวหันตามหัวเราทันที · หันค้างไว้ = ตัวละครหันตาม · ลากนิ้วบนจอ หรือคลิกขวาค้างแล้วลากเมาส์ = มองรอบๆ ได้ด้วย</small></label><button id="vLook" type="button" aria-pressed="true">เปิด</button></div>
   <div class="vrow"><label for="vWalk">เดินด้วยการเอียงตัว<small>โหมดกล้อง: เอียงซ้าย/ขวา โน้มเข้า/เอนหลัง ค้างไว้ = เดินไปทางนั้น · พุ่งตัวซ้าย/ขวาเร็วๆ = พุ่งหลบ · ตัวตรง = หยุด · กระโดดจริง = กระโดด · ปิดไว้ = ตัวละครไม่เดินตามตัวเราเลย</small></label><button id="vWalk" aria-pressed="false">ปิด</button></div>
   <div class="vrow"><label for="vLean">ความไวการเอียงตัว<small>มาก = เอียงหรือพุ่งนิดเดียวก็ติด · น้อย = ต้องทำชัดๆ</small></label><output id="oLean" for="vLean"></output>
@@ -3129,7 +3130,7 @@ const S = { mode: 'intro', time: 0, shake: 0, flash: 0, targets: true, bones: tr
   light: -1, lightT: 0, tip: '', tipCand: '', tipT: 0, dark: 0, banner: null, ovl: [] };
 // ---- พักพลัง (แยกของใครของมัน ตามผู้เล่นที่กำลังทำงานอยู่ PL) ----
 // ตั้งค่าการใช้พลัง (ปุ่ม ตั้งค่า): cd = คูณคูลดาวน์ · hp = เลือดผู้เล่นตอนดวล · dum = เลือดหุ่น · off = ท่าที่ปิดไว้ { 'fire:beam': 1 }
-const CFG_KEY = 'hp_power_cfg', CFG_DEF = { cd: 1, hp: 100, dum: 100, mp: 100, um: 100, ums: 1, lock: true, lkr: 11, fx: 100, marks: true, shk: true, mtr: true, fps: 0, fpn: 0, cine: true, impact: true, walk: false, wk2: 1, sky: null, met: 8, bri: 100, rfl: 100, glow: 100, nbr: 100, lean: 100, keys: false, look: true, land: true, run1: false, msn: 100, view: 0, off: {}, cds: {} };       // fps = 0 อัตโนมัติ · 1-500 ล็อกเฟรม · -1 ไม่จำกัด (fpn = เลขล็อกล่าสุด) · keys = ปุ่มลัดของท่าบนคีย์บอร์ด (ค่าเริ่มต้นปิด)
+const CFG_KEY = 'hp_power_cfg', CFG_DEF = { cd: 1, hp: 100, dum: 100, mp: 100, um: 100, ums: 1, lock: true, lkr: 11, fx: 100, marks: true, shk: true, mtr: true, fps: 0, fpn: 0, cine: true, impact: true, walk: false, wk2: 1, sky: null, met: 8, bri: 100, rfl: 100, glow: 100, nbr: 100, lean: 100, keys: false, look: true, land: true, run1: false, msn: 100, mcap: false, view: 0, off: {}, cds: {} };       // fps = 0 อัตโนมัติ · 1-500 ล็อกเฟรม · -1 ไม่จำกัด (fpn = เลขล็อกล่าสุด) · keys = ปุ่มลัดของท่าบนคีย์บอร์ด (ค่าเริ่มต้นปิด)
 const CFG = (() => { try { const s = JSON.parse(localStorage.getItem(CFG_KEY) || '{}'), c = Object.assign({}, CFG_DEF, s); if (!s.wk2) c.walk = false;       /* เดินด้วยการเอียงตัว: เดิมเปิดไว้เองตั้งแต่แรก ตอนนี้ปิดจนกว่าผู้เล่นจะเปิดเอง */ c.off = Object.assign({}, c.off); c.cds = Object.assign({}, c.cds); return c; } catch (e) { return { ...CFG_DEF, off: {}, cds: {} }; } })();
 // อันติ (โหมดไม้คฑา): g = เกจ 0-100 · on = เปิดอยู่
 // ความเร็วเกจ: เล่นคนเดียว = ค่าของตัวเอง · ห้องดวล = ค่าที่เจ้าของห้องตั้งไว้ ใช้เท่ากันทั้งสองคน (ล็อกตอนเริ่มรอบ)
@@ -3211,7 +3212,7 @@ const isOff = k => !!CFG.off[ELEMS[PL.el].k + ':' + k];
 // โหมดเดินเล่น: หยุดใช้พลังทุกอย่าง เหลือเดิน มอง กระโดด พุ่งหลบ (ปุ่มข้าง ☰ หรือ Y) · k = เข้า/ออกโหมดแบบนุ่ม
 const STR = { on: false, t: -9, say: -9, k: 0 };
 // RUN = วิ่ง: กด SHIFT ค้าง (หรือกดครั้งเดียววิ่งค้าง ถ้าเปิดในตั้งค่า) · มือถือ: ดันจอยออกนอกวง · SLK = ล็อกมุมกล้องแบบ Roblox (CTRL): เมาส์หันกล้อง ตัวละครหันตามกล้องเสมอ
-const RUN = { key: false, tg: false, joy: false }, SLK = { on: false, k: 0, pl: false, x: 0, y: 0, err: 0, t0: 0 };
+const RUN = { key: false, tg: false, joy: false }, SLK = { on: false, k: 0, pl: false, x: 0, y: 0, t0: 0, tt: -1e9, lx: null, ly: 0, ex: 0, ey: 0, xt: 0, bk: false };
 // อยู่ในคัตซีน (ชักคฑา · ปล่อยหรือโดนท่าไม้ตาย)
 //   HOLD.me / HOLD.foe = ขยับไม่ได้ ตั้งโล่ไม่ได้จนถึงเวลานี้ · HOLD.act = ระหว่างนั้นยังไม่มีใครร่ายท่าใหม่ได้
 //   SAFE.me / SAFE.foe = พลังอื่นทำอะไรคนในฉากไม่ได้ (โดนแค่ไม้ตายที่ดึงเขาเข้าฉาก: ข้อมูลท่านั้นมี got)
@@ -12824,7 +12825,7 @@ requestAnimationFrame(loop);
 // ลากเพื่อมองรอบๆ: เมาส์ปุ่มขวา (ทุกโหมด) · โหมดกล้อง: ลากเมาส์หรือนิ้วบนจอ
 const LKP = { id: null, x: 0, y: 0 };
 function lookPtr(e, k) {
-  if (SLK.on && e.pointerType === 'mouse') { if (k === 0 && !SLK.pl) slkGrab(); return k === 0 && (e.button !== 0 || STR.on || S.mode === 'cam' && !UM.on); }       // ล็อกมุมกล้องอยู่: เมาส์หันกล้องเองอยู่แล้ว ไม่ต้องลาก
+  if (SLK.on && e.pointerType === 'mouse') { return k === 0 && (e.button !== 0 || STR.on || S.mode === 'cam' && !UM.on); }       // ล็อกมุมกล้องอยู่: เมาส์หันกล้องเองอยู่แล้ว ไม่ต้องลาก
   if (k === 0) { if (!AR.on || (LKP.id !== null && LKP.id !== e.pointerId) || !(e.button === 2 || e.button === 1 || STR.on || (S.mode === 'cam' && !(UM.on && e.pointerType !== 'touch' && e.button === 0)))) return false; LKP.id = e.pointerId; LKP.x = e.clientX; LKP.y = e.clientY; EYE.q = 1; EYE.dt = S.time; try { cv.setPointerCapture(e.pointerId); } catch (x) { } return true; }
   if (e.pointerId !== LKP.id) return false; if (k === 2) { LKP.id = null; EYE.q = 0; EYE.dt = S.time; return true; }
   if (FC.on) { const g = (e.pointerType === 'touch' ? 5.2 : 4.6 * (CFG.msn || 100) / 100) / Math.max(420, Math.min(W, H * 1.6)); FC.ty += (e.clientX - LKP.x) * g; FC.tp = clamp(FC.tp - (e.clientY - LKP.y) * g * 0.8, -1.35, 1.0); LKP.x = e.clientX; LKP.y = e.clientY; EYE.dt = S.time; return true; }
@@ -12885,22 +12886,37 @@ cv.addEventListener('pointerup', e => { if (lookPtr(e, 2)) return; const q = SLK
 cv.addEventListener('pointercancel', e => { if (lookPtr(e, 2)) return; UM.ptr = null; UM.chg = 0; release(); });
 addEventListener('blur', mouseOff); document.addEventListener('visibilitychange', () => { if (document.hidden) { mouseOff(); sfx.hum(0, 0); } });
 
-// ---- ล็อกมุมกล้อง (CTRL แบบ shift lock ใน Roblox): เมาส์ซ่อน ขยับเมาส์ = หันกล้อง · ตัวละครหันหน้าตามกล้องเสมอ เดินข้างได้ · คลิก = ใช้พลังไปที่กากบาทกลางจอ · CTRL อีกครั้งหรือ Esc = ปลด
+// ---- ล็อกมุมกล้อง (CTRL แบบ shift lock ใน Roblox): เมาส์ซ่อน ขยับเมาส์ = หันกล้อง · ตัวละครหันหน้าตามกล้องเสมอ เดินข้างได้ · คลิก = ใช้พลังไปที่กากบาทกลางจอ · CTRL อีกครั้ง = ปลด (Esc = เมนูเกม ไม่เกี่ยวกัน)
+// ปกติไม่จับเมาส์ด้วยคำสั่งของเบราว์เซอร์ เพราะ Chrome จะขึ้นแถบดำ "To show your cursor, press Esc" ทับเกม เว็บสั่งปิดแถบนั้นไม่ได้: ซ่อนเมาส์แล้วหันกล้องตามระยะที่เมาส์ขยับ (เลื่อนเต็มความกว้างจอ = หันครบรอบ) เมาส์ชนขอบจอ = หันต่อไปเรื่อยๆ · CFG.mcap = จับเมาส์จริง (เลือกเปิดเองในตั้งค่า)
 const slkOk = () => KBD && AR.on && R3.ok && S.mode !== 'intro' && !CHS.on && !paused() && !PF.on && !TUT.on && !(DUEL.on && DUEL.state === 'over');
-function slkGrab() { try { const q = cv.requestPointerLock?.(); q?.catch?.(() => slkErr()); if (!cv.requestPointerLock) slkErr(); } catch (e) { slkErr(); } }
-function slkErr() { if (!SLK.on || SLK.pl || S.time - SLK.err < 2) return; SLK.err = S.time; S.notice = 'คลิกที่จอหนึ่งครั้งเพื่อให้เมาส์หันกล้อง'; S.noticeT = 2.4; }
+function slkGrab() { if (CFG.mcap) try { const q = cv.requestPointerLock?.(); q?.catch?.(() => { }); } catch (e) { } }       // จับไม่ได้ก็ไม่เป็นไร ใช้แบบขอบจอแทน
+function slkIdle() { SLK.lx = null; SLK.ex = SLK.ey = 0; }
+function slkSync() {      // เปิดเมนู/หน้าต่างอื่น = ปล่อยเมาส์ให้กดได้ ปิดแล้วล็อกต่อเอง
+  const end = !AR.on || S.mode === 'intro' || DUEL.on && DUEL.state === 'over'; if (SLK.on && (end || paused() || PF.on || CHS.on)) { slkTog(false, true); SLK.bk = !end; } else if (SLK.bk && !SLK.on) { if (end) SLK.bk = false; else if (slkOk()) slkTog(true, true); }
+}
+addEventListener('pointermove', e => { if (!SLK.on && e.pointerType === 'mouse') { SLK.lx = e.clientX; SLK.ly = e.clientY; } }, { passive: true, capture: true });
 function slkTog(v = !SLK.on, quiet = false) {
-  if (v === SLK.on || (v && !slkOk())) return; SLK.on = v; document.body.classList.toggle('slk', v); mouseOff(); UM.ptr = null; tgtShut();
+  if (v === SLK.on || (v && !slkOk())) return; SLK.on = v; SLK.bk = false; SLK.ex = SLK.ey = 0; document.body.classList.toggle('slk', v); mouseOff(); UM.ptr = null; tgtShut();
   if (v) { sfx.init(); FC.ty = FC.y; SLK.t0 = performance.now(); slkGrab(); } else { SLK.pl = false; if (document.pointerLockElement) document.exitPointerLock?.(); }
   if (quiet) return; if (v) sfx.tone('triangle', 700, 1400, 0.07, 0.05); else sfx.tone('sine', 1100, 620, 0.1, 0.045); S.notice = v ? 'ล็อกมุมกล้อง · ขยับเมาส์ = หัน · กด CTRL อีกครั้ง = ปลด' : 'ปลดล็อกมุมกล้องแล้ว'; S.noticeT = 1.8;
 }
+const slkGain = () => (SLK.pl ? 0.0024 : clamp(TAU / Math.max(1, W), 0.0026, 0.0042)) * clamp(CFG.msn || 100, 10, 400) / 100;
 function slkMove(e) {
-  const x = e.movementX || 0, y = e.movementY || 0; if (Math.abs(x) > 500 || Math.abs(y) > 500 || performance.now() - SLK.t0 < 90 || paused() || CN.on) return;       // เบราว์เซอร์บางตัวส่งค่ากระโดดมาตอนจับเมาส์ใหม่
+  let x, y; if (SLK.pl) { x = e.movementX || 0; y = e.movementY || 0; if (performance.now() - SLK.t0 < 90) return; }      // เบราว์เซอร์บางตัวส่งค่ากระโดดมาตอนจับเมาส์ใหม่
+  else { const a = e.clientX, b = e.clientY, n = SLK.lx === null, z = clamp(W * 0.035, 26, 70), q = (v, L) => v < z ? -Math.min(1, (z - v) / z) : v > L - 1 - z ? Math.min(1, (v - L + 1 + z) / z) : 0; x = n ? 0 : a - SLK.lx; y = n ? 0 : b - SLK.ly; SLK.lx = a; SLK.ly = b; SLK.ex = q(a, W); SLK.ey = q(b, H); }
+  if (Math.abs(x) > 500 || Math.abs(y) > 500 || paused() || CN.on) return;
   if (UM.ptr) { SLK.x = clamp(SLK.x + x, 0, W); SLK.y = clamp(SLK.y + y, 0, H); umPtr('move', SLK.x, SLK.y); return; }       // คฑา: กดค้างแล้วลาก = วาดท่า (กล้องไม่หมุน)
-  const g = 0.0024 * clamp(CFG.msn || 100, 10, 400) / 100; FC.ty += x * g; FC.tp = clamp(FC.tp - y * g * 0.85, -1.35, 1.0); EYE.dt = S.time;
+  const g = slkGain(); FC.ty += x * g; FC.tp = clamp(FC.tp - y * g * 0.85, -1.35, 1.0); EYE.dt = S.time;
 }
-document.addEventListener('pointerlockchange', () => { const v = document.pointerLockElement === cv; if (SLK.pl && !v && SLK.on) slkTog(false); SLK.pl = v; SLK.t0 = performance.now(); if (v && !SLK.on) document.exitPointerLock?.(); });
-document.addEventListener('pointerlockerror', slkErr);
+// เมาส์แช่อยู่ที่ขอบจอ: หันต่อไปทางนั้นเรื่อยๆ (ตามเวลา ไม่ใช่ตามเฟรม)
+function slkEdge(dt) {
+  if (!SLK.on || SLK.pl || UM.ptr || CN.on || !(SLK.ex || SLK.ey) || SLK.xt && performance.now() - SLK.xt > 4000) return; const k = clamp(CFG.msn || 100, 10, 400) / 100, f = v => Math.sign(v) * Math.abs(v) ** 1.4;
+  FC.ty += f(SLK.ex) * 2.7 * Math.sqrt(k) * dt; FC.tp = clamp(FC.tp - f(SLK.ey) * 1.5 * Math.sqrt(k) * dt, -1.35, 1.0); if (SLK.ex) EYE.dt = S.time;
+}
+cv.addEventListener('pointerenter', () => { SLK.xt = 0; if (SLK.on) slkIdle(); });
+document.documentElement.addEventListener('mouseleave', e => { if (!SLK.on || SLK.pl) return; const x = e.clientX, y = e.clientY, a = Math.min(x, W - 1 - x), b = Math.min(y, H - 1 - y); slkIdle(); if (a < b) { SLK.ex = x < W / 2 ? -1 : 1; SLK.xt = performance.now(); } });      // ออกข้างจอ (มีจอที่สอง) = หันต่อไปทางนั้นได้อีกครู่หนึ่ง
+document.addEventListener('pointerlockchange', () => { const v = document.pointerLockElement === cv; SLK.pl = v; slkIdle(); SLK.t0 = performance.now(); if (v && !SLK.on) document.exitPointerLock?.(); });      // Esc ปล่อยแค่เมาส์ที่เบราว์เซอร์จับไว้ มุมกล้องยังล็อกอยู่
+addEventListener('blur', () => { slkIdle(); if (performance.now() - SLK.tt < 700) { SLK.tt = -1e9; slkTog(!SLK.on, true); } });      // CTRL+Tab ฯลฯ = ปุ่มลัดของเบราว์เซอร์ ไม่ใช่การล็อกมุมกล้อง
 function runTog(v = !RUN.tg) { RUN.tg = v; S.notice = v ? 'วิ่งค้าง · กด SHIFT อีกครั้ง = เดิน' : 'กลับมาเดิน'; S.noticeT = 1.4; }
 
 // ================= เปิดกล้องและโหลดตัวจับมือ/ท่าทาง =================
@@ -13317,7 +13333,7 @@ $('#startTut').addEventListener('click', () => startCam(true));
 $('#startFree').addEventListener('click', () => { sfx.init(); if (R3.ok) DUM.want = true; goPlay('free'); });      // เล่นด้วยเมาส์/นิ้ว = เข้าหมู่บ้านเลย (ปิดหุ่นในเมนู = ฉากซ้อมยิงเป้า)
 // ---- หน้าเมนู (ปุ่ม ☰ หรือ ESC): ปุ่มทุกอย่างอยู่ในนี้ จอเล่นจึงโล่ง ----
 let menuBack = false;
-function menuShow(on) { const p = $('#pause'); p.hidden = !on; $('#tMenu').setAttribute('aria-expanded', String(on)); if (on) { menuBack = false; mouseOff(); $('#tChar').hidden = !R3.ok || (DUEL.on && S.mode !== 'intro'); $('#tHand').hidden = S.mode !== 'cam' || (DUEL.on && !BOT.on); $('#pPlay').textContent = S.mode === 'intro' ? 'ปิดเมนู' : 'เล่นต่อ'; closeElPanel(); closeSetPanel(); closeSndPanel(); closeProf(); tgtShut(); clkSync(); FPL.calib(); fpsTip(); $('#pPlay').focus({ preventScroll: true }); } }
+function menuShow(on) { const p = $('#pause'); p.hidden = !on; slkSync(); $('#tMenu').setAttribute('aria-expanded', String(on)); if (on) { menuBack = false; mouseOff(); $('#tChar').hidden = !R3.ok || (DUEL.on && S.mode !== 'intro'); $('#tHand').hidden = S.mode !== 'cam' || (DUEL.on && !BOT.on); $('#pPlay').textContent = S.mode === 'intro' ? 'ปิดเมนู' : 'เล่นต่อ'; closeElPanel(); closeSetPanel(); closeSndPanel(); closeProf(); tgtShut(); clkSync(); FPL.calib(); fpsTip(); $('#pPlay').focus({ preventScroll: true }); } }
 $('#tMenu').addEventListener('click', () => menuShow($('#pause').hidden));
 for (const id of ['#pClose', '#pPlay']) $(id).addEventListener('click', () => menuShow(false));
 $('#pause').addEventListener('click', e => { if (e.target.id === 'pause') menuShow(false); });
@@ -13397,7 +13413,7 @@ function umSync() {
 }
 function syncSet() {
   $('#vCd').value = Math.round(CFG.cd * 100); $('#oCd').value = Math.round(CFG.cd * 100) + '%'; $('#vHp').value = CFG.hp; $('#oHp').value = CFG.hp; $('#vMp').value = CFG.mp; $('#oMp').value = CFG.mp > 300 ? 'ไม่จำกัด' : CFG.mp + '%'; umSync(); $('#vLean').value = CFG.lean; $('#oLean').value = CFG.lean + '%'; $('#vDum').value = CFG.dum; $('#oDum').value = CFG.dum;
-  $('#vCine').textContent = CFG.cine !== false ? 'เปิด' : 'ปิด'; $('#vCine').setAttribute('aria-pressed', String(CFG.cine !== false)); $('#vUms').textContent = ['แม่น', 'กลาง', 'ไว'][CFG.ums ?? 1] || 'กลาง'; $('#vLook').textContent = CFG.look !== false ? 'เปิด' : 'ปิด'; $('#vLook').setAttribute('aria-pressed', String(CFG.look !== false)); $('#vLock').textContent = CFG.lock ? 'เปิด' : 'ปิด'; $('#vLock').setAttribute('aria-pressed', String(CFG.lock)); $('#vImp').textContent = CFG.impact ? 'เปิด' : 'ปิด'; $('#vImp').setAttribute('aria-pressed', String(CFG.impact)); $('#vWalk').textContent = CFG.walk ? 'เปิด' : 'ปิด'; $('#vWalk').setAttribute('aria-pressed', String(CFG.walk)); $('#vLand').textContent = CFG.land ? 'เปิด' : 'ปิด'; $('#vLand').setAttribute('aria-pressed', String(CFG.land)); $('#rowLand').hidden = !PHONE; $('#vRun1').textContent = CFG.run1 ? 'เปิด' : 'ปิด'; $('#vRun1').setAttribute('aria-pressed', String(!!CFG.run1)); $('#nRun1').textContent = KBD ? 'เปิด = กด SHIFT หนึ่งครั้งแล้ววิ่งไปเรื่อยๆ กดอีกครั้ง = เดิน · ปิด = กด SHIFT ค้างไว้ถึงจะวิ่ง' : 'เปิด = ดันจอยออกนอกวงครั้งเดียวแล้ววิ่งจนกว่าจะปล่อย · ปิด = ต้องดันค้างไว้นอกวงถึงจะวิ่ง'; $('#rowMsn').hidden = !KBD; $('#vMsn').value = CFG.msn || 100; $('#oMsn').value = (CFG.msn || 100) + '%'; $('#vKeys').textContent = CFG.keys ? 'เปิด' : 'ปิด'; $('#vKeys').setAttribute('aria-pressed', String(CFG.keys));
+  $('#vCine').textContent = CFG.cine !== false ? 'เปิด' : 'ปิด'; $('#vCine').setAttribute('aria-pressed', String(CFG.cine !== false)); $('#vUms').textContent = ['แม่น', 'กลาง', 'ไว'][CFG.ums ?? 1] || 'กลาง'; $('#vLook').textContent = CFG.look !== false ? 'เปิด' : 'ปิด'; $('#vLook').setAttribute('aria-pressed', String(CFG.look !== false)); $('#vLock').textContent = CFG.lock ? 'เปิด' : 'ปิด'; $('#vLock').setAttribute('aria-pressed', String(CFG.lock)); $('#vImp').textContent = CFG.impact ? 'เปิด' : 'ปิด'; $('#vImp').setAttribute('aria-pressed', String(CFG.impact)); $('#vWalk').textContent = CFG.walk ? 'เปิด' : 'ปิด'; $('#vWalk').setAttribute('aria-pressed', String(CFG.walk)); $('#vLand').textContent = CFG.land ? 'เปิด' : 'ปิด'; $('#vLand').setAttribute('aria-pressed', String(CFG.land)); $('#rowLand').hidden = !PHONE; $('#vRun1').textContent = CFG.run1 ? 'เปิด' : 'ปิด'; $('#vRun1').setAttribute('aria-pressed', String(!!CFG.run1)); $('#nRun1').textContent = KBD ? 'เปิด = กด SHIFT หนึ่งครั้งแล้ววิ่งไปเรื่อยๆ กดอีกครั้ง = เดิน · ปิด = กด SHIFT ค้างไว้ถึงจะวิ่ง' : 'เปิด = ดันจอยออกนอกวงครั้งเดียวแล้ววิ่งจนกว่าจะปล่อย · ปิด = ต้องดันค้างไว้นอกวงถึงจะวิ่ง'; $('#rowMsn').hidden = $('#rowCap').hidden = !KBD; $('#vCap').textContent = CFG.mcap ? 'เปิด' : 'ปิด'; $('#vCap').setAttribute('aria-pressed', String(!!CFG.mcap)); $('#vMsn').value = CFG.msn || 100; $('#oMsn').value = (CFG.msn || 100) + '%'; $('#vKeys').textContent = CFG.keys ? 'เปิด' : 'ปิด'; $('#vKeys').setAttribute('aria-pressed', String(CFG.keys));
   const E = ELEMS[setEl];
   $('#setEls').querySelectorAll('button').forEach((b, i) => { b.setAttribute('aria-selected', String(i === setEl)); const n = SET_MV.filter(([k]) => CFG.off[ELEMS[i].k + ':' + k]).length; b.lastChild.textContent = ELEMS[i].name + (n ? ` (ปิด ${n})` : ''); });
   [...$('#setMoves').children].forEach((r, i) => { const [k, g] = SET_MV[i], id = E.k + ':' + k, off = !!CFG.off[id], nm = r.querySelector('.nm'), base = cdBase(E, k), o = r.querySelector('output'), own = CFG.cds[id] != null, name = setName(E, k);
@@ -13449,6 +13465,7 @@ $('#vLand').addEventListener('click', () => { CFG.land = !CFG.land; LAND.skip = 
 $('#vKeys').addEventListener('click', () => { if (CFG.keys) skGuard(false); CFG.keys = !CFG.keys; saveCfg(); syncSet(); duelUI(); });
 $('#vLook').addEventListener('click', () => { CFG.look = CFG.look === false; saveCfg(); syncSet(); });
 $('#vRun1').addEventListener('click', () => { CFG.run1 = !CFG.run1; RUN.tg = RUN.key = false; saveCfg(); syncSet(); });
+$('#vCap').addEventListener('click', () => { CFG.mcap = !CFG.mcap; saveCfg(); syncSet(); });
 $('#vMsn').addEventListener('input', e => { CFG.msn = +e.target.value; saveCfg(); syncSet(); });
 $('#vWalk').addEventListener('click', () => { CFG.walk = !CFG.walk; saveCfg(); syncSet(); });
 $('#vLean').addEventListener('input', e => { CFG.lean = +e.target.value; saveCfg(); syncSet(); });
@@ -16312,14 +16329,14 @@ cv.addEventListener('wheel', e => { if (!FC.on) return; e.preventDefault(); fcZo
   addEventListener('pointerup', up); addEventListener('pointercancel', up); }
 function fcTick(dt) {
   const E = EYE, w = AR.on && S.mode !== 'intro' && !CHS.on && !TUT.on && (STR.on || SLK.on || !(CFG.lock && AR.near));
-  if (SLK.on && (!AR.on || paused() || PF.on || CHS.on || S.mode === 'intro' || DUEL.on && DUEL.state === 'over')) slkTog(false, true); damp(SLK, 'k', SLK.on ? 1 : 0, 0.2, dt);
+  slkSync(); damp(SLK, 'k', SLK.on ? 1 : 0, 0.2, dt);
   if (w && !FC.on) { const y = WK.yaw + (E.y || 0) - (E.hy || 0), o = WK.yaw, fp = CFG.view === 1; yawTo(y); WK.mf = angDiff(o + (WK.mf || 0), y); FC.y = FC.ty = y; FC.yv = 0; FC.p = clamp((E.p || 0) - (E.hp || 0), -0.6, 0.4); FC.tp = FC.p; FC.tpv = 0; FC.et = fp ? 0 : 1.6; FC.fp = fp; FC.d = FC.td = fp ? 0 : FC.sd; FC.c = 1; FC.pt.clear(); FC.pd = 0; E.dy = E.dp = E.my = E.mp = E.f0 = E.cx = E.cy = 0; E.lf = E.hy || 0; FC.on = true; }
   if (!w && FC.on) { FC.on = false; if (FC.td > 1) FC.sd = FC.td; if (!STR.on && S.mode !== 'intro' && AR.on && (CFG.view === 1) !== FC.fp) { CFG.view = FC.fp ? 1 : 0; saveCfg(); arenaUI(); } FC.kl = FC.kr = 0; FC.pt.clear(); E.dy = E.dp = E.my = E.mp = 0; if (LKP.id !== null) { LKP.id = null; E.q = 0; } }
   damp(FC, 'k', w ? 1 : 0, w ? 0.45 : 0.4, dt); if (!w && FC.k < 0.012) { if (FC.k) E.dp = E.mp = FC.p; FC.k = FC.kv = FC.p = FC.pv = 0; FC.fp = false; } if (!FC.k) return;
   if (w) {
     const o = E.lf || 0, h = E.hy || 0; E.lf = h; if (Math.abs(h) < Math.abs(o) && o * h >= 0) { const q = (o - h) * (E.fw || 0); FC.y += q; FC.ty += q; }      // โหมดกล้อง: หันหน้าค้าง = กล้องหมุนไปเรื่อยๆ หันกลับมามองจอ ภาพไม่ดีดกลับ
     const au = SLK.on ? 0 : clamp((WK.bx || 0) * 0.9 + (WK.sx || 0) * 0.75, -1, 1) * (E.q || S.time - E.dt < 2.5 ? 0.2 : 1);      // เดินด้วยการเอียงตัวหรือจอย (มือไม่ว่างลากจอ): กล้องค่อยๆ หันตามทางที่เดินข้าง
-    FC.ty += ((FC.kr - FC.kl) * 2.3 + (WK.tn || 0) * 1.7 + au) * dt; if (FC.et > 0) { FC.et -= dt; if (E.q || SLK.pl) FC.et = 0; else damp(FC, 'tp', Math.min(FC.tp, -0.2), 0.5, dt); } const st = SLK.on ? 0.035 : 0.075; damp(FC, 'y', FC.ty, st, dt); damp(FC, 'p', FC.tp, st, dt); damp(FC, 'd', FC.td, 0.22, dt); FC.fp = FC.d < 0.8;
+    FC.ty += ((FC.kr - FC.kl) * 2.3 + (WK.tn || 0) * 1.7 + au) * dt; slkEdge(dt); if (FC.et > 0) { FC.et -= dt; if (E.q || SLK.on) FC.et = 0; else damp(FC, 'tp', Math.min(FC.tp, -0.2), 0.5, dt); } const st = SLK.on ? 0.035 : 0.075; damp(FC, 'y', FC.ty, st, dt); damp(FC, 'p', FC.tp, st, dt); damp(FC, 'd', FC.td, 0.22, dt); FC.fp = FC.d < 0.8;
   } else { FC.y = FC.ty = WK.yaw; FC.yv = 0; damp(FC, 'p', 0, 0.3, dt); }
 }
 // หันกรอบอ้างอิง (= กล้อง) ไปทิศ y โดยความเร็วในโลกของตัวละครไม่เปลี่ยน
@@ -16349,7 +16366,7 @@ const faceYaw = () => WK.lk ? WK.yaw + Math.atan2(AR.fx - AR.AX, AR.fz) : WK.yaw
 const fPt = (dx, y, dz = 0) => V(AR.fx + dx, AR.fy + y, AR.fz + dz), foeInAim = () => WK.lk || (AR.fz > 0.15 && AR.fz < 14 && Math.abs(AR.fx - AR.OX) < 1 + 0.14 * AR.fz);
 addEventListener('keydown', e => {
   if (e.metaKey || e.altKey || paused() || S.mode === 'intro' || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) return; const k = WALK_KEY[e.code];
-  if (/^Control/.test(e.code)) { if (!e.repeat && (SLK.on || slkOk())) { e.preventDefault(); slkTog(); } return; }
+  if (/^Control/.test(e.code)) { if (!e.repeat && (SLK.on || slkOk())) { e.preventDefault(); slkTog(); SLK.tt = performance.now(); } return; }
   if (/^Shift/.test(e.code)) { if (!e.repeat && AR.on) { if (CFG.run1) runTog(); else RUN.key = true; } return; } if (e.ctrlKey && !k && e.code !== 'Space') return;       // นิ้วยังแตะ CTRL ค้างอยู่ก็เดินได้
   if (k && FC.on && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) { e.preventDefault(); FC[k === 'l' ? 'kl' : 'kr'] = 1; return; }
   if (k && AR.on) { e.preventDefault(); if (!e.repeat && (k === 'l' || k === 'r')) { if (S.time - (WK.tap[k] ?? -9) < 0.28) dodge(k === 'l' ? -1 : 1); WK.tap[k] = S.time; } WK.key[k] = 1; }
