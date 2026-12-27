@@ -62,3 +62,16 @@ def spine(rig, names, G, anchor, pos):
     return L, x - rig.H[names[0]]
 def mir(v): return A(v[0], -v[1], -v[2])
 def both(L, n, v, vl=None): L[n + '.R'] = rv(v); L[n + '.L'] = rv(mir(v) if vl is None else mir(vl))
+# วางตัวยาวบนเส้นทาง: C = จุดตามเส้นจากหัวไปหาง (ระยะรวมต้องยาวพอ) · up0 = ทิศหลังที่หัว · want(i) = ทิศหลังที่อยากได้ แรงดึง k
+def lay(rig, names, C, up0, want, k=.25, tail=None):
+    C = np.asarray(C, float); d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]; H_ = [rig.H[n] for n in names] + [rig.T[names[-1]]]; x = C[0].copy(); s = 0; G = []; u = np.asarray(up0, float); at = lambda q: np.array([np.interp(q, d, C[:, j]) for j in range(3)]); P0 = x.copy()
+    for i in range(len(names)):
+        l = np.linalg.norm(H_[i + 1] - H_[i]); s2 = s + l
+        for _ in range(4): p = at(s2); s2 += l - np.linalg.norm(p - x)
+        t = p - x; t /= np.linalg.norm(t); w = np.asarray(want(i, t, x), float); u = u - t * (u @ t); u = u / np.linalg.norm(u) + w * k; u = u - t * (u @ t); u /= np.linalg.norm(u); y = -t; G.append(np.stack([np.cross(y, u), y, u], 1)); x = x + t * l; s = s2
+    L, p = {}, None
+    for n, g in zip(names, G): L[n] = g if p is None else p.T @ g; p = g
+    return L, P0 - rig.H[names[0]], G
+def crv(P, n=160):      # เส้นโค้งนุ่มผ่านจุด
+    from scipy.interpolate import CubicSpline
+    P = np.asarray(P, float); d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1) ** .5)]; return CubicSpline(d, P)(np.linspace(0, d[-1], n))

@@ -3,7 +3,8 @@ import bpy, sys, math, os, tempfile
 from mathutils import Vector
 bpy.ops.wm.open_mainfile(filepath=os.path.abspath(sys.argv[1])); S = bpy.context.scene; rg = next(o for o in S.objects if o.type == 'ARMATURE'); E = os.environ.get
 for o in S.objects:
-    if o.name in E('HIDE', '').split(',') or (o.type == 'MESH' and o.name.endswith('_l')): o.hide_render = True
+    if o.type == 'MESH' and o.name.endswith('_l'): o.hide_render = False
+    if o.name in E('HIDE', '').split(',') or (o.type == 'MESH' and o.name.endswith('_l') and o.name[:-1] + 'h' not in E('HIDE', '')): o.hide_render = True
 w = bpy.data.worlds.new('w'); S.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.35, .42, .55, 1); l = bpy.data.lights.new('s', 'SUN'); l.energy = 4; lo = bpy.data.objects.new('s', l); lo.rotation_euler = (.7, 0, .6); S.collection.objects.link(lo)
 W = int(E('W', 400)); S.render.engine = 'CYCLES'; S.cycles.samples = int(E('SPP', 6)); S.cycles.use_denoising = True; S.cycles.max_bounces = 3; S.render.resolution_x, S.render.resolution_y = W, W * 3 // 4; S.view_settings.view_transform = 'Standard'
 if E('GROUND'): bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, 0)); m = bpy.data.materials.new('g'); m.use_nodes = True; m.node_tree.nodes['Principled BSDF'].inputs[0].default_value = (.12, .16, .12, 1); bpy.context.object.data.materials.append(m)
