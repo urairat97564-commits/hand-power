@@ -111,7 +111,7 @@ class Model:
                 if m < 0: ww = W[:, [ix[k[:-1] + 'L'] if k.endswith('.R') else ix[k[:-1] + 'R'] if k.endswith('.L') else i for i, k in enumerate(s.BN)]]
                 V.append(p.V * a); N.append(nn * a); F.append((p.F if m > 0 else p.F[:, ::-1]) + n); U.append(u); At.append(p.A); WW.append(ww); O.append(np.full(len(p.F), int(p.own and m > 0))); M.append(np.full(len(p.F), mats.index(p.mat))); RI.append(np.full(len(p.F), rk.index(p.rect))); n += len(p.V)
         r = [np.concatenate(q) for q in (V, F, N, U, At, WW, O, M, RI)]; return r + [mats, rk]
-    def bake(s, aorays=40, aofar=.5, aomin=.35):
+    def bake(s, aorays=40, aofar=.5, aomin=.35, cavk=.22):
         s.pack(); V, F, N, U, At, W, O, M, RI, mats, rk = J = s.join('h'); s.J = {'h': J, 'l': s.join('l')}; print('h', len(V), 'v', len(F), 't · l', len(s.J['l'][0]), 'v', len(s.J['l'][1]), 't')
         T = s.T; own = np.nonzero(O)[0]; vo = np.unique(F[own]); s.ao = np.ones(len(V)); tg = np.concatenate([np.full(len(p.F) * (2 if p.mir else 1), p.tag in s.noao) for p in s.P['h']]); s.ao[vo] = ao(V, F[~tg], N, vo, aorays, aofar)      # เกล็ด/ขนที่ปูทับไม่ทำให้ผิวใต้มันดำ
         ID, bc = raster(U[F[own]], T); m = ID >= 0; f = own[ID[m]]; b = np.clip(bc[m], 0, 1).astype(np.float32); b /= b.sum(1, keepdims=True); fv = F[f]; at = lambda X: (X[fv] * b[..., None] if X.ndim > 1 else X[fv] * b).sum(1)
@@ -126,7 +126,7 @@ class Model:
             a, bb = np.roll(Hi, -1, ax), np.roll(Hi, 1, ax); pa, pb = np.roll(Pi, -1, ax), np.roll(Pi, 1, ax); ga = (np.roll(Ri, -1, ax) == Ri) & m; gb = (np.roll(Ri, 1, ax) == Ri) & m; da, db = np.linalg.norm(pa - Pi, axis=2), np.linalg.norm(pb - Pi, axis=2); md = np.median(da[ga]); ga &= da < md * 8; gb &= db < md * 8; sa = np.where(ga, (a - Hi) / np.maximum(da, 1e-7), 0); sb = np.where(gb, (Hi - bb) / np.maximum(db, 1e-7), 0); return np.where(ga & gb, (sa + sb) / 2, sa + sb)
         sx, sy = np.clip(dif(1), -2.5, 2.5), np.clip(dif(0), -2.5, 2.5); nm = nrm(np.stack([-sx, -sy, np.ones_like(sx)], 2))
         from scipy import ndimage as nd
-        bl = lambda a, q: nd.gaussian_filter(np.where(m, a, 0), q) / np.maximum(nd.gaussian_filter(m.astype(np.float32), q), 1e-3); cav = np.clip((Hi - bl(Hi, 5)) / (np.abs(Hi - bl(Hi, 5))[m].std() * 2.2 + 1e-9), -1, 1); c = full(rgb); Aof = full(Ao.astype(np.float32)); c = c * (aomin + (1 - aomin) * Aof[..., None] ** 1.1) * (1 + .22 * cav[..., None])
+        bl = lambda a, q: nd.gaussian_filter(np.where(m, a, 0), q) / np.maximum(nd.gaussian_filter(m.astype(np.float32), q), 1e-3); cav = np.clip((Hi - bl(Hi, 5)) / (np.abs(Hi - bl(Hi, 5))[m].std() * 2.2 + 1e-9), -1, 1); c = full(rgb); Aof = full(Ao.astype(np.float32)); c = c * (aomin + (1 - aomin) * Aof[..., None] ** 1.1) * (1 + cavk * cav[..., None])
         ix = nd.distance_transform_edt(~m, return_distances=False, return_indices=True); g8 = lambda a: np.clip(a[ix[0], ix[1]] * 255 + .5, 0, 255).astype(np.uint8); s.tex = dict(color=g8(c), normal=g8(nm * .5 + .5), glow=g8(full(gl)), rough=g8(full(ro)))
         if (mt > 0).any(): s.tex['metal'] = g8(full(mt))
     def save(s, path, actions=None):
