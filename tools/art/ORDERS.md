@@ -22,7 +22,7 @@
 | 4 | `phoenix` | หงส์น้ำแข็ง (น้ำแข็ง) | ภาพ 1 + วิดีโอ | เสร็จ: `tools/art/guardian/phoenix/phoenix.blend` (อ่าน `NOTES.md` ข้างไฟล์) |
 | 5 | `earthking` | ราชาแห่งธรณี (ดิน) | ภาพ 1 + วิดีโอ | เสร็จ: `tools/art/guardian/earthking/earthking.blend` (อ่าน `NOTES.md` ข้างไฟล์) |
 | 6 | `thundergod` | เทพเจ้าสายฟ้า (สายฟ้า) | ภาพ 1 + วิดีโอ | เสร็จ: `tools/art/guardian/thundergod/thundergod.blend` (อ่าน `NOTES.md` ข้างไฟล์) |
-| 7 | `cosmic` | ผู้ครองจักรวาล (พลังงาน) | ภาพ 2 + วิดีโอ | รอทำ |
+| 7 | `cosmic` | ผู้ครองจักรวาล (พลังงาน) | ภาพ 2 + วิดีโอ | เสร็จ: `tools/art/guardian/cosmic/cosmic.blend` (อ่าน `NOTES.md` ข้างไฟล์) |
 
 ระดับความละเอียดที่ผู้ใช้ต้องการ: เท่ามังกรเพลิง (`tools/art/dragon/blend/dragon.blend`) สวย เท่ ขยับลื่น ไม่แข็ง และเกมต้องไม่แลค
 

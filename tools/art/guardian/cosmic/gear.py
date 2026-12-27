@@ -153,9 +153,9 @@ def bracers():
 def wristring():      # วงครีบข้อมือซ้าย (ติดกับตัว ไม่หมุน) · ฝั่งขวาเป็น ring3
     c = WRING_C * A(-1, 1, 1); n = nrm(A(.45, .15, 1)); u = nrm(A(1, 0, 0) - n * n[0]); v = np.cross(n, u); a = np.linspace(0, TAU, 40, endpoint=False); e = np.cos(a)[:, None] * u + np.sin(a)[:, None] * v
     P = np.stack([c + e * (WRING_R - .022) + n * .006, c + e * (WRING_R + .016) + n * .006, c + e * (WRING_R + .016) - n * .006, c + e * (WRING_R - .022) - n * .006], 1); V = P.reshape(-1, 3); F = [[i * 4 + j, ((i + 1) % 40) * 4 + j, ((i + 1) % 40) * 4 + (j + 1) % 4, i * 4 + (j + 1) % 4] for i in range(40) for j in range(4)]
-    put(V, vol(V, F) if False else F, 'gold', 'wrist.L', mir=False, tag='armor')
-    for k in (WRING_R - .022, WRING_R + .016): wire(c + e * k, .006, 'wrist.L', False, 'trim', close=True)
-    for d in (u * -1, u, v, -v): spike(c + d * (WRING_R + .01), d, .055 if d[0] != -u[0] else .10, .018, 'wrist.L', mir=False, flat=.35, side=np.cross(n, d))
+    put(V, vol(V, F) if False else F, 'gold', 'twist.L', mir=False, tag='armor')
+    for k in (WRING_R - .022, WRING_R + .016): wire(c + e * k, .006, 'twist.L', False, 'trim', close=True)
+    for d in (u * -1, u, v, -v): spike(c + d * (WRING_R + .01), d, .055 if d[0] != -u[0] else .10, .018, 'twist.L', mir=False, flat=.35, side=np.cross(n, d))
 # ---------- สนับเข่า + ขอบรองเท้า ----------
 def legaxis(z): return np.stack([np.interp(z, [ANK[2], KNE[2], HIP[2]], [ANK[0], KNE[0], HIP[0]]), np.interp(z, [ANK[2], KNE[2], HIP[2]], [ANK[1], KNE[1], HIP[1]]), z], -1)
 def legplate(top, bot, phi, off, th, mat, rim=.0065, bone='shin.R', rmin=0, nv=9):

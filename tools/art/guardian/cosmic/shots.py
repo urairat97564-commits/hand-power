@@ -22,12 +22,17 @@ def shot(az, el, t, size, w, h):
     S = bpy.context.scene; co = S.camera; c = co.data; z, e, t = math.radians(az), math.radians(el), Vector(t); co.location = t + Vector((math.cos(z) * math.cos(e), math.sin(z) * math.cos(e), math.sin(e))) * 12; co.rotation_euler = (t - co.location).to_track_quat('-Z', 'Y').to_euler()
     c.type = 'ORTHO'; c.ortho_scale = size; S.render.resolution_x, S.render.resolution_y = w, h; f = f'{T}/{len(os.listdir(T))}.png'; S.render.filepath = f; bpy.ops.render.render(write_still=True); return Image.open(f).convert('RGB')
 VIEWS = ((90, 0), (0, 0), (270, 0), (122, 4))
+def rest():      # ท่าตั้งต้น (ไม่มีแอนิเมชัน)
+    ob = bpy.data.objects['rig']
+    if ob.animation_data: ob.animation_data.action = None
+    for pb in ob.pose.bones: pb.matrix_basis.identity()
+    bpy.context.view_layer.update()
 def fullrow():
     mpp = 3.0 / 365.5; R = Image.new('RGB', (1600, 800), BG)
     for i, (az, el) in enumerate(VIEWS): R.paste(shot(az, el, (0, 0, (398 - 217) * mpp), 390 * mpp, 400, 800), (i * 400, 0))
     return R
 def stage():
-    load(); row = fullrow(); R = Image.new('RGB', (1600, 1400), BG); R.paste(row, (0, 0))
+    load(); rest(); row = fullrow(); R = Image.new('RGB', (1600, 1400), BG); R.paste(row, (0, 0))
     R.paste(shot(78, 0, (0, 0, 2.66), .92, 600, 600), (0, 800)); R.paste(shot(100, 4, (0, 0, 2.08), 1.05, 600, 600), (600, 800))
     tiny = shot(90, 0, (0, 0, 1.52), 3.3, 220, 220); R.paste(tiny, (1290, 850)); R.paste(tiny.resize((110, 110), Image.LANCZOS), (1345, 1150)); R.save(OUT + '/stage2.png')
     ref = os.environ.get('REF')
@@ -37,12 +42,12 @@ def stage():
             q = a.crop((x0, 22, x1, 412)); q = q.resize((round(q.width * 800 / 390), 800), Image.BICUBIC); Q.paste(q, (i * 400 + 200 - q.width // 2, 0))
         Q.paste(row, (0, 800)); Q.save(OUT + '/compare.png')
 def close():
-    load(); R = Image.new('RGB', (1600, 1000), BG)
+    load(); rest(); R = Image.new('RGB', (1600, 1000), BG)
     V = ((90, 0, (0, 0, 2.54), .55), (35, -12, (0, 0, 2.5), .55), (45, 5, (.70, .02, 1.38), .55), (90, 0, (0, 0, 1.45), .75), (270, 8, (0, 0, 2.2), .8), (60, -30, (.3, 0, 2.15), .7), (70, 5, (.28, .1, .5), .8), (110, -35, (0, 0, 1.45), .9))
     for i, (az, el, t, sz) in enumerate(V): R.paste(shot(az, el, t, sz, 400, 500), (i % 4 * 400, i // 4 * 500))
     R.save(OUT + '/close.png')
 def low():
-    load('l'); R = Image.new('RGB', (1600, 800), BG)
+    load('l'); rest(); R = Image.new('RGB', (1600, 800), BG)
     for i, (az, el) in enumerate(((90, 0), (0, 0), (270, 0))): R.paste(shot(az, el, (0, 0, 1.49), 3.2, 440, 800), (i * 440, 0))
     R.paste(shot(90, 0, (0, 0, 1.52), 3.3, 220, 220), (1350, 250)); R.save(OUT + '/low.png')
 # ---------- ท่าทดสอบ ----------
@@ -87,7 +92,7 @@ def fit_rings(rig, L, o, dom):      # หมุนวงแหวนหาแน
         L[f'ring{k}'] = best[2]; found[k] = (best[0], round(math.degrees(best[1])))
     return found
 def pose():
-    load(); rig = Rig(bpy.data.objects['rig']); o = bpy.data.objects['cosmic_h']; dom = parts(o); R = Image.new('RGB', (2000, 1100), BG)
+    load(); rest(); rig = Rig(bpy.data.objects['rig']); o = bpy.data.objects['cosmic_h']; dom = parts(o); R = Image.new('RGB', (2000, 1100), BG)
     E = np.array([e.vertices[:] for e in o.data.edges]); apply(rig, {}); V0 = verts(o); l0 = np.linalg.norm(V0[E[:, 0]] - V0[E[:, 1]], axis=1)
     arm = np.array([d.split('.')[0] in ('elbow', 'twist', 'wrist', 'index1', 'index2', 'index3', 'mid1', 'mid2', 'mid3', 'pinky1', 'pinky2', 'pinky3', 'thumb1', 'thumb2', 'thumb3') for d in dom]); leg = np.array([d.split('.')[0] in ('thigh', 'shin', 'foot') for d in dom]); cape = np.array([d.startswith('cape') for d in dom])
     for i, (name, L, az) in enumerate(poses()):
