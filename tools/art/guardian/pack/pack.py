@@ -225,7 +225,7 @@ def pack_mesh(obj, rig, names, par, path):
     bpy.data.meshes.remove(me)
     print(f"  mesh {os.path.basename(path)}: {len(U)} vertices ({nv} in Blender), {len(idx)//3} triangles, {it}, ranges " + ', '.join(f"{r['name']}:{r['count']//3}" for r in ranges))
 
-def textures(name, out):
+def textures(name, out, game=False):
     from PIL import Image
     def img(kind):
         for i in bpy.data.images:
@@ -234,16 +234,22 @@ def textures(name, out):
     col, nor, glow, rough, metal = (img(k) for k in ('color', 'normal', 'glow', 'rough', 'metal'))
     assert col and nor, 'colour and normal images are required'
     grey = lambda im, size, d: im.convert('RGB').getchannel(0).resize((size, size), Image.LANCZOS) if im else Image.new('L', (size, size), d)
-    for suf, sc, sn, sg in (('', 2048, 2048, 1024), ('_s', 1024, 1024, 512)):
-        col.convert('RGB').resize((sc, sc), Image.LANCZOS).save(f'{out}/{name}_c{suf}.webp', quality=88, method=6)
+    # --game: ขนาดเล็กสำหรับโหลดในเกม (แรงเรียบ normal เบาๆ + ขั้นหยาบขึ้น ไม่เห็นต่างระยะใกล้)
+    for suf, sc, sn, sg in (('', 2048, 1536 if game else 2048, 1024), ('_s', 1024, 768 if game else 1024, 512)):
+        col.convert('RGB').resize((sc, sc), Image.LANCZOS).save(f'{out}/{name}_c{suf}.webp', quality=(86 if not suf else 82) if game else 88, method=6)
         n = nor.convert('RGB').resize((sn, sn), Image.LANCZOS)
         # lossless: lossy WebP halves the resolution of red/green difference and wrecks normals. Rounding to a step keeps it small.
-        step = np.array([2, 2, 8] if not suf else [4, 4, 8], float)
+        step = np.array([4, 4, 16] if game else [2, 2, 8] if not suf else [4, 4, 8], float)
         a = np.stack([np.array(n.getchannel(0)), np.array(n.getchannel(1)), np.array(grey(rough, sn, 128))], 2)
+        if game:
+            from PIL import ImageFilter
+            a = np.array(Image.fromarray(a).filter(ImageFilter.SMOOTH))
         Image.fromarray(np.minimum(np.round(a / step) * step, 255).astype(np.uint8)).save(f'{out}/{name}_n{suf}.webp', lossless=True, quality=80, method=6)
         g = grey(glow, sg, 0)
         if metal: g = Image.merge('RGB', (g, grey(metal, sg, 0), Image.new('L', (sg, sg), 0)))
-        g.save(f'{out}/{name}_g{suf}.webp', quality=90, method=6)
+        if game and metal:     # สองช่องคนละความหมาย: ต้องไม่สูญเสีย (lossy ปนสีข้ามช่อง)
+            Image.fromarray(np.minimum(np.round(np.array(g) / 16.) * 16, 255).astype(np.uint8)).save(f'{out}/{name}_g{suf}.webp', lossless=True, quality=80, method=6)
+        else: g.save(f'{out}/{name}_g{suf}.webp', quality=90, method=6)
 
 def sizes(name, out):
     print('\nsize table (bytes)')
@@ -254,12 +260,32 @@ def sizes(name, out):
             s = os.path.getsize(f'{out}/{name}{f}'); t += s; print(f'  {label:6s}{name + f:24s}{s:>10,}')
         print(f'  {label:6s}{"TOTAL":24s}{t:>10,}  target <= {int(limit):,}  {"OK" if t <= limit else "OVER"}')
 
+def attach(S, rig):
+    """--attach: a mesh parented to one bone (a held weapon) joins the body mesh of the same LOD, 100 % on that bone"""
+    held = [o for o in S.objects if o.type == 'MESH' and o.parent is rig and o.parent_type == 'BONE']
+    rig.data.pose_position = 'REST'; bpy.context.view_layer.update()
+    for o in held:
+        low = o.name.endswith('_l'); bone = o.parent_bone
+        body = next(m for m in S.objects if m.type == 'MESH' and m.name.endswith('_l' if low else '_h'))
+        W = o.matrix_world.copy(); o.data = o.data.copy(); o.parent = None; o.matrix_world = Matrix.Identity(4)
+        o.data.transform(body.matrix_world.inverted() @ W); o.matrix_world = body.matrix_world.copy()
+        o.vertex_groups.clear(); o.vertex_groups.new(name=bone).add(range(len(o.data.vertices)), 1.0, 'REPLACE')
+        for x in (o, body): x.hide_set(False); x.hide_viewport = False; x.hide_select = False
+        bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); body.select_set(True); bpy.context.view_layer.objects.active = body
+        n = len(body.data.polygons) + len(o.data.polygons); name = o.name
+        bpy.ops.object.join(); assert len(body.data.polygons) == n
+        print(f'  attach {name} -> {body.name} (bone {bone}), {n} triangles')
+    rig.data.pose_position = 'POSE'; bpy.context.view_layer.update()
+
 def main(argv):
+    game = '--game' in argv; held = '--attach' in argv; argv = [a for a in argv if a not in ('--game', '--attach')]
     only = argv[0] == '--clips'
     if only: argv = argv[1:]
     blend, name = argv[:2]; out = argv[2] if len(argv) > 2 else os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out')
     os.makedirs(out, exist_ok=True)
-    S, rig = load(blend); names, par = bone_order(rig)
+    S, rig = load(blend)
+    if held: attach(S, rig)
+    names, par = bone_order(rig)
     if not only:
         meshes = {o.name: o for o in S.objects if o.type == 'MESH'}
         for s in 'hl':
@@ -267,8 +293,12 @@ def main(argv):
             rig.data.pose_position = 'REST'; bpy.context.view_layer.update()
             pack_mesh(o, rig, names, par, f'{out}/{name}_{s}.bin')
         rig.data.pose_position = 'POSE'
-        textures(name, out)
+        textures(name, out, game)
     pack_clips(S, rig, names, par, f'{out}/{name}_a.bin')
+    if game:     # เกมอ่าน .bin แบบ gzip
+        import gzip
+        for f in ['_a'] if only else ['_h', '_l', '_a']:
+            d = open(f'{out}/{name}{f}.bin', 'rb').read(); open(f'{out}/{name}{f}.bin', 'wb').write(gzip.compress(d, 9, mtime=0))
     if only: print(f'  {name}_a.bin {os.path.getsize(f"{out}/{name}_a.bin"):,} bytes')
     else: sizes(name, out)
 
