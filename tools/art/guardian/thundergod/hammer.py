@@ -15,7 +15,9 @@ def box(c, h, bev, mat, bone='weapon', tag='hammer'):
     b.verts.index_update(); V = [v.co[:] for v in b.verts]; F = [[v.index for v in f.verts] for f in b.faces]; b.free(); return put(V, F, mat, bone, mir=False, tag=tag, low=1.0)
 def frame(x, hy, hz, r):      # กรอบสี่เหลี่ยมบนหน้าตี
     c = [A(x, -hy, -hz), A(x, hy, -hz), A(x, hy, hz), A(x, -hy, hz)]
-    for i in range(4): rod([c[i], c[(i + 1) % 4]], r, 'weapon', mir=False, n=1, sg=6)
+    for i in range(4): d = nrm(c[(i + 1) % 4] - c[i]) * r * .35; rod([c[i] - d, c[(i + 1) % 4] + d], r, 'weapon', mir=False, n=1, sg=6)
+    for p in c:      # ลูกบาศก์ปิดมุมกรอบ (ไม่มีรอยบาก)
+        V = [p + A(i, j, k) * r * 1.02 for i in (-1, 1) for j in (-1, 1) for k in (-1, 1)]; closed(V, [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]], 'gold', 'weapon', False, False, 'hammer')
 def mark(c, u, v, k):      # ลายสลักนามธรรมที่ออกแบบเอง (บั้ง จุด วงขาด)
     c, u, v = A(*c), A(*u), A(*v)
     sh = [[((-1, .1), (0, .9)), ((0, .9), (1, .1)), ((-1, -.7), (0, .1)), ((0, .1), (1, -.7)), ((-.14, -.75), (.14, -.75))],
@@ -31,20 +33,20 @@ def build():
         for y in (-1, 1):
             for z in (-1, 1): spike((s * (w - .035), y * l * .80, z * h * .80), (s, y * .35, z * .35), .085, .050, 'weapon', mir=False, flat=.9, side=(0, -y, z))
         band((s * (w + .016), 0, 0), (s, 0, 0), .190, .190, .055, .028, 'weapon', mir=False, n=8, y=(0, 0, 1), rim=False)
-        spike((s * w * .93, 0, 0), (s, 0, 0), .30, .160, 'weapon', mir=False, mat='violet', flat=1., side=(0, 1, 0), tag='gem')
+        spike((s * w * .88, 0, 0), (s, 0, 0), .20, .165, 'weapon', mir=False, mat='violet', flat=1., side=(0, 1, 0), tag='gem')
         for i, (ln, wd) in enumerate(((.17, .046), (.13, .040), (.18, .048), (.12, .036), (.15, .042))):
-            a = TAU * i / 5 + (.4 if s > 0 else 1.1); spike((s * w * .98, .115 * math.cos(a), .125 * math.sin(a)), (s * .75, math.cos(a), math.sin(a)), ln * 1.25, wd * 1.35, 'weapon', mir=False, mat='violet', flat=1., tag='gem')
+            a = TAU * i / 5 + (.4 if s > 0 else 1.1); spike((s * w * .98, .115 * math.cos(a), .125 * math.sin(a)), (s * .75, math.cos(a), math.sin(a)), ln * 1.0, wd * 1.35, 'weapon', mir=False, mat='violet', flat=1., tag='gem')
         for i in range(6):      # รอยแตกเรืองรอบผลึก
             a = TAU * i / 6 + .5 * s; P = [A(s * (w + .006), r_ * math.cos(a + j_), r_ * math.sin(a + j_)) for r_, j_ in ((.19, 0), (.235, .22), (.29, -.08))]
             for p0, p1 in zip(P[:-1], P[1:]): rod([p0, p1], .0065, 'weapon', mir=False, n=1, sg=4, mat='glow')
     for s in (-1, 1):
-        for y in (-1, 1): rod([(-w * .66, y * l * .99, s * h * .99), (w * .66, y * l * .99, s * h * .99)], .022, 'weapon', mir=False, n=1, sg=6)
+        for y in (-1, 1): rod([(-w * .68, y * l * .99, s * h * .99), (w * .68, y * l * .99, s * h * .99)], .022, 'weapon', mir=False, n=1, sg=6)
         band((0, 0, s * h * .97), (0, 0, s), .105, .105, .05, .024, 'weapon', mir=False, n=8, y=(0, 1, 0), rim=False)
         spike((0, 0, s * h * .92), (0, 0, s), .19, .072, 'weapon', mir=False, mat='violet', flat=1., side=(1, 0, 0), tag='gem')
         for x in (-.17, .17): mark((x, 0, s * h * .96), (1, 0, 0), (0, 1, 0), 0 if x < 0 else 1)
         for x in (-.15, .15): mark((x, s * l * .96, 0), (s, 0, 0), (0, 0, 1), 1 if x < 0 else 0)
         band((0, s * l * .97, 0), (0, s, 0), .085, .085, .04, .018, 'weapon', mir=False, n=8, y=(0, 0, 1), rim=False)
-    spike((0, l * .83, 0), (0, 1, 0), .16, .072, 'weapon', mir=False, flat=1., side=(1, 0, 0))
+    spike((0, l * .83, 0), (0, 1, 0), .26, .110, 'weapon', mir=False, mat='violet', flat=1., side=(1, 0, 0), tag='gem')
     rod([(0, -l * .9, 0), (0, -POMMEL + .12, 0)], SHAFT_R - .010, 'weapon', mir=False, n=2, sg=10, mat='leather')
     n = 200; t = np.linspace(0, 1, n + 1); y0, y1 = -.72, -1.50; a = t * TAU * 17; C = np.stack([np.cos(a) * (SHAFT_R - .006), y0 + (y1 - y0) * t, np.sin(a) * (SHAFT_R - .006)], 1); N = np.stack([np.cos(a), 0 * a, np.sin(a)], 1); Y = np.broadcast_to(A(0, 1., 0), C.shape)
     sweep(C, N, Y, [(-.006, -.019), (.007, -.012), (.007, .012), (-.006, .019)], 'weapon', 'leather', False, close=False, tag='wrap')

@@ -8,7 +8,7 @@ MX = A(-1, 1, 1); FING = ('index', 'mid', 'ring', 'thumb')
 def finger_joints(side):      # ขวา = กำแล้ว · ซ้าย = กึ่งแบ (ค่าจริงของข้างซ้าย)
     J = fist_joints() if side == 'R' else {k: [p * MX for p in v] for k, v in open_joints().items()}
     J['ring'] = [(a + b) / 2 for a, b in zip(J['ring'], J['pinky'])]; return J
-def closed_L(): J = {k: [p * MX for p in v] for k, v in fist_joints().items()}; J['ring'] = [(a + b) / 2 for a, b in zip(J['ring'], J['pinky'])]; return J
+def closed_L(): J = {k: [p * MX for p in v] for k, v in closed_left().items()}; J['ring'] = [(a + b) / 2 for a, b in zip(J['ring'], J['pinky'])]; return J
 def arc(d0, d1):      # หมุนสั้นสุดจากทิศ d0 ไป d1
     d0, d1 = nrm(d0), nrm(d1); ax = np.cross(d0, d1); s = np.linalg.norm(ax)
     return np.eye(3) if s < 1e-7 else rot(ax, math.atan2(s, d0 @ d1))
@@ -67,7 +67,7 @@ def body_weights(V, F):      # ครึ่งขวา
     for _ in range(160): W = W + mk * (M @ W - W)
     side = np.array([k.endswith('.R') for k in names]); W[:, side] *= smooth01(.0, .09, x)[:, None]
     for bn in ('shoulder.R', 'thigh.R', 'shin.R'):
-        j_ = names.index(bn); o = W[:, j_].copy(); u = o.copy(); ln = np.linalg.norm(V[E[:, 0]] - V[E[:, 1]], axis=1); lim = np.maximum(.02, 3.0 * ln)
+        j_ = names.index(bn); o = W[:, j_].copy(); u = o.copy(); ln = np.linalg.norm(V[E[:, 0]] - V[E[:, 1]], axis=1); lim = np.maximum(.018, 2.3 * ln)
         for _ in range(600):      # จำกัดความชันน้ำหนักไหล่ต่อเมตร รักแร้จะได้ไม่ฉีกตอนยกแขนสุด
             d = u[E[:, 1]] - u[E[:, 0]]; ex = np.sign(d) * np.maximum(np.abs(d) - lim, 0)
             if np.abs(ex).max() < 1e-3: break

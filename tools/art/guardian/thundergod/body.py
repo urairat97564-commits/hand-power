@@ -62,7 +62,7 @@ def body_clay(h=.0105):
     E(lerp(SHO, ELB, .50) + A(.055, -.095, 0), (.10, .10, .20), .016, ry(-30)); E(lerp(SHO, ELB, .60) + A(-.05, -.085, 0), (.085, .09, .17), .016, ry(-26))
     E(ELB + A(.0, -.085, .0), (.052, .055, .062), .018); E(ELB + A(.068, -.02, -.005), (.045, .05, .06), .018)
     B(ELB, lerp(ELB, WRI, .55), .130, .122, .02); E(lerp(ELB, WRI, .16) + A(.062, .045, 0), (.098, .11, .21), .014, ry(-18)); E(lerp(ELB, WRI, .27) + A(.055, -.065, 0), (.090, .095, .19), .014, ry(-14)); E(lerp(ELB, WRI, .28) + A(-.048, .02, 0), (.098, .112, .18), .016, ry(-12))
-    B(lerp(ELB, WRI, .42), WRI, .132, .080, .025); B(WRI, lerp(WRI, GRIP, .35), .080, .082, .02)
+    B(lerp(ELB, WRI, .42), WRI, .140, .112, .025); B(WRI, lerp(WRI, GRIP, .35), .108, .090, .02)
     # ขา
     B(HIP, KNE, .215, .148, .05); E(lerp(HIP, KNE, .42) + A(.02, .085, 0), (.15, .135, .29), .025, ry(-18)); E(lerp(HIP, KNE, .78) + A(-.075, .07, 0), (.082, .09, .13), .018); E(lerp(HIP, KNE, .55) + A(.085, .04, 0), (.095, .11, .23), .02, ry(-18))
     E(lerp(HIP, KNE, .45) + A(.02, -.08, 0), (.13, .12, .27), .03, ry(-18))
@@ -134,9 +134,20 @@ def open_joints():      # คลี่นิ้วออกรอบแกนด
         for i in range(3):
             d = rot(a, sg * math.radians(phi[i])) @ (K[i + 1] - K[i]); L = np.linalg.norm(d)
             d = nrm(d) + a * (.25 if th else math.tan(math.radians(splay)))
-            P.append(P[-1] + nrm(d) * L)
+            if th and i: d = nrm(nrm(P[-1] - P[-2]) * .80 + nrm(d) * .20)
+            P.append(P[-1] + nrm(d) * L * (.86 if th else .80))
         O[n] = P
     return O
+def closed_left():      # มือซ้ายกำด้าม: ความยาวปล้องเท่านิ้วที่พักอยู่ แต่ข้อต่อวางบนวงรอบด้ามให้แนบรอบ (พิกัดฝั่งขวา)
+    J, O = fist_joints(), open_joints(); a, e1, e2 = fist_frame(); C = {}
+    for n in FN:
+        P = [J[n][0]]; prev = None
+        for i in range(3):
+            q = J[n][i + 1]; s_ = (q - GRIP) @ a; v = q - GRIP - a * s_; rad = np.linalg.norm(v); d0 = math.degrees(math.atan2(v @ e2, v @ e1)); u = J[n][i] - GRIP; ua = math.degrees(math.atan2(u @ e2, u @ e1))
+            sg = 1 if (d0 - ua + 180) % 360 - 180 > 0 else -1; L = np.linalg.norm(O[n][i + 1] - O[n][i]); uu = P[-1] - GRIP; p0 = math.degrees(math.atan2(uu @ e2, uu @ e1))
+            cand = [fist_pt(s_, p0 + sg * t, rad) for t in np.linspace(3, 130, 260)]; P.append(min(cand, key=lambda c: abs(np.linalg.norm(c - P[-1]) - L)))
+        C[n] = P
+    return C
 def radial(p): a, _, _ = fist_frame(); v = p - GRIP; return nrm(v - a * (v @ a))
 def seg_out(J):      # ทิศหลังมือของแต่ละปล้อง (คิดจากมือกำ แล้วหมุนตามปล้อง)
     C = fist_joints(); out = {}
@@ -148,22 +159,22 @@ def seg_out(J):      # ทิศหลังมือของแต่ละป
     return out
 def hand_clay(J, closed, h=.0050):
     C = Clay(h); a, e1, e2 = fist_frame(); O = seg_out(J); w0 = lerp(WRI, GRIP, -.06)
-    C.bone(w0, fist_pt(0, 22, .132), .078, .088, .025)
+    C.bone(w0, fist_pt(0, 22, .132), .100, .090, .025)
     for i, (s, w) in enumerate(((.11, 1.), (.037, 1.03), (-.037, 1.0), (-.11, .9))): C.bone(fist_pt(s * .7, 28, .123), J[FN[i]][0] + nrm(GRIP - J[FN[i]][0]) * .018, .056 * w, .042 * w, .022)
     C.ell(fist_pt(.075, 48, .138), (.066,) * 3, .03); C.ell(fist_pt(-.075, 45, .138), (.056,) * 3, .03)
     for i, n in enumerate(FN):
-        K, r = J[n], FR[n]
+        K, r = J[n], FR[n] if closed else tuple(v * 1.12 for v in FR[n])
         if n == 'thumb':
             C.chain(K, list(r), .010); C.ell(K[1], (r[1] * 1.10,) * 3, .004); C.ell(K[2], (r[2] * 1.10,) * 3, .003); continue
         for j in range(3): C.bone(K[j], K[j + 1], r[j] * (.96 if j else 1), r[j + 1] * .96, .003)
-        o0 = radial(K[0]); C.ell(K[0] + o0 * .020, (r[0] * 1.12,) * 3, .006)      # สันหมัด
-        C.ell(K[1], (r[1] * 1.14,) * 3, .003); C.ell(K[2], (r[2] * 1.13,) * 3, .003)
-        C.bone(lerp(WRI, GRIP, .05) + radial(K[0]) * .045, K[0] + o0 * .034, .011, .015, .008)      # เอ็นหลังมือ
+        o0 = radial(K[0]); C.ell(K[0] + o0 * .009, (r[0] * .86,) * 3, .022)      # สันหมัด
+        C.ell(K[1], (r[1] * 1.02,) * 3, .006); C.ell(K[2], (r[2] * 1.01,) * 3, .006)
+        C.bone(lerp(WRI, GRIP, .05) + radial(K[0]) * .050, K[0] + o0 * .030, .013, .019, .010)      # เอ็นหลังมือ
     for n in FN[:4]:      # รอยพับข้อนิ้ว
         K, r = J[n], FR[n]
         for j, t in ((0, .72), (1, .76), (1, .24)):
             d = nrm(K[j + 1] - K[j]); o = O[n][j]; p = lerp(K[j], K[j + 1], t) + o * (r[j + 1] + .004); x = nrm(np.cross(d, o)) * r[j] * .7
-            C.bone(p - x, p + x, .0065, .0065, .003, op='-')
+            C.bone(p - x, p + x, .0042, .0042, .004, op='-')
     if closed:
         for s in (.085, .0, -.084):
             for d0, d1, q0, q1 in ((95, 135, .148, .140), (135, 180, .140, .110), (180, 250, .110, .094), (250, 318, .094, .082)): C.bone(fist_pt(s, d0, SHAFT_R + q0 - .006), fist_pt(s, d1, SHAFT_R + q1 - .006), .008, .008, .006, op='-')
@@ -172,8 +183,8 @@ def hand_clay(J, closed, h=.0050):
 def finger_nails(J, bone, mx):
     O = seg_out(J)
     for n in FN:
-        K, r = J[n], FR[n]; d = nrm(K[3] - K[2]); o = O[n][2]; p = lerp(K[2], K[3], .72) + o * r[3] * 1.04
-        nail(p, d, o, r[3] * .62, r[3] * .80, bone, False); q = OUT[-1]
+        K, r = J[n], FR[n] if mx > 0 else tuple(v * 1.12 for v in FR[n]); d = nrm(K[3] - K[2]); o = O[n][2]; p = lerp(K[2], K[3], .70) + o * ((r[2] * .28 + r[3] * .68) + .0016)
+        nail(p, d, o, r[3] * .72, r[3] * .98, bone, False); q = OUT[-1]
         if mx < 0: q.V = q.V * A(-1, 1, 1); q.F = [f[::-1] for f in q.F]
 def nail(p, d, up, w, l, bone, mir, mat='nail'):      # แผ่นเล็บโค้ง
     d = nrm(A(*d)); up = A(*up); up = nrm(up - d * (up @ d)); x = np.cross(d, up)
@@ -285,10 +296,10 @@ def hair(skin):
     V, Q = C.mesh(1); v, f = reduce(V, Q, 800); put(v, f, 'hair_dk', 'hair', smooth=True, tag='hair')
     for m in (1, -1):
         strand([h(.085, .170, 2.488), h(.163, .150, 2.40), h(.182, .125, 2.24), h(.218, .17, 2.07), h(.262, .20, 1.93)], .036, 'head', mx=m, up=(1, .5, 0), ph=1)
-        strand([h(.120, .105, 2.508), h(.192, .065, 2.39), h(.212, .030, 2.23), h(.265, .03, 2.14), (.34, .24, 2.06), (.37, .33, 1.90)], .043, 'hair', mx=m, up=(1, .2, .3), ph=2.5)
-        strand([h(.110, .040, 2.532), h(.198, -.035, 2.41), h(.220, -.11, 2.23), top(.235, -.20), top(.27, -.32), back(.27, 1.92, .08)], .054, 'hair', mx=m, up=(1, 0, .4), ph=4)
+        strand([h(.120, .105, 2.508), h(.192, .065, 2.39), h(.212, .030, 2.23), h(.240, .03, 2.13), top(.27, .20, .04), (.29, .36, 1.90)], .043, 'hair', mx=m, up=(1, .2, .3), ph=2.5)
+        strand([h(.110, .040, 2.532), h(.198, -.035, 2.41), h(.220, -.11, 2.23), top(.22, -.20, .035), top(.23, -.32), back(.27, 1.92, .08)], .054, 'hair', mx=m, up=(1, 0, .4), ph=4)
         for i, (x0, x1, z1, r) in enumerate(((.050, .040, 1.84, .075), (.095, .150, 1.90, .072), (.140, .110, 1.98, .068), (.160, .230, 1.98, .062))):
-            strand([h(x0 * .8, -.06, 2.556), h(x0 * 1.4, -.20, 2.41), back(x0 * 1.6 + .02, 2.32, .09), back(x0 * 1.6 + .03, 2.20, .11), back((x0 + x1) * .7 + .02, 2.04, .11), back(x1, z1 + .16, .08), back(x1 * 1.04, z1, .06)], r, 'hair', mx=m, up=(0, -1, .5), ph=i * 2 + (m < 0), n=14)
+            strand([h(x0 * .8, -.06, 2.556), h(x0 * 1.05, -.20, 2.41), back(x0 * 1.1 + .02, 2.30, .09), back(x0 * 1.15 + .03, 2.19, .11), back((x0 + x1) * .7 + .02, 2.04, .11), back(x1, z1 + .16, .08), back(x1 * 1.04, z1, .06)], r, 'hair', mx=m, up=(0, -1, .5), ph=i * 2 + (m < 0), n=14)
         strand([h(.02, .09, 2.558), h(.11, .075, 2.528), h(.168, .045, 2.43), h(.19, -.04, 2.29)], .050, 'head', mx=m, up=(1, 0, 1), wave=0)
     strand([h(0, -.05, 2.562), h(0, -.22, 2.42), back(0, 2.33, .11), back(0, 2.20, .13), back(0, 2.08, .12), back(0, 1.95, .09), back(0, 1.82, .07)], .085, 'hair', up=(0, -1, .5), n=16)
 body_cache = None

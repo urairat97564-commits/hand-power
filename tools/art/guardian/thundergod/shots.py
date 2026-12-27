@@ -12,6 +12,9 @@ def load(lod='h'):
     bpy.ops.wm.open_mainfile(filepath=HD + '/thundergod.blend'); S = bpy.context.scene
     for n, l in (('thundergod_h', 'h'), ('hammer', 'h'), ('thundergod_l', 'l'), ('hammer_l', 'l')): o = bpy.data.objects[n]; o.hide_render = o.hide_viewport = l != lod
     bpy.data.objects['rig'].hide_render = True
+    rg = bpy.data.objects['rig']
+    if rg.animation_data: rg.animation_data.action = None      # ภาพนิ่งใช้ท่าพัก
+    for pb in rg.pose.bones: pb.matrix_basis.identity()
     w = bpy.data.worlds.new('w'); S.world = w; w.use_nodes = True; nt = w.node_tree; bg = nt.nodes['Background']; lp = nt.nodes.new('ShaderNodeLightPath'); mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.inputs[6].default_value = (.24, .22, .27, 1); mx.inputs[7].default_value = (.010, .009, .014, 1); nt.links.new(lp.outputs['Is Camera Ray'], mx.inputs[0]); nt.links.new(mx.outputs[2], bg.inputs[0])
     for r_, e, col in (((.85, 0, 2.6), 3.4, (1, .95, .90)), ((1.2, 0, 4.4), 1.7, (.75, .60, 1.)), ((1.0, 0, .5), 2.2, (.85, .88, 1))):
         l = bpy.data.lights.new('s', 'SUN'); l.energy = e; l.color = col; o = bpy.data.objects.new('s', l); o.rotation_euler = r_; S.collection.objects.link(o)

@@ -85,7 +85,7 @@ def low_mesh(h):
     if isinstance(lw, tuple):
         ix, lf = lw[1], lw[2]; return V[ix], tris(lf, ['skin'] * len(lf))[0]
     if lw is None:
-        fixed = dict(body=1450, head=450, hand=470, foot=200)
+        fixed = dict(body=1220, head=450, hand=470, foot=200)
         if p.tag in fixed: n = fixed[p.tag]
         elif p.tag in ('hair', 'beard') and len(F) > 300: n = int(len(F) * .14)
         elif p.tag == 'eye' and p.mat[0] == 'eye': n = 10
@@ -140,4 +140,6 @@ def hammer_split(rig):      # แยกค้อนเป็นวัตถุ�
         b = rig.data.bones['weapon']; n.parent = rig; n.parent_type = 'BONE'; n.parent_bone = 'weapon'; n.matrix_parent_inverse = (rig.matrix_world @ b.matrix_local @ Matrix.Translation((0, b.length, 0))).inverted()
         o.hide_viewport = hv; n.hide_viewport = n.hide_render = src.endswith('_l')
         print(name, 'tris', len(n.data.polygons), '·', src, len(o.data.polygons))
-M.save(HD + '/thundergod.blend', actions=hammer_split); print('done', round(time.time() - T0))
+import anim
+def finish(rig): hammer_split(rig); anim.build(rig)
+M.save(HD + '/thundergod.blend', actions=finish); print('done', round(time.time() - T0))

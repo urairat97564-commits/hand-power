@@ -80,17 +80,16 @@ def strap(pts, w, t, bone, mir=True, mat='leather', trim=True, n=20, lift=.008):
     if trim:
         for s in (-1, 1): sweep(P + B * w * s, N, B, [(-.006, -.014), (t + .010, -.010), (t + .010, .010), (-.006, .014)], bone, 'gold', mir, close=False)
     return P, N
-def wrapring(z, w, t, bone, mat, n=44, lift=.0, cy=-.05, mat_rim=None):      # ห่วงรอบลำตัวตามผิวจริง
-    P = []
-    for a in np.linspace(0, TAU, n, endpoint=False):
-        d = A(math.sin(a), math.cos(a), 0); q, _ = cast(A(0, cy, z), d)
-        P.append(q if q is not None else A(0, cy, z) + d * .3)
-    P = np.array(P); P[:, 2] = z
-    r = np.linalg.norm(P[:, :2] - (0, cy), axis=1); r = np.minimum(r, .60)
-    for _ in range(3): r = np.maximum(r, (np.roll(r, 1) + np.roll(r, -1)) / 2)
-    a = np.linspace(0, TAU, n, endpoint=False); N = np.stack([np.sin(a), np.cos(a), 0 * a], 1); C = A(0, cy, z) + N * (r + lift)[:, None]; Z = np.broadcast_to(A(0, 0, 1.), C.shape)
-    sweep(C, N, Z, [(-.02, -w / 2), (t, -w / 2), (t * 1.6, -w * .34), (t, -w * .24), (t, w * .24), (t * 1.6, w * .34), (t, w / 2), (-.02, w / 2)], bone, mat, False)
-    return C, N
+def wrapring(z, w, t, bone, mat, n=44, lift=.0, cy=-.05, mat_rim=None):      # สายคาดแนบตัว: วัดผิวทุกระดับความสูงของหน้าตัด (ไม่ลอยเป็นห่วง)
+    sec = [(-.012, -w / 2), (t, -w / 2), (t * 1.6, -w * .34), (t, -w * .24), (t, w * .24), (t * 1.6, w * .34), (t, w / 2), (-.012, w / 2)]
+    a = np.linspace(0, TAU, n, endpoint=False); N = np.stack([np.sin(a), np.cos(a), 0 * a], 1)
+    def radius(zz):
+        r = np.array([(lambda q: .3 if q is None else np.linalg.norm(q[:2] - (0, cy)))(cast(A(0, cy, zz), d)[0]) for d in N]); r = np.minimum(r, .60); return np.maximum(r, (np.roll(r, 1) + np.roll(r, -1)) / 2)
+    rows = {b: radius(z + b) for _, b in sec}
+    P = np.stack([A(0, cy, z + b) + N * (rows[b] + lift + a_)[:, None] for a_, b in sec], 1); V, F = ring_mesh(P, True); p = closed(V, F, mat, bone, False)
+    arc = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P[:, 1], axis=0), axis=1))]; m = len(sec); p.st = np.stack([np.repeat(arc, m), np.tile([2 * b / w for _, b in sec], n)], 1)
+    rs = range(0, n, 4); ix = [i * m + j for i in rs for j in (0, 1, 6, 7)]; nr = len(rs); lf = [[i * 4 + j, i * 4 + (j + 1) % 4, ((i + 1) % nr) * 4 + (j + 1) % 4, ((i + 1) % nr) * 4 + j] for i in range(nr) for j in range(4)]; lv = np.asarray(V)[ix]; p.low = ('sub', ix, vol(lv - lv.mean(0), lf))
+    return A(0, cy, z) + N * (rows[w * .24] + lift)[:, None], N
 # ---------- มงกุฎ: หนามกรวยเรียวมีสัน ----------
 CZ = 2.505
 def fluted(base, d, L, w, bone, mir=False, k=8):      # กรวยเรียว 4 สัน
@@ -168,6 +167,8 @@ def bracers():
     V, Fc = ring_mesh(P, False); V2, _ = ring_mesh(F(ts[0]) + (P - F(ts[0])) , False)
     Fc = vol(V - V.mean(0), Fc + [list(range(20))[::-1], [100 + j for j in range(20)]]); put(V, Fc, 'armor', 'twist.R', tag='gold')
     band(F(.43), ax, .186, .186, .095, .024, 'elbow.R'); band(F(.93), ax, .208, .208, .115, .027, 'twist.R'); band(F(.68), ax, .178, .178, .035, .014, 'twist.R', rim=False)
+    th = np.linspace(0, TAU, 20, endpoint=False); e = np.cos(th)[:, None] * R[:, 0] + np.sin(th)[:, None] * R[:, 1]      # แผ่นปิดปากปลอก (ไม่เห็นช่องรอบข้อมือ)
+    Vc, Fk = ring_mesh(np.stack([F(t) + e * r for t, r in ((.955, .200), (.995, .140), (.965, .075))]), False); put(Vc, [f if np.cross(Vc[f[1]] - Vc[f[0]], Vc[f[2]] - Vc[f[0]]) @ ax > 0 else f[::-1] for f in Fk], 'leather', 'twist.R', tag='gold', low=1.0)
     for d0, L, w in (((1, .15, 0), .17, .046), ((.75, -.65, 0), .16, .042), ((.1, -1, 0), .12, .036), ((.7, .7, 0), .09, .030)):
         n = nrm(A(*d0) - ax * (A(*d0) @ ax)); spike(F(.46) + n * .17, n * .85 - ax * .65, L, w, 'elbow.R', flat=.5)
         spike(F(.90) + n * .195, n * .9 - ax * .4, L * .62, w * .8, 'twist.R', flat=.5)
@@ -223,7 +224,7 @@ def harness():
             filigree([(s_ * (a[0] + (c[0] - a[0]) * t), a[1] + (c[1] - a[1]) * t) for t in np.linspace(0, 1, 4)], front=False, r=.018, off=.058)
 # ---------- เข็มขัด ----------
 def belt():
-    C, N = wrapring(BELT_Z, .125, .030, 'hips', 'gold', lift=.012)
+    C, N = wrapring(BELT_Z, .120, .022, 'hips', 'gold', lift=.006)
     wrapring(BELT_Z - .085, .085, .014, 'hips', 'leather', lift=.004); wrapring(BELT_Z + .075, .060, .012, 'hips', 'leather', lift=.002)
     f = C[0]      # กลางหน้า
     c = A(0, f[1] + .055, BELT_Z - .005)
@@ -246,7 +247,7 @@ def shins():
     P = np.stack([ANK + (KNE - ANK) * t + (np.cos(th)[:, None] * R[:, 0] + np.sin(th)[:, None] * R[:, 1]) * r + R[:, 1] * (-.012 if t > .3 else 0) for t, r in zip(ts, rr)]); V, F = ring_mesh(P, False); closed(V, F + [list(range(20))[::-1], [80 + j for j in range(20)]], 'armor', 'shin.R')
     for t, r, w in ((.13, .158, .10), (.76, .192, .07)): band(ANK + (KNE - ANK) * t, ax, r, r, w, .018, 'shin.R')
     Rm = look_R((0, 1, .08), (0, 0, 1)); Rm = np.stack([-Rm[:, 0], Rm[:, 1], Rm[:, 2]], 1)
-    plate([(-.075, -.22), (0, -.29), (.075, -.22), (.105, .10), (0, .17), (-.105, .10)], ANK + (KNE - ANK) * .48 + A(0, .205, 0), Rm, .035, 'armor', 'shin.R')
+    plate([(-.075, -.142), (0, -.182), (.075, -.142), (.105, .10), (0, .17), (-.105, .10)], ANK + (KNE - ANK) * .48 + A(0, .205, 0), Rm, .035, 'armor', 'shin.R')
     K = KNE + A(0, .215, .0)
     plate([(0, -.20), (.10, -.06), (.135, .09), (0, .16), (-.135, .09), (-.10, -.06)], K, Rm, .060, 'gold', 'shin.R', rim=.018)
     gem(K + A(0, .072, .01), (0, 1, .1), .040, .060, 'shin.R')
