@@ -47,6 +47,23 @@ def rock(c, h, bone, R=None, seed=0, jit=.09, bev=.034, sq=3.3, mir=True, mat='r
     V = place(poly(N, d)); V2, F, M = finish(V, min(bev, h.min() * .38), mat, emat)
     Lq = place(poly(N[:8], d[:8] * .94)); lv, lf, _ = finish(Lq, 0, mat, emat)
     return put(V2, F, M, bone, mir=mir, tag=tag, low=(lv, lf))
+def block(c, h, bone, R=None, seed=0, p=3.4, n=4, taper=0., emat='edge'):      # ก้อนมนยาว (นิ้ว ฝ่ามือ): กล่องมน สลักบิดนิดเดียว
+    rng = np.random.default_rng(seed + 31); h = A(*h); R = np.eye(3) if R is None else R
+    def shape(n):
+        g = np.linspace(-1, 1, n + 1); g = np.sign(g) * np.abs(g) ** .8; V, F = [], []
+        for ax in range(3):
+            for s in (-1, 1):
+                o = len(V); i1, i2 = (ax + 1) % 3, (ax + 2) % 3
+                for u in g:
+                    for v in g: q = np.zeros(3); q[ax] = s; q[i1] = u; q[i2] = v; V.append(q)
+                for i in range(n):
+                    for j in range(n): a = o + i * (n + 1) + j; f = [a, a + n + 1, a + n + 2, a + 1]; F.append(f if s > 0 else f[::-1])
+        V = np.array(V); _, ix, inv = np.unique(np.round(V, 5), axis=0, return_index=True, return_inverse=True); V = V[ix]; F = [[int(inv.ravel()[i]) for i in f] for f in F]
+        V = V / ((np.abs(V) ** p).sum(1) ** (1 / p))[:, None]; return V, F
+    def place(V): return (V * h * (1 + taper * V[:, 2:3] * A(1, 1, 0))) @ R.T + A(*c)
+    V, F = shape(n); V = V * (1 + rng.uniform(-.045, .045, (len(V), 1))); lv, lf = shape(1); lv = lv * 1.18
+    corner = (np.sort(np.abs(V / np.abs(V).max(1, keepdims=True)), axis=1)[:, 1] > .72); M = [emat if sum(corner[i] for i in f) >= 3 else 'rock' for f in F]
+    return put(place(V), F, M, bone, smooth=True, tag='rock', low=(place(lv), lf))
 def limb(a, b, r0, r1, bands, bone, seed, gap=.008, depth=.42, sq=3.3):      # ปลอกก้อนหินรอบแท่งแขนขา (กว้างแคบต่างกัน)
     a, b = A(*a), A(*b); ax = b - a; L = np.linalg.norm(ax); ax /= L; X = nrm(np.cross(A(0, 1, 0), ax)); Y = np.cross(ax, X); rng = np.random.default_rng(seed)
     for j, (t0, t1, k, ph) in enumerate(bands):
@@ -93,24 +110,23 @@ def legs():
     rock((.98, -.06, .17), (.12, .21, .16), 'foot.R', R=euler(0, 14, -10), seed=57, floor=True, sq=2.6)
     rock((.37, -.06, .16), (.10, .19, .14), 'foot.R', R=euler(0, -12, -6), seed=58, floor=True, sq=2.6)
 # ---------- มือ: ฝ่ามือ + 4 นิ้ว x 3 ท่อน + หัวแม่มือ (กำหลวม) ----------
-HU = nrm(A(.04, .10, -1.)); HPn = nrm(A(-.90, -.40, 0) - HU * (A(-.90, -.40, 0) @ HU)); HS = np.cross(HU, HPn)      # ลงนิ้ว · ฝ่ามือ · ไปทางนิ้วชี้
+HU = nrm(A(.04, .10, -1.)); HPn = nrm(A(-.97, -.22, 0) - HU * (A(-.97, -.22, 0) @ HU)); HS = np.cross(HU, HPn)      # ลงนิ้ว · ฝ่ามือ · ไปทางนิ้วชี้
 HSC = 1.15
 def hp(u, s, p): return WRI + (HU * u + HS * s + HPn * p) * HSC
-def seg(a, b, w, t, bone, seed):      # ท่อนนิ้วมน จากข้อ a ถึง b (พิกัดมือ)
+def seg(a, b, w, t, bone, seed, gap=.012):      # ท่อนนิ้วยาวมน เว้นร่องระหว่างข้อ
     a, b = hp(*a), hp(*b); ax = b - a; L = np.linalg.norm(ax); ax /= L; X = nrm(HS - ax * (HS @ ax)); Y = np.cross(ax, X)
-    rock((a + b) / 2, (w * HSC, t * HSC, L / 2 + .018), bone, R=np.stack([X, Y, ax], 1), seed=seed, jit=.02, bev=.036, sq=2.7, chip=0)
+    block((a + b) / 2, (w * HSC, t * HSC, L / 2 - gap + .014), bone, R=np.stack([X, Y, ax], 1), seed=seed)
 FINGERS = []
 def hands():
     R = np.stack([HS, HPn, HU], 1)
-    rock(hp(.155, -.01, -.005), (.29 * HSC, .14 * HSC, .175 * HSC), 'wrist.R', R=R, seed=60, sq=3.2)      # ฝ่ามือ
-    for i, (s, u) in enumerate(((.155, .165), (-.135, .145))):      # แผ่นหลังมือ 2 แผ่น
-        rock(hp(u, s, -.12), (.158, .095, .17), 'wrist.R', R=R, seed=61 + i, sq=2.7)
-    for i, (s, l) in enumerate(((.232, 1.0), (.077, 1.07), (-.080, 1.02), (-.228, .88))):
-        nm = ('index', 'mid', 'ring', 'ring')[i]; K0 = (.34, s, -.085); K1 = (.34 + .175 * l, s * 1.03, -.050); K2 = (.34 + .165 * l, s * 1.02, .130 * l); K3 = (.34 + .005, s, .130 * l); w = .068 if i < 3 else .060
-        seg(K0, K1, w, .088, nm + '1.R', 70 + i); seg(K1, K2, w * .92, .074, nm + '2.R', 80 + i); seg(K2, K3, w * .80, .056, nm + '3.R', 90 + i)
-        rock(hp(.335, s, -.11), (w * 1.12 * HSC, .092, .084), 'wrist.R', R=R, seed=65 + i, sq=2.3, jit=.03, chip=0)      # สันข้อนิ้วโต
+    block(hp(.140, -.004, -.050), (.305 * HSC, .112 * HSC, .165 * HSC), 'wrist.R', R=R, seed=60, p=4., n=6, taper=.06)      # หลังมือก้อนเดียว
+    block(hp(.170, -.01, .060), (.255 * HSC, .070 * HSC, .135 * HSC), 'wrist.R', R=R, seed=62)      # ฝ่ามือ
+    for i, (s, l) in enumerate(((.232, .97), (.078, 1.06), (-.078, 1.02), (-.232, .88))):
+        nm = ('index', 'mid', 'ring', 'ring')[i]; K0 = (.305, s, -.095); K1 = (.305 + .205 * l, s * 1.02, -.085); K2 = (.305 + .320 * l, s * 1.01, .045); K3 = (.305 + .270 * l, s, .190 * l); w = .061 if i < 3 else .055
+        seg(K0, K1, w, .083, nm + '1.R', 70 + i); seg(K1, K2, w * .97, .075, nm + '2.R', 80 + i); seg(K2, K3, w * .92, .064, nm + '3.R', 90 + i)
+        block(hp(.296, s, -.135), (w * 1.04 * HSC, .072, .078), 'wrist.R', R=R, seed=65 + i, p=2.6)      # สันข้อนิ้ว 4 ก้อน
         FINGERS.append((K0, K1, K2, K3))
-    T0, T1, T2, T3 = (.09, .235, .03), (.27, .345, .11), (.42, .27, .20), (.47, .10, .23); seg(T0, T1, .105, .100, 'thumb1.R', 95); seg(T1, T2, .092, .088, 'thumb2.R', 96); seg(T2, T3, .074, .070, 'thumb3.R', 97)
+    T0, T1, T2, T3 = (.06, .290, .00), (.290, .395, .105), (.490, .265, .180), (.53, .15, .19); seg(T0, T1, .095, .098, 'thumb1.R', 95); seg(T1, T2, .082, .084, 'thumb2.R', 96, gap=.006)
     FINGERS.append((T0, T1, T2, T3))
 # ---------- แกนในต่อเนื่อง (ลาวาใต้รอยแยก) ----------
 def dist(L, P):
@@ -124,7 +140,7 @@ def core():
     T.bone((0, 0, 2.5), (0, .12, 2.76), .24, .15, .10); T.bone((0, -.04, 2.56), (.72, -.02, 2.38), .22, .20, .10)
     R.chain([SHO, ELB, WRI], [.245, .215, .24], .05); R.bone(ELB + (WRI - ELB) * .25, ELB + (WRI - ELB) * .78, .235, .275, .08); R.ell(hp(.19, 0, .0), (.14, .14, .14), .05)
     for n, K in enumerate(FINGERS):
-        for i in range(3): R.bone(hp(*K[i]), hp(*K[i + 1]), .052, .046, .03)
+        for i in range(3): R.bone(hp(*K[i]), hp(*K[i + 1]), .036, .032, .02)
     L.chain([HIP, KNE, ANK, A(.65, .01, .22)], [.242, .218, .25, .18], .05); L.bone((.65, -.2, .15), (.70, .30, .13), .12, .11, .05); L.ell((.20, 0, 1.40), (.27, .28, .20), .08)
     CORE.clear()
     for nm, C, n in (('torso', T, 1500), ('arm', R, 1300), ('leg', L, 900)):
@@ -140,6 +156,7 @@ def stone_tri(pts, mat, bone, bev=.006, mir=True, emat=None):
     V, F, M = finish(A(*pts) if False else np.array(pts, float), bev, mat, emat or mat); return put(V, F, M, bone, mir=mir, tag='head')
 def head():
     V, Q = headclay().mesh(2); v, f = reduce(V, Q, 1300); put(v, f, 'face', 'head', tag='head')
+    rock((0, .355, 2.705), (.125, .075, .075), 'jaw', seed=115, mat='face', emat='face', mir=False, tag='head', chip=0)      # หินปิดหลังหนวด
     # จมูกเหลี่ยม
     stone_tri([(-.028, .36, 2.905), (.028, .36, 2.905), (-.075, .39, 2.755), (.075, .39, 2.755), (-.038, .545, 2.772), (.038, .545, 2.772), (0, .555, 2.81), (0, .41, 2.73), (-.022, .415, 2.89), (.022, .415, 2.89)], 'face', 'head', .008, mir=False, emat='faceedge')
     # คิ้วหนักขมวด: หัวคิ้วต่ำ หางเชิด
@@ -178,7 +195,11 @@ def beard():
         for i, (a, b, c, r) in enumerate((((.175, .22, 2.99), (.29, .22, 2.84), (.29, .25, 2.46), .060), ((.19, .10, 3.00), (.33, .06, 2.80), (.31, .05, 2.45), .068), ((.15, -.03, 3.01), (.27, -.14, 2.80), (.25, -.13, 2.42), .070), ((.06, -.08, 3.02), (.09, -.23, 2.82), (.10, -.21, 2.42), .075), ((.185, .16, 2.98), (.30, .14, 2.80), (.29, .16, 2.44), .062), ((.175, .04, 3.00), (.31, -.05, 2.80), (.29, -.04, 2.42), .066), ((.11, -.06, 3.01), (.18, -.20, 2.80), (.18, -.18, 2.40), .072), ((.02, -.09, 3.02), (.02, -.24, 2.80), (.03, -.22, 2.38), .070))):
             strand([a, b, c], r * 1.3, 'hair', n=9, ph=i, mat='mous', mx=m, flat=.55, sg=9)
 HPIV, HK, BK = A(0, .17, 2.70), 1.15, A(1.38, 1.14, 1.12)
+LONG = 1.17      # เครายาวขึ้น (ไม่รวมผม หนวด)
 def build():
     OUT.clear(); FINGERS.clear(); reset(); torso(); arms(); legs(); hands(); core(); n = len(OUT); head(); m = len(OUT); beard()
-    for i, p in enumerate(OUT[n:], n): k = HK if i < m else BK; p.V = HPIV + (p.V - HPIV) * k; p.low = None if p.low is None else (HPIV + (p.low[0] - HPIV) * k, p.low[1])
+    for i, p in enumerate(OUT[n:], n): k = HK if i < m else (BK * A(1, 1, LONG) if p.bone.startswith('beard') else BK); p.V = HPIV + (p.V - HPIV) * k; p.low = None if p.low is None else (HPIV + (p.low[0] - HPIV) * k, p.low[1])
+    for p in OUT[m:]:
+        if p.bone.startswith('beard'):
+            fwd = lambda V: V + A(0, 1., 0) * (.085 * np.clip((2.55 - V[:, 2]) / .45, 0, 1))[:, None]; p.V = fwd(p.V); p.low = None if p.low is None else (fwd(p.low[0]), p.low[1])
     return list(OUT)

@@ -20,7 +20,7 @@
 | 2 | `leviathan` | มังกรทะเล (น้ำ) | ภาพ Leviathan 3 ภาพ | เสร็จ: `tools/art/guardian/leviathan/leviathan.blend` (อ่าน `NOTES.md` ข้างไฟล์) |
 | 3 | `tiger` | พยัคฆ์ขาวปีกวายุ (ลม) | ภาพ 2 + วิดีโอ | เสร็จ: `tools/art/guardian/tiger/tiger.blend` (อ่าน `NOTES.md` ข้างไฟล์) |
 | 4 | `phoenix` | หงส์น้ำแข็ง (น้ำแข็ง) | ภาพ 1 + วิดีโอ | เสร็จ: `tools/art/guardian/phoenix/phoenix.blend` (อ่าน `NOTES.md` ข้างไฟล์) |
-| 5 | `earthking` | ราชาแห่งธรณี (ดิน) | ภาพ 1 + วิดีโอ | รอทำ |
+| 5 | `earthking` | ราชาแห่งธรณี (ดิน) | ภาพ 1 + วิดีโอ | เสร็จ: `tools/art/guardian/earthking/earthking.blend` (อ่าน `NOTES.md` ข้างไฟล์) |
 | 6 | `thundergod` | เทพเจ้าสายฟ้า (สายฟ้า) | ภาพ 1 + วิดีโอ | รอทำ |
 | 7 | `cosmic` | ผู้ครองจักรวาล (พลังงาน) | ภาพ 2 + วิดีโอ | รอทำ |
 

@@ -22,7 +22,7 @@ def shot(az, el, t, size, w, h, ortho=True):
 def stage():
     load(); R = Image.new('RGB', (1600, 940), BG)
     for i, (az, el) in enumerate(((90, 3), (180, 3), (270, 3), (58, 10))): R.paste(shot(az, el, (0, -.05, 1.84), 4.0, 400, 470), (i * 400, 0))
-    R.paste(shot(78, 0, (0, .5, 2.92), 1.55, 520, 470), (0, 470)); R.paste(shot(40, 4, (1.20, .18, 1.48), 1.35, 520, 470), (520, 470)); R.paste(shot(68, -6, (0, 0, 1.9), 7.6, 400, 470, False), (1040, 470))
+    R.paste(shot(78, 0, (0, .5, 2.92), 1.55, 520, 470), (0, 470)); R.paste(shot(48, 8, (1.20, .18, 1.45), 1.35, 520, 470), (520, 470)); R.paste(shot(68, -6, (0, 0, 1.9), 7.6, 400, 470, False), (1040, 470))
     tiny = shot(90, 0, (0, 0, 1.8), 4.0, 140, 140); R.paste(tiny, (1450, 600)); R.paste(tiny.resize((70, 70), Image.LANCZOS), (1490, 760)); R.save(OUT + '/stage2.png')
     ref = os.environ.get('REF')
     if ref:
@@ -32,6 +32,10 @@ def close():      # ภาพใกล้ตรวจรอยโหว่
     V = ((5, 0, (0, .5, 2.9), 1.3), (90, -35, (0, .6, 2.6), 1.4), (135, 5, (0, -.2, 2.75), 1.6), (30, -5, (.75, .1, 2.2), 1.2), (90, -55, (0, 0, 1.6), 2.0), (10, -10, (1.25, .2, 1.35), 1.2), (120, 15, (.7, .2, .4), 1.4), (215, 25, (0, -.8, 2.6), 1.9))
     for i, (az, el, t, sz) in enumerate(V): R.paste(shot(az, el, t, sz, 400, 500), (i % 4 * 400, i // 4 * 500))
     R.save(OUT + '/close.png')
+def hand():      # กำปั้นขวา 4 มุม
+    load(); R = Image.new('RGB', (1600, 450), BG)
+    for i, (az, el) in enumerate(((90, 0), (45, 10), (0, 5), (140, 0))): R.paste(shot(az, el, (1.25, .12, 1.40), 1.1, 400, 450), (i * 400, 0))
+    R.save(OUT + '/hand.png')
 def low():
     load('l'); R = Image.new('RGB', (1600, 470), BG)
     for i, (az, el) in enumerate(((90, 3), (270, 3), (58, 10))): R.paste(shot(az, el, (0, -.05, 1.84), 4.0, 440, 470), (i * 440, 0))
@@ -69,4 +73,4 @@ def pose():
         for j, (az, el) in enumerate(V): R.paste(shot(az, el, t, sz, 400, 470), (i * 400, j * 470))
     R.save(OUT + '/pose.png')
 if __name__ == '__main__':
-    for k in sys.argv[1:] or ['stage', 'pose', 'low', 'close']: dict(stage=stage, pose=pose, low=low, close=close)[k]()
+    for k in sys.argv[1:] or ['stage', 'pose', 'low', 'close']: dict(stage=stage, pose=pose, low=low, close=close, hand=hand)[k]()

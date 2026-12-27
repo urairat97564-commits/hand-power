@@ -63,7 +63,7 @@ def crown():
         for s in ((1,) if deg == 0 else (1, -1)):
             p, o = at(deg * s, -.004, 1.09); gem(p, o, .036 if deg == 0 else .026, .042 if deg == 0 else .030, 'head', mir=False)
 # ---------- รัศมีวงแหวนหลังศีรษะ ----------
-HC, HR = A(0, -.93, 2.75), .615
+HC, HR = A(0, -.81, 2.75), .615
 def halo():
     n0 = len(OUT); th = np.linspace(0, TAU, 56, endpoint=False); N = np.stack([np.sin(th), 0 * th, np.cos(th)], 1); Y = np.broadcast_to(A(0, 1., 0), N.shape)
     sweep(HC + N * HR, N, Y, [(-.082, -.028), (-.070, -.052), (-.050, -.062), (.050, -.062), (.070, -.052), (.082, -.028), (.082, .028), (.070, .052), (.050, .062), (.030, .045), (-.030, .045), (-.050, .062), (-.070, .052), (-.082, .028)], 'halo', 'gold', False, ta=True)
@@ -77,7 +77,7 @@ def halo():
         a = TAU * (i + .5) / 8; d = A(math.sin(a), 0, math.cos(a)); rod([HC + d * (HR - .165), HC + d * (HR - .11), HC + d * (HR - .06)], .018, 'halo', mir=False, n=2, sg=6)
     R = euler(20, 0, 0)
     for p in OUT[n0:]: p.V = (p.V - HC) @ R.T + HC; p.low = None if p.low is None else ((p.low[0] - HC) @ R.T + HC, p.low[1]); p.free = True
-    n1 = len(OUT); rod([(.15, -.73, 2.18), (.17, -.66, 2.20), (.20, -.54, 2.30)], .036, 'halo', n=6, sg=6)
+    n1 = len(OUT); rod([(.15, -.62, 2.18), (.17, -.56, 2.20), (.20, -.46, 2.30)], .036, 'halo', n=6, sg=6)
     for p in OUT[n1:]: p.free = True
 # ---------- เกราะไหล่ซ้อนชั้น ----------
 def cap(c, R, r, lat0, bone, mat='armor', nu=14, nv=5, th=.045):      # โดมครึ่งทรงรี คืนเส้นขอบ
@@ -104,7 +104,7 @@ def pauldrons():
     for d, L, w in (((.20, 0, 1), .36, .095), ((.85, .05, .55), .30, .085), ((.55, -.65, .55), .26, .075)):
         q, n = surf(d, .97); cone(q, nrm(n * .8 + A(.12, 0, .55)), L, w, b)
 # ---------- โซ่ เหรียญ ----------
-MED = A(0, .575, 1.965)
+MED = A(0, .575, 1.885)
 def link(c, t, n, a, w, r, bone, mir):
     t = nrm(t); n = nrm(n - t * (n @ t)); s = np.cross(t, n); th = np.linspace(0, TAU, 9, endpoint=False); C = c + np.outer(np.cos(th) * a, t) + np.outer(np.sin(th) * w, s); N = nrm(np.outer(np.cos(th) / a, t) + np.outer(np.sin(th) / w, s)); sweep(C, N, np.broadcast_to(n, C.shape), [(r, 0), (0, r), (-r, 0), (0, -r)], bone, 'gold', mir)
 def strip(C, N, Bn, sec, bone):      # แผ่นทองตามเส้น หน้าตัดเปลี่ยนความกว้างได้
@@ -112,7 +112,7 @@ def strip(C, N, Bn, sec, bone):      # แผ่นทองตามเส้�
     arc = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]; st = np.stack([np.repeat(arc, m), (sec[:, :, 1] / np.abs(sec[:, :, 1]).max(1, keepdims=True)).ravel()], 1); LV, LF = ring_mesh(P[[0, 3, 6]][:, [0, 1, 6, 7]], None, False)
     put(V, vol(V - V.mean(0), F), 'gold', bone, tag='gold', st=st, low=(LV, vol(LV - LV.mean(0), LF)))
 def chain():
-    P = [(.78, .36, 2.52), (.60, .52, 2.26), (.36, .575, 2.02), (.13, .575, 1.975)]
+    P = [(.78, .36, 2.52), (.60, .52, 2.26), (.36, .575, 2.02), (.13, .575, 1.895)]
     for k, (t0, t1, w) in enumerate(((.00, .36, .082), (.31, .68, .095), (.63, 1.0, .108))):      # แผ่นทองซ้อน 3 ชั้น
         t = np.linspace(t0, t1, 7); C = bez(P, t) + A(0, .012 * k, 0); T = nrm(np.gradient(C, axis=0)); N = nrm(A(0, 1, 0) - T * T[:, 1:2]); Bn = np.cross(T, N); f = 1 - .30 * np.abs(np.linspace(-1, 1, 7)) ** 3
         sec = np.array([[(-.02, -w), (.022, -w), (.040, -w * .78), (.020, -w * .62), (.020, w * .62), (.040, w * .78), (.022, w), (-.02, w)]]).repeat(7, 0); sec[:, :, 1] *= f[:, None]
@@ -151,9 +151,11 @@ def blade(pts, w, t, bone, mat='gold', mir=False):      # แผ่นยาว�
     V = []
     for y, z, k in pts: V += [(k * w, y, z), (0, y + t, z), (-k * w, y, z), (0, y - t, z)]
     n = len(pts); F = [[i * 4 + j, i * 4 + (j + 1) % 4, (i + 1) * 4 + (j + 1) % 4, (i + 1) * 4 + j] for i in range(n - 1) for j in range(4)] + [[3, 2, 1, 0], [(n - 1) * 4 + j for j in range(4)]]; V = np.array(V, float); put(V, vol(V - V.mean(0), F), mat, bone, mir=mir, tag='gold')
+    for s in (-1, 1):      # ขอบทอง
+        for i in range(n - 1): a, b = pts[i], pts[i + 1]; rod([(s * a[2] * w, a[0], a[1]), (s * (a[2] + b[2]) * w / 2, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2), (s * b[2] * w, b[0], b[1])], .019, bone, mir=False, n=2, sg=5)
 def backblade():
-    blade([(-.44, 1.60, .55), (-.50, 1.46, .95), (-.52, 1.30, .62), (-.54, .95, .80), (-.55, .66, .55), (-.55, .36, .03)], .14, .040, 'blade1')
-    rod([(0, -.56, 1.55), (0, -.595, 1.0), (0, -.585, .55)], .016, 'blade1', mir=False, n=8, sg=5, mat='glow')
+    blade([(-.44, 1.60, .55), (-.50, 1.46, .95), (-.52, 1.30, .62), (-.54, .95, .80), (-.55, .66, .55), (-.55, .36, .03)], .14, .040, 'blade1', mat='armor')
+    rod([(0, -.56, 1.55), (0, -.595, 1.0), (0, -.585, .55)], .020, 'blade1', mir=False, n=8, sg=5)
     rod([(.02, -.49, 1.50), (.14, -.51, 1.54), (.24, -.47, 1.66)], .028, 'blade1', n=8)
     rod([(0, -.45, 1.55), (0, -.46, 1.95), (0, -.50, 2.10)], .030, 'chest', mir=False, n=8); gem((0, -.53, 1.50), (0, -1, 0), .06, .08, 'blade1', mir=False)
 def backblade_():
