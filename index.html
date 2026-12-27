@@ -72,7 +72,7 @@ body.intro #tiB,body.intro #tiF{display:block}
 #logo b{position:absolute;left:50%;top:85.4%;width:4.7%;height:6%;transform:translate(-50%,-50%);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:linear-gradient(135deg,#fff 12%,var(--acc) 46%,#12082c)}
 .tSub{margin:0;font:800 clamp(9px,calc(var(--lw)*.0285),17px)/1.2 Cinzel,Georgia,serif;letter-spacing:.3em;text-indent:.3em;text-transform:uppercase;white-space:nowrap;color:#ffe6ac;text-shadow:0 1px 2px #1a0d05,0 0 5px rgba(20,8,30,.8),0 0 14px rgba(255,180,80,.55)}
 .tM .g3{position:fixed;right:max(14px,env(safe-area-inset-right));top:72px;width:min(340px,40vw);margin:0;background:rgba(30,16,34,.9)}
-#startRow{width:100%;display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:dense;gap:clamp(5px,1.05vh,10px)}.mi.go,.mi.vs{grid-column:1/-1}
+#startRow{width:100%;display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:dense;gap:clamp(5px,1.05vh,10px)}.mi.go{grid-column:1/-1}#startRow [hidden]{display:none}#startRow:has(>#startSolo[hidden]) .vs{grid-column:1/-1}
 .ic2{flex:none;display:grid;place-items:center;width:clamp(30px,4.7vh,42px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 34% 24%,rgba(255,255,255,.35),transparent 34%),radial-gradient(circle at 50% 30%,#5a3fae,#1b1046 78%) padding-box,var(--ring) border-box;border:2.5px solid transparent;box-shadow:0 0 0 1.2px #3a2208,0 2px 6px rgba(0,0,0,.5)}
 .ic2 svg{width:62%;height:62%;fill:none;stroke:#fff0c8;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
 .mi{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:clamp(42px,6.3vh,60px);padding:4px 14px 4px 7px;text-align:start;color:#fff3d6;font:600 clamp(15px,2.05vh,19px)/1.2 Kanit,system-ui,sans-serif;border:solid;border-width:1px 0;border-radius:0;border-image:linear-gradient(90deg,var(--g2),rgba(234,194,108,.4) 65%,transparent) 1;background:linear-gradient(90deg,rgba(30,18,72,.9),rgba(30,18,72,.62) 62%,rgba(30,18,72,.12));text-shadow:0 1px 3px rgba(0,0,0,.7);transition:transform .18s,background .18s}
@@ -129,7 +129,7 @@ body.tsub #tMenu{visibility:hidden}#intro:has(#status:not(:empty)) .tSub{display
 @media(max-height:520px) and (orientation:landscape){
   .tM{--lw:min(36vw,53vh);width:min(50vw,430px);margin-left:max(14px,env(safe-area-inset-left));gap:5px;padding:4px 0 7px}
   .tSub{display:none}
-  #startRow{grid-template-columns:repeat(6,1fr);gap:5px}.mi{grid-column:span 2}.mi.vs,#goDuel{grid-column:span 3}
+  #startRow{grid-template-columns:repeat(6,1fr);gap:5px}.mi{grid-column:span 2}
   .mi{min-height:38px;gap:7px;padding:2px 6px 2px 4px;font-size:14px}.mi small{display:none}.mi .ic2{width:29px;border-width:2px}
   .mi.go{grid-column:1/-1;min-height:46px;font-size:18px}
   .gem{width:36px}#tiEn{font-size:13px}.tE{margin-top:3px}
@@ -210,6 +210,17 @@ body.cen #hint{visibility:hidden}
 #tgE{display:flex;align-items:center;gap:7px;padding-inline-end:5px;font:600 15px/1 Kanit,system-ui,sans-serif;color:#fff3d6}
 #tgt button,#pet button{display:flex;align-items:center;gap:5px;min-height:38px;padding:0 13px 0 9px;border-radius:99px;font-size:15px;touch-action:manipulation}
 #tgt button[hidden]{display:none}
+#gChal{background:var(--gold);color:#2a1504;border-color:#5c3809;font-weight:700}
+#wPill{position:fixed;z-index:2;left:50%;top:8px;transform:translateX(-50%);pointer-events:none;white-space:nowrap;padding:3px 14px;border-radius:99px;font:600 13px/1.6 Kanit,sans-serif;color:#fff3d6;background:rgba(16,10,40,.78);box-shadow:inset 0 0 0 1px rgba(234,194,108,.6)}
+#wPill.off{color:#cfc4ea}
+#wPill[hidden],#wAsk[hidden],#wAsk .row [hidden]{display:none}
+#wAsk{position:fixed;z-index:6;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(340px,92vw);box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 14px 12px;border-radius:18px;text-align:center;color:#fff3d6;background:linear-gradient(180deg,rgba(42,27,92,.96),rgba(16,10,40,.96));box-shadow:inset 0 0 0 1.5px rgba(234,194,108,.8),0 10px 30px rgba(4,2,18,.6)}
+#wAsk b{font:700 19px/1.35 Kanit,sans-serif}#wAsk span{font-size:14px;color:#cfc4ea}#wAsk small{font-size:12px;color:#cfc4ea}
+#wAsk .row{display:flex;gap:10px;width:100%;margin-top:8px}#wAsk .row button{flex:1;min-height:46px;font-size:17px}
+@media(max-width:700px){#wPill{top:calc(var(--hb,60px) + 4px)}}
+#vit.wld{grid-template-columns:minmax(0,1fr);width:min(340px,calc(100vw - 34px))}#vit.wld>.hp2,#vit.wld>span,#vit.wld #vOrb{display:none}#vit.wld .mp2 .vb span{padding-left:0}
+@media(max-width:700px) and (max-height:520px){#startRow .mi:not(.go) .ic2{display:none}}
+#prof.wld .pfB,#prof.wld .pfI .row{display:none}
 #tgt button svg,#pet button svg,#prof .row svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
 #gLock.on,#pfLock.on{background:var(--gold);color:#2a1504;border-color:#5c3809}
 @media(max-height:420px){#tgt,#pet{gap:5px;padding:4px}:is(#tgt,#pet) button{min-height:36px;font-size:14px;padding:0 11px 0 8px}.eG{width:30px}#tgE{font-size:14px}}
@@ -774,8 +785,11 @@ body:has(#dGuard:not([hidden])) #jump{bottom:calc(var(--vb,84px) + 152px)}
 <div id="tgt" role="group" aria-label="คู่ต่อสู้" hidden>
   <span id="tgE"></span>
   <button id="gLock" type="button"></button>
+  <button id="gChal" type="button" hidden><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 4l13 14M24 4L11 18M7 15l6 6M21 15l-6 6M4 24l4-4M24 24l-4-4"/></svg>ขอท้าสู้</button>
   <button id="gProf" type="button"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 4.500a4.600 4.600 0 1 0 .1 0M5 24c0-6 3.800-8.700 9-8.700s9 2.700 9 8.700"/></svg>โปรไฟล์</button>
 </div>
+<div id="wPill" role="status" hidden></div>
+<section id="wAsk" role="alertdialog" aria-labelledby="wAskH" hidden><b id="wAskH"></b><span id="wAskS"></span><small id="wAskT"></small><div class="row"><button id="wYes" type="button" class="go">รับคำท้า</button><button id="wNo" type="button">ไม่รับ</button><button id="wX" type="button">ยกเลิก</button></div></section>
 <div id="pet" class="pill in" role="group" aria-label="สัตว์เลี้ยง" hidden>
   <span id="petN"></span>
   <button id="petB" type="button"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M8 15V8.500a1.700 1.700 0 0 1 3.400 0V13M11.400 12.500V5.700a1.700 1.700 0 0 1 3.400 0V12.500M14.800 12.500V6.700a1.700 1.700 0 0 1 3.400 0V13M18.200 13.500V9.700a1.700 1.700 0 0 1 3.300 0V17c0 5-2.900 8-7.200 8-3.300 0-5-1.300-6.700-4L4.600 16.200c-.9-1.800 1.300-3 2.500-1.600L8 15.600"/></svg>ลูบหัว</button>
@@ -857,7 +871,8 @@ body:has(#dGuard:not([hidden])) #jump{bottom:calc(var(--vb,84px) + 152px)}
     <div class="g3" hidden role="alert"><b></b><p></p><button type="button">ลองเปิดภาพ 3 มิติอีกครั้ง</button><small></small></div>
     <p id="status" role="status" aria-live="polite"></p>
     <nav id="startRow" aria-label="เริ่มเล่น">
-      <button id="startDum" class="mi go"><i class="ic2"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 28V14.5a10 10 0 0 1 20 0V28M2.5 28h27M11 28V15.5a5 5 0 0 1 10 0V28"/><path d="M16 14.5l1.3 3.7 3.7 1.3-3.7 1.3L16 24.5l-1.3-3.7L11 19.5l3.7-1.3Z" stroke-width="1.2" fill="#fff0c8"/></svg></i><span>เข้าสู่โลกเวทมนตร์<small>เดินสำรวจหมู่บ้าน ยิงหุ่นทดลอง</small></span></button>
+      <button id="startDum" class="mi go"><i class="ic2"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 28V14.5a10 10 0 0 1 20 0V28M2.5 28h27M11 28V15.5a5 5 0 0 1 10 0V28"/><path d="M16 14.5l1.3 3.7 3.7 1.3-3.7 1.3L16 24.5l-1.3-3.7L11 19.5l3.7-1.3Z" stroke-width="1.2" fill="#fff0c8"/></svg></i><span>เข้าสู่โลกเวทมนตร์<small>ออนไลน์ เจอผู้เล่นคนอื่น · พลังเบาเท่านั้น</small></span></button>
+      <button id="startSolo" class="mi"><i class="ic2"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="14" r="10"/><circle cx="16" cy="14" r="4"/><path d="M16 24v6M11 30h10"/></svg></i><span>ลานฝึกซ้อม<small>เล่นคนเดียว ใช้ได้ทุกท่า</small></span></button>
       <button id="goBot" class="mi vs"><i class="ic2"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 11l6 4.5L16 6l6 9.5 6-4.500-2.500 14h-19Z"/><path d="M6.500 28.500h19"/><circle cx="16" cy="20" r="2.200" fill="#fff0c8"/></svg></i><span>ท้าประลองจอมเวท<small>คู่ต่อสู้ 7 คน 4 ระดับ เล่นคนเดียวได้</small></span></button>
       <button id="goDuel" class="mi"><i class="ic2"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 4l15 16M27 4L12 20M8 17l7 7M24 17l-7 7M5 28l5-5M27 28l-5-5"/></svg></i><span>ดวลกับเพื่อน<small id="goDuelS">ออนไลน์ คนละเครื่อง</small></span></button>
       <button id="startCam" class="mi"><i class="ic2"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 10h6l2.500-4h9L23 10h6v16H3Z"/><circle cx="16" cy="17.500" r="5"/></svg></i><span>พลังหน้ากล้อง<small>เห็นตัวเองปล่อยพลัง 1–2 คน</small></span></button>
@@ -2788,6 +2803,8 @@ void main(){ vec2 t = vT; if (uK.w > 0.5) { vec2 n = textureLod(uR, t*5.3 + vec2
   }
   // ---------- ไฟส่อง (สูงสุด 4 ดวงต่อเฟรม เลือกดวงที่แรงสุด) ----------
   const HDc = new Float32Array(6), HDu = new Float32Array(6), HRc = new Float32Array(8), HRt = new Float32Array(6), HFc = new Float32Array(8), FCK = ['', ''], FCP = [0, 0]; let fcT = null, fcC = null, tick2 = 0;
+  // โลกออนไลน์: ตัวละครหลายตัวใช้ช่อง 1 ร่วมกัน → แบ่งชุดสามเหลี่ยมเป็นช่วง แต่ละช่วงมีค่าช่อง 1 ของตัวเอง · wfT = ภาพหน้าของคนอื่น (คนละช่อง วาดครั้งเดียว)
+  const WHO = [], WFK = []; let wfT = null, wfC = null;
   const LQ = [];
   const LP = new Float32Array(16), LC = new Float32Array(12), MTA = new Float32Array(48), MTB = new Float32Array(48);
   // ---------- พื้นหลัง: ภาพกล้อง ----------
@@ -3053,12 +3070,22 @@ float coc(float d){ float z = uDp.y/(d*2.0 - 1.0 - uDp.x); return min(uF.z, uF.y
       if (FCK[i] !== key) { FCK[i] = key; FCP[i] = 0; } if (FCP[i] === 4095) return; const T = LO ? 256 : 512; gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, fcT);
       if (!fcC) { fcC = document.createElement('canvas'); fcC.width = fcC.height = T; gl.texStorage2D(gl.TEXTURE_2D, 5, gl.RGBA8, T * 4, T * 6); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); }
       let e = ex; if (FCP[i] >> e & 1) { if (!LD.on && tick2++ % 3) return; e = 0; while (FCP[i] >> e & 1) e++; } FCP[i] |= 1 << e; paint(fcC.getContext('2d', { willReadFrequently: true }), fcC.width, e); gl.texSubImage2D(gl.TEXTURE_2D, 0, (e & 3) * fcC.width, (i * 3 + (e >> 2)) * fcC.width, gl.RGBA, gl.UNSIGNED_BYTE, fcC); gl.generateMipmap(gl.TEXTURE_2D); gl.activeTexture(gl.TEXTURE0); },
+    // ปิดช่วงของตัวละครที่เพิ่งวาดจบ (จำจำนวนจุดของชุดตัวละคร + ค่าช่อง 1 ตอนนี้) · remote = ช่วงนี้ใช้ภาพหน้าของคนอื่น
+    who(remote) { const n = new Map(); TB.forEach(t => { if (t.st === 13) n.set(t, t.ni); }); Q.forEach(b => { if (b.st === 13) n.set(b, b.n); }); WHO.push({ n, hd: HDc.slice(), hu: HDu.slice(), hr: HRc.slice(), ht: HRt.slice(), hf: HFc.slice(), tex: remote ? wfT : null }); },
+    // ใบหน้าของคนอื่นในโลก: ช่องที่ n (0-7) สีหน้าเดียว
+    faceW(n, key, paint) {
+      if (wfT && WFK[n] === key) return;
+      const T = 256; gl.activeTexture(gl.TEXTURE5);
+      if (!wfT) { wfT = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, wfT); gl.texStorage2D(gl.TEXTURE_2D, 5, gl.RGBA8, T * 4, T * 6); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); wfC = document.createElement('canvas'); wfC.width = wfC.height = T; }
+      else gl.bindTexture(gl.TEXTURE_2D, wfT);
+      WFK[n] = key; paint(wfC.getContext('2d', { willReadFrequently: true }), T, 0); gl.texSubImage2D(gl.TEXTURE_2D, 0, (n & 3) * T, (n >> 2) * T, gl.RGBA, gl.UNSIGNED_BYTE, wfC); gl.generateMipmap(gl.TEXTURE_2D); gl.bindTexture(gl.TEXTURE_2D, fcT); gl.activeTexture(gl.TEXTURE0);
+    },
     rim(i, c, a) { HFc.set([c[0] / 255, c[1] / 255, c[2] / 255, a], i * 4); },       // แสงขอบตัว: โดนตี = วาบทั้งตัว · ชาร์จ/อันติ/ชนะ = ขอบเรืองสีธาตุ
     toon(c) { TN = c ? (AR.on ? arV(c) : c) : null; TNr = c; }, rig, flex(x) { if (RC) RC.fx = x; },       // เริ่ม/เลิกวาดตัวละครแนวอนิเมะ (c = กลางลำตัว)
     // ผืนจอ = คมเท่าจอเสมอ · ภาพ 3 มิติวาดที่ PERF.rs แล้วค่อยย่อ/ขยายขึ้นจอ · มือถือระดับลื่น/สมดุลวาดลงจอตรงๆ (เร็วกว่า) ผืนจอจึงใช้ PERF.rs เลย
     resize() { const d = AA0 && !GQ.own() && !(AR.on && !PP.bad && R.ppWant()) ? PERF.rs : GQ.v.rs ? Math.max(DPR, Math.min(PERF.rs, devicePixelRatio || 1)) : DPR, w = Math.max(2, Math.round(W * d)), h = Math.max(2, Math.round(H * d)); if (cvs.width !== w || cvs.height !== h) { cvs.width = w; cvs.height = h; } R.rw = Math.max(2, Math.round(W * PERF.rs)); R.rh = Math.max(2, Math.round(H * PERF.rs)); },
     begin(sx, sy, dark, cam, tint) {
-      Q.forEach(b => { b.n = 0; }); TB.forEach(t => { t.nv = 0; t.ni = 0; t.nk = 0; }); LQ.length = 0; nInst = 0; HDc.fill(1e4); HDu.fill(0); HFc.fill(0); sh = [sx, sy]; tick = (performance.now() / 80) | 0;
+      Q.forEach(b => { b.n = 0; }); TB.forEach(t => { t.nv = 0; t.ni = 0; t.nk = 0; }); WHO.length = 0; LQ.length = 0; nInst = 0; HDc.fill(1e4); HDu.fill(0); HFc.fill(0); sh = [sx, sy]; tick = (performance.now() / 80) | 0;
       R.resize(); gl.viewport(0, 0, cvs.width, cvs.height);
       camOn = cam && video.readyState >= 2;
       if (camOn && video.currentTime !== vT) { vT = video.currentTime; gl.bindTexture(gl.TEXTURE_2D, vtex); try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video); } catch (e) { } }
@@ -3146,6 +3173,9 @@ float coc(float d){ float z = uDp.y/(d*2.0 - 1.0 - uDp.x); return min(uF.z, uF.y
       const setP = P => { const U = P.u; gl.uniformMatrix3fv(U.uV, false, vm3); gl.uniform4f(U.uProj, ...proj4); gl.uniform2f(U.uDep, ...dep); gl.uniform3f(U.uL, Lk.x, Lk.y, Lk.z); if (DL) gl.uniform3f(U.uAmb, 0.55 * DL.am[0], 0.58 * DL.am[1], 0.66 * DL.am[2]); else gl.uniform3f(U.uAmb, 0.42, 0.45, 0.55); gl.uniform3f(U.uKc, ...(DL ? DL.ky : ONE)); gl.uniform3f(U.uTa, ...(DL ? DL.ch : ONE)); gl.uniform3f(U.uTk, ...(DL ? DL.kh : ONE)); gl.uniform1f(U.uEv, DL ? DL.ev : 1); gl.uniform1f(U.uRf, clamp(CFG.rfl / 100, 0, 2)); gl.uniform1i(U.uR, 2); gl.uniform1i(U.uFc, 5); gl.uniform1i(U.uSw, 10); gl.uniform2f(U.uSq, SR ? 1 : 0, SR ? SR[1] : 0); if (SR) gl.uniform4fv(U.uSm, SR[0]); gl.uniform3fv(U.uHd, HDc); gl.uniform3fv(U.uHu, HDu); if (U.uHf) gl.uniform4fv(U.uHf, HFc); if (U.uHr) { gl.uniform4fv(U.uHr, HRc); gl.uniform3fv(U.uHt, HRt); } gl.uniform1f(U.uTm, tm);
         gl.uniform1i(U.uNL, nl); if (nl) { gl.uniform4fv(U.uLP, LP); gl.uniform3fv(U.uLC, LC); } };
       const use = (v, st, tub) => { let P = vp(v); if (!P) { if ((st !== 9 && st !== 10 && st !== 13) || !(P = vp(0))) return null; st = 0; } if (cur !== P) { gl.useProgram(P.p); cur = P; } if (P.fr !== fr) { P.fr = fr; setP(P); } const U = P.u; if (U.uS) gl.uniform1i(U.uS, st); gl.uniform1f(U.uTb, tub ? 1 : 0); return U; };      // ชุดของหิน/ผิวโมเดลยังแปลไม่เสร็จ: ใช้สีเรียบไปก่อน
+      // วาดชุดตัวละครเป็นช่วงๆ (มีคนอื่นหลายคนในโลก) · ไม่มีช่วง = วาดรวดเดียวเหมือนเดิม
+      const whoSet = (U, M) => { gl.uniform3fv(U.uHd, M ? M.hd : HDc); gl.uniform3fv(U.uHu, M ? M.hu : HDu); if (U.uHf) gl.uniform4fv(U.uHf, M ? M.hf : HFc); if (U.uHr) { gl.uniform4fv(U.uHr, M ? M.hr : HRc); gl.uniform3fv(U.uHt, M ? M.ht : HRt); } gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, M && M.tex || fcT); gl.activeTexture(gl.TEXTURE0); };
+      const whoSeg = (o, total, U, fn) => { let a = 0; for (let k = 0; k <= WHO.length; k++) { const M = WHO[k], b = M ? M.n.get(o) || 0 : total; if (b > a) { whoSet(U, M); fn(a, b - a); a = b; } } whoSet(U, null); };
       gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); if (PP.on) gl.stencilMask(255); gl.clear(gl.DEPTH_BUFFER_BIT | (PP.on ? gl.STENCIL_BUFFER_BIT : 0));      // ต้องเปิดเขียนความลึกก่อน ไม่งั้นคำสั่งล้างไม่ทำงาน (ค้างของเฟรมก่อน = ภาพฉีก)
       let tv = 0; const ol = [2 / w, 2 / h, 0.0042 * F0 * w / W, Math.max(1, h / 900)];       // เส้นขอบตัวละคร: หนาตามระยะ แต่ไม่บางกว่า 1 พิกเซล
       const stn = R.stn = PP.on && AO.k > 0; let sfz = false; if (stn) { gl.enable(gl.STENCIL_TEST); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE); gl.stencilFunc(gl.ALWAYS, 0, 255); }      // ตรา: 1 ตัวละคร 2 หญ้า (ได้เงาซอกบางกว่าของอื่น)
@@ -3172,10 +3202,10 @@ float coc(float d){ float z = uDp.y/(d*2.0 - 1.0 - uDp.x); return min(uF.z, uF.y
             const dr = () => { if (g.indexed) gl.drawElementsInstanced(gl.TRIANGLES, g.n, gl.UNSIGNED_SHORT, 0, n); else gl.drawArraysInstanced(gl.TRIANGLES, 0, g.n, n); dc++; }; dr();
             if (st === 13) { gl.uniform4f(U.uOl, ...ol); dr(); gl.uniform4f(U.uOl, 0, 0, 0, 0); } };
           if (st === 14) { for (let i = 0, e; i < b.n; i = e) { const v = vOf(14, b.a[i * 16 + 15]); for (e = i + 1; e < b.n && vOf(14, b.a[e * 16 + 15]) === v;) e++; const U = use(v, 14); if (U) go(U, i, e - i); } continue; }      // ภาพเอฟเฟกต์ซ้อนกันตามลำดับที่สั่ง: วาดเป็นช่วงๆ ตามชุด
-          const U = use(b.v, st); if (!U) continue; if (st === 9 && U.uFq) gl.uniform1f(U.uFq, b.geo[0] === 's' ? 2.3 : 1); go(U, 0, b.n); }       // แท่งหินยาว: ลายถี่ขึ้น (พิกัดเทียบกับความยาวแท่ง)
+          const U = use(b.v, st); if (!U) continue; if (st === 9 && U.uFq) gl.uniform1f(U.uFq, b.geo[0] === 's' ? 2.3 : 1); if (st === 13 && WHO.length) whoSeg(b, b.n, U, (i0, n) => go(U, i0, n)); else go(U, 0, b.n); }       // แท่งหินยาว: ลายถี่ขึ้น (พิกัดเทียบกับความยาวแท่ง)
         if (ts) for (const t of ts) { const U = use(t.vr, st, true); if (!U) { t.up = false; continue; } if (U.uFq) gl.uniform1f(U.uFq, 0); gl.bindVertexArray(t.vao);
           if (!t.up) tbUp(t); t.up = false;
-          gl.drawElements(gl.TRIANGLES, t.ni, gl.UNSIGNED_INT, 0); dc++; tv += t.nv; if (st === 13) { gl.uniform4f(U.uOl, ...ol); gl.drawElements(gl.TRIANGLES, t.ni, gl.UNSIGNED_INT, 0); gl.uniform4f(U.uOl, 0, 0, 0, 0); dc++; } }
+          tv += t.nv; const dr = (i0, n) => { gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_INT, i0 * 4); dc++; if (st === 13) { gl.uniform4f(U.uOl, ...ol); gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_INT, i0 * 4); gl.uniform4f(U.uOl, 0, 0, 0, 0); dc++; } }; if (st === 13 && WHO.length) whoSeg(t, t.ni, U, dr); else dr(0, t.ni); }
       }
       if (AR.on && !SO && R.rain && SKY.L.rn > 0.01) try { dc += R.rain(proj4, dep); } catch (e) { R.oops('rain', e); R.rain = null; }
       if (PP.on) try { ppEnd(w, h); } catch (e) { R.oops('post', e); PP.bad = true; ppFree(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); } else if (fl) try { flatEnd(fl, SO); } catch (e) { R.oops('flat', e); FTx = true; gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
@@ -3192,7 +3222,7 @@ float coc(float d){ float z = uDp.y/(d*2.0 - 1.0 - uDp.x); return min(uF.z, uF.y
     PB_ = prog(VS_BG, FS_BG); SK.P = prog(VS_BG, FS_SKY); SK.C = prog(VS_CLD, FS_CLD); SK.bad = false; SK.T = null; SK.v = null; skyArt(); PS_ = prog(VS_S, FS_S); PG_ = prog(VS_S, FS_G); PV = []; for (const v of [2, 0, 3, 1, 5, 4, 6, 7, 8, 9, 10, 11, 12]) PV[v] = prog(vSrc(VS_I, v), vSrc(FS, v));
     { const old = again && [AO.P, PP.P, CSH.P]; if (old) AO.P = PP.P = CSH.P = null; if (GFX.lv >= 2 || (GFX.lv === 1 && !PHONE)) { ppP(); cshP(); if (GFX.lv >= 2) aoP(); } PREP.add('cloud', cloudGen()); PREP.add('prog', progGen()); }
     const tx = c => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); if (c) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(c)); return t; };
-    fcT = tx(); fcC = null; FCK.fill(''); FCP.fill(0); atex = tx(); gtex = tx(); rtex = tx([128, 128, 128, 0]); rtH = null; rtN = 256; AFT.clear(); ctex = null; shNo = null; vT = -1; bgVao = gl.createVertexArray();
+    fcT = tx(); fcC = null; FCK.fill(''); FCP.fill(0); wfT = null; WFK.length = 0; atex = tx(); gtex = tx(); rtex = tx([128, 128, 128, 0]); rtH = null; rtN = 256; AFT.clear(); ctex = null; shNo = null; vT = -1; bgVao = gl.createVertexArray();
     vtex = tx([6, 8, 13, 255]); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     if (!again) return; for (const k in GEO) delete GEO[k]; for (const k in GEO0) mkGeo(k, GEO0[k]); TB.clear(); if (scW) for (const w of scW) w.terminate(); scW = null; scK = -1; scBad = false; scR.clear(); scP = 0; AO.F = AO.D = null; AO.w = AO.h = AO.k = 0; AO.bad = false; PP.F = null; PP.w = PP.h = 0; PP.bad = false; CSH.t = null; CSH.n = 0;
     if (R.skin) R.skin.boot(); if (KEEP.at) R.atlas(KEEP.at); if (KEEP.rk) R.rockTex(...KEEP.rk); if (KEEP.sg) R.sigTex(KEEP.sg);
@@ -3220,6 +3250,10 @@ const umClamp = v => Number.isFinite(+v) && v != null ? (+v > 300 ? UM_INF : cla
 // ---------- เวลาในเกมและสภาพอากาศ (1 วันในเกม = 24 นาทีจริง: 1 นาทีในเกม = 1 วินาที) ----------
 // h = เวลา 0..24 · w = อากาศ 0 แดดออก 1 เมฆน้อย 2 เมฆมาก 3 ฝนตก · cv เมฆปกคลุม rn ฝน wet พื้นเปียก (ค่อยๆ เปลี่ยนเสมอ)
 // ห้องดวล: เจ้าของห้องเป็นคนคุมเวลาและสุ่มอากาศ อีกเครื่องรับค่าไปใช้ให้ตรงกัน
+// โลกออนไลน์ (WLD): หลายคนในหมู่บ้านเดียวกัน ทำร้ายกันไม่ได้ ใช้ได้แต่พลังเบา · on = อยู่ในโลกนี้ (ต่อติดหรือไม่ก็ตาม) duel = กำลังออกไปสู้จากคำท้า
+const WLD = { on: false, want: false, duel: false, st: '', sel: null, hit: null, pf: null, told: -9, R: new Map(), G: new Map(), shots: [], gen: 0 }, WLNO = { special: 1, giant: 1, storm: 1, aura: 1 };
+window.__WLD = WLD;
+function wldTell() { if (S.time - WLD.told < 6) return; WLD.told = S.time; S.notice = 'ในโลกออนไลน์ใช้ได้เฉพาะพลังเบา · ขอท้าสู้เพื่อใช้ท่าใหญ่'; S.noticeT = 3.2; }
 const SKY_WX = [['แดดออก', 0.05, 0], ['เมฆน้อย', 0.36, 0], ['เมฆมาก', 0.8, 0], ['ฝนตก', 1, 1]], SKY_NX = [[0, 0.55, 0.33, 0.12], [0.4, 0, 0.38, 0.22], [0.14, 0.34, 0, 0.52], [0.16, 0.36, 0.48, 0]];
 // ชั่วโมง, ฟ้าด้านบน, ฟ้ากลาง, ขอบฟ้า, แสงฟ้า (ส่วนเงา), แสงหลัก (ส่วนรับแดด/จันทร์), เมฆส่วนรับแสง, เมฆส่วนเงา · แสงฟ้ากับแสงหลักเป็นตัวคูณ กลางวัน = 1
 const SKY_K = (() => { const N = [[0.022, 0.046, 0.140], [0.052, 0.100, 0.262], [0.130, 0.205, 0.390], [0.46, 0.57, 0.88], [0.44, 0.57, 0.92], [0.30, 0.38, 0.62], [0.070, 0.105, 0.225]], D = [[0.155, 0.385, 0.790], [0.350, 0.620, 0.930], [0.730, 0.865, 0.955], [1, 1, 1], [1, 1, 1], [1, 1, 0.985], [0.600, 0.715, 0.885]];
@@ -3237,7 +3271,7 @@ const SKY_K = (() => { const N = [[0.022, 0.046, 0.140], [0.052, 0.100, 0.262], 
     [20.3, ...N], [24, ...N]]; })();
 const SKY = {
   h: 9, w: 0, cv: 0.05, rn: 0, wet: 0, run: true, md: -1, nx: 120, ct: 0, ff: null, L: null, tx: -9, sv: 0, SPD: 1 / 60, tick: 0, mt: 0, mq: 0, mh: -1, mn: 0, mp: 9, ms: [], mf: 0, day: Math.floor(Math.random() * 97),      /* mt = ฝนดาวตกเหลือกี่วินาที mh = ชั่วโมงที่จะมาในคืนนี้ (-1 = คืนนี้ไม่มี) mn = คืนที่สุ่มไปแล้ว ms = ดวงที่กำลังตก mf = แสงวาบจากดวงใหญ่ */
-  own: () => !DUEL.on || DUEL.host, night: h => h >= 19.6 || h < 4.6,
+  own: () => DUEL.on ? DUEL.host : !(WLD.on && WLD.st === 'guest'), night: h => h >= 19.6 || h < 4.6,
   // เรียกฝนดาวตก: ต้องเป็นกลางคืนฟ้าเปิด · now = เจ้าของห้องกดเรียกเอง (เร่งเวลาไปกลางคืน + ไล่เมฆให้)
   shower(now) { if (now) { if (!this.own()) return; const to = this.ff ? this.ff.b % 24 : this.h; if (this.md > 1) this.md = 0; if (this.w > 1) this.w = 0; this.nx = 150; if (!this.night(to)) this.goto(21.5); this.mw = 1; this.save(); return; } this.mt = 62 + 26 * Math.random(); this.mp = 0; this.mq = 0; this.nx = Math.max(this.nx, this.mt + 20); this.push(); },
   dark: h => h >= 20 || h < 4.3,       // ฟ้ามืดพอให้เห็นดาวตก
@@ -3259,15 +3293,15 @@ const SKY = {
   // เร่งเวลาไปข้างหน้าจนถึงเวลาที่ตั้ง (ฟ้า เมฆ ดวงอาทิตย์ ดวงจันทร์วิ่งให้เห็น)
   goto(h) { const d = ((h - this.h) % 24 + 24) % 24; if (d < 0.004 || d > 23.996) { this.h = h % 24; return; } this.ff = { a: this.h, b: this.h + d, t: 0, T: 1.3 + 2.4 * d / 24 }; },
   set(o) { if (!this.own()) return; if (o.md != null) { this.md = o.md; if (o.md >= 0) this.w = o.md; this.nx = 70 + 110 * Math.random(); } if (o.run != null) this.run = o.run; if (o.h != null) this.goto(o.h); this.save(); this.push(); },
-  push() { if (DUEL.on && DUEL.host) { this.tx = performance.now() / 1000; send({ t: 'sky', h: +(this.ff ? this.ff.b % 24 : this.h).toFixed(3), r: this.run ? 1 : 0, w: this.w, m: this.md, s: Math.round(this.mt) }); } },
-  net(m) { if (DUEL.host || !Number.isFinite(m.h)) return; const h = ((m.h % 24) + 24) % 24; this.w = clamp(m.w | 0, 0, 3); this.run = !!m.r; this.md = clamp(m.m | 0, -1, 3); { const s = clamp(+m.s || 0, 0, 120); if (s > 0 && this.mt <= 0) { this.mp = 0; this.mq = 0; } this.mt = this.dark(h) ? s : 0; } const to = this.ff ? this.ff.b % 24 : this.h, d = ((h - to + 36) % 24) - 12; if (Math.abs(d) > 0.12) this.goto(h); else if (!this.ff) this.h = (this.h + d * 0.5 + 24) % 24; },
+  push() { const wh = !DUEL.on && WLD.on && WLD.st === 'host'; if ((DUEL.on && DUEL.host) || wh) { this.tx = performance.now() / 1000; (wh ? wldAll : send)({ t: 'sky', h: +(this.ff ? this.ff.b % 24 : this.h).toFixed(3), r: this.run ? 1 : 0, w: this.w, m: this.md, s: Math.round(this.mt) }); } },
+  net(m) { if ((DUEL.host && WLD.st !== 'guest') || !Number.isFinite(m.h)) return; const h = ((m.h % 24) + 24) % 24; this.w = clamp(m.w | 0, 0, 3); this.run = !!m.r; this.md = clamp(m.m | 0, -1, 3); { const s = clamp(+m.s || 0, 0, 120); if (s > 0 && this.mt <= 0) { this.mp = 0; this.mq = 0; } this.mt = this.dark(h) ? s : 0; } const to = this.ff ? this.ff.b % 24 : this.h, d = ((h - to + 36) % 24) - 12; if (Math.abs(d) > 0.12) this.goto(h); else if (!this.ff) this.h = (this.h + d * 0.5 + 24) % 24; },
   step(dt) {
     if (!(dt > 0)) return; const f = this.ff; let sp = 1;
     if (f) { f.t += dt; const q = clamp(f.t / f.T, 0, 1), h0 = this.h, k = q * q * (3 - 2 * q), n = f.a + (f.b - f.a) * k; this.h = n % 24; sp = 1 + 70 * q * (1 - q); if ((n * 2 | 0) !== this.tick) { this.tick = n * 2 | 0; sfx.tick && sfx.tick(q); } if (q >= 1) { this.ff = null; this.h = f.b % 24; } }
     else if (this.run) this.h = (this.h + dt * this.SPD) % 24;
     if (this.h < this.h0 - 12) this.day++; this.h0 = this.h; this.ct += dt * sp; this.metTick(dt);
     if (this.own()) { if (this.md < 0 && (this.nx -= dt) < 0) { let r = Math.random(), i = 0; for (; i < 3; i++) if ((r -= SKY_NX[this.w][i]) < 0) break; this.w = i; this.nx = i === 3 ? 80 + 80 * Math.random() : 100 + 150 * Math.random(); this.push(); }
-      if (DUEL.on && DUEL.host && performance.now() / 1000 - this.tx > 5) this.push(); if ((this.sv += dt) > 20) this.save(); }
+      if (performance.now() / 1000 - this.tx > 5) this.push(); if ((this.sv += dt) > 20) this.save(); }
     const [, c, r] = SKY_WX[this.w]; this.cv += (c - this.cv) * (1 - Math.exp(-dt / 6)); const rt = r && this.cv > 0.86 ? 1 : 0; this.rn = clamp(this.rn + clamp(rt - this.rn, -dt * 0.14, dt * 0.12), 0, 1); this.wet = clamp(this.wet + (this.rn > 0.05 ? this.rn * 0.09 : -0.012 - 0.012 * (1 - this.cv)) * dt, 0, 1);
   },
   // ตำแหน่งดวงอาทิตย์/ดวงจันทร์จริงบนฟ้า (y บวก = ขึ้น) · ขึ้นด้านขวาหน้า ตกด้านซ้ายหน้า
@@ -3307,8 +3341,8 @@ const resting = k => !STR.on && !isOff(k) && !umOn() && !holdMe() && !ready(k);
 const shieldBusy = () => shield.lvl > 0.3 || body.move === 'cross' || (PL === players[0] && (DUEL.on || CFG.keys) && DUEL.guard);
 // มานา: ใช้ตอนสู้ (หุ่น/ดวล) ท่าแรงกินมาก แล้วค่อยๆ ฟื้นเอง · ปรับความเร็วฟื้นหรือตั้งไม่จำกัดได้ในตั้งค่า
 const MP_COST = { beam: 7, disc: 9, gun: 1, fire: 10, comp: 18, giant: 24, storm: 14, special: 35, s0: 14, s1: 14, s2: 14 }, MP = { v: 100, max: 100, lackT: -9 };
-const mpInf = () => CFG.mp > 300, noMana = k => fightOn() && PL === players[0] && !mpInf() && MP.v < (k === 'gun' ? 3 : MP_COST[k] || 0);
-const ready = k => !STR.on && !isOff(k) && !umOn() && !holdMe() && cdLeft(k) <= 0 && (k === 'shield' || !shieldBusy()) && !noMana(k);
+const mpInf = () => CFG.mp > 300, noMana = k => (fightOn() || WLD.on) && PL === players[0] && !mpInf() && MP.v < (k === 'gun' ? 3 : MP_COST[k] || 0);
+const ready = k => !STR.on && !(WLD.on && WLNO[k]) && !isOff(k) && !umOn() && !holdMe() && cdLeft(k) <= 0 && (k === 'shield' || !shieldBusy()) && !noMana(k);
 const auraOn = () => PL.auraT > 0;
 function startCD(k) { PL.cd[k] = PL.cdMax[k] = Math.max(0.05, cdSec(k, COOLDOWN[k]) * (auraOn() && k !== 'aura' ? AURA_CD : 1)); PL.calm = S.time + ACT_CALM; if (k !== 'gun') foeCast(k); }
 const parts = [], beams = [], rings = [], targets = [], strikes = [], meteors = [], discs = [], bullets = [], balls = [], blasts = [], specials = [];
@@ -4471,6 +4505,7 @@ function updateHands(dt) {
     // ท่า 🤘: ร่ายวงเวทท่าไม้ตายหน้ามือ
     const sc = h.spc;
     h.hnT = h.gesture === 'horns' ? (h.hnT || 0) + dt : 0;
+    if (WLD.on && h.hnT > 0.4) wldTell();
     sc.alive = !h.lost; sc.charging = !h.lost && h.gesture === 'horns' && (h.hnT > 0.15 || sc.charge > 0.05) && ready('special') && !h.cl.includes('s') && actTake('special', [h]);
     if (sc.charging || sc.charge > 0) setP(sc, add(h, mul(h.n, 0.07)));
     tickCharge(sc, dt);
@@ -4856,6 +4891,7 @@ function updateBody(dt) {
   // ท่าทั้งตัวจองผู้เล่นไว้ (ทีละท่า) · กางแขนจองแค่ตอนกำลังปลุกออร่า ปลุกแล้วยังใช้ท่ามือต่อได้
   const bodyAct = ['overhead', 'raise', 'ult', 'cross'].includes(body.move) || (body.move === 'tpose' && ready('aura') && !auraOn());
   // ชูกำปั้นถือหอกตอนเป็นธาตุสายฟ้า = ท่าหอกสายฟ้า (ท่าเฉพาะธาตุ) ไม่ใช่ท่าทั้งตัว "ชูแขน"
+  if (WLD.on && S.mode === 'cam' && ['overhead', 'raise', 'ult', 'tpose'].includes(body.move)) wldTell();
   const sky = body.move === 'raise' && !(giant.charge > 0) && !!PL.claim && [...PL.claim.values()].includes('spear');      // ชูกำปั้นถือหอกสายฟ้า: ไม่ใช่ท่าทั้งตัว "ชูแขน"
   const on = on0 && !sky && (!bodyAct || actTake('body'));
 
@@ -8567,7 +8603,7 @@ function megaBoom(p, k = 1) {
 // ปล่อยท่าไม้ตาย: c = จุดร่ายเวท (มีพลังที่ชาร์จไว้), dir = ทิศคร่าวๆ
 function castSpecial(c, dir) {
   const ch = c.charge; c.charge = 0;
-  if (!ready('special')) return false;
+  if (!ready('special')) { if (WLD.on) wldTell(); return false; }
   if (ch < 0.5) { if (ch > 0.05) { burst3(c, 20, 0.8, 0.015); sfx.puff(); emit('weak', { k: 'special' }); } return false; }
   const e = T(), s = { k: e.k, pl: PL, t: 0, md: SPI[e.k].deep ? 2 : 0, o: xyz(c), d: norm(dir || V(0, 0, -1)), p: (0.75 + 0.25 * ch) * (auraOn() ? 1.5 : 1) };
   setChg(ch); s.dm = castDmg('special'); s.mx = CHF; const cir = AR.on && R3.ok; if (cir) circStart(s); else SPI[e.k].start(s); specials.push(s);
@@ -10221,7 +10257,7 @@ for (const [k, d] of [['special', 1.8], ['bigBoom', 1.6]]) { const f = sfx[k]; s
   if (document.readyState === 'complete') setTimeout(() => MUZ.pre('ui', 'title'), 1800); else addEventListener('load', () => setTimeout(() => MUZ.pre('ui', 'title'), 1800));
   let to = 0; document.addEventListener('visibilitychange', () => { const ac = sfx.ac; clearTimeout(to); if (!ac) return; if (document.hidden) { if (!DUEL.on || BOT.on) to = setTimeout(() => document.hidden && ac.suspend?.(), 250); MUZ.mus?.gain.setTargetAtTime(0, ac.currentTime, 0.06); MUZ.amb?.gain.setTargetAtTime(0, ac.currentTime, 0.06); } else { ac.resume?.(); MUZ.vol(); } });
   // เสียงปุ่ม: ชี้ = ติ๊งเบาๆ (เฉพาะเมาส์) · กด = ตามชนิดของปุ่ม
-  const kind = b => b.matches('.gem,.bF,.pick button,.seg button') ? 'gem' : b.matches('.pgX,#pClose,#sndClose,#elClose,#setClose') || /^(กลับ|ปิด|ออก)/.test(b.textContent.trim()) ? 'back' : b.matches('#startDum,#startCam,#startFree,#startTut,#bCam,#bFree,#dAgain,#dNext') ? 'start' : b.matches('#goEl,#goDuel,#goMv,#goBot,#goSet,#startChar,#tMenu') ? 'open' : 'click', menu = b => b && !b.disabled && b.closest('#intro,#pause,#clk,#setPanel,#sndPanel,#elPanel,#chPanel,#calPanel,#duelEnd,#gfx,#prof') || b?.id === 'tMenu'; let hv = null;
+  const kind = b => b.matches('.gem,.bF,.pick button,.seg button') ? 'gem' : b.matches('.pgX,#pClose,#sndClose,#elClose,#setClose') || /^(กลับ|ปิด|ออก)/.test(b.textContent.trim()) ? 'back' : b.matches('#startDum,#startSolo,#startCam,#startFree,#startTut,#bCam,#bFree,#dAgain,#dNext') ? 'start' : b.matches('#goEl,#goDuel,#goMv,#goBot,#goSet,#startChar,#tMenu') ? 'open' : 'click', menu = b => b && !b.disabled && b.closest('#intro,#pause,#clk,#setPanel,#sndPanel,#elPanel,#chPanel,#calPanel,#duelEnd,#gfx,#prof') || b?.id === 'tMenu'; let hv = null;
   document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const b = e.target.closest?.('button'); if (b === hv) return; hv = b; if (menu(b) && sfx.ok('hov', 55)) MUZ.press('hover', 0.06); }, { passive: true }); document.addEventListener('click', e => { const b = e.target.closest?.('button'); if (menu(b)) MUZ.press(kind(b), { start: 0.36, open: 0.2, gem: 0.14, back: 0.15 }[kind(b)] || 0.16); }, true); }
 
 // ================= ตัวช่วยวาด/ชนสำหรับท่าเฉพาะธาตุ =================
@@ -12830,6 +12866,10 @@ function hintPlayer() {
 }
 function hintGeneric() {
   if (S.mode === 'cam' && S.loading) return [S.loading, -1];
+  if (WLD.on) {
+    if (S.mode === 'cam') return [[...hands.values()].some(h => !h.lost) ? 'กำมือชาร์จ · ชี้นิ้ววงแหวน · สองนิ้วยิงรัว · หงายมือลูกพลัง · หันฝ่ามือเข้าหากันอัดพลัง · คลิกผู้เล่น = ขอท้าสู้ / โปรไฟล์' : 'ยกมือขึ้นมาให้กล้องเห็น', -1];
+    return [document.body.matches('.touch,.phone') ? 'แตะค้าง = ชาร์จ · ปล่อย = ยิง · แตะผู้เล่น = ขอท้าสู้ / โปรไฟล์' : 'กดค้าง = ชาร์จ · ปล่อย = ยิง · W A S D = เดิน · SHIFT = วิ่ง · Space = กระโดด · คลิกผู้เล่น = ขอท้าสู้ / โปรไฟล์' + (CFG.keys ? ' · Z X C = ท่าพิเศษ · V = โล่' : ''), -1];
+  }
   if (S.mode === 'cam') {
     if ([...hands.values()].some(h => !h.lost)) return ['กำมือชาร์จ · ชี้นิ้ววงแหวน · สองนิ้วยิงรัว · หงายมือลูกพลัง · หันฝ่ามือเข้าหากันอัดพลัง · 🤘 ท่าไม้ตาย', -1];
     if (players.some(p => p.body.seen) && S.body) return ['ชูสองมือ ชูมือเดียว กางแขน ไขว้แขน ประกบมือ หรือชูแขน+กางแขนร่ายท่าไม้ตาย', -1];
@@ -13396,7 +13436,7 @@ function resetBody() {
 }
 const titleOff = () => { if (TI.on) TI.on = AR.on = false; };
 function enter(mode) {
-  const bt = BOT.on; if (document.body.classList.contains('cine')) rxClear(); if (mode === 'intro') botStop();
+  const bt = BOT.on; if (document.body.classList.contains('cine')) rxClear(); if (mode === 'intro') { botStop(); wldExit(); WLD.want = false; }
   titleOff(); document.body.classList.remove('tsub'); strTog(false, true);
   S.mode = mode; intro.hidden = mode !== 'intro';
   document.body.classList.toggle('intro', mode === 'intro');
@@ -13416,7 +13456,7 @@ function enter(mode) {
   calClose(); $('#tHand').hidden = mode !== 'cam';
   if (mode === 'intro') { stopCam(); tutStop(); S.loadErr = ''; S.tip = ''; TI.t = 99; titlePage(bt ? 'bot' : DUEL.on || DUEL.state === 'lobby' ? 'duel' : ''); if (!tpg) $(R3.ok ? '#startDum' : '#startCam').focus({ preventScroll: true }); }
   else if (TUT.on) tutGo(TUT.i, 1);
-  if (mode !== 'intro' && BOT.want) botOpen(); duelEnter(mode); dumEnter(mode); landUI();
+  if (mode !== 'intro' && BOT.want) botOpen(); duelEnter(mode); dumEnter(mode); landUI(); if (mode !== 'intro' && WLD.want && !WLD.duel && !DUEL.on && !BOT.on) wldStart(); wldUI();
 }
 
 // ================= ปุ่มต่างๆ =================
@@ -13550,7 +13590,7 @@ async function goLand() {
   try { await screen.orientation.lock('landscape'); } catch (e) { }
   setTimeout(landUI, 350);
 }
-for (const q of ['#startCam', '#startTut', '#startFree', '#startDum', '#dCam', '#dFree', '#rotGo']) $(q).addEventListener('click', goLand, true);
+for (const q of ['#startCam', '#startTut', '#startFree', '#startDum', '#startSolo', '#dCam', '#dFree', '#rotGo']) $(q).addEventListener('click', goLand, true);
 $('#rotSkip').addEventListener('click', () => { LAND.skip = true; landUI(); });
 addEventListener('resize', landUI); document.addEventListener('fullscreenchange', () => setTimeout(landUI, 350));
 $('#vLand').addEventListener('click', () => { CFG.land = !CFG.land; LAND.skip = false; saveCfg(); syncSet(); if (CFG.land) goLand(); else { try { screen.orientation.unlock(); } catch (e) { } landUI(); } });
@@ -13826,7 +13866,7 @@ const BLV = [
 const BOT = { on: false, want: false, m: 1, lv: 1, t: 0, seq: 0, fx: [], cast: new Map(), sv: { m: 1, l: 0, b: BM.map(() => 0) } };      // sv = ที่จำไว้: m คนที่เลือก (7 = สุ่ม) · l ระดับ · b ระดับสูงสุดที่ชนะแต่ละคนแล้ว (0 = ยังไม่เคย)
 try { const s = JSON.parse(localStorage.getItem('hp_bot') || '{}') || {}; if (BM[s.m] || s.m === 7) BOT.sv.m = s.m; if (BLV[s.l]) BOT.sv.l = s.l; if (Array.isArray(s.b)) BOT.sv.b = BM.map((_, i) => clamp(s.b[i] | 0, 0, 4)); } catch (e) {}
 const botSave = () => { try { localStorage.setItem('hp_bot', JSON.stringify(BOT.sv)); } catch (e) {} };
-const foeN = () => BOT.on ? BM[BOT.m].n : 'เพื่อน';
+const foeN = () => DUEL.as ? `ผู้เล่น ${DUEL.as.n}` : BOT.on ? BM[BOT.m].n : 'เพื่อน';
 const dEl = id => document.getElementById(id);
 
 // ---- เชื่อมต่อ ----
@@ -13869,18 +13909,18 @@ function netMsg(m) {       // ข้อความสำคัญ: ใช้ต
   const n = m && m.n; if (!Number.isInteger(n) || NET.c !== DUEL.conn) return onNet(m); if (n <= NET.rn || n > NET.rn + 4000) return;
   NET.H.set(n, m); while (NET.H.has(NET.rn + 1)) { const x = NET.H.get(++NET.rn); NET.H.delete(NET.rn); onNet(x); if (NET.c !== DUEL.conn) return; }
 }
-function snpAdd(m, w) {
-  const L = SNP.L, z = L[L.length - 1], d = performance.now() - m.ts; if (!Number.isFinite(m.ts) || (z && m.ts <= z.ts)) return;
-  if (SNP.off == null || d < SNP.off) SNP.off = d; else SNP.off += (d - SNP.off) * 0.004; SNP.jit = Math.max(Math.min(400, d - SNP.off), SNP.jit * 0.97); if (z) SNP.iv += (Math.min(250, m.ts - z.ts) - SNP.iv) * 0.1;
+function snpAdd(m, w, Q = SNP) {
+  const L = Q.L, z = L[L.length - 1], d = performance.now() - m.ts; if (!Number.isFinite(m.ts) || (z && m.ts <= z.ts)) return;
+  if (Q.off == null || d < Q.off) Q.off = d; else Q.off += (d - Q.off) * 0.004; Q.jit = Math.max(Math.min(400, d - Q.off), Q.jit * 0.97); if (z) Q.iv += (Math.min(250, m.ts - z.ts) - Q.iv) * 0.1;
   L.push({ ts: m.ts, w, p: DUEL.foePose, a: DUEL.foePz, f: DUEL.foeFg }); while (L.length > 60 || (L.length > 3 && L[1].ts < m.ts - 1500)) L.shift();
 }
 const SNW = { x: 0, z: 0, yaw: 0, j: 0, g: 0 };
-function foeTick(dt) {       // ทุกเฟรม: ตำแหน่ง ทิศ ความสูง และโครงแขนของเพื่อน
-  const A = DUEL.fw, L = SNP.L; let B = DUEL.ft, r = 11; if (!DUEL.on || !A || !B) return;
+function foeTick(dt, Q = SNP) {       // ทุกเฟรม: ตำแหน่ง ทิศ ความสูง และโครงแขนของเพื่อน
+  const A = DUEL.fw, L = Q.L; let B = DUEL.ft, r = 11; if (!(DUEL.on || DUEL.as) || !A || !B) return;
   if (L.length && !BOT.on) {
-    SNP.dl += (clamp(SNP.iv * 1.15 + Math.min(SNP.jit, 170), 60, 290) - SNP.dl) * (1 - Math.exp(-dt * 1.5)); const tp = performance.now() - SNP.off - SNP.dl; let i = L.length - 1; while (i > 0 && L[i].ts > tp) i--;
+    Q.dl += (clamp(Q.iv * 1.15 + Math.min(Q.jit, 170), 60, 290) - Q.dl) * (1 - Math.exp(-dt * 1.5)); const tp = performance.now() - Q.off - Q.dl; let i = L.length - 1; while (i > 0 && L[i].ts > tp) i--;
     const a = L[i], b = L[i + 1], z = L[i - 1]; r = 24; B = SNW;
-    if (b) { const u = clamp((tp - a.ts) / Math.max(1, b.ts - a.ts), 0, 1); B.x = a.w.x + (b.w.x - a.w.x) * u; B.z = a.w.z + (b.w.z - a.w.z) * u; B.j = a.w.j + (b.w.j - a.w.j) * u; B.g = a.w.g + (b.w.g - a.w.g) * u; B.yaw = a.w.yaw + angDiff(b.w.yaw, a.w.yaw) * u; DUEL.foePose = snpMix(SNP.p, a.p, b.p, u); DUEL.foePz = snpMix(SNP.a, a.a, b.a, u); DUEL.foeFg = a.f && b.f ? [0, 1].map(s => snpMix(SNP.g[s], a.f[s], b.f[s], u)) : u < 0.5 ? a.f : b.f; }
+    if (b) { const u = clamp((tp - a.ts) / Math.max(1, b.ts - a.ts), 0, 1); B.x = a.w.x + (b.w.x - a.w.x) * u; B.z = a.w.z + (b.w.z - a.w.z) * u; B.j = a.w.j + (b.w.j - a.w.j) * u; B.g = a.w.g + (b.w.g - a.w.g) * u; B.yaw = a.w.yaw + angDiff(b.w.yaw, a.w.yaw) * u; DUEL.foePose = snpMix(Q.p, a.p, b.p, u); DUEL.foePz = snpMix(Q.a, a.a, b.a, u); DUEL.foeFg = a.f && b.f ? [0, 1].map(s => snpMix(Q.g[s], a.f[s], b.f[s], u)) : u < 0.5 ? a.f : b.f; }
     else { const k = z ? Math.min(tp - a.ts, 220) / Math.max(25, a.ts - z.ts) : 0; B.x = a.w.x + (z ? a.w.x - z.w.x : 0) * k; B.z = a.w.z + (z ? a.w.z - z.w.z : 0) * k; B.j = a.w.j; B.g = a.w.g; B.yaw = a.w.yaw; DUEL.foePose = a.p; DUEL.foePz = a.a; DUEL.foeFg = a.f; }       // ข้อมูลยังไม่มา: เดินต่อทิศเดิมได้อีกนิดเดียว
     if (Math.hypot(B.x - A.x, B.z - A.z) > 7) { A.x = B.x; A.z = B.z; A.yaw = B.yaw; A.j = B.j; A.g = B.g; return; }
   }
@@ -13953,6 +13993,7 @@ function bindConn(c) {
     setLobby('room'); sfx.ready();
     dStatus(S.mode === 'intro' ? 'เพื่อนเข้าห้องแล้ว! เลือกวิธีเล่นด้านล่างเพื่อเริ่มดวล' : 'เพื่อนเข้าห้องแล้ว!', 'ok');
     if (S.mode !== 'intro') duelEnter(S.mode);
+    if (WLD.duel) wldDueling();
     duelUI();
   });
   c.on('data', m => NET.c === c ? netMsg(m) : onNet(m));
@@ -13967,6 +14008,7 @@ function foeGone(msg) {
   if (DUEL.state === 'off') duelClose();
   if (was) { restoreSolo(); setNote(msg, 6); dStatus(msg + (DUEL.state === 'lobby' ? ' · ห้องยังเปิดอยู่ เพื่อนเข้าใหม่ได้ด้วยรหัสเดิม' : ''), 'err'); }
   setLobby(DUEL.state === 'lobby' ? 'room' : 'idle'); duelUI();
+  if (WLD.duel) wldBack(msg);
 }
 function duelClose() {
   clearTimeout(DUEL.joinTimer);
@@ -13978,9 +14020,15 @@ function duelClose() {
 function duelLeave() {
   if (BOT.on) { botStop(); return; }
   send({ t: 'bye' });
-  setTimeout(() => { duelClose(); restoreSolo(); setLobby('idle'); dStatus(''); duelUI(); }, 120);
+  setTimeout(() => { if (WLD.duel) return wldBack(''); duelClose(); restoreSolo(); setLobby('idle'); dStatus(''); duelUI(); }, 120);
 }
 
+// อ่านสถานะของอีกคน (ใช้ทั้งดวลและโลกออนไลน์): ตรวจทุกช่องก่อนใช้ · Q = บัฟเฟอร์ของคนนั้น
+function stApply(m, Q) {
+      DUEL.foeEl = clamp(m.el | 0, 0, ELEMS.length - 1); DUEL.foeSh = +m.sh || 0; DUEL.foeIv = !!m.iv; DUEL.foeWk = !!m.wk; DUEL.foeMode = m.mode || ''; DUEL.foeCh = clamp(+m.c || 0, 0, 1); DUEL.foeBw = Array.isArray(m.bw) && m.bw.length === 2 && m.bw.every(Number.isFinite) ? m.bw.map(v => clamp(v, 0, 1)) : null; DUEL.foeHd = Array.isArray(m.hd) && m.hd.length === 3 && m.hd.every(Number.isFinite) ? m.hd.map(v => clamp(v, -1.1, 1.1)) : null; if (Q === SNP) foeUmState(m.um);
+      DUEL.foePose = Array.isArray(m.p) && m.p.length === 18 ? m.p : null; DUEL.foePz = Array.isArray(m.q) && m.q.length === 12 && m.q.every(Number.isFinite) ? m.q : null; DUEL.foeFg = Array.isArray(m.fg) && m.fg.length === 2 ? m.fg.map(fingRead) : null;
+      if (Array.isArray(m.w) && m.w.length === 4 && m.w.every(Number.isFinite)) { { const x = clamp(m.w[0], -160, 160), z = clamp(m.w[1], -152, 168); DUEL.ft = { x, z, yaw: m.w[2], j: clamp(m.w[3], 0, 40), g: Number.isFinite(m.h) ? clamp(m.h, -9, 70) : VILLAGE.HT ? VILLAGE.HT(x, z) : 0 }; } if (!BOT.on) { snpAdd(m, DUEL.ft, Q); if (Number.isFinite(m.da)) { if (!DUEL.fda || Math.abs(m.da) > Math.abs(DUEL.fda.v * Math.exp((DUEL.fda.t - S.time) * 5.5)) + 1.5 || m.da * DUEL.fda.v < 0) DUEL.fda = { v: clamp(m.da, -20, 20), t: S.time + (Q.dl || 60) / 1000 }; } else if (!DUEL.fda) DUEL.fda = { v: 0, t: S.time }; } }
+}
 // ---- ข้อความจากเครื่องเพื่อน ----
 function onNet(m) {
   if (!m || typeof m !== 'object') return;
@@ -13991,9 +14039,7 @@ function onNet(m) {
     case 'away': DUEL.foeAway = !!m.v; if (m.v) setNote('เพื่อนสลับไปหน้าจออื่นแป๊บหนึ่ง…', 4); break;
     case 'st':
       if (!BOT.on && Number.isFinite(m.ts)) { const nw = performance.now(); if (Array.isArray(m.e) && m.e.length === 2) pingAdd(nw - m.e[0] - m.e[1]); NET.et = m.ts; NET.er = nw; }       // e = [นาฬิกาเราที่เพื่อนเพิ่งได้รับ, เพื่อนถือไว้กี่มิลลิวินาทีก่อนตอบ] → ping
-      DUEL.foeEl = clamp(m.el | 0, 0, ELEMS.length - 1); DUEL.foeSh = +m.sh || 0; DUEL.foeIv = !!m.iv; DUEL.foeWk = !!m.wk; DUEL.foeMode = m.mode || ''; DUEL.foeCh = clamp(+m.c || 0, 0, 1); DUEL.foeBw = Array.isArray(m.bw) && m.bw.length === 2 && m.bw.every(Number.isFinite) ? m.bw.map(v => clamp(v, 0, 1)) : null; DUEL.foeHd = Array.isArray(m.hd) && m.hd.length === 3 && m.hd.every(Number.isFinite) ? m.hd.map(v => clamp(v, -1.1, 1.1)) : null; foeUmState(m.um);
-      DUEL.foePose = Array.isArray(m.p) && m.p.length === 18 ? m.p : null; DUEL.foePz = Array.isArray(m.q) && m.q.length === 12 && m.q.every(Number.isFinite) ? m.q : null; DUEL.foeFg = Array.isArray(m.fg) && m.fg.length === 2 ? m.fg.map(fingRead) : null;
-      if (Array.isArray(m.w) && m.w.length === 4 && m.w.every(Number.isFinite)) { { const x = clamp(m.w[0], -160, 160), z = clamp(m.w[1], -152, 168); DUEL.ft = { x, z, yaw: m.w[2], j: clamp(m.w[3], 0, 40), g: Number.isFinite(m.h) ? clamp(m.h, -9, 70) : VILLAGE.HT ? VILLAGE.HT(x, z) : 0 }; } if (!BOT.on) { snpAdd(m, DUEL.ft); if (Number.isFinite(m.da)) { if (!DUEL.fda || Math.abs(m.da) > Math.abs(DUEL.fda.v * Math.exp((DUEL.fda.t - S.time) * 5.5)) + 1.5 || m.da * DUEL.fda.v < 0) DUEL.fda = { v: clamp(m.da, -20, 20), t: S.time + (SNP.dl || 60) / 1000 }; } else if (!DUEL.fda) DUEL.fda = { v: 0, t: S.time }; } }
+      stApply(m, SNP);
       if (DUEL.state === 'fight' || DUEL.state === 'over') DUEL.foeHp = clamp(+m.hp || 0, 0, FOE_MAX);
       break;
     case 'ready':
@@ -14022,6 +14068,375 @@ function onNet(m) {
     case 'bye': foeGone('เพื่อนออกจากห้องแล้ว'); break;
   }
 }
+
+// ================= โลกออนไลน์ (WLD) =================
+// PeerJS แบบดาว: ห้อง handpower-world-1..6 ห้องละ 8 คน · คนแรกเป็นเจ้าของห้อง (ส่งต่อให้ทุกคน) · ส่งต่อตอนได้รับข้อความ ไม่รอเฟรมภาพ (แท็บซ่อนก็ยังส่ง) · นาฬิกาส่งใช้ Worker
+// ไม่มีความเสียหายระหว่างคนเลย: พลังที่เห็นเป็นภาพอย่างเดียว · ชื่อที่โชว์ = "ผู้เล่น n" เสมอ (ข้อความจากเครื่องอื่นไม่เข้า innerHTML)
+const WROOM = 'handpower-world-', WROOMS = 6, WMAX = PHONE ? 6 : 8, WOK = { beam: 1, disc: 1, gun: 1, fire: 1, comp: 1, s0: 1, s1: 1, s2: 1 };
+const WAK = ['foeEl', 'foeSh', 'foeCh', 'foeHitT', 'foeShT', 'foeBw', 'foeLook', 'foePose', 'foePz', 'foeFg', 'foeMode', 'foeWk', 'foeIv', 'foeHd', 'foeHp', 'fda', 'fw', 'ft'];
+const wnow = () => performance.now(), wid = v => typeof v === 'string' && v.length > 0 && v.length < 80;
+const wMe = () => ({ look: { ch: LOOK.ch, ...myLook() }, el: players[0].el });
+function wldNew(id, n, look, el) {
+  el = clamp(el | 0, 0, ELEMS.length - 1); const L = cleanLook(look);
+  return { id, n: clamp(n | 0, 1, 8), el, look: L, M: null, rx: { n: 0, t: -9, k: 0, x: 0, z: -1, e: 0 }, gb: { g: 0, k: 0, rel: -9, on: false }, vis: 0, shotT: -9, ft_: {},
+    snp: { L: [], off: null, jit: 0, iv: 100, dl: 130, p: new Array(18).fill(0), a: new Array(12).fill(0), g: [new Array(23).fill(0), new Array(23).fill(0)] },
+    d: { foeEl: el, foeSh: 0, foeCh: 0, foeHitT: -9, foeShT: -9, foeBw: null, foeLook: L, foePose: null, foePz: null, foeFg: null, foeMode: '', foeWk: false, foeIv: false, foeHd: null, foeHp: 100, fda: null, fw: null, ft: null } };
+}
+function wldLook(r, look, el) { r.look = r.d.foeLook = cleanLook(look); r.el = r.d.foeEl = clamp(el | 0, 0, ELEMS.length - 1); }
+// สลับ "คู่ต่อสู้" ให้เป็นคนนี้ชั่วคราว: โค้ดวาด ขยับ และอ่านสถานะของดวลใช้กับเขาได้ทั้งหมด
+function wldAs(r, fn) {
+  const sv = {}; for (const k of WAK) { sv[k] = DUEL[k]; DUEL[k] = r.d[k]; }
+  const as0 = DUEL.as, M0 = MG.foe, R0 = RX.foe, G0 = GB.foe, F0 = FRZ.foe, K0 = AR.K2, fx = AR.fx, fy = AR.fy, fz = AR.fz, T0 = TGT.on, H0 = TGT.hv, tf = AR.tf;
+  DUEL.as = r; if (r.M) MG.foe = r.M; else delete MG.foe; RX.foe = r.rx; GB.foe = r.gb; FRZ.foe = null; AR.K2 = CHR[r.look.ch].k; TGT.on = T0 && WLD.sel === r.id; TGT.hv = '';
+  const f = DUEL.fw; if (f) { const L = toLocal(f.x, f.z); AR.fx = L.x; AR.fz = L.z; AR.fy = WK.gy - gnd(f) - (f.j || 0); }
+  try { return fn(); } finally {
+    for (const k of WAK) { r.d[k] = DUEL[k]; DUEL[k] = sv[k]; }
+    r.M = MG.foe || null; if (M0) MG.foe = M0; else delete MG.foe; DUEL.as = as0; RX.foe = R0; GB.foe = G0; FRZ.foe = F0; AR.K2 = K0; AR.fx = fx; AR.fy = fy; AR.fz = fz; TGT.on = T0; TGT.hv = H0; AR.tf = tf;
+  }
+}
+function wldState(r, s) {
+  if (!s || typeof s !== 'object') return;
+  wldAs(r, () => { stApply(s, r.snp); if (!DUEL.fw && DUEL.ft) DUEL.fw = { ...DUEL.ft }; }); r.el = r.d.foeEl;
+}
+function wldFrame(dt) { if (WLD.on) for (const r of WLD.R.values()) if (r.d.fw) wldAs(r, () => foeTick(dt, r.snp)); }
+const wldList = [];
+function wldFeet() {
+  wldList.length = 0; if (DUM.on) wldList.push(feet(FTA, foeWorld()));
+  for (const r of WLD.R.values()) { const f = r.d.fw; if (f && Math.abs(f.x - WK.x) + Math.abs(f.z - WK.z) < 6) wldList.push(feet(r.ft_, f)); }
+  return wldList;
+}
+// ---- วาด ----
+// คนไกลหรือเกินจำนวน: หุ่นย่อรูปจอมเวท (ชุดคลุมทรงกรวย เข็มขัด แขนเสื้อ หัว ผม หมวก ขลิบสีธาตุ ไม้คฑาสะพายหลัง) สีตามการแต่งตัวของเขา
+function wldLite(r, T) {
+  const L = r.look, K = CHR[L.ch].k, c1 = rgbOf(L.c1), c2 = rgbOf(L.c2), hr = rgbOf(L.hair), sk = CHR[L.ch].sk, ec = ELEMS[r.el].main, gold = [236, 186, 84], P = (x, y, z) => V(x * K, y * K, z * K);
+  const E = (x, y, z, a, b, c, col, m = 1) => R3.ell(P(x, y, z), V(a * K, 0, 0), V(0, b * K, 0), V(0, 0, c * K), col, m, 'cloth');
+  AR.tf = T; R3.rim(1, [0, 0, 0], 0); R3.toon(P(0, -0.95, 0));
+  R3.cone(P(0, -0.02, 0), P(0, -1.95, 0), 0.4 * K, c1, 1, 'cloth'); E(0, -0.05, 0, 0.405, 0.04, 0.405, ec);
+  E(0, -0.95, 0, 0.225, 0.05, 0.225, c2); E(0, -0.95, 0.215, 0.05, 0.05, 0.03, gold);
+  E(0, -1.33, 0, 0.27, 0.11, 0.16, c1); E(0, -1.43, 0.01, 0.14, 0.04, 0.14, ec);
+  for (const s of [-1, 1]) { R3.cone(P(s * 0.36, -0.84, 0.04), P(s * 0.2, -1.46, 0), 0.12 * K, c1, 1, 'cloth'); E(s * 0.36, -0.86, 0.04, 0.095, 0.035, 0.095, ec); E(s * 0.37, -0.79, 0.05, 0.05, 0.065, 0.05, sk, 0.2); }
+  R3.tube([P(0.3, -0.55, -0.27), P(-0.3, -1.9, -0.27)], 0.028 * K, [138, 94, 56], 1, 'cloth'); E(-0.33, -1.97, -0.27, 0.075, 0.09, 0.075, ec);
+  E(0, -1.63, 0.01, 0.16, 0.18, 0.155, sk, 0.2); E(-0.055, -1.63, 0.158, 0.02, 0.028, 0.012, [40, 30, 50], 0.2); E(0.055, -1.63, 0.158, 0.02, 0.028, 0.012, [40, 30, 50], 0.2);
+  if (L.hat !== 2) {
+    E(0, -1.69, -0.045, 0.18, 0.17, 0.17, hr); if (L.ch === 2) E(0, -1.43, -0.13, 0.17, 0.33, 0.08, hr); if (L.ch === 4) E(0, -1.78, -0.15, 0.09, 0.09, 0.09, hr);
+  }
+  if (L.ch === 3) R3.cone(P(0, -1.57, 0.14), P(0, -1.18, 0.21), 0.11 * K, hr, 1, 'cloth');
+  if (L.hat === 1) { E(0, -1.77, 0, 0.36, 0.032, 0.36, c1); R3.cone(P(0, -1.77, 0), P(0.03, -2.36, -0.12), 0.21 * K, c1, 1, 'cloth'); E(0, -1.82, 0, 0.185, 0.038, 0.185, ec); }
+  else if (L.hat === 2) { E(0, -1.69, -0.05, 0.215, 0.23, 0.2, c2); R3.cone(P(0, -1.8, -0.1), P(0, -1.75, -0.4), 0.13 * K, c2, 1, 'cloth'); }
+  else if (L.hat === 3) { E(0, -1.83, -0.01, 0.135, 0.045, 0.135, gold, 0.8); for (const x of [-0.09, 0, 0.09]) R3.cone(P(x, -1.84, x ? 0.06 : 0.11), P(x * 1.15, -1.98, x ? 0.07 : 0.13), 0.035 * K, gold, 1, 'cloth'); }
+  R3.toon(null); R3.decal(V(0, -0.015, 0), 0.6, 0, [0, 0, 0], 0.55, 0, 'alpha'); AR.tf = null;
+}
+const wldT = f => { const r = f.yaw - WK.yaw, L = toLocal(f.x, f.z); return { c: Math.cos(r), s: Math.sin(r), x: L.x, y: WK.gy - gnd(f) - (f.j || 0), z: L.z }; };
+function wldDraw() {
+  const list = [];
+  for (const r of WLD.R.values()) {
+    r.vis = 0; const f = r.d.fw; if (!f) continue; const d = Math.hypot(f.x - WK.x, f.z - WK.z); if (d > 90 || !vwSee(toLocal(f.x, f.z), 1.8, -2, 2.5)) continue;
+    r.vis = 1; r.dist = d; list.push(r);
+  }
+  list.sort((a, b) => a.dist - b.dist); const n = LO || PHONE ? 2 : 4, full = list.filter((r, i) => i < n && r.dist < 28);
+  for (const r of list) if (!full.includes(r)) wldLite(r, wldT(r.d.fw));
+  if (full.length) {
+    R3.who(false);
+    for (const r of full) { wldAs(r, () => { const f = DUEL.fw, T = wldT(f); R3.rim(1, [0, 0, 0], 0); drawFoe3(f, T); drawFoeExt(f, T); drawFoeGuard(f, T); if (MG.foe) { const a = MG.foe.an; stepFx(f, MG.foe, a ? Math.hypot(a.vx || 0, a.vz || 0) : 0, f.yaw); } }); R3.who(true); }
+    R3.rim(1, [0, 0, 0], 0); use(players[0]);
+  }
+  if (WLD.shots.length) wldShots();
+}
+// ---- พลังของคนอื่น: ภาพอย่างเดียวในพิกัดโลก ----
+const WSPD = { gun: 17, beam: 24, disc: 11.5, fire: 9.5, comp: 13 };
+function wldCast(k) {
+  if (!WLD.on || !WOK[k] || PL !== players[0] || !WLD.R.size || !AR.on) return; const t = wnow(); if (t - (WLD.castAt || 0) < (k === 'gun' ? 160 : 250)) return; WLD.castAt = t;
+  const D = Math.min(RNG[k] || 10, 14), m = S.mode !== 'cam', lat = m ? clamp((mouse.sx - W / 2) / AR.F * D, -7, 7) : 0, up = m ? clamp((H * 0.45 - mouse.sy) / AR.F * D, -0.9, 2.5) : 0, q = toWorld((AR.fp ? 0 : AR.AX) + lat, D);
+  wldTx({ t: 'cast', k, e: PL.el, x: +q.x.toFixed(2), z: +q.z.toFixed(2), h: +(Math.max(VILLAGE.HT ? VILLAGE.HT(q.x, q.z) : 0, WK.gy) + 1.1 + up).toFixed(2) });
+}
+function wldShot(r, m) {
+  const f = r.d.fw; if (!f || !WOK[m.k] || !Number.isFinite(m.x) || !Number.isFinite(m.z) || !Number.isFinite(m.h) || wnow() - r.shotT < (m.k === 'gun' ? 120 : 200)) return; r.shotT = wnow();
+  const K = CHR[r.look.ch].k, a = { x: f.x + Math.sin(f.yaw) * 0.5, z: f.z + Math.cos(f.yaw) * 0.5, h: gnd(f) + (f.j || 0) + 1.25 * K }; let b = { x: clamp(m.x, -170, 170), z: clamp(m.z, -160, 176), h: clamp(m.h, -9, 80) };
+  let d = Math.hypot(b.x - a.x, b.z - a.z); if (d > 25) { const u = 25 / d; b = { x: a.x + (b.x - a.x) * u, z: a.z + (b.z - a.z) * u, h: a.h + (b.h - a.h) * u }; d = 25; }
+  const e = clamp(m.e | 0, 0, 6), dur = clamp(d / (WSPD[m.k] || 12), 0.2, 1.7); if (WLD.shots.length > 23) WLD.shots.shift(); WLD.shots.push({ k: m.k, e, a, b, t: S.time, dur, hit: false });
+  if (AR.on) ANI.scare(a.x, a.z, 9); wldSnd(e, a, 1);
+}
+function wldSnd(e, p, up) { const d = Math.hypot(p.x - WK.x, p.z - WK.z); if (d > 30 || VOL.mute) return; const f = [520, 300, 380, 640, 160, 900, 760][e], v = 0.11 / (1 + d / 4); sfx.tone(e === 4 ? 'sawtooth' : 'triangle', up ? f * 0.7 : f * 0.5, up ? f * 1.5 : f * 0.2, up ? 0.14 : 0.22, v); }
+function wldShots() {
+  const tf0 = AR.tf; AR.tf = frameTf(W0F);
+  for (let i = WLD.shots.length - 1; i >= 0; i--) {
+    const q = WLD.shots[i], age = S.time - q.t, u = age / q.dur, C = UKC[q.e], big = q.k === 'comp' || q.k === 'fire' ? 1.5 : q.k === 'gun' ? 0.5 : 1, at = v => V(lerp1(q.a.x, q.b.x, v), -lerp1(q.a.h, q.b.h, v), lerp1(q.a.z, q.b.z, v));
+    if (age < 0 || u > 1 + 0.7 / q.dur) { WLD.shots.splice(i, 1); continue; }
+    if (u < 1) {
+      const p = at(u); R3.spr(p, 0.24 * big, 4, [255, 255, 255], 0.95); R3.spr(p, 0.8 * big, 0, C, 0.95);
+      if (q.k === 'beam') R3.streak(at(Math.max(0, u - 0.45)), p, 0.24, 6, C, 0.95); else if (q.k === 'disc') R3.ring(p, V(0, 1, 0), 0.5, 0.06, C, 0.95, 'energy', S.time * 9, S.time * 9 + 5.4, 24); else for (let j = 1; j < 5; j++) R3.spr(at(Math.max(0, u - j * 0.06)), 0.5 * big * (1 - j / 6), 0, C, 0.65 * (1 - j / 5));
+      R3.light(p, C, 1.1 * big, 1.6);
+    } else {
+      const v = (u - 1) * q.dur, p = at(1);
+      if (!q.hit) { q.hit = true; const g = VILLAGE.HT ? VILLAGE.HT(q.b.x, q.b.z) : 0; if (q.k !== 'gun' && q.b.h - g < 2.2) FIELD.add(q.b.x, q.b.z, 0.55 * big + 0.2, q.e); else if (AR.on) ANI.scare(q.b.x, q.b.z, 9); wldSnd(q.e, q.b, 0); }
+      shockRing(p, v, 0.45, 0.9 * big, C, 0.9); puffs(p, LO ? 3 : 6, v, 0.7, 0.45 * big, 0.3, 0.3, 16, C.map(c => (c + 255) / 2), 0.55, i * 3); if (v < 0.25) R3.spr(p, 0.9 * big * (0.5 + 2 * v), 4, C, 1 - v / 0.25); R3.light(p, C, 1.6 * Math.max(0, 1 - v / 0.45), 1.8);
+    }
+  }
+  AR.tf = tf0;
+}
+// ---- ป้ายเหนือหัว และกรอบที่กดได้ ----
+function wldBox(id) {
+  const r = WLD.R.get(id), f = r && r.d.fw; if (!f || !r.vis || !AR.on || S.mode === 'intro') return null; const L = toLocal(f.x, f.z), y = WK.gy - gnd(f) - (f.j || 0), K = CHR[r.look.ch].k;
+  const a = arScreen(V(L.x, y - 2.38 * K, L.z)), b = arScreen(V(L.x, y + 0.06, L.z)); if (!a || !b) return null; const bw = 110, hw = Math.max(22, 0.46 * b.k);
+  return { x0: b.x - hw, x1: b.x + hw, y0: a.y, y1: b.y, bx: clamp(a.x, bw / 2 + 6, W - bw / 2 - 6), by: Math.max(26, a.y), bw, d: Math.hypot(L.x - AR.ex, L.z - AR.ez) };
+}
+function wldPick(x, y, pad = 0) {
+  let best = null, bd = 1e9; for (const r of WLD.R.values()) { if (!r.vis || r.dist > 30) continue; const B = wldBox(r.id); if (!B) continue; if ((Math.abs(x - B.bx) < B.bw / 2 + pad && y > B.by - 20 - pad && y < B.by + 12 + pad || x > B.x0 - pad && x < B.x1 + pad && y > B.y0 - pad && y < B.y1 + pad) && B.d < bd) { best = r.id; bd = B.d; } } return best;
+}
+function wldLabels() {
+  ctx.save(); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = '600 13px Kanit, sans-serif'; ctx.lineJoin = 'round';
+  const put = [];
+  for (const r of [...WLD.R.values()].sort((a, b) => a.dist - b.dist)) {
+    if (!r.vis || r.dist > 30) continue; const B = wldBox(r.id); if (!B) continue; const t = `ผู้เล่น ${r.n}`, w = ctx.measureText(t).width + 30, x = clamp(B.bx - w / 2, 4, W - w - 4), C = ELEMS[r.el].main; let y = B.by - 4;
+    for (let i = 0; i < put.length; i++) { const q = put[i]; if (x < q.x + q.w && x + w > q.x && Math.abs(y - q.y) < 22) { y = q.y - 22; i = -1; } } put.push({ x, y, w });
+    ctx.globalAlpha = clamp((30 - r.dist) / 9, 0, 1) * (1 - 0.55 * (WK.cn || 0)); ctx.fillStyle = 'rgba(16,10,40,.72)'; rrect(x, y - 10, w, 21, 10); ctx.fill(); ctx.fillStyle = rgba(C, 1); ctx.beginPath(); ctx.arc(x + 12, y + 1, 5, 0, TAU); ctx.fill(); ctx.fillStyle = '#fff3d6'; ctx.fillText(t, x + 21, y + 1.5);
+  }
+  ctx.restore();
+}
+// ---- เชื่อมต่อ ----
+function wldOpen(Peer, id) {
+  return new Promise((ok, no) => {
+    const p = id ? new Peer(id, PEER_OPT) : new Peer(PEER_OPT), t = setTimeout(() => { p.destroy(); no({ type: 'timeout' }); }, 8000);
+    p.on('open', () => { clearTimeout(t); ok(p); });
+    p.miss = {}; p.on('error', e => { if (!p.open) { clearTimeout(t); p.destroy(); no(e); return; } if (e.type === 'peer-unavailable') p.miss[(String(e.message).match(/handpower-world-\d/) || [])[0]]?.(); });
+    p.on('disconnected', () => { if (!p.destroyed) try { p.reconnect(); } catch (e) {} });
+  });
+}
+// ลองห้อง k: 'ok' | 'full' | 'free' (ไม่มีใครถือรหัสนี้: เซิร์ฟเวอร์ตอบช้าราว 5 วิ) | 'none' (ไม่ตอบ)
+function wldTry(p, k, hello) {
+  return new Promise(done => {
+    let c, t, over = false; const id = WROOM + k, end = (r, m) => { if (over) return; over = true; clearTimeout(t); delete p.miss[id]; if (r !== 'ok') try { c && c.close(); } catch (e) {} done({ r, c, m }); };
+    p.miss[id] = () => end('free');
+    try { c = p.connect(id, { reliable: true, serialization: 'json' }); } catch (e) { return end('none'); }
+    t = setTimeout(() => end('none'), 6500);
+    c.on('open', () => c.send(hello));
+    c.on('data', m => { if (c.h) return c.h(m); if (m && (m.t === 'hi' || m.t === 'probe')) { c.early = []; c.h = x => c.early.push(x); end('ok', m); } else if (m && m.t === 'full') end('full'); });
+  });
+}
+// ถามทุกห้องพร้อมกัน: เอาห้องเลขต่ำสุดที่มีคนและยังไม่เต็ม (มีคนตอบแล้วรอห้องอื่นอีกไม่เกิน 1.5 วิ) · ไม่มี = บอกห้องว่าง
+function wldScan(p) {
+  return new Promise(done => {
+    const R = []; let t = 0; const look = () => { const ok = R.findIndex(q => q && q.r === 'ok' && !q.m.full); if (ok > 0 && !t) t = setTimeout(() => done({ k: R.findIndex(q => q && q.r === 'ok' && !q.m.full) }), 1500); for (let k = 1; k <= WROOMS; k++) { const q = R[k]; if (!q) return; if (q.r === 'ok' && !q.m.full) return done({ k }); } const of = r => R.map((q, k) => q && q.r === r ? k : 0).filter(Boolean); done({ free: [...of('free'), ...of('none')] }); };
+    for (let k = 1; k <= WROOMS; k++) wldTry(p, k, { t: 'probe' }).then(q => { R[k] = q; if (q.r === 'ok') try { q.c.close(); } catch (e) {} look(); });
+  });
+}
+const wldChan = L => { try { const d = L.c.peerConnection?.createDataChannel?.('fx', { negotiated: true, id: 101, ordered: false, maxRetransmits: 0 }); if (d) { L.dc = d; d.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (er) { return; } if (L.on) L.on(m); }; } } catch (e) { console.warn('fx', e); } };
+function wldPut(L, m, fast) {
+  if (!L || !L.c || !L.c.open) return; const d = L.dc;
+  try { if (fast && d && d.readyState === 'open') { if (d.bufferedAmount < 32768) d.send(JSON.stringify(m)); } else L.c.send(m); } catch (e) { console.warn(e); }
+}
+function wldAll(m, not) { for (const g of WLD.G.values()) if (g.id !== not) wldPut(g, m); }
+const wldTx = m => { if (WLD.st === 'host') wldAll({ ...m, id: WLD.id }); else if (WLD.st === 'guest') wldPut(WLD.hc, m); };
+function wldClose(bye = true) {
+  WLD.gen++; const p = WLD.peer, hc = WLD.hc, G = [...WLD.G.values()];
+  if (bye) { if (hc) wldPut(hc, { t: 'bye' }); for (const g of G) wldPut(g, { t: 'bye' }); }
+  WLD.peer = WLD.hc = null; WLD.G.clear(); WLD.st = ''; clearTimeout(WLD.rt);
+  if (p) setTimeout(() => { try { p.destroy(); } catch (e) {} }, bye ? 150 : 0);
+}
+function wldDrop() { WLD.R.clear(); WLD.shots.length = 0; WLD.sel = WLD.hit = null; WLD.out = WLD.inc = WLD.acc = null; wldCard(); if (TGT.on) tgtShut(); if (PF.w) closeProf(); }
+function wldRetry(ms) { clearTimeout(WLD.rt); WLD.rt = setTimeout(() => { if (WLD.on) wldJoin(); }, ms); }
+async function wldJoin() {
+  wldClose(false); const gen = WLD.gen; WLD.st = 'join';
+  const off = () => { if (gen !== WLD.gen) return; WLD.st = 'off'; WLD.R.clear(); wldRetry(25000); };
+  let p = null;
+  try {
+    const Peer = await loadPeer(); if (gen !== WLD.gen) return; p = await wldOpen(Peer); if (gen !== WLD.gen) return p.destroy(); WLD.peer = p;
+    // เจ้าของห้องหายไป: คนแรกในคิวยึดรหัสห้องเดิมเลย คนอื่นรอแล้วเข้าตาม
+    const cl = WLD.claim; WLD.claim = 0;
+    if (cl) { let h = null; try { h = await wldOpen(Peer, WROOM + cl); } catch (e) {} if (gen !== WLD.gen) return h?.destroy(); if (h) { p.destroy(); return wldHost(h, cl); } }
+    const q0 = await wldScan(p); if (gen !== WLD.gen) return;
+    if (q0.k) {
+      const q = await wldTry(p, q0.k, { t: 'hi', v: 1, ...wMe() }); if (gen !== WLD.gen) return;
+      if (q.r === 'ok' && q.m.t === 'hi') return wldGuest(p, q0.k, q.c, q.m);
+      return wldRetry(600 + Math.random() * 1000);
+    }
+    const free = q0.free; p.destroy(); WLD.peer = null; if (!free.length) return off();
+    let h; try { h = await wldOpen(Peer, WROOM + free[0]); } catch (e) { if (gen !== WLD.gen) return; if (e.type === 'unavailable-id') { wldRetry(600 + Math.random() * 1000); return; } return off(); }
+    if (gen !== WLD.gen) return h.destroy(); wldHost(h, free[0]);
+  } catch (e) { console.warn('wld', e && (e.type || e.message)); if (gen === WLD.gen) off(); }
+}
+// ยืนห่างกันตอนเข้าโลก (ทุกคนเกิดจุดเดียวกัน)
+function wldSpread(n) { if (WLD.spread || !(n > 1)) return; WLD.spread = true; if (Math.hypot(WK.x + 1.35, WK.z) > 2.5) return; const c = Math.cos(WK.yaw), s = Math.sin(WK.yaw), o = [0, -1.8, 1.8, -3.6, 3.6, -5.4, 5.4, -7.2][n - 1]; WK.x += c * o; WK.z -= s * o; WK.sy = null; }
+// ---- เราเป็นเจ้าของห้อง ----
+function wldHost(p, k) {
+  WLD.peer = p; WLD.st = 'host'; WLD.k = k; WLD.id = p.id; WLD.n = 1; WLD.R.clear(); WLD.sel = null; tgtShut(); WLD.src = { s: null, q: 0 }; WLD.probeAt = wnow() + 8000 + Math.random() * 6000; SKY.tx = -9;
+  p.on('connection', c => {
+    let g = null; const L = { c };
+    c.on('data', m => {
+      if (WLD.peer !== p || !m || typeof m !== 'object') return;
+      if (g) return wldFromGuest(g, m);
+      if (m.t === 'probe') { try { c.send({ t: 'probe', n: WLD.G.size, full: WLD.G.size + 1 >= WMAX }); } catch (e) {} setTimeout(() => c.close(), 600); return; }
+      if (m.t !== 'hi') return;
+      if (WLD.G.size + 1 >= WMAX) { try { c.send({ t: 'full' }); } catch (e) {} setTimeout(() => c.close(), 400); return; }
+      let n = 2; while ([...WLD.G.values()].some(x => x.n === n)) n++;
+      g = { id: c.peer, c, n, dc: null, seen: wnow(), sent: 0, last: new Map(), s: null, q: 0, castAt: 0, chAt: 0 }; g.on = x => { if (WLD.peer === p && x && x.t === 's') wldFromGuest(g, x); }; wldChan(g);
+      const r = wldNew(g.id, n, m.look, m.el);
+      wldPut(g, { t: 'hi', id: g.id, n, list: [{ id: WLD.id, n: 1, ...wMe() }, ...[...WLD.G.values()].map(x => { const o = WLD.R.get(x.id); return { id: x.id, n: x.n, look: o.look, el: o.el }; })] });
+      WLD.G.set(g.id, g); WLD.R.set(g.id, r); wldAll({ t: 'join', id: g.id, n, look: r.look, el: r.el }, g.id); wldOrder(); SKY.tx = -9; wldSay(`ผู้เล่น ${n} เข้ามาในโลก`);
+    });
+    c.on('close', () => { if (g && WLD.G.get(g.id) === g) wldGone(g.id); });
+    c.on('error', e => console.warn('wld', e));
+  });
+}
+const wldOrder = () => wldAll({ t: 'order', ids: [...WLD.G.keys()] });
+function wldGone(id) {
+  const g = WLD.G.get(id); if (g) { WLD.G.delete(id); try { g.c.close(); } catch (e) {} wldAll({ t: 'left', id }); wldOrder(); }
+  wldLeft(id);
+}
+function wldLeft(id) {
+  const r = WLD.R.get(id); if (!r) return; WLD.R.delete(id); if (WLD.sel === id) { WLD.sel = null; tgtShut(); } if (PF.w === id) closeProf();
+  if (WLD.out?.to === id) { WLD.out = null; wldSay('เขาออกจากโลกไปแล้ว'); } if (WLD.inc?.from === id) WLD.inc = null; if (WLD.acc?.from === id) WLD.acc = null; wldCard(); wldSay(`ผู้เล่น ${r.n} ออกจากโลก`);
+}
+function wldFromGuest(g, m) {
+  g.seen = wnow(); const r = WLD.R.get(g.id); if (!r) return;
+  if (m.t === 's') { if (!m.s || typeof m.s !== 'object' || JSON.stringify(m.s).length > 2500) return; g.s = m.s; g.q++; wldState(r, m.s); wldFlush(); return; }
+  if (m.t === 'look') { wldLook(r, m.look, m.el); wldAll({ t: 'look', id: g.id, look: r.look, el: r.el }, g.id); return; }
+  if (m.t === 'cast') { if (g.seen - g.castAt < 110 || !WOK[m.k]) return; g.castAt = g.seen; const x = { t: 'cast', k: m.k, e: m.e | 0, x: +m.x, z: +m.z, h: +m.h }; wldShot(r, x); wldAll({ ...x, id: g.id }, g.id); return; }
+  if (m.t === 'ch') { if (g.seen - g.chAt < 100 || !wid(m.to)) return; g.chAt = g.seen; const x = { t: 'ch', op: String(m.op).slice(0, 8), code: typeof m.code === 'string' ? m.code.slice(0, 4) : undefined, from: g.id }; if (m.to === WLD.id) wldChal(x); else wldPut(WLD.G.get(m.to), x); return; }
+  if (m.t === 'bye') wldGone(g.id);
+}
+// ส่งสถานะคนอื่นทั้งหมดให้แต่ละคน 10 ครั้ง/วิ ห่อเดียว (คนที่อยู่ไกลเกิน 45 ม. = 2.5 ครั้ง/วิ)
+function wldFlush() {
+  if (WLD.st !== 'host') return; const t = wnow();
+  for (const g of WLD.G.values()) {
+    if (t - g.sent < 99) continue; const a = [], at = g.s && Array.isArray(g.s.w) ? g.s.w : null;
+    for (const x of [{ id: WLD.id, ...WLD.src }, ...WLD.G.values()]) {
+      if (x.id === g.id || !x.s) continue; const L = g.last.get(x.id); if (L && L.q === x.q) continue;
+      if (L && at && Array.isArray(x.s.w) && Math.hypot(x.s.w[0] - at[0], x.s.w[1] - at[1]) > 45 && t - L.t < 400) continue;
+      g.last.set(x.id, { q: x.q, t }); a.push([x.id, x.s]);
+    }
+    if (!a.length) continue; g.sent = t;
+    let part = [], len = 0; for (const e of a) { const n = JSON.stringify(e).length; if (part.length && len + n > 1100) { wldPut(g, { t: 'w', a: part }, true); part = []; len = 0; } part.push(e); len += n; } wldPut(g, { t: 'w', a: part }, true);
+  }
+}
+// ---- เราเป็นแขก ----
+function wldGuest(p, k, c, hi) {
+  const L = { c }; WLD.peer = p; WLD.hc = L; WLD.st = 'guest'; WLD.k = k; WLD.id = p.id; WLD.n = clamp(hi.n | 0, 2, 8); WLD.seen = wnow(); WLD.order = []; WLD.hostId = null;
+  WLD.R.clear(); const list = Array.isArray(hi.list) ? hi.list.slice(0, 8) : []; for (const o of list) if (o && wid(o.id) && o.id !== p.id) { WLD.R.set(o.id, wldNew(o.id, o.n, o.look, o.el)); if (!WLD.hostId) WLD.hostId = o.id; }
+  L.on = m => { if (WLD.hc === L) wldFromHost(m); }; wldChan(L); c.h = L.on; for (const m of c.early || []) L.on(m); c.early = null;
+  c.on('close', () => { if (WLD.hc === L) wldHostGone(); }); c.on('error', e => console.warn('wld', e));
+  wldSpread(WLD.n); wldSay(`เข้าสู่โลกเวทมนตร์ · คุณคือผู้เล่น ${WLD.n}`);
+}
+function wldHostGone() {
+  const i = Math.max(0, (WLD.order || []).indexOf(WLD.id)); const k = WLD.k; wldClose(false); WLD.st = 'join'; WLD.claim = i ? 0 : k; WLD.out = WLD.inc = null; wldCard(); wldRetry(50 + i * 1200);
+}
+function wldFromHost(m) {
+  if (!m || typeof m !== 'object') return; WLD.seen = wnow();
+  if (m.t === 'w') { if (Array.isArray(m.a)) for (const e of m.a.slice(0, 8)) { const r = Array.isArray(e) && WLD.R.get(e[0]); if (r) wldState(r, e[1]); } return; }
+  if (m.t === 'join') { if (wid(m.id) && m.id !== WLD.id && WLD.R.size < 8) { const r = wldNew(m.id, m.n, m.look, m.el); WLD.R.set(m.id, r); wldSay(`ผู้เล่น ${r.n} เข้ามาในโลก`); } return; }
+  if (m.t === 'left') { wldLeft(m.id); return; }
+  if (m.t === 'order') { WLD.order = Array.isArray(m.ids) ? m.ids.filter(wid).slice(0, 8) : []; return; }
+  if (m.t === 'bye') { if (WLD.hostId) wldLeft(WLD.hostId); wldHostGone(); return; }
+  if (m.t === 'sky') { SKY.net(m); clkSync(); return; }
+  const r = WLD.R.get(m.t === 'ch' ? m.from : m.id);
+  if (m.t === 'look' && r) wldLook(r, m.look, m.el); else if (m.t === 'cast' && r) wldShot(r, m); else if (m.t === 'ch') wldChal(m);
+}
+// ---- คำท้า ----
+const wldCh = (to, op, code) => { const m = { t: 'ch', to, op, code }; if (WLD.st === 'host') wldPut(WLD.G.get(to), { ...m, from: WLD.id }); else wldPut(WLD.hc, m); };
+const wldName = id => `ผู้เล่น ${WLD.R.get(id)?.n ?? '?'}`;
+function wldAsk(id) {
+  if (!WLD.on || !WLD.R.has(id) || WLD.duel) return; if (WLD.out || WLD.inc || WLD.acc) { wldSay('มีคำท้าค้างอยู่'); return; }
+  sfx.init(); WLD.out = { to: id, until: wnow() + 20000 }; wldCh(id, 'ask'); tgtShut(); wldCard();
+}
+function wldCancel() { const o = WLD.out; if (!o) return; WLD.out = null; wldCh(o.to, 'cancel'); wldCard(); }
+function wldAnswer(yes) {
+  const i = WLD.inc; if (!i) return; WLD.inc = null; wldCh(i.from, yes ? 'yes' : 'no'); if (yes) { sfx.init(); WLD.acc = { from: i.from, until: wnow() + 15000 }; wldSay('รับคำท้าแล้ว · กำลังเปิดสนามประลอง…'); } wldCard();
+}
+function wldChal(m) {
+  const from = m.from; if (!WLD.R.has(from)) return;
+  if (m.op === 'ask') { if (WLD.out || WLD.inc || WLD.acc || WLD.duel || !AR.on) wldCh(from, 'busy'); else { WLD.inc = { from, until: wnow() + 20000 }; wldCard(); sfx.ready(); } }
+  else if (m.op === 'cancel') { if (WLD.inc?.from === from) { WLD.inc = null; wldSay('เขายกเลิกคำท้า'); wldCard(); } if (WLD.acc?.from === from) WLD.acc = null; }
+  else if (m.op === 'no' || m.op === 'busy') { if (WLD.out?.to === from) { WLD.out = null; wldSay(m.op === 'no' ? `${wldName(from)} ไม่รับคำท้า` : `${wldName(from)} ยังไม่ว่าง`); wldCard(); } }
+  else if (m.op === 'yes') { if (WLD.out?.to === from) wldChallenge(from); else wldCh(from, 'cancel'); }
+  else if (m.op === 'code') { if (WLD.acc?.from === from && /^[A-Z0-9]{4}$/.test(m.code || '')) { WLD.acc = null; wldLeaveToDuel(); duelJoin(m.code); } }
+}
+// ผู้ท้า: สร้างห้องดวลปกติ ส่งรหัสผ่านโลก แล้วออกจากโลกไปสู้
+function wldChallenge(to) {
+  WLD.out = null; wldCard(); wldSay('เขารับคำท้า · กำลังเปิดสนามประลอง…'); wldWait(); duelCreate();
+  const t0 = wnow(), iv = setInterval(() => {
+    if (!WLD.duel || !WLD.on || wnow() - t0 > 12000) return clearInterval(iv); if (DUEL.state !== 'lobby') return; clearInterval(iv); wldCh(to, 'code', DUEL.code); setTimeout(() => { if (WLD.duel && WLD.on) wldLeaveToDuel(); }, 700);
+  }, 100);
+}
+// เข้าโหมดรอดวล: ถ้าต่อไม่ติดใน 15 วิ กลับโลก
+function wldWait() {
+  if (WLD.duel) return; WLD.duel = true; clearInterval(WLD.watch); const t0 = wnow();
+  WLD.watch = setInterval(() => { if (!WLD.duel) return clearInterval(WLD.watch); if (!DUEL.on) { if (wnow() - t0 > 15000 || WLD.linked) wldBack('ต่อสนามประลองไม่ติด · กลับโลกเวทมนตร์'); } else { WLD.linked = true; if (S.time - DUEL.lastRx > (DUEL.foeAway ? 45 : 20)) wldBack('สัญญาณจากคู่ดวลหายไป · กลับโลกเวทมนตร์'); } }, 500);
+  WLD.linked = false;
+}
+function wldLeaveToDuel() { wldWait(); if (!WLD.on) return; wldClose(true); wldDrop(); wldClock(false); WLD.on = false; wldUI(); }
+// เรียกจาก bindConn เมื่อคู่ดวลต่อเข้ามา
+function wldDueling() { wldLeaveToDuel(); closeProf(); tgtShut(); use(players[0]); players[0].auraT = 0; dumEnter(S.mode); arenaUI(); duelUI(); }
+function wldBack(msg) {
+  if (!WLD.duel) return; WLD.duel = false; clearInterval(WLD.watch); duelClose(); restoreSolo(); setLobby('idle'); dStatus(''); rxClear(); dEl('duelEnd').hidden = true; duelUI();
+  if (S.mode === 'intro') return; specials.length = 0; DUM.want = true; dumEnter(S.mode); wldStart(); arenaUI(); if (msg) wldSay(msg, 5);
+}
+// ---- เข้า / ออกโลก ----
+function wldStart() {
+  if (WLD.on || !R3.ok) return; WLD.on = true; WLD.spread = false; WLD.look = ''; if (UM.on) umEnd(); FUM.on = false; FUM.t1 = -9; for (const pl of players) pl.auraT = 0; WLD.st = 'wait'; wldClock(true); wldUI(); arenaUI();
+}
+function wldExit() {
+  if (WLD.duel) { WLD.duel = false; clearInterval(WLD.watch); send({ t: 'bye' }); setTimeout(() => { if (!WLD.duel) { duelClose(); restoreSolo(); setLobby('idle'); dStatus(''); duelUI(); } }, 120); }
+  if (!WLD.on) return; wldClose(true); wldDrop(); wldClock(false); WLD.on = false; wldUI();
+}
+function wldClock(on) {
+  if (WLD.w) { WLD.w.terminate(); WLD.w = null; } clearInterval(WLD.iv); if (!on) return;
+  try { WLD.wu = WLD.wu || URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 20)'], { type: 'text/javascript' })); WLD.w = new Worker(WLD.wu); WLD.w.onmessage = wldTick; } catch (e) { WLD.iv = setInterval(wldTick, 40); }
+}
+function wldTick() {
+  if (!WLD.on) return; const t = wnow();
+  if (WLD.st === 'wait' && (!R3.ok || VILLAGE.ready)) wldJoin();
+  if (WLD.st === 'host' || WLD.st === 'guest') {
+    if (t - (WLD.sendT || 0) >= (WLD.st === 'host' ? 99 : 80)) {
+      WLD.sendT = t; const { um, mode, ...s } = stNow(); s.ts = Math.round(t);
+      if (s.w) { if (WLD.st === 'host') { WLD.src.s = s; WLD.src.q++; } else wldPut(WLD.hc, { t: 's', s }, true); }
+      const me = wMe(), k = JSON.stringify(me); if (k !== WLD.look) { WLD.look = k; wldTx({ t: 'look', ...me }); }
+    }
+    wldFlush();
+  }
+  if (t - (WLD.slowT || 0) < 250) return; WLD.slowT = t;
+  if (WLD.st === 'guest' && t - WLD.seen > 6000) wldHostGone();
+  if (WLD.st === 'host') {
+    for (const g of [...WLD.G.values()]) if (t - g.seen > 8000) wldGone(g.id);
+    if (t - (WLD.ping || 0) > 2000) { WLD.ping = t; wldAll({ t: 'order', ids: [...WLD.G.keys()] }); }
+    if (!WLD.G.size && t > WLD.probeAt) { WLD.probeAt = t + 20000; wldProbe(); }
+  }
+  if (WLD.out && t > WLD.out.until) { wldCh(WLD.out.to, 'cancel'); WLD.out = null; wldSay('ไม่มีคำตอบ'); wldCard(); }
+  if (WLD.inc && t > WLD.inc.until) { wldCh(WLD.inc.from, 'no'); WLD.inc = null; wldCard(); }
+  if (WLD.acc && t > WLD.acc.until) { WLD.acc = null; wldSay('ต่อสนามประลองไม่ติด'); }
+  if (S.targets) { S.targets = false; targets.length = 0; $('#score').hidden = true; }
+  wldUI();
+}
+// เป็นเจ้าของห้องคนเดียว: ย้ายไปรวมถ้าห้องเลขต่ำกว่ามีคน หรือห้องอื่นมีหลายคนแล้ว
+async function wldProbe() {
+  const p = WLD.peer, gen = WLD.gen;
+  const me = WLD.k; for (let k = 1; k <= WROOMS; k++) { if (k === me) continue; const q = await wldTry(p, k, { t: 'probe' }); if (gen !== WLD.gen || WLD.G.size) return; if (q.r !== 'ok') continue; try { q.c.close(); } catch (e) {} if (k < me || q.m.n > 0) { wldJoin(); return; } }
+}
+document.addEventListener('visibilitychange', () => {
+  if (!WLD.on || !PHONE) return;      // มือถือที่เป็นเจ้าของห้องแล้วสลับแอป: ส่งห้องต่อให้คนอื่น
+  if (document.hidden) { if (WLD.st === 'host' && WLD.G.size) { wldClose(true); WLD.R.clear(); WLD.st = 'away'; } } else if (WLD.st === 'away') wldJoin();
+});
+// ---- หน้าจอ ----
+function wldSay(t, s = 3) { if (S.mode !== 'intro') { S.notice = t; S.noticeT = s; } }
+function wldUI() {
+  const p = $('#wPill'), on = WLD.on && S.mode !== 'intro'; dEl('vit').classList.toggle('wld', on); if (p.hidden === on) p.hidden = !on; if (!on) return;
+  const t = WLD.st === 'host' || WLD.st === 'guest' ? `โลกเวทมนตร์ · ${WLD.R.size + 1} คน` : WLD.st === 'off' ? 'ออฟไลน์ · เล่นคนเดียวไปก่อน' : 'กำลังเชื่อมต่อ…'; if (p.textContent !== t) p.textContent = t; p.classList.toggle('off', WLD.st !== 'host' && WLD.st !== 'guest');
+  if (WLD.out || WLD.inc) wldCardTime();
+}
+function wldCardTime() { const c = WLD.inc || WLD.out; if (c) $('#wAskT').textContent = `เหลือ ${Math.max(0, Math.ceil((c.until - wnow()) / 1000))} วินาที`; }
+function wldCard() {
+  const el = $('#wAsk'), i = WLD.inc, o = WLD.out; el.hidden = !(i || o); if (el.hidden) return;
+  $('#wAskH').textContent = i ? `${wldName(i.from)} ขอท้าสู้!` : `ส่งคำท้าถึง${wldName(o.to)}แล้ว`; $('#wAskS').textContent = i ? 'ดวลตัวต่อตัว ใช้ได้ทุกท่า' : 'รอคำตอบ…';
+  $('#wYes').hidden = $('#wNo').hidden = !i; $('#wX').hidden = !o; wldCardTime();
+}
+$('#wYes').addEventListener('click', () => wldAnswer(true)); $('#wNo').addEventListener('click', () => wldAnswer(false)); $('#wX').addEventListener('click', wldCancel);
+$('#gChal').addEventListener('click', e => { if (performance.now() - TGT.t0 > 250 && WLD.sel) wldAsk(WLD.sel); if (e.detail) e.currentTarget.blur(); });
+addEventListener('keydown', e => {
+  if (!WLD.inc || e.repeat || (e.key !== 'Enter' && e.key !== 'Escape') || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) return;
+  e.preventDefault(); e.stopImmediatePropagation(); wldAnswer(e.key === 'Enter');
+}, true);
+// ปุ่มหน้าแรก: มีแค่ "เข้าสู่โลกเวทมนตร์" ที่พาเข้าโลกออนไลน์
+for (const q of ['#startRow', '#dPlay', '#pgBot']) $(q).addEventListener('click', e => { const b = e.target.closest('button'); if (b) WLD.want = b.id === 'startDum' && R3.ok; }, true);
+Object.assign(WLD, { ask: wldAsk, answer: wldAnswer, cancel: wldCancel, join: wldJoin, as: wldAs, add: wldNew, state: wldState, shot: wldShot, look_: wldLook, card: wldCard, box: wldBox, draw: wldDraw, ui: wldUI });
 
 // ---- เข้าเกม / ออกเกม ----
 function duelEnter(mode) {
@@ -14173,7 +14588,7 @@ function land(m, pos) {
 function landMulti(key, m, pos, at, miss) { DUEL.mh = DUEL.mh || []; splitHits(key, m.dmg).forEach((h, i, L) => { const gb = key === 'Uice' && i === L.length - 1; if (miss && !gb) return; if (gb) { DUEL.mh.push({ c: { ...m, dmg: h.dmg }, gb, at: S.time + h.at, w: { ...at, r: at.gr ?? ULT.ice.gbR } }); return; } const c = L.length > 1 ? { ...m, dmg: h.dmg, tick: true, tot: i ? 0 : m.dmg } : m; if (!i && !(at && at.zn)) land(c, pos); else DUEL.mh.push({ c, at: S.time + h.at, w: at }); }); }
 // เลือดกับมานาฟื้นตามเวลาจริงเสมอ: เปิดเมนู สลับแท็บ หรือย่อหน้าต่างอยู่ก็ยังฟื้น · ago = เวลาจริงที่ผ่านไปตอนนาฬิกาเกมหยุด
 function hpRegen(dt, ago = 0) { if (DUEL.on && DUEL.state === 'fight' && DUEL.hp > 0 && S.time + ago - DUEL.myHitT > 5) DUEL.hp = Math.min(HP_MAX, DUEL.hp + dt * HP_MAX * 0.01); }      // ไม่โดนตี 5 วิ: เลือดค่อยๆ ฟื้น 1% ต่อวินาที
-function mpRegen(dt, ago = 0) { if (!fightOn()) { MP.v = MP.max; return; } const q = S.time + ago - (MP.t ?? -9); MP.v = Math.min(MP.max, MP.v + dt * (q < 1 ? 0.7 : q < 4 ? 1.5 : 2.2) * CFG.mp / 100 * (players[0].auraT > 0 ? 2 : 1)); }       // ฟื้นช้า: ยิงรัวหมดแล้วต้องเว้นจังหวะ (จาก 0 เต็มราว 45 วิถ้าหยุดร่าย)
+function mpRegen(dt, ago = 0) { if (!fightOn() && !WLD.on) { MP.v = MP.max; return; } const q = S.time + ago - (MP.t ?? -9); MP.v = Math.min(MP.max, MP.v + dt * (q < 1 ? 0.7 : q < 4 ? 1.5 : 2.2) * CFG.mp / 100 * (players[0].auraT > 0 ? 2 : 1)); }       // ฟื้นช้า: ยิงรัวหมดแล้วต้องเว้นจังหวะ (จาก 0 เต็มราว 45 วิถ้าหยุดร่าย)
 function awayRegen(t) { t = Math.min(t, 1800); for (let a = 0; a < t; a += 0.25) { const d = Math.min(0.25, t - a); hpRegen(d, a); mpRegen(d, a); } }
 // สู้ออนไลน์แล้วสลับไปหน้าอื่น: เกมเดินต่อเบื้องหลังโดยไม่วาดภาพ (โดนตี เลือดฟื้น ส่งข้อมูลให้เพื่อนตามปกติ) · โหมดอื่นหยุดรอ แต่เลือดกับมานาฟื้นตามเวลาที่หายไป
 const BG = { t: 0, w: null, iv: 0, u: '' };
@@ -14239,11 +14654,13 @@ function duelUpdate(dt) {
   }
   // ส่งสถานะตัวเอง (เลือด โล่ ธาตุ โครงร่างตัว): ช่องด่วน 20 ครั้ง/วิ ช่องหลัก 10 ครั้ง/วิ และเช็กว่าเพื่อนยังอยู่ · ts = เวลาของเครื่องเรา
   const nw = performance.now(); if (nw - DUEL.sendT > (NET.on ? 47 : 97)) {
-    DUEL.sendT = nw; const st = { t: 'st', ts: Math.round(nw), e: NET.et ? [NET.et, Math.round(nw - NET.er)] : undefined, iv: S.time < SAFE.me ? 1 : undefined, hp: Math.round(DUEL.hp * 10) / 10, el: me.el, sh: Math.round(sh.lvl * 10) / 10, um: UM.on ? 1 : 0, wk: STR.on ? 1 : undefined, da: Math.abs(WK.dash) > 0.5 ? Math.round(WK.dash * Math.cos(WK.mf || 0) * 10) / 10 : undefined, c: Math.round((AR.cv || 0) * 10) / 10, mode: S.mode, bw: GB.out ? GB.out.map(v => Math.round(v * 20) / 20) : undefined, hd: WK.hd && S.mode === 'cam' ? WK.hd.map(v => Math.round(v * 50) / 50) : undefined, p: posePack(), q: armPack(), fg: fingPack(), w: AR.on ? [WK.x, WK.z, faceYaw() + (WK.mf || 0), airJ(WK)].map(v => Math.round(v * 100) / 100) : 0, h: AR.on ? Math.round((WK.gy + (WK.sm ? WK.j : 0)) * 100) / 100 : undefined }; if (!netTx(st)) send(st);
+    DUEL.sendT = nw; const st = { t: 'st', ts: Math.round(nw), e: NET.et ? [NET.et, Math.round(nw - NET.er)] : undefined, iv: S.time < SAFE.me ? 1 : undefined, hp: Math.round(DUEL.hp * 10) / 10, ...stNow(me, sh) }; if (!netTx(st)) send(st);
   }
   if (S.time - DUEL.lastRx > 6 && DUEL.noteT <= 0) setNote(DUEL.foeAway ? 'เพื่อนยังไม่กลับมาที่หน้าเกม…' : 'สัญญาณจากเพื่อนขาดหาย…', 2);
   drawFoe();
 }
+// ท่าทางและสถานะของเราที่ส่งให้คนอื่น (ดวลและโลกออนไลน์ใช้ร่วมกัน)
+function stNow(me = players[0], sh = me.shield) { return { el: me.el, sh: Math.round(sh.lvl * 10) / 10, um: UM.on ? 1 : 0, wk: STR.on ? 1 : undefined, da: Math.abs(WK.dash) > 0.5 ? Math.round(WK.dash * Math.cos(WK.mf || 0) * 10) / 10 : undefined, c: Math.round((AR.cv || 0) * 10) / 10, mode: S.mode, bw: GB.out ? GB.out.map(v => Math.round(v * 20) / 20) : undefined, hd: WK.hd && S.mode === 'cam' ? WK.hd.map(v => Math.round(v * 50) / 50) : undefined, p: posePack(), q: armPack(), fg: fingPack(), w: AR.on ? [WK.x, WK.z, faceYaw() + (WK.mf || 0), airJ(WK)].map(v => Math.round(v * 100) / 100) : 0, h: AR.on ? Math.round((WK.gy + (WK.sm ? WK.j : 0)) * 100) / 100 : undefined }; }
 // โครงร่างตัวส่วนบน 9 จุด เทียบกับกลางไหล่ (หน่วย = ความกว้างไหล่) กลับซ้ายขวาให้เพื่อนเห็นเหมือนยืนหันหน้าเข้าหากัน
 const POSE_SEND = [0, 11, 12, 13, 14, 15, 16, 23, 24];
 function posePack() {
@@ -14338,7 +14755,7 @@ function duelUI() {
   // หน้าแรก: ห้อง
   dEl('dPlay').hidden = !on; const fr = dEl('dFoeRule'); fr.hidden = !(on && DUEL.foeCfg); fr.textContent = foeRuleTxt() + ' · เลือกธาตุของคุณได้ด้านบน ปรับเลือด/คูลดาวน์ที่ปุ่ม "ตั้งค่า"';
   umSync(); dEl('dAgain').disabled = DUEL.meReady;
-  dEl('dAgain').textContent = DUEL.meReady ? BOT.on ? 'เตรียมตัว…' : 'รอเพื่อน…' : BOT.on ? 'สู้อีกครั้ง' : 'ดวลอีกรอบ'; dEl('dQuit').textContent = BOT.on ? 'เลือกคู่ต่อสู้' : 'ออก';
+  dEl('dAgain').textContent = DUEL.meReady ? BOT.on ? 'เตรียมตัว…' : 'รอเพื่อน…' : BOT.on ? 'สู้อีกครั้ง' : 'ดวลอีกรอบ'; dEl('dQuit').textContent = BOT.on ? 'เลือกคู่ต่อสู้' : WLD.duel ? 'กลับโลกเวทมนตร์' : 'ออก';
   if (!on || !inGame) dEl('duelEnd').hidden = true;
 }
 // ตัวเลขนับถอยหลัง / "สู้!" กลางจอ (วาดลงจอหลัก)
@@ -14380,8 +14797,8 @@ dEl('dFree').addEventListener('click', () => { sfx.init(); goPlay('free'); });
 dEl('dAgain').addEventListener('click', () => { DUEL.meReady = true; send({ t: 'ready', v: true }); duelUI(); });
 dEl('dUm').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || (DUEL.on && !DUEL.host)) return; sfx.init(); CFG.um = umClamp(Math.max(10, umClamp(CFG.um) + +b.dataset.u)); saveCfg(); umSync(); duelUI(); });
 dEl('umB').addEventListener('click', e => { e.stopPropagation(); sfx.init(); if (STR.on) strTell(); else if (!UM.on && UM.g < 100) { S.notice = 'อันติยังไม่เต็ม · ตีโดนหรือโดนตีจะเก็บได้เร็วขึ้น'; S.noticeT = 2; } else umPut() || umGo(); });
-addEventListener('keydown', e => { if (e.code === 'KeyG' && !e.repeat && !e.ctrlKey && !e.metaKey && S.mode !== 'intro' && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) { if (STR.on) strTell(); else umPut() || umGo(); } });
-dEl('dQuit').addEventListener('click', () => { dEl('duelEnd').hidden = true; if (!BOT.on) duelLeave(); enter('intro'); });
+addEventListener('keydown', e => { if (e.code === 'KeyG' && !e.repeat && !e.ctrlKey && !e.metaKey && S.mode !== 'intro' && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) { if (STR.on) strTell(); else if (WLD.on) wldTell(); else umPut() || umGo(); } });
+dEl('dQuit').addEventListener('click', () => { dEl('duelEnd').hidden = true; if (WLD.duel) { duelLeave(); return; } if (!BOT.on) duelLeave(); enter('intro'); });
 {
   const g = dEl('dGuard');
   const on = v => e => { e.preventDefault(); DUEL.guard = v; g.classList.toggle('on', v); if (v) sfx.init(); };
@@ -14405,7 +14822,7 @@ window.__DUM = DUM;
 const castName = k => { const e = T(); return k === 'fire' ? e.ball : k === 'comp' ? e.comp : k === 'zap' ? e.link : e.mv[k]; };
 function foeCast(k) {
   if (fightOn() && k !== 'gun' && castName(k) && !(PL.sayK === k && S.time - PL.sayT < 2.5)) { PL.sayK = k; PL.sayT = S.time; const q = AR.on && PL === players[0] ? arScreen(V(AR.AX, -2.05 - WK.j, 0)) : null; callout(castName(k)); if (q) Object.assign(S.co[S.co.length - 1], { x: clamp(q.x, 100, W - 100), y: clamp(q.y - 14, 70, H - 160) }); }
-  if (PL === players[0]) { AR.last = { k, e: PL.el, t: S.time }; if (fightOn() && !mpInf() && MP_COST[k]) { MP.v = Math.max(0, MP.v - MP_COST[k]); MP.t = S.time; } } if (DUEL.on) duelCast(k); else if (DUM.on) dumCast(k); CHV = 1; CHF = false; }
+  if (PL === players[0]) { AR.last = { k, e: PL.el, t: S.time }; if ((fightOn() || WLD.on) && !mpInf() && MP_COST[k]) { MP.v = Math.max(0, MP.v - MP_COST[k]); MP.t = S.time; } } if (DUEL.on) duelCast(k); else { if (DUM.on) dumCast(k); if (WLD.on) wldCast(k); } CHV = 1; CHF = false; }
 let HITP = null;          // จุดที่พลังชิ้นนี้ผ่านระนาบคู่ต่อสู้ (มีค่าเฉพาะพลังที่ยิงเป็นเส้น)
 const onFoe = p => { if (!AR.on || !fightOn() || (CFR ? CFR.lk : WK.lk)) return true; const w = arWorld(V(p.x, p.y, NEAR)); return Math.abs(w.x - AR.fx) <= 0.8 && AR.fz > -0.3 && AR.fz - AR.DOP <= 1.2 && w.y - AR.fy >= -2.4; };
 function foeHit(p, gun) {
@@ -14480,7 +14897,7 @@ function dumUI(force) {
   dEl('dumStat').textContent = DUM.hits ? `ดาเมจรวม ${DUM.total} · โดน ${DUM.hits} ครั้ง · คอมโบ x${DUM.combo || 0} (สูงสุด x${DUM.best})${DUM.ko ? ' · ล้ม ' + DUM.ko : ''}` : 'ปล่อยพลังพุ่งใส่จอ = โดนหุ่น';
 }
 function dumSet(on) {
-  if (on && DUEL.on) on = false;                      // ดวลกับเพื่อนอยู่: ไม่เปิดหุ่น
+  if (on && (DUEL.on || WLD.on)) on = false;          // ดวลกับเพื่อนหรืออยู่ในโลกออนไลน์: ไม่เปิดหุ่น
   DUM.on = on; DUM.want = on; DUM.pend.length = 0; DUM.nums.length = 0;
   $('#tDum').setAttribute('aria-pressed', String(on));
   if (on) { if (DUM.savedTargets === null) DUM.savedTargets = S.targets; S.targets = false; targets.length = 0; $('#score').hidden = true; }
@@ -14490,8 +14907,9 @@ function dumSet(on) {
 }
 function dumReset() { Object.assign(DUM, { hp: DUM.max, total: 0, hits: 0, combo: 0, best: 0, ko: 0, downT: 0, lastT: -9, pend: [], nums: [] }); dumUI(true); }
 function dumEnter(mode) {
-  $('#tDum').hidden = mode === 'intro' || DUEL.on; setTimeout(arenaUI, 0);
-  if (mode === 'intro' || DUEL.on) { if (DUM.on) { const w = DUM.want; dumSet(false); DUM.want = w && !DUEL.on; } dumUI(); return; }
+  const wd = WLD.want && R3.ok && !BOT.want;       // โลกออนไลน์ไม่มีหุ่นทดลอง (มีเฉพาะลานฝึกซ้อม)
+  $('#tDum').hidden = mode === 'intro' || DUEL.on || wd; setTimeout(arenaUI, 0);
+  if (mode === 'intro' || DUEL.on || wd) { if (DUM.on) { const w = DUM.want; dumSet(false); DUM.want = w && !DUEL.on; } dumUI(); return; }
   if (DUM.want && !DUM.on) dumSet(true); else dumUI(true);
 }
 // ภาพหุ่นในการ์ดบนจอ: หุ่นฟางบนเสาไม้ หัวเป็นเป้า สั่นตอนโดน แดงวาบ ล้มเมื่อเลือดหมด
@@ -14528,7 +14946,7 @@ function dumDrawNums() {
 dEl('dumReset').addEventListener('click', dumReset);
 addEventListener('resize', () => { DUM.hudB = 0; });
 toggle('#tDum', v => { sfx.init(); dumSet(v); });
-$('#startDum').addEventListener('click', () => { DUM.want = true; startCam(false); });
+for (const q of ['#startDum', '#startSolo']) $(q).addEventListener('click', () => { DUM.want = true; startCam(false); });
 // ================= ท้าประลองจอมเวท: สมองของคู่ต่อสู้คอมพิวเตอร์ =================
 // จอมเวทต่อเข้ามาทางช่องเดียวกับเพื่อนออนไลน์ (DUEL.conn ปลอม): ส่งข้อความชุดเดียวกัน ใช้กติกา ท่า โล่ และการหลบเหมือนคนจริงทุกอย่าง
 // ใครโดนตีเป็นคนตัดสินเลือดของตัวเอง: พลังของเราที่ไปถึงตัวเขา ตัดสินที่ botHurt · ท่าใหญ่ในสนาม botUlt · มังกร botDragon
@@ -14720,7 +15138,7 @@ function botSayDraw() {
 
 // ================= สนามประลอง: หมู่บ้าน ทุ่งหญ้า จอมเวทตัวเรา หุ่น/คู่ต่อสู้ 3 มิติ =================
 const VIEW_TH = ['ด้านหลัง', 'ตาเรา', 'กล้อง'];
-const arenaWant = () => R3.ok && S.mode !== 'intro' && !is2P() && (DUM.on || DUEL.on) && (CFG.view !== 2 || AR.cin) || R3.ok && (CHS.on || S.mode === 'intro' && titleReady());
+const arenaWant = () => R3.ok && S.mode !== 'intro' && !is2P() && (DUM.on || DUEL.on || WLD.on) && (CFG.view !== 2 || AR.cin) || R3.ok && (CHS.on || S.mode === 'intro' && titleReady());
 // ---------- โลก (โมเดลนิ่ง สร้างครั้งเดียวตอนเข้าสนามครั้งแรก) ----------
 const VILLAGE = { ready: false };
 // ---------- เชดเดอร์ของโลก (HQ = รายละเอียดเต็ม) ----------
@@ -16139,6 +16557,7 @@ const GTR = {
     if (!this.V) this.init(); const N = this.N, s = this.W / N, t = S.time, dt = clamp(t - this.tl, 0, 0.1); if (t < this.tl - 0.5) this.PA.clear(); this.tl = t; const ci = Math.floor(WK.x / s), cj = Math.floor(WK.z / s), H = N / 2;
     if (ci !== this.ci || cj !== this.cj) { const a = ci - this.ci, b = cj - this.cj; if (Math.abs(a) >= N || Math.abs(b) >= N) { this.V.fill(0); this.R.fill(1); } else { for (let q = 0; q < Math.abs(a); q++) this.wipe(a > 0 ? this.ci + H + q : this.ci - H - q, true); for (let q = 0; q < Math.abs(b); q++) this.wipe(b > 0 ? this.cj + H + q : this.cj - H - q, false); } this.ci = ci; this.cj = cj; }
     if (dt > 0 && !TI.on) { const low = b => gnd(b) + (b.sm ? b.j || 0 : 0) - VILLAGE.HT0(b.x, b.z); if (AR.on && airJ(WK) < 0.3 && Math.abs(low(WK)) < 0.35) this.step('me', WK.x, WK.z, 0.62, dt); if (DUEL.on && MG.foe) { const f = foeWorld(); if ((f.j || 0) < 0.3 && Math.abs(gnd(f) - VILLAGE.HT0(f.x, f.z)) < 0.35) this.step('foe', f.x, f.z, 0.62, dt); }
+      if (WLD.on) for (const r of WLD.R.values()) { const f = r.d.fw; if (r.vis && f && (f.j || 0) < 0.3) this.step(r, f.x, f.z, 0.62, dt); }
       if (ANI.ok) for (const a of ANI.L) { if (a.fly || a.k === 'duck' || Math.abs(a.x - WK.x) + Math.abs(a.z - WK.z) > this.W * 0.7) continue; this.step(a, a.x, a.z, clamp(a.r * 1.5, 0.16, 0.6), dt, 0.9); } }
     if (!this.T || this.gn !== R3.lostN) { this.gn = R3.lostN; this.T = gl.createTexture(); gl.activeTexture(gl.TEXTURE18); gl.bindTexture(gl.TEXTURE_2D, this.T); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, N, N); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT]]) gl.texParameteri(gl.TEXTURE_2D, k, v); this.R.fill(1); } else { gl.activeTexture(gl.TEXTURE18); gl.bindTexture(gl.TEXTURE_2D, this.T); }
     // แถวที่ยังมีหญ้าล้มเท่านั้นที่คิดและส่งให้การ์ดจอ
@@ -16716,8 +17135,8 @@ function drawMage(id, J0, f, el, o = {}) {      // f = 1 หันไปทา�
       let x = sin(a) * s2 * 0.9 * jw, y = -c * (1.1 - 0.09 * lo * lo), z = ca * s2 * (ca < 0 ? 1.02 - 0.3 * lo : 0.93) + fr * lo * lo * 0.3; if (nose) z += C.nose * Math.exp(-((a / 0.13) ** 2)) * (Math.exp(-(((p - 1.94) / 0.12) ** 2)) + 0.4 * Math.exp(-(((p - 1.78) / 0.18) ** 2)));
       return V(h.x + (x + sin(a) * s * e) * R, h.y + (y - c * e) * R, hz + f * (z + ca * s * e) * R); };
     if (!face) B(h, R * 0.98, SK, FL); else {
-      const slot = id === 'foe' || id === 'prof' ? 1 : 0, bq = (t * 0.27 + slot * 0.4) % 1, ex0 = o.mood || BA.md || 0, ex = window.FEX ?? (ex0 > 3 && ex0 !== 8 && ex0 !== 10 ? ex0 : bq < 0.045 ? (bq < 0.01 || bq > 0.033 ? 1 : 2) : ex0); R3.face(slot, [LK.ch, LK.hair, el, hat].join(), (g, T_, e) => paintFace(g, T_, LK, EC, e), ex);       // กะพริบ: เปิด → ครึ่ง → หลับ → ครึ่ง · ปล่อยพลัง = สีหน้าเอาจริง
-      const nu = hi ? 40 : 24, nv = hi ? 26 : 16; R3.rig(RG, 'f', RK0, h, () => R3.grid(nu, nv, (u, v, q) => { const w = u * 2 - 1, a = Math.PI * (0.38 * w + 0.62 * w * w * w), p = 0.02 + v * (Math.PI - 0.04), P = HD(a, p, 0, 1), aa = Math.abs(a), lx = aa < 1.35 ? (P.x - h.x) / R : Math.sign(a) * 1.0; q[0] = P.x; q[1] = P.y; q[2] = P.z; q[3] = 255 * clamp((lx + 1.05) / 2.1, 0.01, 0.99) / 4; q[4] = 255 * clamp(((P.y - h.y) / R + 0.9) / 2.1, 0.01, 0.99) / 6; q[5] = 0; q[6] = 0.25; }, true), { x: 0, g: 0, y: 0, z: 0, t: 0, s: 0, du: (ex & 3) / 4, dv: (slot * 3 + (ex >> 2)) / 6 });
+      const slot = id === 'foe' || id === 'prof' ? 1 : 0, bq = (t * 0.27 + slot * 0.4) % 1, ex0 = o.mood || BA.md || 0, ex = window.FEX ?? (ex0 > 3 && ex0 !== 8 && ex0 !== 10 ? ex0 : bq < 0.045 ? (bq < 0.01 || bq > 0.033 ? 1 : 2) : ex0); const cell = o.cell, fk = [LK.ch, LK.hair, el, hat].join(), fp_ = (g, T_, e) => paintFace(g, T_, LK, EC, e); if (cell != null) R3.faceW(cell, fk, fp_); else R3.face(slot, fk, fp_, ex);       // กะพริบ: เปิด → ครึ่ง → หลับ → ครึ่ง · ปล่อยพลัง = สีหน้าเอาจริง
+      const nu = hi ? 40 : 24, nv = hi ? 26 : 16; R3.rig(RG, 'f', RK0, h, () => R3.grid(nu, nv, (u, v, q) => { const w = u * 2 - 1, a = Math.PI * (0.38 * w + 0.62 * w * w * w), p = 0.02 + v * (Math.PI - 0.04), P = HD(a, p, 0, 1), aa = Math.abs(a), lx = aa < 1.35 ? (P.x - h.x) / R : Math.sign(a) * 1.0; q[0] = P.x; q[1] = P.y; q[2] = P.z; q[3] = 255 * clamp((lx + 1.05) / 2.1, 0.01, 0.99) / 4; q[4] = 255 * clamp(((P.y - h.y) / R + 0.9) / 2.1, 0.01, 0.99) / 6; q[5] = 0; q[6] = 0.25; }, true), { x: 0, g: 0, y: 0, z: 0, t: 0, s: 0, du: (cell != null ? cell & 3 : ex & 3) / 4, dv: (cell != null ? cell >> 2 : slot * 3 + (ex >> 2)) / 6 });
       R3.rig(RG, 'e', RK0, h, () => { for (const s of [-1, 1]) { const e = HD(s * 1.52, 1.78, 0.02); R3.ell(e, V(s * 0.07 * R, 0, 0), V(0, 0.18 * R, 0), V(0, 0, f * 0.12 * R), SK, FL, 'cloth'); }       // หู
       if (LK.ch === 0 || LK.ch === 4) { const gp = LK.ch ? 1.86 : 1.75, gr = R * (LK.ch ? 0.23 : 0.33), gc = [-1, 1].map(s => { const p = HD(s * 0.43, gp, 0.12, 0); p.z += f * 0.04 * R; return p; }); gc.forEach((c, i) => { const s = i ? 1 : -1, nn = norm(V(s * 0.3, 0, f)); R3.ring(c, nn, gr, R * 0.02, G, GO, 'cloth', 0, TAU, hi ? 26 : 16); const e = HD(s * 1.5, 1.66, 0.06); T([add(c, V(s * gr * 0.95, 0, -f * gr * 0.28)), e], R * 0.015, G, GO, 4); }); T([add(gc[0], V(gr * 0.95, 0, f * gr * 0.25)), add(mid(gc[0], gc[1]), V(0, -0.03 * R, f * 0.09 * R)), add(gc[1], V(-gr * 0.95, 0, f * gr * 0.25))], R * 0.017, G, GO, 4); } });       // แว่น
     }
@@ -17223,7 +17642,7 @@ function ckSet(m) { if (!SKY.own()) return; const a = Math.round(CK.m); CK.own =
   $('#ckOk').addEventListener('click', () => { if (!CK.own) return; SKY.set({ h: ckMin() / 60 }); sfx.chime(5, 1500, 0.05); ckClose(false); });
   for (const q of ['#tClk', '#vClk', '#dClk button']) $(q).addEventListener('click', ckOpen); setInterval(() => { if (!$('#pause').hidden || !$('#setPanel').hidden || S.mode === 'intro' && DUEL.on || CK.on) clkSync(); }, 1000);
 }
-const PANELS = ['#pause', '#clk', '#setPanel', '#sndPanel', '#elPanel', '#chPanel', '#calPanel', '#prof'].map(q => $(q)), paused = () => S.mode !== 'intro' && (!DUEL.on || BOT.on) && (PANELS.some(p => !p.hidden) || (BOT.on && !dEl('rot').hidden));
+const PANELS = ['#pause', '#clk', '#setPanel', '#sndPanel', '#elPanel', '#chPanel', '#calPanel', '#prof'].map(q => $(q)), paused = () => S.mode !== 'intro' && (!DUEL.on || BOT.on) && !(WLD.on && WLD.R.size) && (PANELS.some(p => !p.hidden) || (BOT.on && !dEl('rot').hidden));
 function impStop() { if (paused()) return 0; const d = performance.now() / 1000 - IMP.t0; return d >= 0 && d < impD()[1] ? 0.05 : 1; }
 function drawImpact() {       // ขาวดำ 2 เฟรมแวบเดียว แล้วจอสะท้านเหมือนโดนแรงกระแทก (แรงแล้วค่อยๆ นิ่ง)
   const d = performance.now() / 1000 - IMP.t0, D = impD(), ph = IMP.hold || (d < 0 ? 0 : d < D[0] ? 1 : d < D[1] ? 2 : d < D[2] ? 3 : 0);
@@ -17279,7 +17698,7 @@ function solIn(x, z, h, m) { for (const o of solAt(x, z)) if (!o.nc && solTop(o,
 function solPush(p, Y, H, oth, mx = 9, R = BODY) {
   const lo = Y + STEP, hi = Y + H, x0 = p.x, z0 = p.z, cir = (x, z, m) => { const a = p.x - x, b = p.z - z, d = Math.hypot(a, b); if (d >= m) return false; if (d < 1e-5) p.x = x + m; else { p.x = x + a / d * m; p.z = z + b / d * m; } return true; };
   for (let it = 0; it < 3; it++) {
-    let hit = oth && Math.abs(oth.y - Y) < 1.4 ? cir(oth.x, oth.z, NEARP) : false;
+    let hit = false; if (Array.isArray(oth)) { for (const q of oth) if (Math.abs(q.y - Y) < 1.4 && cir(q.x, q.z, NEARP)) hit = true; } else if (oth && Math.abs(oth.y - Y) < 1.4) hit = cir(oth.x, oth.z, NEARP);
     for (const o of solAt(p.x, p.z)) {
       if (o.t === 1) {
         const a = p.x - o.x, b = p.z - o.z, q = R / o.k; let u = (a * o.c - b * o.n) / o.k, v = (a * o.n + b * o.c) / o.k, z0 = o.z0, z1 = o.z1; if (u <= o.x0 - q || u >= o.x1 + q || v <= z0 - q || v >= z1 + q) continue;
@@ -17374,7 +17793,7 @@ const P5 = (c, h) => V(c.x, c.y - h, c.z), W0F = { ox: 0, oz: 0, gy: 0, yaw: 0 }
 // สั่งเดินได้ 3 ทาง: คีย์บอร์ด WASD/ลูกศร · จอยบนจอ · ก้าวตัวจริงหน้ากล้อง (ออกจากจุดยืนเดิม = เดินทางนั้น กลับที่เดิม = หยุด)
 const WALK_KEY = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' };
 function jump() { if (AR.on && S.time < HOLD.me) return; if (AR.on && frozen('me')) { frozenTell(); return; } if (AR.on && (!WK.fly || (!WK.jp && S.time - WK.ft < 0.12))) { bodyJump(WK); sfx.fwoosh?.(0.25); } }
-const foeWorld = () => DUEL.on ? (DUEL.fw || (DUEL.fw = foeStart())) : { x: 0, z: 6.8, yaw: Math.PI, j: 0 };
+const foeWorld = () => DUEL.on || DUEL.as ? (DUEL.fw || (DUEL.fw = foeStart())) : { x: 0, z: 6.8, yaw: Math.PI, j: 0 };
 const foeStart = () => DUEL.host ? { x: 0, z: 7.6, yaw: Math.PI, j: 0 } : { x: 0, z: 0, yaw: 0, j: 0 };
 function walkReset() { FIELD.clear(); FC.on = false; FC.k = FC.kv = 0; FC.fp = false; for (const k in EYE) if (typeof EYE[k] === 'number') EYE[k] = 0; EYE.dt = -9; EYE.fol = false; WK.mf = WK.mfv = WK.mt = WK.mtv = WK.rn = WK.rnv = 0; WK.mw = null; RUN.tg = false; const g = DUEL.on && !DUEL.host; Object.assign(WK, { x: g ? -AR.AX : AR.AX, z: g ? 7.6 : 0, yaw: g ? Math.PI : 0, vx: 0, vz: 0, j: 0, jv: 0, dash: 0, vxv: 0, vzv: 0, yawa: 0, yawv: 0, gl: 0, glv: 0, tn: 0, tnv: 0, hd: null, c: null, sy: null, fly: false, jp: false, sm: false, wl: null, wt: 0 }); LFX.length = 0; FRZ.me = FRZ.foe = FRZ.dum = null; HOLD.me = HOLD.foe = HOLD.act = SAFE.me = SAFE.foe = -9; WK.gy = VILLAGE.HT ? VILLAGE.HT(WK.x, WK.z) : 0; if (DUEL.on) DUEL.fw = foeStart(); AR.near = true; }
 // คะแนนสิ่งบังระหว่างกล้องกับจุดที่มอง (0 = โล่ง): ต้นไม้/เสาไฟ/บ่อน้ำ เป็นวงกลม r2 · บ้านเป็นกล่อง · ยิ่งใกล้กล้องยิ่งบังมาก
@@ -17471,7 +17890,7 @@ function walkTick(dt) {
   { // ตัวละครหันไปทางที่เดินเอง (เทียบทิศกล้อง) · ยืนอยู่ = ค้างทิศเดิมในโลก · ต้องหันตามกล้อง = ค่อยๆ กลับมาเป็น 0
     const o = WK.mw ?? WK.yaw, w = free ? angDiff(o, WK.yaw) : WK.mf || 0, t = free ? m > 0.05 ? Math.atan2(ix, iz) : w : 0; WK.mf = w; damp(WK, 'mf', w + angDiff(t, w), free ? 0.14 : 0.11, dt, 17); WK.mf = angDiff(WK.mf, 0); WK.mw = WK.yaw + WK.mf; if (dt > 0) damp(WK, 'mt', clamp(angDiff(WK.mw, o) / dt, -9, 9), 0.05, dt); }
   const vx = WK.vx + da, vz = WK.vz, c = Math.cos(WK.yaw), n = Math.sin(WK.yaw), G = wellTick(WK, dt, WK.yaw + WK.mf), hv = G ? G[0] : vx * c + vz * n, hw = G ? G[1] : vz * c - vx * n; if (WK.hop && !WK.fly && !stop && !G) jump();
-  const hit = bodyStep(WK, hv * dt, hw * dt, dt, 1.55 * AR.K1, DUEL.on || DUM.on ? feet(FTA, foeWorld()) : null); if (hit) landFx(WK, hit, true); WK.sp = G ? 0 : Math.min(1.7, Math.hypot(vx, vz) / 4.6);
+  const hit = bodyStep(WK, hv * dt, hw * dt, dt, 1.55 * AR.K1, WLD.on ? wldFeet() : DUEL.on || DUM.on ? feet(FTA, foeWorld()) : null); if (hit) landFx(WK, hit, true); WK.sp = G ? 0 : Math.min(1.7, Math.hypot(vx, vz) / 4.6);
   // หันหน้า: ล็อกเป้า = หันหาคู่ต่อสู้เสมอ (เดินซ้ายขวา = วนรอบเขา) · ไม่ล็อก/อยู่ไกล = กล้องค่อยๆ หันตามทางที่เดิน
   const f = foeWorld(), dx = f.x - WK.x, dz = f.z - WK.z, d = Math.hypot(dx, dz), has = DUEL.on || DUM.on; AR.near = has && d < lockR() + (AR.near ? 2 : 0); const lk = CFG.lock && AR.near && !STR.on && !SLK.on;
   // หันแบบคน: ตาจับเป้าไว้หลวมๆ (เป้าขยับนิดเดียวไม่ต้องหันตาม) ออกตัวช้า เร่ง แล้วผ่อนลงก่อนหยุด · หันหน้าจริงตอนล็อก = เหลือบมองข้างๆ
@@ -17568,11 +17987,12 @@ function skGuard(v) { v = !!v && skOn() && !paused(); if (v) sfx.init(); if (SK.
 function skSay(t) { S.notice = t; S.noticeT = 1.5; }
 function skUlt() {
   if (STR.on) { strTell(); return; }
+  if (WLD.on) { wldTell(); return; }
   const m = V(0, 0.05, Z0); if (castSpecial({ x: m.x, y: m.y, z: m.z, charge: 1, id: 'mouse' }, V(0, 0, 1))) return;
   if (isOff('special')) skSay(`${T().sp} ปิดไว้ในหน้าตั้งค่าพลัง`); else if (noMana('special') && cdLeft('special') <= 0) skSay(`มานาไม่พอ · ${T().sp} ใช้ ${MP_COST.special}`); else skSay(`${T().sp} ยังไม่พร้อม · พักอีก ${cdLeft('special').toFixed(1)} วิ`);
 }
 function skFire(n, key) {
-  if (!skOn() || paused()) return; sfx.init(); use(players[0]); if (n === 6) { if (!UM.on && !umGo()) skSay(UM.g < 100 ? `อันติ ${Math.floor(UM.g)}% · เต็มแล้วเรียกคฑาได้` : 'ยังเรียกคฑาไม่ได้ตอนนี้'); return; } if (PL.shield.lvl > 0.3 || DUEL.guard) { skSay('ลดโล่ก่อน แล้วค่อยใช้ท่า'); return; }
+  if (!skOn() || paused()) return; sfx.init(); use(players[0]); if (WLD.on && (n === 6 || n === 4)) { wldTell(); return; } if (n === 6) { if (!UM.on && !umGo()) skSay(UM.g < 100 ? `อันติ ${Math.floor(UM.g)}% · เต็มแล้วเรียกคฑาได้` : 'ยังเรียกคฑาไม่ได้ตอนนี้'); return; } if (PL.shield.lvl > 0.3 || DUEL.guard) { skSay('ลดโล่ก่อน แล้วค่อยใช้ท่า'); return; }
   if (UM.on) { const i = n < 3 ? n : n === 5 ? 3 : 4, D = UMS[PL.el][i]; if (!umCast(i) && UM.cd[i] > 0) skSay(UM.cd[i] > 60 ? `${D.n} ใช้ได้ครั้งเดียวต่อการชักคฑา` : `${D.n} พักอีก ${Math.ceil(UM.cd[i])} วิ`); return; }
   if (n < 3) sigMouse(n, key && S.mode !== 'cam'); else if (n === 4) skUlt();
 }
@@ -17645,17 +18065,18 @@ function lockTog(v = !CFG.lock) {
   if (!AR.on || !(DUEL.on || DUM.on)) return; const r = lockR(), d = foeDist(); S.notice = !v ? 'ปลดล็อกแล้ว · เล็งเอง' : STR.on ? 'เปิดล็อกเป้าแล้ว · จะล็อกตอนกลับมาใช้พลัง' : d > r ? `เปิดล็อกเป้าแล้ว · เดินเข้าใกล้อีก ${Math.max(1, Math.ceil(d - r))} เมตร จะล็อกให้เอง` : `ล็อกเป้า: ${DUEL.on ? foeN() : 'หุ่น'}`; S.noticeT = 1.8;
 }
 // กรอบของคู่ต่อสู้บนจอ: ตัว (x0 y0 x1 y1) กับแถบชื่อเหนือหัว (bx by bw)
-function foeBox() {
+function foeBox(id = WLD.sel) {
+  if (id) return wldBox(id);
   if (!AR.on || S.mode === 'intro' || !(DUEL.on || DUM.on) || !(AR.near || (AR.fz > 0 && AR.fz < 30))) return null;
   const a = arScreen(fPt(0, DUEL.on ? -2.38 * AR.K2 : -2.42)), b = arScreen(fPt(0, 0.06)); if (!a || !b) return null; const bw = clamp((a.k || 150) * 0.9, 96, 170), hw = Math.max(22, 0.46 * b.k);
   return { x0: b.x - hw, x1: b.x + hw, y0: a.y, y1: b.y, bx: clamp(a.x, bw / 2 + 6, W - bw / 2 - 6), by: Math.max(26, a.y), bw };
 }
-function tgtHit(x, y, pad = 0) { const B = foeBox(); if (!B) return ''; if (Math.abs(x - B.bx) < B.bw / 2 + 10 + pad && y > B.by - 24 - pad && y < B.by + 32 + pad) return 'bar'; return x > B.x0 - pad && x < B.x1 + pad && y > B.y0 - pad && y < B.y1 + pad ? 'body' : ''; }
+function tgtHit(x, y, pad = 0) { WLD.hit = WLD.on ? wldPick(x, y, pad) : null; if (WLD.hit) return 'bar'; const B = foeBox(null); if (!B) return ''; if (Math.abs(x - B.bx) < B.bw / 2 + 10 + pad && y > B.by - 24 - pad && y < B.by + 32 + pad) return 'bar'; return x > B.x0 - pad && x < B.x1 + pad && y > B.y0 - pad && y < B.y1 + pad ? 'body' : ''; }
 function tgtOpen() {
   sfx.init(); TGT.t = S.time; tgtSay(9); if (TGT.on) return; TGT.on = true; TGT.t0 = performance.now(); const el = $('#tgt'); TGT.k = ''; tgtSync(); el.hidden = false; TGT.w = el.offsetWidth; TGT.h = el.offsetHeight; { const r = $('#hBtn').getBoundingClientRect(); TGT.hx = r.left - 8; TGT.hb = r.bottom + 4; } el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); sfx.tone('sine', 1250, 1700, 0.07, 0.045); tgtTick();
 }
-function tgtShut() { if (TGT.on) { TGT.on = false; $('#tgt').hidden = true; } }
-function tgtSync() { const k = DUEL.on ? 'e' + DUEL.foeEl : 'd'; if (k === TGT.k) return; TGT.k = k; const E = ELEMS[DUEL.foeEl]; $('#tgE').innerHTML = DUEL.on ? `<i class="eG" style="--c:rgb(${E.main});--d:rgb(${E.deep})">${eIco(DUEL.foeEl)}</i>ธาตุ${E.name}` : '&nbsp;หุ่นฝึก'; $('#gProf').hidden = !DUEL.on; TGT.w = $('#tgt').offsetWidth; }
+function tgtShut() { WLD.sel = null; if (TGT.on) { TGT.on = false; $('#tgt').hidden = true; } }
+function tgtSync() { const r = WLD.sel && WLD.R.get(WLD.sel), who = DUEL.on || r, el = r ? r.el : DUEL.foeEl, k = who ? 'e' + el + (r ? r.id : '') : 'd'; if (k === TGT.k) return; TGT.k = k; const E = ELEMS[el]; $('#tgE').innerHTML = who ? `<i class="eG" style="--c:rgb(${E.main});--d:rgb(${E.deep})">${eIco(el)}</i>ธาตุ${E.name}` : '&nbsp;หุ่นฝึก'; $('#gProf').hidden = !who; $('#gChal').hidden = !r; $('#gLock').hidden = !!r; TGT.w = $('#tgt').offsetWidth; }
 function tgtTick() {
   if (WK.lk && !TGT.lk) TGT.lt = S.time; TGT.lk = WK.lk; if (!TGT.on) return; const B = foeBox(), el = $('#tgt'); if (!B || CN.on || PF.on || paused() || S.time - TGT.t > 6) { tgtShut(); return; } if (el.matches(':hover,:focus-within')) TGT.t = Math.max(TGT.t, S.time - 3); tgtSync();
   const w = TGT.w, h = TGT.h, up = B.by - 31 - h, dn = up < 6, y = Math.round(dn ? B.by + 36 : up); let x = Math.round(clamp(B.bx - w / 2, 6, W - w - 6)); if (y < TGT.hb && x + w > TGT.hx && TGT.hx - w > 6) x = Math.round(TGT.hx - w);      /* ไม่บังปุ่มมุมขวาบน */ el.classList.toggle('dn', dn); el.style.transform = `translate(${x}px,${y}px)`; el.style.setProperty('--ax', Math.round(clamp(B.bx - x, 20, w - 20)) + 'px');
@@ -17691,7 +18112,7 @@ cv.addEventListener('pointerdown', e => { TGT.d = AR.on && S.mode !== 'intro' ? 
 cv.addEventListener('pointermove', e => { const d = TGT.d; if (d && d.id === e.pointerId) d.m = Math.max(d.m, Math.hypot(e.clientX - d.x, e.clientY - d.y)); if (e.pointerType !== 'mouse') return; const h = d || CN.on ? '' : tgtHit(e.clientX, e.clientY) || (PET.hit(e.clientX, e.clientY) ? 'bar' : ''); if (h !== TGT.hv) { TGT.hv = h; cv.classList.toggle('hov', h === 'bar' || (h === 'body' && S.mode === 'cam')); } });
 cv.addEventListener('pointerleave', () => { TGT.hv = ''; cv.classList.remove('hov'); });
 cv.addEventListener('pointercancel', () => { TGT.d = null; });
-cv.addEventListener('pointerup', e => { const d = TGT.d, tc = e.pointerType === 'touch'; if (!d || d.id !== e.pointerId) return; TGT.d = null; if (d.m > (tc ? 16 : 8) || e.timeStamp - d.t > (S.mode === 'cam' ? 450 : 260) || CN.on || PF.on || paused()) return; const pa = tgtHit(d.x, d.y, tc ? 14 : 3) ? null : PET.hit(d.x, d.y, tc ? 14 : 4); PET.shut(); if (pa) { tgtShut(); PET.open(pa); } else if (tgtHit(d.x, d.y, tc ? 14 : 3)) tgtOpen(); else { tgtShut(); if (STR.on && S.mode !== 'cam') strTell(); } });
+cv.addEventListener('pointerup', e => { const d = TGT.d, tc = e.pointerType === 'touch'; if (!d || d.id !== e.pointerId) return; TGT.d = null; if (d.m > (tc ? 16 : 8) || e.timeStamp - d.t > (S.mode === 'cam' ? 450 : 260) || CN.on || PF.on || paused()) return; const pa = tgtHit(d.x, d.y, tc ? 14 : 3) ? null : PET.hit(d.x, d.y, tc ? 14 : 4); PET.shut(); if (pa) { tgtShut(); PET.open(pa); } else if (tgtHit(d.x, d.y, tc ? 14 : 3)) { const id = WLD.hit; if (id !== WLD.sel) tgtShut(); WLD.sel = id; tgtOpen(); } else { tgtShut(); if (STR.on && S.mode !== 'cam') strTell(); } });
 // กดปุ่มแล้วคืนโฟกัสให้เกม (Space ต้องยังเป็นกระโดด)
 const hudBtn = (q, fn) => $(q).addEventListener('click', e => { fn(e); if (e.detail) e.currentTarget.blur(); });
 hudBtn('#petB', () => { if (performance.now() - PET.p0 > 250) PET.go(PET.pa, 'btn'); }); hudBtn('#tCen', () => cenGo()); hudBtn('#tStr', () => strTog()); hudBtn('#tLk', () => lockTog()); hudBtn('#gLock', () => { if (performance.now() - TGT.t0 > 250) lockTog(); }); hudBtn('#gProf', () => { if (performance.now() - TGT.t0 > 250) profOpen(); });
@@ -17701,10 +18122,11 @@ addEventListener('keydown', e => { if (e.code === 'KeyY' && !e.repeat && !e.ctrl
 const PF = { on: false, a: 0, drag: null, t: 0, ui: 0, k: '', g: null };
 const pfIc = n => `<svg viewBox="0 0 28 28" aria-hidden="true"><path d="${SK.ic[n]}"/></svg>`;
 function profOpen() {
-  if (!DUEL.on || !AR.on || !R3.ok) return; sfx.init(); tgtShut(); cenOff(); PF.on = true; PF.t0 = S.time; PF.a = Math.PI + 0.38; PF.drag = null; PF.t = PF.ui = 0; PF.k = ''; delete MG.prof; mouseOff(); const p = $('#prof'), live = !BOT.on; p.classList.toggle('live', live); p.hidden = false; $('.pfR').classList.remove('off'); $('.pfI').scrollTop = 0; profSync(); if (!live) { walkStop(); $('#pfX').focus({ preventScroll: true }); } sfx.swell?.(0.25, 500, 2600, 0.12, 1);
+  const who = !DUEL.on && WLD.on && WLD.R.has(WLD.sel) ? WLD.sel : null; if ((!DUEL.on && !who) || !AR.on || !R3.ok) return; sfx.init(); tgtShut(); PF.w = who; $('#prof').classList.toggle('wld', !!who); cenOff(); PF.on = true; PF.t0 = S.time; PF.a = Math.PI + 0.38; PF.drag = null; PF.t = PF.ui = 0; PF.k = ''; delete MG.prof; mouseOff(); const p = $('#prof'), live = !BOT.on; p.classList.toggle('live', live); p.hidden = false; $('.pfR').classList.remove('off'); $('.pfI').scrollTop = 0; profSync(); if (!live) { walkStop(); $('#pfX').focus({ preventScroll: true }); } sfx.swell?.(0.25, 500, 2600, 0.12, 1);
 }
-function closeProf() { if (!PF.on) return; PF.on = false; PF.drag = null; delete MG.prof; $('#prof').hidden = true; }
+function closeProf() { if (!PF.on) return; PF.on = false; PF.w = null; PF.drag = null; delete MG.prof; $('#prof').hidden = true; }
 function profSync() {
+  if (PF.w && !DUEL.as) { const r = WLD.R.get(PF.w); if (r) wldAs(r, profSync); else closeProf(); return; }
   const L = foeLook(), e = DUEL.foeEl, E = ELEMS[e], C = CHR[L.ch], hp = Math.max(0, Math.ceil(DUEL.foeHp)), k = [Object.values(L), e, hp, FOE_MAX, DUEL.wins, foeN()].join(); if (k === PF.k) return; const full = PF.kk !== [Object.values(L), e, foeN()].join() || !PF.k; PF.k = k; PF.kk = [Object.values(L), e, foeN()].join();
   $('#pfHp').style.width = clamp(hp / FOE_MAX, 0, 1) * 100 + '%'; $('#pfHt').textContent = `${hp}/${FOE_MAX}`; $('#pfSc').textContent = `สกอร์ ${DUEL.wins[0]} : ${DUEL.wins[1]}`; if (!full) return;
   const st = $('.pfC').style, B = BOT.on ? BM[BOT.m] : null, n = $('#pfN'); st.setProperty('--c', `rgb(${E.main})`); st.setProperty('--d', `rgb(${E.deep})`); st.setProperty('--c2', rgba(E.main, 0.34)); st.setProperty('--d2', rgba(E.deep, 0.55)); n.textContent = foeN(); n.classList.toggle('th', !B); $('#pfT').textContent = B ? B.t : C.n;
@@ -17714,7 +18136,8 @@ function profSync() {
 }
 // วาดตัวเขาไว้มุมหนึ่งของจอ 3 มิติก่อนวาดฉากจริง แล้วคัดลอกมาใส่การ์ด (ไม่ต้องเปิดจอ 3 มิติอีกอัน)
 function profDraw() {
-  if (!DUEL.on || !AR.on || S.mode === 'intro' || (!BOT.on && (DUEL.myHitT > PF.t0 || S.time < DODGE.warn || DUEL.state === 'over'))) { closeProf(); return; } if (CN.on || !R3.ok || R3.isLost()) return; const now = performance.now() / 1000; if (now - PF.ui > 0.25) { PF.ui = now; profSync(); }
+  if (PF.w && !DUEL.as) { const r = WLD.R.get(PF.w); if (r) wldAs(r, profDraw); else closeProf(); return; }
+  if (!(DUEL.on || DUEL.as) || !AR.on || S.mode === 'intro' || (!BOT.on && !DUEL.as && (DUEL.myHitT > PF.t0 || S.time < DODGE.warn || DUEL.state === 'over'))) { closeProf(); return; } if (CN.on || !R3.ok || R3.isLost()) return; const now = performance.now() / 1000; if (now - PF.ui > 0.25) { PF.ui = now; profSync(); }
   if (now - PF.t < (LO ? 0.06 : 0.026)) return; const cvP = $('#pfCv'), r = cvP.getBoundingClientRect(), gc = $('#gl'); if (r.width < 24 || r.height < 24) return; const dt = Math.min(0.05, now - PF.t); PF.t = now; if (!PF.drag) PF.a += dt * 0.25 * Math.cos(now * 0.5);
   const kd = gc.width / W, w0 = Math.min(r.width, W), h0 = Math.min(r.height, H), m = clamp(Math.min(W / w0, H / h0), 1, Math.max(1, (window.devicePixelRatio || 1) / kd)), w = w0 * m, h = h0 * m, pw = Math.min(gc.width, Math.round(w * kd)), ph = Math.min(gc.height, Math.round(h * kd)); if (cvP.width !== pw || cvP.height !== ph) { cvP.width = pw; cvP.height = ph; }
   const L = foeLook(), K = CHR[L.ch].k, KH = lerp1(1, K, 0.85), H1 = (L.hat === 1 ? 2.32 : L.hat === 3 ? 2.02 : 1.94) * KH, D = 3.6, px = Math.min(h * 0.76 / H1, w * 0.92 / (1.24 * KH)), fy = h * 0.85 - Math.max(0, h * 0.76 - H1 * px) * 0.36, sv = { ...AR }, v0 = [VW.a, VW.b, VW.r], L0 = SKY.L, tm = S.time, E = ELEMS[DUEL.foeEl], t = now; let ok = false;
@@ -18813,7 +19236,7 @@ for (const k in USND) ULT[k].ev = USND[k].sort((a, b) => a[0] - b[0]);
 const KBD = !PHONE && matchMedia('(any-hover:hover) and (any-pointer:fine)').matches;
 const UMK = ['u0', 'u1', 'u2', 'u3', 'u4'], UM_SEC = 20, UM_GO = 1.5, UM_ONCE = 99;       // UM_ONCE = ไม้ตายคฑา (โดนแน่นอน) ใช้ได้ครั้งเดียวต่อการชักหนึ่งครั้งตอนสู้กับคน/บอท
 const FUM = { on: false, t0: -9, t1: -9, mv: null, dome: 0 };       // ของเพื่อน (โหมดดวล)
-const umCan = () => AR.on && R3.ok && fightOn() && S.mode !== 'intro' && !is2P();
+const umCan = () => !WLD.on && AR.on && R3.ok && fightOn() && S.mode !== 'intro' && !is2P();
 function umGain(v) { if (!UM.on && umCan() && !umInf()) UM.g = Math.min(100, UM.g + v * umRate() / 100); }
 function umGo() {
   if (STR.on || S.time < HOLD.act || UM.on || UM.g < 100 || !umCan() || paused() || S.time - UM.t1 < 0.6) return false; const p = players[0]; use(p); dropCharges(); p.shield.lvl = 0; mouse.down = mouse.charging = false; mouse.charge = 0;
@@ -20272,7 +20695,7 @@ function camFollow(dt, T, fp) {
 // ชักคฑา = เห็นแค่เครื่องคนชัก · ไม้ตายที่จับอีกฝ่ายได้และไม้ตายคฑา = เห็นทั้งคู่ · ใครอยู่ในฉาก พลังอื่นไม่เข้า · แตะจอ/Space = ข้าม · ปิดได้ในตั้งค่ากราฟิก
 const CN = { on: false, li: 1, q: null, s: null, w: null, t0: -9, out: -9, S: null, i: -1, bl: 0.4, slow: 1, cur: null, kind: '', cut: -9, bar: 0 };
 const cineFace = () => CN.on || !!CN.cur;
-const cineOk = () => CFG.cine !== false && AR.on && R3.ok && S.mode !== 'intro' && !CHS.on && !is2P();
+const cineOk = () => !WLD.on && CFG.cine !== false && AR.on && R3.ok && S.mode !== 'intro' && !CHS.on && !is2P();
 function cineGo(kind, S1, o = {}) { if (!cineOk()) return false; Object.assign(CN, { on: true, kind, t0: S.time, S: S1, i: -1, bl: o.bl ?? 0.4, dz: !!o.dz, kc: null, slow: o.slow || 1, cur: null, s: o.s || null, w: foeWorld() }); document.body.classList.add('cine'); return true; }
 function cineEnd(cut) {
   if (!CN.on) return; const s = CN.s; CN.on = false; if (CN.kind === 'go') { const q = Math.max(S.time, UM.t0 + UM_GO); HOLD.me = Math.min(HOLD.me, q); SAFE.me = Math.min(SAFE.me, q); UM.t2 = Math.min(UM.t2, q); UM.lock = Math.min(UM.lock, q); }
@@ -20426,7 +20849,7 @@ const titleReady = () => {
 // ภาพนิ่งหลังเมนูจางหายเมื่อฉากจริงพร้อม · แถบทอง = เตรียมการ์ดจอ + สร้างหมู่บ้าน · fd = จอมืดระหว่างเปลี่ยนฉาก
 const tiB = $('#tiB'), tiF = $('#tiF'), tiP = $('#tiP');
 function titleUI() {
-  const n3 = !R3.ok; if (TI.n3 !== n3) { TI.n3 = n3; const a = $('#startDum'), c = btnCam; a.classList.toggle('go', !n3); c.classList.toggle('go', n3); a.parentNode.prepend(n3 ? c : a); a.querySelector('span').firstChild.data = n3 ? 'ซ้อมกับหุ่นทดลอง' : 'เข้าสู่โลกเวทมนตร์'; }      // ไม่มีภาพ 3 มิติ = ไม่มีหมู่บ้าน: ปุ่มหลักคือเล่นหน้ากล้อง
+  const n3 = !R3.ok; if (TI.n3 !== n3) { TI.n3 = n3; const a = $('#startDum'), c = btnCam; a.classList.toggle('go', !n3); c.classList.toggle('go', n3); a.parentNode.prepend(n3 ? c : a); a.querySelector('span').firstChild.data = n3 ? 'ซ้อมกับหุ่นทดลอง' : 'เข้าสู่โลกเวทมนตร์'; a.querySelector('small').textContent = n3 ? 'เดินสำรวจหมู่บ้าน ยิงหุ่นทดลอง' : 'ออนไลน์ เจอผู้เล่นคนอื่น · พลังเบาเท่านั้น'; $('#startSolo').hidden = n3; }      // ไม่มีภาพ 3 มิติ = ไม่มีหมู่บ้าน: ปุ่มหลักคือเล่นหน้ากล้อง
   const on = TI.on, sh = on || S.mode !== 'intro' || CHS.on; if (TI.bk !== sh) { TI.bk = sh; tiB.classList.toggle('off', sh); }
   { const v = tpg === 'bot' && !on; if (TI.nv !== v) { TI.nv = v; $('#bV').classList.toggle('no3', v); } }      // ไม่มีภาพ 3 มิติ: โชว์รูปในกรอบแทน
   const f = on ? TI.fd.toFixed(3) : '0'; if (TI.fs !== f) { TI.fs = f; tiF.style.opacity = f; }
@@ -20596,7 +21019,7 @@ function arenaTick() {
   const fp = fpv(), T = fp ? { ex: 0, ey: -1.6 * AR.K1, ez: -0.28, AX: 0, shy: -0.04 * H } : { ex: port ? -0.12 : -0.35, ey: (port ? -2.45 : -2.5) + (1 - AR.K1) * 0.9, ez: port ? -3.6 : -3.2, AX: port ? -0.55 : -1.35, shy: (port || H > 520 ? -0.16 : -0.21) * H };
   AR.AX += (T.AX - AR.AX) * kc; const wd = dt > 1 ? 0.016 : dt; { const see = cam && b.seen && b.p3 && S.body; cenTick(wd, see); if (cenBusy()) cenHold(wd); else { bodyWalk(wd, gx, gy, gz, see); headTick(wd, cam && S.body); } } walkTick(wd);
   damp(WK, 'cn', !fp && !RM && specials.some(q => q.ar && (q.U && q.U.cine && q.t < q.U.end - 0.8 || q.gate && !isFoe(q) && q.t > 0.4 && q.t < 6.6)) || (UM.on && !fp && !RM && S.time - UM.t0 < 1.5) ? 1 : UM.on && !fp && !RM ? 0.45 : 0, 0.7, Math.min(dt, 0.1)); const zm = camFollow(dt, T, fp); AR.fp = fp && !CN.on; if (PET.k > 0 && AR.fp) AR.ey += 0.50 * AR.K1 * ease3(PET.k); { const cn = WK.cn || 0; if (cn > 0.001) { damp(WK, 'cg', specials.some(q => q.ar && !isFoe(q) && q.U.gb === q.U.hit && q.t < q.U.hit) ? 1 : 0, 0.55, Math.min(dt, 0.1)); AR.shy += (0.27 + 0.1 * (WK.cg || 0)) * H * cn; AR.ey += 0.45 * cn; } } AR.F = H * (port ? 0.74 : 0.86) * zm * (1 - 0.04 * (WK.cn || 0)); if (!RM && CFG.shk !== false) for (const q of specials) if (q.ar && q.U.gb && q.t > q.U.gb && q.t < q.U.gb + 0.9) { const h = q.t - q.U.gb; AR.F *= 1 + 0.085 * Math.exp(-h * 6.5) * Math.cos(h * 17); }      // ท่าไม้ตายใหญ่: กล้องค่อยๆ เปิดมุมกว้าง ลดต่ำ แล้วเงยขึ้น ให้เห็นทั้งฉาก
-  foeTick(dt);
+  foeTick(dt); wldFrame(dt);
   const w = S.time < DODGE.warn; if (dodgeEl.hidden === w) dodgeEl.hidden = !w;
   if (!AR.shk) AR.shk = 0; cineCam(); if (AR.cin && !CN.on && !CN.cur) AR.cin = false;
 }
@@ -20624,6 +21047,20 @@ function nightDraw() {
   const m = Math.round((LO ? 12 : 26) * n * (1 - L.rn)); for (let i = 0; i < m; i++) { const S0 = 18, bx = hash(i * 1.7) * S0 + 0.5 * Math.sin(t * 0.31 + i * 2.1), bz = hash(i * 3.1 + 5) * S0 + 0.5 * Math.cos(t * 0.27 + i * 1.3), c = vwAt(10), w = (b, o) => o + ((b - o + S0 / 2) % S0 + S0) % S0 - S0 / 2, X = w(bx, c.x), Z = w(bz, c.z), q = toLocal(X, Z); if (!vwSee(q, 3, 3)) continue;
     const y = 0.35 + 0.75 * hash(i * 5.3) + 0.16 * Math.sin(t * 0.8 + i), bl = Math.pow(0.5 + 0.5 * Math.sin(t * (0.9 + 0.7 * hash(i)) + i * 4), 2), col = i % 3 ? [190, 255, 120] : [130, 230, 255], p = V(q.x, WK.gy - VILLAGE.HT(X, Z) - y, q.z), e = 1 - seg3(q.z, 12, 17); R3.spr(p, 0.17, 0, col, 0.75 * bl * n * e); R3.spr(p, 0.045, 0, [255, 255, 235], bl * n * e); }
 }
+// อีกคนหนึ่ง (คู่ดวล หรือคนในโลกที่สลับเข้ามาด้วย wldAs): ตัว · คันธนู กับน้ำแข็ง · โล่
+function drawFoe3(f, T) {
+  const p = players[0];
+  const M = MG.foe, d = Math.hypot(f.x - (M?.wx ?? f.x), f.z - (M?.wz ?? f.z)), dt = M ? Math.max(0.004, S.time - (M.t || 0)) : 1, FJ = foeJoints(), X2 = rxPose('foe', FJ, AR.K2, foeLook().ch, f.yaw, 0); AR.tf = T; if (FUM.on || S.time - FUM.t1 < 0.5) umAura(DUEL.foeEl, 0, -(f.j || 0), FUM, S.time, foeLook().ch); AR.tf = rxTf(X2, T, AR.K2, 0); rxRim('foe', DUEL.foeEl, FUM.on ? 0 : DUEL.foeCh, FUM.on, X2); drawMage('foe', FJ, 1, DUEL.foeEl, { look: foeLook(), face: true, ...(DUEL.as ? { cell: DUEL.as.n - 1 } : null), mood: S.time - DUEL.foeHitT < 0.5 ? 5 : 0, big: specials.some(q => isFoe(q) && q.U && (q.C || q.ct ? q.t + (q.ct || 0) < 2.2 : q.t < 1.6)), air: f.j, um: FUM.on || S.time - FUM.t1 < 0.6 ? FUM : null, ...foeMove(f, M, d, dt), ...(BOT.on ? botPose() : null), ...X2.o }); AR.tf = T; MG.foe.wx = f.x; MG.foe.wz = f.z; rxFx('foe', X2, DUEL.foeEl, AR.K2, 0, MG.foe, T); { const j = FJ, H = BOT.on ? botHand(j) : j && j.wr || V(0.35, -1.5, 0.4); castFx('foe', DUEL.foeEl, 0, -(f.j || 0), FUM.on ? 0 : DUEL.foeCh || 0, V(H.x, H.y, H.z), V(0, 0, 1), false); if (BOT.on && CN.on && CN.kind === 'vs') { const K = AR.K2, u = S.time - (BOT.inT ?? S.time), g = ease3(u / 0.9); use(players[1]); botHalo(BOT.m, K, u, S.time); umBody(BOT.m, H, (0.10 + 0.008 * Math.sin(S.time * 2)) * K * g, S.time, 1, V(0, -1, 0)); R3.light(H, UKC[BOT.m], 0.7 * g, 1.2); use(players[0]); } } AR.tf = null; R3.decal(rxShd(X2, T, AR.K2, 0, V(0.1, -0.015 + (f.j || 0), 0)), 0.72 + 0.3 * Math.sin(X2.a), 0, [0, 0, 0], 0.7, 0, 'alpha');
+}
+function drawFoeExt(f, T) {
+  const p = players[0];
+  if ((DUEL.foeBw || GB.foe.g > 0.01)) { AR.tf = T; const q = DUEL.foeEl === 5 && DUEL.foeBw || null; bowDraw('foe', 0, -(f.j || 0), V(0, 0, 1), GB.dt, q ? q[0] : 0, q ? q[1] : 0, false); use(p); AR.tf = null; }
+  if (FRZ.foe) { AR.tf = T; legIce(FRZ.foe, 0, -(f.j || 0), 4.1); AR.tf = null; }
+}
+function drawFoeGuard(f, T) {
+  if (FUM.on && DUEL.foeSh < 0.05 && !CN.on && S.time - FUM.t0 < 2.4 && foeSafe()) { AR.tf = T; umDome(DUEL.foeEl, 0, -(f.j || 0), 0.75 * seg3(S.time - FUM.t0, 0, 0.35), S.time, umHit(DUEL.foeShT)); AR.tf = null; }
+  if (DUEL.foeSh > 0.05) { AR.tf = T; if (FUM.on) umDome(DUEL.foeEl, 0, -(f.j || 0), DUEL.foeSh, S.time, umHit(DUEL.foeShT)); else shieldArena(DUEL.foeEl, DUEL.foeSh, DUEL.foeShT, 0, -(f.j || 0)); AR.tf = null; }
+}
 function drawArena() {
   const p = players[0], J = meJoints(), mf = AR.fp ? 0 : WK.mf || 0, mc = Math.cos(mf), ms = Math.sin(mf), X1 = (PET.tick(), PET.pose(J, rxPose('me', J, AR.K1, LOOK.ch, WK.yaw + mf, AR.AX), AR.fp)), B1 = WK.j > 0.01 ? { c: 1, s: 0, x: 0, y: -WK.j, z: 0 } : null, cp1 = castPose(p, J); X1.ry += mf; X1.r0 += mf; AR.raw = true; AR.tf = rxTf(X1, B1, AR.K1, AR.AX); rxRim('me', p.el, AR.fp ? 0 : cp1.ch, UM.on && !AR.fp, X1); drawMage('me', J, 1, p.el, { fp: AR.fp, chg: mouse.down && S.mode !== 'cam', sp: WK.sp, vx: (WK.vx * mc - WK.vz * ms) / 4.6, vz: (WK.vx * ms + WK.vz * mc + 0.8 * WK.dash * ms) / 4.6, dash: WK.dash * mc / 9, air: airJ(WK), jv: WK.jv, hands: J.hands, um: UM.on || S.time - UM.t1 < 0.6 ? UM : null, lnx: S.mode === 'cam' ? clamp(LN.x / 57.3, -0.4, 0.4) * 0.8 : 0, lnz: S.mode === 'cam' ? clamp(LN.z, -0.3, 0.3) * 0.7 : 0, tv: FC.on && !AR.fp ? (WK.mt || 0) * 0.42 : WK.yawv || 0, hy: WK.lk ? Math.atan2(AR.fx - AR.AX, AR.fz) : 0, hc: FC.k > 0.3 && !AR.fp ? fcHead() : S.mode === 'cam' ? WK.hd : null, ...cp1, ...X1.o }); AR.tf = null; rxFx('me', X1, p.el, AR.K1, AR.AX, MG.me, B1);
   if (UM.on || S.time - UM.t1 < 0.5) umAura(p.el, AR.AX, WK.j > 0.01 ? -WK.j : 0, UM, S.time, LOOK.ch);
@@ -20633,13 +21070,12 @@ function drawArena() {
   if (FRZ.me) legIce(FRZ.me, AR.AX + 0.02, -WK.j, 1.3);
   { const st = S.mode === 'cam' && p.el === 5 && !UM.on && p.sg.bow || null, o = st && (st.dr || st.pre), dt = clamp(S.time - (GB.t ?? S.time), 0, 0.1); GB.t = S.time; GB.dt = dt; GB.out = o ? [st.dr ? 1 : Math.min(1, st.pre.t / 0.25) * 0.5, st.dr ? Math.min(1, st.dr.ten) : 0] : null; if (!AR.fp && (o || GB.me.g > 0.01)) bowDraw('me', AR.AX, -WK.j, WK.lk ? norm(V(AR.fx - AR.AX, 0, AR.fz)) : V(0, 0, 1), dt, GB.out ? GB.out[0] : 0, GB.out ? GB.out[1] : 0, !!(st && st.dr && st.dr.lost), J, o); }
   const f = foeWorld(), r = (DUEL.on ? f.yaw : 0) - WK.yaw, T = { c: Math.cos(r), s: Math.sin(r), x: AR.fx, y: AR.fy, z: AR.fz };
-  if (DUEL.on) { const M = MG.foe, d = Math.hypot(f.x - (M?.wx ?? f.x), f.z - (M?.wz ?? f.z)), dt = M ? Math.max(0.004, S.time - (M.t || 0)) : 1, FJ = foeJoints(), X2 = rxPose('foe', FJ, AR.K2, foeLook().ch, f.yaw, 0); AR.tf = T; if (FUM.on || S.time - FUM.t1 < 0.5) umAura(DUEL.foeEl, 0, -(f.j || 0), FUM, S.time, foeLook().ch); AR.tf = rxTf(X2, T, AR.K2, 0); rxRim('foe', DUEL.foeEl, FUM.on ? 0 : DUEL.foeCh, FUM.on, X2); drawMage('foe', FJ, 1, DUEL.foeEl, { look: foeLook(), face: true, mood: S.time - DUEL.foeHitT < 0.5 ? 5 : 0, big: specials.some(q => isFoe(q) && q.U && (q.C || q.ct ? q.t + (q.ct || 0) < 2.2 : q.t < 1.6)), air: f.j, um: FUM.on || S.time - FUM.t1 < 0.6 ? FUM : null, ...foeMove(f, M, d, dt), ...(BOT.on ? botPose() : null), ...X2.o }); AR.tf = T; MG.foe.wx = f.x; MG.foe.wz = f.z; rxFx('foe', X2, DUEL.foeEl, AR.K2, 0, MG.foe, T); { const j = FJ, H = BOT.on ? botHand(j) : j && j.wr || V(0.35, -1.5, 0.4); castFx('foe', DUEL.foeEl, 0, -(f.j || 0), FUM.on ? 0 : DUEL.foeCh || 0, V(H.x, H.y, H.z), V(0, 0, 1), false); if (BOT.on && CN.on && CN.kind === 'vs') { const K = AR.K2, u = S.time - (BOT.inT ?? S.time), g = ease3(u / 0.9); use(players[1]); botHalo(BOT.m, K, u, S.time); umBody(BOT.m, H, (0.10 + 0.008 * Math.sin(S.time * 2)) * K * g, S.time, 1, V(0, -1, 0)); R3.light(H, UKC[BOT.m], 0.7 * g, 1.2); use(players[0]); } } AR.tf = null; R3.decal(rxShd(X2, T, AR.K2, 0, V(0.1, -0.015 + (f.j || 0), 0)), 0.72 + 0.3 * Math.sin(X2.a), 0, [0, 0, 0], 0.7, 0, 'alpha'); }
+  if (DUEL.on) drawFoe3(f, T);
   else if (DUM.on) { AR.tf = T; drawDummy3(); if (FRZ.dum) legIce(FRZ.dum, 0, 0, 2.6, 0.8); AR.tf = null; }
-  if (DUEL.on && (DUEL.foeBw || GB.foe.g > 0.01)) { AR.tf = T; const q = DUEL.foeEl === 5 && DUEL.foeBw || null; bowDraw('foe', 0, -(f.j || 0), V(0, 0, 1), GB.dt, q ? q[0] : 0, q ? q[1] : 0, false); use(p); AR.tf = null; }
-  if (DUEL.on && FRZ.foe) { AR.tf = T; legIce(FRZ.foe, 0, -(f.j || 0), 4.1); AR.tf = null; }
+  if (DUEL.on) drawFoeExt(f, T);
+  if (WLD.on) wldDraw();
   if (WK.lk) { const c = fPt(0, AR_OP * AR.K2, -0.45), a = S.time * 0.9, e = ELEMS[p.el].main; for (let i = 0; i < 3; i++) R3.ring(c, V(0, 0, 1), 0.72, 0.012, e, 0.55, 'energy', a + i * TAU / 3, a + i * TAU / 3 + 1.1, 40); }       // วงล็อกเป้า
-  if (DUEL.on && FUM.on && DUEL.foeSh < 0.05 && !CN.on && S.time - FUM.t0 < 2.4 && foeSafe()) { AR.tf = T; umDome(DUEL.foeEl, 0, -(f.j || 0), 0.75 * seg3(S.time - FUM.t0, 0, 0.35), S.time, umHit(DUEL.foeShT)); AR.tf = null; }
-  if (DUEL.on && DUEL.foeSh > 0.05) { AR.tf = T; if (FUM.on) umDome(DUEL.foeEl, 0, -(f.j || 0), DUEL.foeSh, S.time, umHit(DUEL.foeShT)); else shieldArena(DUEL.foeEl, DUEL.foeSh, DUEL.foeShT, 0, -(f.j || 0)); AR.tf = null; }
+  if (DUEL.on) drawFoeGuard(f, T);
   if (p.shield.lvl > 0.02) if (UM.on) umDome(p.el, AR.AX, -WK.j, p.shield.lvl, S.time, umHit(p.shield.ht)); else shieldArena(p.el, p.shield.lvl, p.shield.ht, AR.AX, -WK.j);
   use(p);
   AR.raw = false;
@@ -20712,6 +21148,7 @@ function drawHeads() {
   ctx.save(); ctx.globalAlpha = 1 - 0.55 * (WK.cn || 0); drawHeads2(); ctx.restore();
 }
 function drawHeads2() {
+  if (WLD.on && AR.on) wldLabels();
   if (!AR.on || !(AR.near || (AR.fz > 0 && AR.fz < 30))) return;
   if (BOT.on) botSayDraw();
   if (DUEL.on) hpBar(fPt(0, -2.38 * AR.K2), foeN(), DUEL.foeHp, FOE_MAX, ELEMS[DUEL.foeEl].main, DUEL.foeWk ? 'เดินเล่นอยู่' : foeDist() > LOCK_IN ? `ไกลไป · ${Math.round(foeDist())} ม.` : '');
@@ -20720,7 +21157,7 @@ function drawHeads2() {
     ctx.save(); ctx.globalAlpha = 0.95; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.shadowColor = '#000'; ctx.shadowBlur = 4; ctx.beginPath(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.moveTo(q.x + a * 6, q.y + b * 6); ctx.lineTo(q.x + a * 15, q.y + b * 15); } ctx.stroke(); ctx.restore(); }
 }
 function aimRays() { const o = []; if (STR.on) return o; use(players[0]); if (mouse.down) o.push([mouse, norm(sub(unproj(mouse.sx, mouse.sy, NEAR), mouse))]); for (const h of hands.values()) { if (h.pl !== 0) continue; const a = aimOf(h); if (a && a[1].z < -0.3) o.push(a); } return o; }
-function arenaUI() { document.body.classList.toggle('arena', AR.on && S.mode !== 'intro'); DUM.hudB = 0; const b = $('#tView'), show = R3.ok && S.mode !== 'intro' && !is2P() && (DUM.on || DUEL.on); b.hidden = !show; b.textContent = 'มุมมอง: ' + VIEW_TH[CFG.view]; }
+function arenaUI() { document.body.classList.toggle('arena', AR.on && S.mode !== 'intro'); DUM.hudB = 0; const b = $('#tView'), show = R3.ok && S.mode !== 'intro' && !is2P() && (DUM.on || DUEL.on || WLD.on); b.hidden = !show; b.textContent = 'มุมมอง: ' + VIEW_TH[CFG.view]; }
 $('#tView').addEventListener('click', () => { CFG.view = (CFG.view + 1) % 3; saveCfg(); arenaUI(); });
 const dumNumAt = n => AR.on ? arScreen(fPt(n.x * 1.6 + 0.5, -1.75)) : null;
 // ---- ฝึกมือของฉัน: เก็บตัวอย่างนิ้วของคนเล่น แล้วเลื่อนเกณฑ์ "เหยียด/งอ" ของแต่ละนิ้วให้พอดีกับมือคนนั้น ----
