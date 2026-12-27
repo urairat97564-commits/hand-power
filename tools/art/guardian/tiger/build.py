@@ -26,8 +26,8 @@ def shell(name, clay, nh, nl, keep, xf, wf, width, painter):      # ผิวห
     return hv, hf
 def only(n, b): return {b: np.ones(n)}
 def jworld(v): return B.world(B.jaw_pose(v))
-body = shell('body', B.clay(), 13000, 3600, lambda P: np.where((P[:, 2] < .24) | (P[:, 1] < -1.2), .3, 1.), lambda v: v, R.body_w, 1240, C.body_paint)
-head = shell('head', B.head_clay(), 2600, 950, lambda P: np.where((P[:, 1] > .0) | (P[:, 2] > .2), .3, 1.), B.world, R.head_w, 760, C.head_paint)
+body = shell('body', B.clay(), 17000, 3600, lambda P: np.where((P[:, 2] < .24) | (P[:, 1] < -1.2), .3, 1.), lambda v: v, R.body_w, 1240, C.body_paint)
+head = shell('head', B.head_clay(), 3400, 950, lambda P: np.where((P[:, 1] > .0) | (P[:, 2] > .2), .3, 1.), B.world, R.head_w, 760, C.head_paint)
 jaw = shell('jaw', B.jaw_clay(), 700, 220, None, jworld, lambda P: only(len(P), 'jaw'), 330, lambda D: C.head_paint(D, True))
 # ---------- ชิ้นเล็กของหัวและเท้า ----------
 def part(name, v, f, uv, w, lods='hl', **kw): M.add(Part(v, f, uv, name, w, **kw), lods)
@@ -90,15 +90,20 @@ for k in ('cov', 'sec', 'pri', 'out', 'sca'): STRIPS['f_' + k] = (*STRIPS['f_' +
 for i, (k, (w, h, f)) in enumerate(STRIPS.items()):
     M.rect(k, w, h, f); P, F, uv = grid(4, 4, lambda U, V: np.stack([U * .1 + i, V * .1, 0 * U], 1)); M.add(Part(P + A(30, 0, 40), F, uv, k, {'root': np.ones(len(P))}, tag='tmp', mir=False), 'h')
 # ---------- ปีก ----------
+ARMB = dict(sec='wing2.R', pri='wing3.R', out='wing3.R', sca='wing1.R')
+def rootw(strip, w, uv):      # โคนขนยึดกับแขนปีก ปลายตามกลุ่มขน → พับแล้วโคนไม่หลุด
+    n = len(uv)
+    if strip not in ARMB: return {k: np.full(n, x) for k, x in w.items()}
+    k = ss(.02, .42, uv[:, 1]); out = {b: x * k for b, x in w.items()}; out[ARMB[strip]] = out.get(ARMB[strip], 0) + (1 - k); return out
 WG = W.wing(); tops = [q for q in WG if q['strip'] == 'top']; CW, CH, NC = 40, 150, 20; nr = math.ceil(len(tops) / NC)
 M.rect('f_top', NC * CW, nr * CH, C.top_paint); it = 0
 for q in WG:
-    v, f, uv = q['h']; thin = q['strip'] in ('sec', 'pri', 'out', 'sca'); w = q['w'] if q.get('vert') else {k: np.full(len(v), x) for k, x in q['w'].items()}
+    v, f, uv = q['h']; thin = q['strip'] in ('sec', 'pri', 'out', 'sca'); w = q['w'] if q.get('vert') else rootw(q['strip'], q['w'], uv)
     if q['strip'] == 'top':
         col, row = it % NC, it // NC; it += 1; u2 = (A(col, row) + A(1 / CW, 1 / CH) + uv * A(1 - 2 / CW, 1 - 2 / CH)) / A(NC, nr); att = np.c_[uv, 0 * uv]; M.add(Part(v, f, u2, 'f_top', w, att, tag='feather'), 'h'); rect = 'f_cov'; own = False
     else: rect = 'f_' + q['strip']; M.add(Part(v, f, uv, rect, w, mat='thin_feather' if thin else 'body', own=False, tag='feather'), 'h')
     if q['l'] is not None:
-        lv, lf, luv = q['l']; wl = q['wl'] if q.get('vert') else {k: np.full(len(lv), x) for k, x in q['w'].items()}; M.add(Part(lv, lf, luv, rect, wl, mat='thin_feather' if thin else 'body', own=False, tag='feather'), 'l')
+        lv, lf, luv = q['l']; wl = q['wl'] if q.get('vert') else rootw(q['strip'], q['w'], luv); M.add(Part(lv, lf, luv, rect, wl, mat='thin_feather' if thin else 'body', own=False, tag='feather'), 'l')
 # ---------- ปอยขน ----------
 LK = fur.locks((head[0], head[1]), jaw, body)
 def mane_bone(p, group):
@@ -116,7 +121,7 @@ for i, q in enumerate(LK):
         else:
             k = 0 if mb is None else .7 * ss(.15, .85, t); w = {b: x[0] * (1 - k) * np.ones(len(v)) for b, x in base.items()}
             if mb is not None: w[mb] = w.get(mb, 0) + k * np.ones(len(v))
-        M.add(Part(v, f, uv, 'k_' + st, w, own=False, mir=q['mir'], tag='fur'), lod)
+        M.add(Part(v, f, uv, 'k_' + st, w, own=False, mir=q['mir'], tag='fur', N=q['n'] if lod == 'h' else None), lod)
 M.bake(aorays=28, aomin=.62, cavk=.07)
 M.P['h'] = [p for p in M.P['h'] if p.tag != 'tmp']; M.J['h'] = M.join('h')
 acts = None

@@ -6,7 +6,7 @@ from scipy.spatial import cKDTree
 LT = np.array([0, .16, .33, .52, .72, .87]); LW = np.array([.60, .95, 1., .80, .50, .25]); LX = np.array([[1, 0], [.45, 1], [-.45, 1], [-1, 0], [-.45, -.75], [.45, -.75]], float)
 def lockmesh(C, W, up):      # C = 7 จุดตามแนว · up = ด้านนอก → จุด หน้า (66) uv
     T = nrm(np.gradient(C, axis=0)); u = up - T * (T * up).sum(1)[:, None]; u = nrm(u); X = nrm(np.cross(T, u))
-    V = [C[i] + X[i] * (LX[:, :1] * W * LW[i] / 2) + u[i] * (LX[:, 1:] * W * LW[i] * .042) for i in range(6)]; V = np.concatenate(V + [C[6:]])
+    V = [C[i] + X[i] * (LX[:, :1] * W * LW[i] / 2) + u[i] * (LX[:, 1:] * W * LW[i] * .072) for i in range(6)]; V = np.concatenate(V + [C[6:]])
     F = []
     for i in range(5):
         for j in range(6): a, b = i * 6 + j, i * 6 + (j + 1) % 6; F += [(a, b, b + 6), (a, b + 6, a + 6)]
@@ -14,6 +14,9 @@ def lockmesh(C, W, up):      # C = 7 จุดตามแนว · up = ด้�
     if np.einsum('ij,ij->i', np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]), V[F].mean(1) - C[np.minimum(F[:, 0] // 6, 6)]).sum() < 0: F = F[:, ::-1]
     t = np.r_[LT, 1.]; uv = np.r_[np.array([[(LX[j, 0] + 1) / 2, t[i]] for i in range(6) for j in range(6)]), [[.5, 1.]]]
     return V, F, uv
+def softn(C, up):      # แนวผิวมนนุ่ม (ไม่ให้ดูเป็นแถบกระดาษ)
+    T = nrm(np.gradient(C, axis=0)); u = nrm(up - T * (T * up).sum(1)[:, None]); X = nrm(np.cross(T, u))
+    V = [nrm(u[i] * (LX[:, 1:] + .12) + X[i] * LX[:, :1] * .8) for i in range(6)]; return np.concatenate(V + [u[6:]])
 def lowlock(C, W, up):      # ตัวเบา: 5 สามเหลี่ยม คงรูปโค้งและปลายแหลม
     T = nrm(np.gradient(C, axis=0)); X = nrm(np.cross(T, up)); V = np.array([C[i] + X[i] * W * w * m for i, w in ((0, .36), (2, .52), (4, .30)) for m in (-1, 1)] + [C[6]]); F = np.array([[0, 1, 3], [0, 3, 2], [2, 3, 5], [2, 5, 4], [4, 5, 6]])
     if np.cross(V[1] - V[0], V[3] - V[0]) @ up[1] < 0: F = F[:, ::-1]
@@ -32,7 +35,7 @@ def make(out, sk, root, d, L, W, strip, lift=16., mir=True, up=None, curl=0., gr
         if free: C.append(q + n * (-.012 + .012 * min(1, u * 8)))
         else: s_, m = sk.near(q); C.append(s_ + nrm(m) * (-.012 + (.012 + W * .06) * min(1, u * 4) + L * sa * u ** 1.6))
     C = np.array(C); U = np.tile(n if up is None else A(*up), (7, 1))
-    out.append(dict(h=lockmesh(C, W, U), l=lowlock(C, W, U), strip=strip, mir=mir, root=p, mid=C[3], group=group))
+    out.append(dict(h=lockmesh(C, W, U), l=lowlock(C, W, U), n=softn(C, U), strip=strip, mir=mir, root=p, mid=C[3], group=group))
 def locks(head, jaw, body):
     rng = np.random.default_rng(7); out = []; sk = Skin([head, body]); hsk = Skin([head]); w = lambda p: B.world(np.array([p], float))[0]
     # แก้ม: 5 ปอยหลังมุมกราม
@@ -64,6 +67,10 @@ def locks(head, jaw, body):
     # ไหล่/โคนปีก: ปอยใหญ่ทรงเปลว สีเขียว
     for p, d, L, W, lf in (((.40, .62, 1.20), (.30, -1, .10), .46, .14, 24), ((.42, .55, 1.09), (.26, -1, -.16), .42, .125, 22), ((.34, .58, 1.32), (.20, -1, .34), .44, .13, 24), ((.42, .48, .99), (.20, -1, -.36), .32, .095, 18), ((.28, .42, 1.42), (.10, -1, .25), .34, .10, 20)):
         make(out, sk, p, d, L, W, 't', lf, curl=.16, group='skin')
+    # หน้าไหล่ (ระหว่างอกกับขาหน้า)
+    for z, x0, L, W in ((1.16, .29, .24, .085), (1.05, .24, .22, .080), (1.04, .34, .20, .072), (.95, .29, .19, .068), (.92, .20, .18, .065)):
+        r = sk.ray((x0, 2.6, z), (0, -1, 0))
+        if r is not None and r[1] > .4: make(out, sk, r, (x0 * .3, -.35, -1), L, W, 'w', 12, curl=.06, group='neck')
     # ศอก ข้อเท้าหลัง ใต้ท้อง
     for p, d, L, W in (((.37, .28, .80), (.05, -1, -.3), .18, .055), ((.38, .29, .73), (.02, -1, -.5), .20, .060), ((.34, .28, .68), (0, -.8, -.7), .15, .048), ((.32, -1.08, .44), (.0, -.8, -.5), .13, .045), ((.34, -1.07, .38), (.05, -.7, -.7), .11, .038)):
         make(out, sk, p, d, L, W, 'w', 20, group='skin')
@@ -74,5 +81,5 @@ def locks(head, jaw, body):
     for k in range(6):
         a = k * TAU / 6 + .3; e = e1 * math.cos(a) + e2 * math.sin(a); i1 = i0 - (k % 2) * 10; r = T[i1] + e * .045
         C = bez([r, T[190] + e * .26 + Td[190] * .02, T[-1] + Td[-1] * .12 + e * .14, end + e * (.12 + .12 * (k % 2)) - Td[-1] * .14 * (k % 2)], t); W = .115; U = np.tile(e, (7, 1))
-        out.append(dict(h=lockmesh(C, W, U), l=lowlock(C, W, U), strip='t', mir=False, root=r, mid=C[3], group='tail'))
+        out.append(dict(h=lockmesh(C, W, U), l=lowlock(C, W, U), n=softn(C, U), strip='t', mir=False, root=r, mid=C[3], group='tail'))
     return out
