@@ -3,11 +3,11 @@
 import sys, os, time, math, numpy as np
 HD = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HD, HD + '/..']
 from kit import Model, Part, unwrap, ns, fbm, ss, mix, reduce, reset, A, Vector, BVHTree, nrm, hsh
-import body as B, gear, rings, cloth, rig as R, bpy
+import body as B, gear, rings, cloth, rig as R, anim, bpy
 from scipy.spatial import cKDTree
 T0 = time.time()
-CLS = ['crystal', 'crystal_hi', 'greave', 'mask', 'mask_edge', 'crown', 'crown_glow', 'glow', 'core', 'glow_soft', 'ridge', 'star', 'gold', 'gold_dk', 'trim', 'gem', 'ring', 'ring_dk', 'ring_edge', 'rune', 'thin_top', 'thin_mid', 'thin_low', 'thin_front']
-THIN = dict(thin_top=.55, thin_mid=.65, thin_low=.76, thin_front=.92)
+CLS = ['crystal', 'crystal_hi', 'greave', 'mask', 'mask_edge', 'crown', 'crown_glow', 'glow', 'core', 'glow_soft', 'ridge', 'star', 'gold', 'gold_dk', 'trim', 'gem', 'ring', 'ring_dk', 'ring_edge', 'rune', 'thin_top', 'thin_mid', 'thin_low', 'thin_front', 'thin_rib1', 'thin_rib2', 'thin_rib3']
+THIN = dict(thin_top=.55, thin_mid=.65, thin_low=.76, thin_front=.92, thin_rib1=.50, thin_rib2=.30, thin_rib3=.14)
 B.OUT.clear(); bpy.ops.wm.read_factory_settings(use_empty=True); B.body(); B.head(); B.hands(); gear.gear(); rings.rings(); cloth.cloth(); P = list(B.OUT); BONES = R.bones(); print('parts', len(P), 'lines', len(B.LINES), round(time.time() - T0))
 def normals(V, F, lim):      # แนวผิวต่อมุม: เรียบ แต่หักคมเมื่อหน้าเอียงเกิน lim องศา
     cr = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); ar = np.linalg.norm(cr, axis=1); fn = cr / np.maximum(ar, 1e-12)[:, None]; acc = np.zeros_like(V)
@@ -120,34 +120,42 @@ def glyphs(x, idx):      # อักขระรูนสมมติ: x,y ใ�
 def paint(D):
     p, N, Q, ao = D['P'], D['N'], D['A'], D['ao']; n = len(p); k = np.round(Q[:, 0]).astype(int); s0, s1, s2, s3, rnd = Q[:, 1], Q[:, 2], Q[:, 3], Q[:, 4], Q[:, 5]
     c = np.zeros((n, 3)); h = np.zeros(n); g = np.zeros(n); r = np.full(n, .45); m = np.zeros(n); is_ = lambda *q: np.isin(k, [CLS.index(x) for x in q]); fill = lambda v, z: np.broadcast_to(C(*v), (int(z.sum()), 3))
-    d, j = LT.query(p, k=6, distance_upper_bound=.03); j = np.minimum(j, len(LP) - 1); w = LW[j]; core_ = (ss(1.55, .65, d / w) * LG[j]).max(1); halo = (ss(.020, .002, d) * LG[j]).max(1); d0 = d[:, 0]
+    d, j = LT.query(p, k=6, distance_upper_bound=.03); j = np.minimum(j, len(LP) - 1); w = LW[j]; core_ = (ss(1.55, .65, d / w) * LG[j]).max(1); halo = (ss(.020, .002, d) * LG[j]).max(1); d0 = d[:, 0]; soft = (np.exp(-(d / .0105) ** 2) * LG[j] * ss(.0002, .0016, w)).max(1)
     # ผลึก
     z = is_('crystal', 'crystal_hi', 'greave', 'mask', 'mask_edge')
     if z.any():
         q = p[z]; kk = k[z]; N_ = len(q)
-        base = np.tile(C(.155, .080, .355), (N_, 1)); base[kk == 1] = C(.33, .26, .68); base[kk == 2] = C(.14, .11, .42); base[kk == 3] = C(.12, .07, .31); base[kk == 4] = C(.27, .25, .68)
+        base = np.tile(C(.165, .085, .38), (N_, 1)); base[kk == 1] = C(.33, .26, .68); base[kk == 2] = C(.16, .13, .46); base[kk == 3] = C(.12, .07, .31); base[kk == 4] = C(.27, .25, .68)
         reg = np.clip(ss(.30, .08, np.abs(q[:, 2] - 1.20) - .12) + ss(.22, .05, np.abs(q[:, 2] - 2.12)) + ss(.36, .5, q[:, 0]) * ss(1.4, 1.7, q[:, 2]), 0, 1)      # ต้นขา อก แขน
-        wp = q + .10 * np.stack([ns(q, 5, 60) - .5, ns(q, 5, 61) - .5, ns(q, 5, 62) - .5], 1)
-        for f, sd, col, lo, amt in ((2.6, 11, (.09, .20, .62), .46, .9), (4.6, 23, (.60, .14, .66), .50, .85), (9., 37, (.36, .20, .72), .55, .6), (6.5, 41, (.03, .01, .12), .50, .7)):
-            v = fbm(wp, f, sd); base = mix(base, C(*col), amt * ss(lo, lo + .22, v) * (.45 + .55 * reg if sd != 41 else 1))
-        fine = stars(q, 34, .16, .0038); big = stars(q, 11, .10, .0075)
-        st = np.maximum(fine, big)
-        hl = halo[z]; base = mix(base, C(.24, .34, .86), .42 * hl); li = core_[z]; base = mix(base, C(.80, .90, 1.), li); base = mix(base, C(.92, .94, 1.), st)
-        gg = np.maximum(.68 * li, .75 * st); gg = np.maximum(gg, .06 * hl); gg[kk == 4] = np.maximum(gg[kk == 4], .16)
-        c[z] = base; g[z] = gg; h[z] = -.0028 * ss(.016, .004, d0[z]) + .0022 * ss(.0045, .001, d0[z]); r[z] = .34
+        wp = q + .10 * np.stack([ns(q, 5, 60) - .5, ns(q, 5, 61) - .5, ns(q, 5, 62) - .5], 1); cloud = np.zeros(N_); dim = np.where(kk == 3, .45, 1.)
+        for f, sd, col, core, lo, amt in ((2.6, 11, (.20, .30, .85), (.45, .60, 1.), .46, .92), (4.6, 23, (.55, .15, .60), (.85, .45, .92), .49, .9), (9., 37, (.42, .25, .80), (.70, .60, 1.), .54, .65), (6.5, 41, (.03, .01, .14), None, .52, .65)):
+            v = fbm(wp, f, sd); a_ = amt * ss(lo, lo + .20, v) * (1 if sd == 41 else (.6 + .4 * reg) * dim); base = mix(base, C(*col), a_)
+            if core: cc = ss(lo + .14, lo + .30, v) * a_; base = mix(base, C(*core), .7 * cc); cloud = np.maximum(cloud, .55 * a_ + .6 * cc)
+        fine = stars(q, 34, .30, .0038); big = stars(q, 13, .14, .0070); st = np.maximum(fine, big) * np.where(kk == 3, .4, 1)
+        rim = ss(.74, .97, np.abs(N[z][:, 0])) * ss(.10, .20, np.abs(q[:, 0])) * (kk != 3); base = mix(base, C(.42, .50, 1.), .34 * rim)
+        sf = soft[z]; base = mix(base, C(.48, .24, .92), .62 * sf); li = core_[z]; base = mix(base, C(.82, .91, 1.), li); base = mix(base, C(.92, .94, 1.), st)
+        gg = np.maximum(.68 * li, .75 * st); gg = np.maximum(gg, .12 * sf); gg = np.maximum(gg, .17 * np.clip(cloud, 0, 1)); gg = np.maximum(gg, .14 * rim); gg[kk == 4] = np.maximum(gg[kk == 4], .16)
+        c[z] = base; g[z] = gg; h[z] = -.0018 * ss(.016, .004, d0[z]) + .0014 * ss(.0045, .001, d0[z]); r[z] = .34
+        # ดาวสี่แฉกกลางหน้าผาก: แกนสว่าง ฟุ้งนุ่ม รัศมีล่างจางลงกลางหน้า
+        fz = (k == CLS.index('mask')) | (k == CLS.index('mask_edge')) | is_('glow'); fz &= (p[:, 1] > .03) & (N[:, 1] > .12) & (np.abs(p[:, 2] - 2.61) < .2)
+        if fz.any():
+            dx, dz = np.abs(p[fz, 0]), p[fz, 2] - 2.612; ray = lambda along, across, L, W: np.clip(1 - along / L, 0, 1) * ss(1.25, .35, across / (W * np.clip(1 - along / L, .06, 1)))
+            up = ray(np.abs(dz), dx, .115, .011) * (dz >= 0); dn = ray(np.abs(dz), dx, .15, .011) ** .55 * (dz < 0); side = ray(dx, np.abs(dz), .070, .010); rad = np.hypot(dx, dz)
+            star_ = np.clip(np.maximum(np.maximum(up, dn), side) * 1.6 + ss(.020, .007, rad), 0, 1); glo = np.exp(-(rad / .034) ** 2)
+            c[fz] = mix(mix(c[fz], C(.56, .55, 1.), .8 * glo), C(.97, .99, 1.), star_); g[fz] = np.maximum(np.maximum(g[fz], .34 * glo), star_); h[fz] *= (1 - star_)
     z = is_('crown')
     if z.any():
-        q = p[z]; v = ss(.10, .42, np.hypot(q[:, 0], q[:, 2] - gear.ARC_C[2])); base = mix(fill((.24, .13, .58), z), C(.50, .42, .92), v); sp = stars(q, 40, .04, .0030); c[z] = mix(base, C(.9, .95, 1.), sp); g[z] = np.maximum(.14 + .34 * ss(.6, 1., v), .7 * sp); r[z] = .16
+        q = p[z]; v = ss(.10, .42, np.hypot(q[:, 0], q[:, 2] - gear.ARC_C[2])); base = mix(fill((.24, .13, .58), z), C(.50, .42, .92), v); sp = stars(q, 40, .04, .0030); li = core_[z]; base = mix(mix(base, C(.55, .62, 1.), .5 * halo[z]), C(.85, .93, 1.), np.maximum(li, sp)); c[z] = base; g[z] = np.maximum(np.maximum(.14 + .34 * ss(.6, 1., v), .7 * sp), np.maximum(.85 * li, .3 * halo[z])); r[z] = .16
     for name, col, gv in (('crown_glow', (.62, .68, 1.), .70), ('glow', (.80, .90, 1.), .85), ('star', (.93, .96, 1.), 1.), ('core', (.97, .93, 1.), 1.), ('glow_soft', (.80, .68, 1.), .72), ('ridge', (.62, .80, 1.), .62)):
         z = is_(name); c[z] = C(*col); g[z] = gv; r[z] = .3
     # ทองสัมฤทธิ์
     z = is_('gold', 'gold_dk', 'trim')
     if z.any():
-        q = p[z]; kk = k[z]; base = np.tile(C(.50, .37, .21), (len(q), 1)); base[kk == CLS.index('gold_dk')] = C(.33, .235, .15); base[kk == CLS.index('trim')] = C(.68, .53, .30)
+        q = p[z]; kk = k[z]; base = np.tile(C(.43, .33, .25), (len(q), 1)); base[kk == CLS.index('gold_dk')] = C(.28, .22, .175); base[kk == CLS.index('trim')] = C(.60, .50, .36)
         base = base * (.84 + .32 * fbm(q, 7, 70))[:, None]; e = np.minimum(np.minimum(s0[z], s1[z]), np.minimum(s2[z], s3[z])); sh = e < 5
-        line = np.where(sh, ss(.0030, .0012, np.abs(e - .019)), 0); along = np.where(s0[z] < s2[z], s2[z], s0[z]); scroll = np.where(sh, ss(.0030, .0012, np.abs(e - .034 - .007 * np.sin(along * 95))) * ss(.0, .02, e - .022), 0); wr = ss(.0028, .001, np.abs(ns(q, 14, 71) - .5) * .05) * (~sh)
+        line = np.where(sh, ss(.0040, .0017, np.abs(e - .019)), 0); along = np.where(s0[z] < s2[z], s2[z], s0[z]); scroll = np.where(sh, ss(.0040, .0017, np.abs(e - .034 - .007 * np.sin(along * 95))) * ss(.0, .02, e - .022), 0); wr = ss(.0028, .001, np.abs(ns(q, 14, 71) - .5) * .05) * (~sh)
         eng = np.clip(line + scroll + .7 * wr, 0, 1); worn = np.where(sh, ss(.007, .002, e), ss(.62, .80, ns(q, 16, 72)) * .5)
-        base = mix(base, C(.13, .085, .06), .85 * eng); base = mix(base, C(.90, .76, .48), .85 * worn); c[z] = base; h[z] = -.0024 * eng; r[z] = .30 + .2 * eng; m[z] = .88; g[z] = .05 * worn
+        base = mix(base, C(.13, .085, .06), .85 * eng); base = mix(base, C(.88, .79, .62), .85 * worn); c[z] = base; h[z] = -.0024 * eng; r[z] = .30 + .2 * eng; m[z] = .88; g[z] = .05 * worn
     z = is_('gem')
     if z.any():
         a, b = s0[z], s1[z]; rad = np.hypot(a, b); base = mix(fill((.55, .85, 1.), z), C(.03, .17, .62), ss(.1, 1.0, rad))
@@ -162,16 +170,16 @@ def paint(D):
             base[sel] = mix(mix(base[sel], C(.60, .50, .32), rail), C(.76, .70, 1.), ink); gv[sel] = .62 * ink; hh[sel] = -.0012 * ink
         c[z] = base; g[z] = gv; h[z] = hh; r[z] = .32; m[z] = np.where(gv > .2, .2, .82)
     # ผ้าผลึก
-    z = is_('thin_top', 'thin_mid', 'thin_low', 'thin_front')
+    z = is_('thin_top', 'thin_mid', 'thin_low', 'thin_front', 'thin_rib1', 'thin_rib2', 'thin_rib3')
     if z.any():
         q = p[z]; u, v, ed, hem = s0[z], s1[z], s2[z], s3[z]; front = k[z] == CLS.index('thin_front'); G_ = ((0, (.10, .48, .60)), (.24, (.20, .55, .80)), (.48, (.24, .34, .76)), (.68, (.42, .27, .70)), (.86, (.72, .38, .72)), (1, (.95, .55, .76)))
         uu = u + .09 * (fbm(q, 4, 90) - .5); base = np.stack([np.interp(uu, [a for a, _ in G_], [b[i] for _, b in G_]) for i in range(3)], 1)
         base[front] = mix(fill((.72, .80, .92), front), C(.42, .52, .76), ss(.2, 1., u[front]))
         fold = ss(.90, 1., np.sin(v * 37 + 2.2 * np.sin(v * 9 + u * 3) + u * 2)) * ss(.05, .3, u); shade = .5 + .5 * np.sin(v * math.tau * 6 + .4 + 2.)
         base = base * np.where(front, 1, .80 + .34 * shade)[:, None]; base = mix(base, C(.72, .86, 1.), .45 * fold)
-        hd = np.minimum(np.where(ed < 5, ed, 9), np.where(u > .5, hem, 9)); line = ss(.0075, .0030, hd); near = ss(.06, .0, hd); sp = np.maximum(stars(q, 30, .10, .0042), stars(q, 55, .22, .0030) * ss(.55, .95, u)) * (~front | (u > .7))
+        hd = np.minimum(np.where(ed < 5, ed, 9), np.where(u > .5, hem, 9)); rib = k[z] >= CLS.index('thin_rib1'); line = ss(.0075, .0030, hd) * np.where(rib, .22, 1); near = ss(.06, .0, hd); sp = np.maximum(stars(q, 30, .10, .0042), stars(q, 55, .22, .0030) * ss(.55, .95, u)) * (~front | (u > .7))
         base = mix(base, C(.84, .90, 1.), np.maximum(line, sp)); base = mix(base, C(.95, .72, .95), .3 * near * ss(.5, .9, u))
-        c[z] = base; g[z] = np.maximum(np.maximum(.66 * line, .8 * sp), np.where(front, .04, .11) + .10 * fold); h[z] = .0016 * fold; r[z] = .36
+        base = mix(base, C(.62, .78, 1.), np.where(rib, .34, 0)); c[z] = base; g[z] = np.maximum(np.maximum(np.maximum(.66 * line, .8 * sp), np.where(rib, .20, 0)), np.where(front, .04, .11) + .10 * fold); h[z] = .0016 * fold; r[z] = .36
     fac = .5 + .5 * np.clip(ao, 0, 1) ** 1.1; lit = np.clip(g * 1.6, 0, 1); c = np.clip(c / (1 + (fac - 1) * lit)[:, None], 0, 1)
     return dict(c=c, h=h, g=g, r=np.clip(r, .03, 1), m=m)
 M.noao = ('cloth', 'tmp')
@@ -198,6 +206,7 @@ def finish(ob):      # ความโปร่งของผ้า + แยก
             o.matrix_world = __import__('mathutils').Matrix.Translation(c); o.hide_viewport = o.hide_render = lod == 'l'
         src.hide_viewport = hidden
     bpy.context.view_layer.update()
+    anim.build(ob)
     for o in bpy.data.objects:
         if o.type == 'MESH': o.data.calc_loop_triangles(); print(o.name, len(o.data.loop_triangles), 't', [round(x, 3) for x in o.matrix_world.translation])
 M.save(HD + '/cosmic.blend', actions=finish); print('done', round(time.time() - T0))

@@ -65,12 +65,14 @@ def body_weights(V, F):      # ครึ่งขวา
     for _ in range(14): W = .35 * W + .65 * (M @ W)
     mk = .7 * smooth01(.70, .40, np.linalg.norm((V - SHO) * A(1, .8, 1), axis=1))[:, None]
     for _ in range(160): W = W + mk * (M @ W - W)
-    side = np.array([k.endswith('.R') for k in names]); W[:, side] *= smooth01(.0, .09, x)[:, None]; j_ = names.index('shoulder.R'); o = W[:, j_].copy(); u = o.copy(); ln = np.linalg.norm(V[E[:, 0]] - V[E[:, 1]], axis=1); lim = np.maximum(.02, 3.0 * ln)
-    for _ in range(600):      # จำกัดความชันน้ำหนักไหล่ต่อเมตร รักแร้จะได้ไม่ฉีกตอนยกแขนสุด
-        d = u[E[:, 1]] - u[E[:, 0]]; ex = np.sign(d) * np.maximum(np.abs(d) - lim, 0)
-        if np.abs(ex).max() < 1e-3: break
-        acc = np.zeros(n); cnt = np.zeros(n); np.add.at(acc, E[:, 0], ex * .5); np.add.at(acc, E[:, 1], -ex * .5); np.add.at(cnt, E[:, 0], ex != 0); np.add.at(cnt, E[:, 1], ex != 0); u += acc / np.maximum(cnt, 1)
-    rest = W.sum(1) - W[:, j_]; W *= ((1 - u) / np.maximum(rest, 1e-9))[:, None]; W[:, j_] = u; W[rest < 1e-6, names.index('chest')] += 1 - u[rest < 1e-6]
+    side = np.array([k.endswith('.R') for k in names]); W[:, side] *= smooth01(.0, .09, x)[:, None]
+    for bn in ('shoulder.R', 'thigh.R', 'shin.R'):
+        j_ = names.index(bn); o = W[:, j_].copy(); u = o.copy(); ln = np.linalg.norm(V[E[:, 0]] - V[E[:, 1]], axis=1); lim = np.maximum(.02, 3.0 * ln)
+        for _ in range(600):      # จำกัดความชันน้ำหนักไหล่ต่อเมตร รักแร้จะได้ไม่ฉีกตอนยกแขนสุด
+            d = u[E[:, 1]] - u[E[:, 0]]; ex = np.sign(d) * np.maximum(np.abs(d) - lim, 0)
+            if np.abs(ex).max() < 1e-3: break
+            acc = np.zeros(n); cnt = np.zeros(n); np.add.at(acc, E[:, 0], ex * .5); np.add.at(acc, E[:, 1], -ex * .5); np.add.at(cnt, E[:, 0], ex != 0); np.add.at(cnt, E[:, 1], ex != 0); u += acc / np.maximum(cnt, 1)
+        rest = W.sum(1) - W[:, j_]; W *= ((1 - u) / np.maximum(rest, 1e-9))[:, None]; W[:, j_] = u; W[rest < 1e-6, names.index('chest')] += 1 - u[rest < 1e-6]
     W = top4(W)
     return {k: W[:, i] for i, k in enumerate(names) if W[:, i].max() > .002}
 class Skinner:

@@ -23,17 +23,20 @@ def mark(c, u, v, k):      # ลายสลักนามธรรมที่
     for a, b in sh: rod([c + u * a[0] * .05 + v * a[1] * .085, c + u * b[0] * .05 + v * b[1] * .085], .009, 'weapon', mir=False, n=1, sg=4, mat='glow')
 def build():
     n0 = len(OUT); w, l, h = HW / 2, HL / 2, HH / 2
-    box((0, 0, 0), (w * .86, l * .95, h * .95), .06, 'golddk')
+    box((0, 0, 0), (w * .86, l * .95, h * .95), .06, 'armor')
     for s in (-1, 1):
-        box((s * w * .84, 0, 0), (w * .16, l, h), .070, 'golddk')
-        frame(s * w * .99, l * .80, h * .80, .030); frame(s * (w + .012), l * .52, h * .52, .019)
-        frame(s * w * .66, l * .99, h * .99, .024)
+        box((s * w * .84, 0, 0), (w * .16, l, h), .070, 'armor')
+        frame(s * w * .99, l * .84, h * .84, .046); frame(s * (w + .014), l * .55, h * .55, .028)
+        frame(s * w * .66, l * .99, h * .99, .034)
         for y in (-1, 1):
             for z in (-1, 1): spike((s * (w - .035), y * l * .80, z * h * .80), (s, y * .35, z * .35), .085, .050, 'weapon', mir=False, flat=.9, side=(0, -y, z))
-        band((s * (w + .012), 0, 0), (s, 0, 0), .140, .140, .055, .028, 'weapon', mir=False, n=8, y=(0, 0, 1), rim=False)
-        spike((s * w * .93, 0, 0), (s, 0, 0), .22, .105, 'weapon', mir=False, mat='violet', flat=1., side=(0, 1, 0), tag='gem')
+        band((s * (w + .016), 0, 0), (s, 0, 0), .190, .190, .055, .028, 'weapon', mir=False, n=8, y=(0, 0, 1), rim=False)
+        spike((s * w * .93, 0, 0), (s, 0, 0), .30, .160, 'weapon', mir=False, mat='violet', flat=1., side=(0, 1, 0), tag='gem')
         for i, (ln, wd) in enumerate(((.17, .046), (.13, .040), (.18, .048), (.12, .036), (.15, .042))):
-            a = TAU * i / 5 + (.4 if s > 0 else 1.1); spike((s * w * .98, .075 * math.cos(a), .085 * math.sin(a)), (s * .75, math.cos(a), math.sin(a)), ln, wd, 'weapon', mir=False, mat='violet', flat=1., tag='gem')
+            a = TAU * i / 5 + (.4 if s > 0 else 1.1); spike((s * w * .98, .115 * math.cos(a), .125 * math.sin(a)), (s * .75, math.cos(a), math.sin(a)), ln * 1.25, wd * 1.35, 'weapon', mir=False, mat='violet', flat=1., tag='gem')
+        for i in range(6):      # รอยแตกเรืองรอบผลึก
+            a = TAU * i / 6 + .5 * s; P = [A(s * (w + .006), r_ * math.cos(a + j_), r_ * math.sin(a + j_)) for r_, j_ in ((.19, 0), (.235, .22), (.29, -.08))]
+            for p0, p1 in zip(P[:-1], P[1:]): rod([p0, p1], .0065, 'weapon', mir=False, n=1, sg=4, mat='glow')
     for s in (-1, 1):
         for y in (-1, 1): rod([(-w * .66, y * l * .99, s * h * .99), (w * .66, y * l * .99, s * h * .99)], .022, 'weapon', mir=False, n=1, sg=6)
         band((0, 0, s * h * .97), (0, 0, s), .105, .105, .05, .024, 'weapon', mir=False, n=8, y=(0, 1, 0), rim=False)

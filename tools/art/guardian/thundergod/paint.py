@@ -28,14 +28,14 @@ def paint_factory(veins, grooves):
         c = np.zeros((n, 3)); h = np.zeros(n); g = np.zeros(n); r = np.full(n, .55); m = np.zeros(n)
         z = k == CLS.index('skin')
         if z.any():
-            p = P[z]; d, i = GT.query(p); w = GW[i]; gr = np.exp(-(d / (w * 1.7)) ** 2); top = ss(.022, .085, d); v = fbm(p, 3.0, 1)
-            base = mix(np.broadcast_to(C(.165, .135, .44), (len(p), 3)), C(.20, .16, .50), ss(.3, .7, v)); base = mix(base, C(.285, .29, .70), .62 * top * ss(.35, .7, ns(p, 5.5, 2)) + .12 * top)
-            base = mix(base, C(.125, .050, .265), .85 * gr)
+            p = P[z]; d, i = GT.query(p); w = GW[i]; gr = np.exp(-(d / (w * 1.6)) ** 2); top = ss(.020, .075, d); v = fbm(p, 3.0, 1)
+            base = mix(np.broadcast_to(C(.165, .140, .50), (len(p), 3)), C(.185, .165, .56), ss(.3, .7, v)); base = mix(base, C(.31, .28, .78), np.clip(.70 * top * ss(.30, .65, ns(p, 5.5, 2)) + .30 * top, 0, 1))
+            base = mix(base, C(.085, .030, .22), np.clip(1.05 * gr, 0, .95))
             base = mix(base, C(.24, .20, .56), .5 * ss(.82, 1.0, np.abs(p[:, 0])) * ss(1.1, .9, p[:, 2]))      # มือ
             base = mix(base, C(.11, .06, .24), ss(.04, .0, np.hypot(np.abs(p[:, 0]) - .068, p[:, 2] - 2.312)) * ss(.2, .3, p[:, 1]))      # รอบดวงตา
             u = veins(p * np.array([1, 1, 1]) * np.stack([np.sign(p[:, 0]) + (p[:, 0] == 0), np.ones(len(p)), np.ones(len(p))], 1)); core = ss(1.0, .25, u); halo = ss(2.8, .8, u)
             base = mix(base, C(.42, .26, .86), .55 * halo); base = mix(base, C(.84, .72, 1.0), core)
-            c[z] = base; h[z] = .0022 * ss(1.6, .3, u); g[z] = np.maximum(.75 * core, .14 * halo); r[z] = .56
+            c[z] = base; h[z] = .0022 * ss(1.6, .3, u) - .0075 * np.exp(-(d / (w * 1.15)) ** 2); g[z] = np.maximum(.75 * core, .14 * halo); r[z] = .60
         z = k == CLS.index('lip'); c[z] = C(.17, .075, .31); r[z] = .36
         z = k == CLS.index('lid'); c[z] = C(.075, .040, .19); r[z] = .5
         z = k == CLS.index('eye'); v = ss(.0, .03, np.abs(np.abs(P[z][:, 0]) - .066)); c[z] = mix(np.broadcast_to(C(.97, .95, 1.), (z.sum(), 3)), C(.62, .45, 1.), v); g[z] = 1.; r[z] = .2
@@ -60,16 +60,16 @@ def paint_factory(veins, grooves):
         z = np.isin(k, [CLS.index('gold'), CLS.index('golddk')])
         if z.any():
             p = P[z]; q = p.copy(); ss_, tt = s[z], t[z]; dk = k[z] == CLS.index('golddk'); band = np.abs(tt) <= 1.001; v = fbm(q, 4, 31); at = np.abs(tt)
-            base = mix(np.broadcast_to(C(.90, .60, .13), (len(p), 3)), C(1., .78, .28), ss(.3, .75, v)); base[dk] = mix(np.broadcast_to(C(.46, .28, .075), (dk.sum(), 3)), C(.62, .40, .11), ss(.3, .75, v[dk]))
+            base = mix(np.broadcast_to(C(.97, .65, .18), (len(p), 3)), C(1., .80, .32), ss(.3, .75, v)); base[dk] = mix(np.broadcast_to(C(.66, .42, .11), (dk.sum(), 3)), C(.80, .53, .15), ss(.3, .75, v[dk]))
             line = ss(.11, .05, np.abs(at - .52)); u = (ss_ / .11) % 1; curl = ss(.14, .06, np.abs(np.hypot((u - .5) * 2.2, tt / .42) - .72))
             scroll = ss(.055, .022, np.abs(ns(q, 10, 36) - .5)) * ss(.42, .60, ns(q, 5, 37)); eng = np.where(band, np.maximum(line, curl * ss(.46, .36, at)), .85 * scroll)
-            edge = np.where(band, ss(.72, .95, at), 0); base = mix(base, C(.34, .165, .03), .80 * eng); base = mix(base, C(1., .88, .52), .72 * edge); base = mix(base, C(.55, .30, .06), .5 * ss(.62, .80, ns(q, 6, 38)) * (1 - edge))
-            c[z] = base; h[z] = -.0032 * eng; r[z] = .30 + .20 * eng; m[z] = 1.
+            edge = np.where(band, ss(.72, .95, at), 0); base = mix(base, C(.36, .17, .03), .75 * eng); base = mix(base, C(1., .88, .52), .72 * edge); base = mix(base, C(.66, .38, .08), .4 * ss(.62, .80, ns(q, 6, 38)) * (1 - edge))
+            c[z] = base; h[z] = -.0032 * eng; r[z] = .36 + .18 * eng; m[z] = .86
         z = k == CLS.index('ruby'); v = ns(P[z], 24, 51); c[z] = mix(np.broadcast_to(C(.46, .0, .03), (z.sum(), 3)), C(.99, .13, .10), ss(.3, .75, v)); r[z] = .08; g[z] = .08 + .22 * ss(.5, .8, v)
         z = k == CLS.index('violet')
         if z.any():
             p = P[z]; v = ns(p, 16, 52); core = ss(.80, .25, r4[z] + .35 * (v - .5)); c[z] = mix(mix(np.broadcast_to(C(.24, .05, .60), (len(p), 3)), C(.55, .24, .98), ss(.1, .6, core)), C(.93, .82, 1.), ss(.6, 1., core)); g[z] = .28 + .70 * core; r[z] = .10; h[z] = .002 * ss(.4, .6, v)
-        z = k == CLS.index('glow'); c[z] = C(.80, .55, 1.); g[z] = 1.; r[z] = .35
+        z = k == CLS.index('glow'); c[z] = C(.52, .17, .97); g[z] = .80; r[z] = .35
         z = k == CLS.index('hair')
         if z.any():
             p = P[z]; ll, tt = s[z], t[z]; groove = ss(.25, .95, .5 - .5 * np.cos(tt * math.pi)); v = ns(p, 7, 41)

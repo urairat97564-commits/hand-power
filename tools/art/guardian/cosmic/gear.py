@@ -55,23 +55,37 @@ def around(ctr, e1, e2, phi, off=.012, far=.3):      # ยิงเข้าห�
 ARC_C, ARC_R = A(0, -.115, 2.66), .235
 def star4(a, b, w, mir=True):      # หนามดาวเรียว 4 หน้าตัด a → b
     a, b = A(*a), A(*b); d = nrm(b - a); spike(a, d, np.linalg.norm(b - a), w, 'crown', mir=mir, flat=.62, side=nrm(np.cross(d, A(0, 1, 0))), mat='crown', tag='crown', wide=.5)
+def shard(a, b, w, wide=.3, mir=True):      # ผลึกเรียว a → b พร้อมเส้นเรืองตามสันและปลาย
+    a, b = A(*a), A(*b); L = np.linalg.norm(b - a); d = (b - a) / L; s = nrm(np.cross(d, A(0, 1, 0))) if abs(d[1]) < .9 else A(1, 0, 0); u = np.cross(d, s)
+    spike(a, d, L, w, 'crown', mir=mir, flat=.62, side=s, mat='crown', tag='crown', wide=wide)
+    m = a + d * L * wide
+    for o in (s * w, -s * w, u * w * .62): line([a + o * .45, m + o, b], [.0012, .0022, .0034], .9)
+def cluster(p, d, k, mir=True):      # กระจุกผลึกที่โคน
+    d = nrm(A(*d)); q = nrm(np.cross(d, A(0, 1, 0)))
+    for t, l, y in ((.75, .058, .010), (-.75, .050, .010), (.38, .040, -.014), (-.40, .046, -.012)):
+        e = nrm(d + q * t + A(0, y * 20, 0)); shard(p - d * .012, p - d * .012 + e * l * k, .0075 * k, .35, mir)
 def crown():
-    c = ARC_C
-    a = np.radians(np.linspace(-16, 90, 28)); P = c + np.stack([np.cos(a) * ARC_R, 0 * a, np.sin(a) * ARC_R], 1); wire(P, np.interp(a, [a[0], a[0] + .35, a[-1]], [.0015, .0085, .0085]), 'crown', True, 'crown_glow', sg=5, tag='crown')
-    # หอกกลาง 45 ซม.
-    b0 = A(0, -.100, 2.800); spike(b0, (0, 0, 1), CROWN_TOP - b0[2], .030, 'crown', mir=False, flat=.75, mat='crown', tag='crown', wide=.14, side=(1, 0, 0)); spike(b0, (0, 0, -1), .25, .028, 'crown', mir=False, flat=.75, mat='crown', tag='crown', wide=.1, side=(1, 0, 0))
-    star4((0, -.10, 2.875), (.050, -.10, 2.925), .010)
-    # 3 หนามต่อข้าง ปลายเป็นดาว/ง่าม (ตัวล่างเล็กสุด)
-    for deg, r0, r1, w, sp in ((53, .165, .385, .019, .060), (4, .155, .400, .019, .058), (-30, .185, .315, .014, .036)):
-        t = math.radians(deg); d = A(math.cos(t), 0, math.sin(t)); q = A(-math.sin(t), 0, math.cos(t)); base = c + d * r0 + A(0, .01, 0); tip = c + d * r1 + A(0, .01, 0); star4(base, tip, w)
-        m = base + d * (r1 - r0) * .66
-        for k in (1, -1): star4(m - d * .004, m + q * k * sp * .62 + d * sp * .55, w * .50)
-        wire([m + q * sp * .3, m - d * .012, m - q * sp * .3], .004, 'crown', True, 'crown_glow', tag='crown')
+    c = ARC_C; n0 = len(OUT); l0 = len(LINES)
+    a = np.radians(np.linspace(-24, 90, 34)); U = np.stack([np.cos(a), 0 * a, np.sin(a)], 1); tp = np.interp(a, [a[0], a[0] + .5, a[-1]], [.12, 1, 1])
+    wire(c + U * ARC_R, .0068 * tp, 'crown', True, 'crown', sg=6, tag='crown'); wire(c + U * (ARC_R - .0068), .0028 * tp, 'crown', True, 'crown_glow', sg=4, tag='crown')
+    # หอกกลาง ยาวสุด
+    b0 = c + A(0, 0, ARC_R - .045); shard(b0, (0, c[1], CROWN_TOP + .07), .023, .26, False); shard(b0 + A(0, 0, .02), b0 + A(0, 0, -.16), .018, .15, False); cluster(c + A(0, 0, ARC_R), (0, 0, 1), 1.15, False)
+    for k in (1,): shard(c + A(0, 0, ARC_R + .065), c + A(.052, 0, ARC_R + .125), .0085, .3)
+    # 3 ผลึกต่อข้าง งอกจากโค้ง ปลายเป็นง่ามดาว
+    for deg, r1, w, sp in ((50, .405, .0135, .058), (4, .418, .0135, .056), (-22, .330, .0105, .036)):
+        t = math.radians(deg); d = A(math.cos(t), 0, math.sin(t)); q = A(-math.sin(t), 0, math.cos(t)); base = c + d * (ARC_R - .014); tip = c + d * r1; shard(base, tip, w, .4)
+        m = base + d * (r1 - ARC_R) * .66
+        for k in (1, -1): shard(m - d * .012, m + q * k * sp * .62 + d * sp * .55, w * .55)
+        cluster(c + d * ARC_R, d, 1.)
+    # เอนหลัง 12 องศา
+    th = math.radians(12); R = np.array([[1, 0, 0], [0, math.cos(th), -math.sin(th)], [0, math.sin(th), math.cos(th)]]); tilt = lambda V: c + (V - c) @ R.T
+    for p in OUT[n0:]: p.V = tilt(p.V)
+    LINES[l0:] = [(tilt(q), w, g) for q, w, g in LINES[l0:]]
     # แผ่นหมวกปัดหลัง: คิ้วรูป V, ขมับ, กราม — ปลายแหลมพ้นกะโหลก
     u = np.linspace(0, 1, 9); v = np.linspace(0, 1, 3)
     def fin(E0, E1, ridge=.008):
         a_, b_ = bez([tuple(hx(p)) for p in E0], u), bez([tuple(hx(p)) for p in E1], u); G = a_[:, None] + (b_ - a_)[:, None] * v[None, :, None]; G[:, 1] += nrm(A(.55, .5, .65)) * (ridge * np.sin(u * math.pi * .85 + .25))[:, None]
-        shell(G, .0045, 'mask_edge', 'head', rim=0, ref=(0, -.02, 2.55), under=.003, tag='head'); line(G[:, 0] + A(.003, .004, .001), .0022, 1.); line(G[:, -1] + A(.003, .003, 0), .0018, .8)
+        shell(G, .0045, 'mask_edge', 'head', rim=0, ref=(0, -.02, 2.55), under=.003, tag='head'); M_ = G[:, 1]; ax_ = np.stack([0 * u, M_[:, 1] - .012, M_[:, 2] - .012], 1); In = M_ + (ax_ - M_) * (.66 * (1 - np.clip((u - .45) / .45, 0, 1)))[:, None]; shell(np.stack([M_, (M_ + In) / 2, In], 1), .004, 'mask', 'head', rim=0, ref=(0, .2, 2.6), under=.004, tag='head'); line(G[:, 0] + A(.003, .004, .001), .0022, 1.); line(G[:, -1] + A(.003, .003, 0), .0018, .8)
     fin([(.006, .122, 2.652), (.060, .112, 2.690), (.098, .02, 2.730), (.128, -.16, 2.835)], [(.012, .122, 2.622), (.082, .095, 2.642), (.112, -.01, 2.672), (.128, -.16, 2.835)])
     fin([(.076, .090, 2.618), (.108, .04, 2.636), (.122, -.05, 2.650), (.146, -.215, 2.702)], [(.080, .082, 2.575), (.102, .03, 2.564), (.108, -.06, 2.585), (.146, -.215, 2.702)])
     fin([(.072, .082, 2.532), (.100, .03, 2.524), (.108, -.04, 2.516), (.126, -.165, 2.515)], [(.056, .082, 2.482), (.076, .03, 2.466), (.086, -.04, 2.466), (.126, -.165, 2.515)])
@@ -160,7 +174,15 @@ def legs():
     ZS, RM = [.24, .34, .55, .72, .82], [.066, .060, .086, .088, .070]
     rel = P - C; r = np.linalg.norm(rel, axis=-1); P = C + rel / r[..., None] * (np.maximum(r, np.interp(Z, ZS, RM)) + .006)[..., None]
     shell(P, .006, 'greave', 'shin.R', rim=.0062, rimmat='trim', ref=lambda G: C.reshape(-1, 3).mean(0), tag='armor')
-    for j in (8, 12, 16): pts = P[j] + nrm(P[j] - C[j]) * .008; wire(pts, .0048 * np.sin(np.linspace(.3, 2.9, len(pts))) + .001, 'shin.R', True, 'ridge'); line(pts, .0045, .9)
+    def at(ph, vv):      # จุดบนแผ่นแข้งจาก (มุม, ความสูง 0..1)
+        i = np.clip((ph + math.pi) / TAU * 24, 0, 23.999); j = np.clip(vv * 10, 0, 9.999); i0, j0 = i.astype(int), j.astype(int); fi, fj = (i - i0)[:, None], (j - j0)[:, None]
+        q = (P[i0, j0] * (1 - fi) + P[i0 + 1, j0] * fi) * (1 - fj) + (P[i0, j0 + 1] * (1 - fi) + P[i0 + 1, j0 + 1] * fi) * fj
+        return q + nrm((q - legaxis(q[:, 2])) * A(1, 1, 0)) * .008
+    t = np.linspace(0, 1, 40); s_ = np.sin(math.pi * t)
+    for ph, vv, w in ((-.55 + .75 * s_ + .25 * t, .06 + .88 * t, .0030), (.75 - .55 * np.sin(math.pi * t * 1.25), .12 + .70 * t, .0024), (1.55 + .45 * np.sin(TAU * t), .05 + .85 * t, .0022), (-1.6 + .35 * np.sin(TAU * t * .8), .10 + .75 * t, .0022)):
+        line(at(ph, vv), .0002 + w * s_ ** .6, 1.)
+    ph = np.linspace(-math.pi, math.pi, 60)
+    for vv in (.945, .055): line(at(ph, 0 * ph + vv), .0017, .8)
     for z0 in (.665, .385):      # คิ้วทองรูป V
         ph = np.linspace(-1.5, 1.5, 17); zz = z0 - .085 * np.clip(1 - np.abs(ph) / 1.3, 0, 1); Cc = legaxis(zz); q = around(Cc, A(0, 1, 0), A(1, 0, 0), ph, 0, .15); rr = np.linalg.norm(q - Cc, axis=-1); q = Cc + (q - Cc) / rr[:, None] * (np.maximum(rr, np.interp(zz, ZS, RM)) + .018)[:, None]
         wire(q, .011 * np.sin(np.linspace(.2, math.pi - .2, 17)) + .002, 'shin.R', True, 'gold', sg=5)

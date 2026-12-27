@@ -42,11 +42,11 @@ def front_panel():
         sheet(np.stack([X, Y, Z], -1), lambda a, b: 'thin_front', 'front1', mir=False, kind='back' if back else 'front')
 RIB = [(.185, -.14, 2.215), (.58, -.34, 1.66), (.36, -.38, 1.05), (.84, -.40, .80)]
 def ribbon_curve(t):
-    C = bez(RIB, t).copy(); C[:, 0] += .035 * np.sin(t * TAU * 1.4 + .3) * t; C[:, 1] += .03 * np.sin(t * TAU * 1.1) * t; return C
+    C = bez(RIB, t).copy(); C[:, 0] += .050 * np.sin(t * TAU * 2.4 + .3) * t; C[:, 1] += .045 * np.sin(t * TAU * 1.9) * t; return C
 def ribbons():      # ข้างละหนึ่งเส้น พลิ้วเหมือนควัน เรียวจนหาย
     n = 44; t = np.linspace(0, 1, n); C = ribbon_curve(t)
-    T = nrm(np.gradient(C, axis=0)); s = nrm(np.cross(T, A(0, 1, 0))); b = np.cross(T, s); ang = np.sin(t * 2.2 * math.pi + .2) * .9
+    T = nrm(np.gradient(C, axis=0)); s = nrm(np.cross(T, A(0, 1, 0))); b = np.cross(T, s); ang = np.sin(t * 5.0 * math.pi + .2) * 1.15
     d = s * np.cos(ang)[:, None] + b * np.sin(ang)[:, None]; w = .058 * np.interp(t, [0, .1, .35, .6, .82, 1], [.45, .85, 1, .50, .16, .0]) + .0008; v = np.linspace(-1, 1, 5)
     P = C[:, None] + d[:, None] * (w[:, None] * v[None])[..., None]; P += b[:, None] * (w[:, None] * .35 * (v[None] ** 2))[..., None]
-    sheet(P, lambda a, c: 'thin_top' if a < .4 else 'thin_mid' if a < .7 else 'thin_low', 'ribbon1.R', kind='ribbon')
+    sheet(P, lambda a, c: 'thin_rib1' if a < .42 else 'thin_rib2' if a < .72 else 'thin_rib3', 'ribbon1.R', kind='ribbon')
 def cloth(): cape(); front_panel(); ribbons()

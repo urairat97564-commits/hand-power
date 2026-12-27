@@ -12,7 +12,7 @@ HEAD = A(0, .075, 2.35) + HF       # กลางกะโหลก
 SHO, ELB, WRI = A(.63, -.22, 1.95), A(.90, -.31, 1.47), A(1.01, -.20, 1.07)
 GRIP = A(1.035, -.15, .85)         # กลางกำปั้นขวา (แกนด้ามค้อน)
 HIP, KNE, ANK = A(.25, -.07, 1.24), A(.43, -.02, .70), A(.57, -.09, .22)
-HALO_C, HALO_R, HALO_TILT = A(0, -.83, 2.14), .525, 15.      # ศูนย์, รัศมีกลางวง, องศาเอนหลัง
+HALO_C, HALO_R, HALO_TILT = A(0, -.71, 2.14), .525, 15.      # ศูนย์, รัศมีกลางวง, องศาเอนหลัง
 BELT_Z = 1.37
 FIST_AXIS = nrm(A(0, 1.0, -.25))   # แกนด้ามค้อนในกำปั้น (ท้าย → หัว)
 SHAFT_R = .056
@@ -99,7 +99,7 @@ def carve(V, Q):
             if hit[0] is None: hit = T.find_nearest(Vector(o + d * .5))
             P.append(np.array(hit[0]))
         S = np.concatenate([P[i] + (P[i + 1] - P[i]) * np.linspace(0, 1, 30)[:, None] for i in range(len(P) - 1)]); S = np.array([T.find_nearest(Vector(p))[0] for p in S]); d = cKDTree(S).query(V)[0]; end = np.minimum(np.linalg.norm(V - S[0], axis=1), np.linalg.norm(V - S[-1], axis=1))
-        D = np.maximum(D, dep * np.exp(-(d / w) ** 2) * (.35 + .65 * smooth01(0, .07, end))); G.append((S, w))
+        D = np.maximum(D, 1.45 * dep * np.exp(-(d / w) ** 2) * (.35 + .65 * smooth01(0, .07, end))); G.append((S, w))
     GROOVES.clear(); GROOVES.extend((warp(S), w) for S, w in G)
     return V - N * D[:, None]
 def clothes_mat(V, F):      # กางเกงเข้ม (สะโพก→ใต้เข่า)
@@ -109,27 +109,27 @@ def clothes_mat(V, F):      # กางเกงเข้ม (สะโพก→
         out.append('trouser' if (.44 < c[2] < 1.372 and not arm) else 'skin')
     return out
 def body():
-    V, Q = body_clay().mesh(1); V = warp(carve(V, Q)); v, f = reduce(V, Q, 11800)
+    V, Q = body_clay().mesh(1); V = warp(carve(V, Q)); v, f = reduce(V, Q, 10250)
     for z0 in (.44, 1.372): v[(np.abs(v[:, 2] - z0) < .026) & (v[:, 0] < .75), 2] = z0
     put(v, f, clothes_mat(v, f), 'body', smooth=True, tag='body')
     return v, f
 # ---------- กำปั้นขวากำด้าม + มือซ้ายกึ่งแบ: 4 นิ้ว x 3 ข้อ + หัวแม่มือ ----------
 FN = ('index', 'mid', 'ring', 'pinky', 'thumb')
-FR = dict(index=(.043, .0395, .037, .032), mid=(.045, .0415, .039, .034), ring=(.043, .0395, .037, .032), pinky=(.038, .035, .0325, .028), thumb=(.070, .050, .043, .033))
+FR = dict(index=(.047, .041, .035, .027), mid=(.049, .043, .037, .028), ring=(.047, .041, .035, .027), pinky=(.041, .036, .031, .024), thumb=(.072, .053, .042, .029))
 def fist_frame():
     a = FIST_AXIS; e1 = WRI - GRIP; e1 = nrm(e1 - a * (e1 @ a)); e2 = nrm(np.cross(a, e1)); e2 = e2 if e2[0] > 0 else -e2; return a, e1, e2
 def fist_pt(s, deg, r):      # s = ตามแกนด้าม · deg = รอบด้าม (0 = ฝั่งข้อมือ, 90 = นอก, 180 = ล่าง)
     a, e1, e2 = fist_frame(); t = math.radians(deg); return GRIP + a * s + (e1 * math.cos(t) + e2 * math.sin(t)) * r
 def fist_joints():
     J = {}
-    for i, s in enumerate((.128, .042, -.043, -.124)): J[FN[i]] = [fist_pt(s, 108, SHAFT_R + .098), fist_pt(s * 1.03, 176, SHAFT_R + .062), fist_pt(s * 1.03, 248, SHAFT_R + .050), fist_pt(s, 318, SHAFT_R + .040)]
-    J['thumb'] = [fist_pt(.10, 20, .13), fist_pt(.185, -20, SHAFT_R + .095), fist_pt(.175, -62, SHAFT_R + .095), fist_pt(.115, -86, SHAFT_R + .112)]
+    for i, s in enumerate((.128, .042, -.043, -.124)): J[FN[i]] = [fist_pt(s, 108, SHAFT_R + .088), fist_pt(s * 1.03, 174, SHAFT_R + .054), fist_pt(s * 1.03, 246, SHAFT_R + .044), fist_pt(s, 318, SHAFT_R + .033)]
+    J['thumb'] = [fist_pt(.10, 20, .135), fist_pt(.170, -14, SHAFT_R + .100), fist_pt(.125, -48, SHAFT_R + .108), fist_pt(.050, -70, SHAFT_R + .108)]
     return J
 def open_joints():      # คลี่นิ้วออกรอบแกนด้าม + กางเล็กน้อย
     J = fist_joints(); a, e1, e2 = fist_frame(); O = {}
     d0 = J['index'][1] - J['index'][0]; sg = 1 if (rot(a, .3) @ d0) @ (GRIP - J['index'][0]) < d0 @ (GRIP - J['index'][0]) else -1
     for n, K in J.items():
-        th = n == 'thumb'; phi = (10, 30, 48) if th else (42, 66, 86); splay = dict(index=9, mid=2, ring=-5, pinky=-13, thumb=0)[n]
+        th = n == 'thumb'; phi = (12, 34, 56) if th else (40, 86, 130); splay = dict(index=6, mid=1, ring=-4, pinky=-10, thumb=0)[n]
         P = [K[0] + (0 if th else a * dict(index=.008, mid=0, ring=-.006, pinky=-.014)[n])]
         for i in range(3):
             d = rot(a, sg * math.radians(phi[i])) @ (K[i + 1] - K[i]); L = np.linalg.norm(d)
@@ -137,21 +137,44 @@ def open_joints():      # คลี่นิ้วออกรอบแกนด
             P.append(P[-1] + nrm(d) * L)
         O[n] = P
     return O
-def hand_clay(J, closed, h=.0055):
-    C = Clay(h); a, e1, e2 = fist_frame()
-    C.bone(lerp(WRI, GRIP, -.06), fist_pt(0, 22, .135), .078, .092, .025)
-    for i, (s, w) in enumerate(((.11, 1.), (.037, 1.03), (-.037, 1.0), (-.11, .9))): C.bone(fist_pt(s * .7, 28, .125), J[FN[i]][0] + nrm(GRIP - J[FN[i]][0]) * .016, .060 * w, .048 * w, .025)
-    C.ell(fist_pt(.075, 48, .14), (.07, .07, .07), .03); C.ell(fist_pt(-.075, 45, .14), (.06, .06, .06), .03)
+def radial(p): a, _, _ = fist_frame(); v = p - GRIP; return nrm(v - a * (v @ a))
+def seg_out(J):      # ทิศหลังมือของแต่ละปล้อง (คิดจากมือกำ แล้วหมุนตามปล้อง)
+    C = fist_joints(); out = {}
     for n in FN:
+        out[n] = []
+        for j in range(3):
+            d0, d1 = nrm(C[n][j + 1] - C[n][j]), nrm(J[n][j + 1] - J[n][j]); ax = np.cross(d0, d1); s_ = np.linalg.norm(ax); o = radial((C[n][j] + C[n][j + 1]) / 2)
+            o = o if s_ < 1e-6 else rot(ax, math.atan2(s_, d0 @ d1)) @ o; out[n].append(nrm(o - d1 * (o @ d1)))
+    return out
+def hand_clay(J, closed, h=.0050):
+    C = Clay(h); a, e1, e2 = fist_frame(); O = seg_out(J); w0 = lerp(WRI, GRIP, -.06)
+    C.bone(w0, fist_pt(0, 22, .132), .078, .088, .025)
+    for i, (s, w) in enumerate(((.11, 1.), (.037, 1.03), (-.037, 1.0), (-.11, .9))): C.bone(fist_pt(s * .7, 28, .123), J[FN[i]][0] + nrm(GRIP - J[FN[i]][0]) * .018, .056 * w, .042 * w, .022)
+    C.ell(fist_pt(.075, 48, .138), (.066,) * 3, .03); C.ell(fist_pt(-.075, 45, .138), (.056,) * 3, .03)
+    for i, n in enumerate(FN):
         K, r = J[n], FR[n]
-        if n == 'thumb': C.chain(K, list(r), .012); C.ell(K[1], (.050,) * 3, .006); continue
-        for j in range(3): C.bone(K[j], K[j + 1], r[j], r[j + 1], .004)
-        C.ell(K[0] + nrm(K[0] - GRIP - a * ((K[0] - GRIP) @ a)) * .014, (r[0],) * 3, .010); C.ell(K[1], (r[0] * 1.02,) * 3, .004); C.ell(K[2], (r[2] * 1.06,) * 3, .004)
+        if n == 'thumb':
+            C.chain(K, list(r), .010); C.ell(K[1], (r[1] * 1.10,) * 3, .004); C.ell(K[2], (r[2] * 1.10,) * 3, .003); continue
+        for j in range(3): C.bone(K[j], K[j + 1], r[j] * (.96 if j else 1), r[j + 1] * .96, .003)
+        o0 = radial(K[0]); C.ell(K[0] + o0 * .020, (r[0] * 1.12,) * 3, .006)      # สันหมัด
+        C.ell(K[1], (r[1] * 1.14,) * 3, .003); C.ell(K[2], (r[2] * 1.13,) * 3, .003)
+        C.bone(lerp(WRI, GRIP, .05) + radial(K[0]) * .045, K[0] + o0 * .034, .011, .015, .008)      # เอ็นหลังมือ
+    for n in FN[:4]:      # รอยพับข้อนิ้ว
+        K, r = J[n], FR[n]
+        for j, t in ((0, .72), (1, .76), (1, .24)):
+            d = nrm(K[j + 1] - K[j]); o = O[n][j]; p = lerp(K[j], K[j + 1], t) + o * (r[j + 1] + .004); x = nrm(np.cross(d, o)) * r[j] * .7
+            C.bone(p - x, p + x, .0065, .0065, .003, op='-')
     if closed:
         for s in (.085, .0, -.084):
-            for d0, d1, q0, q1 in ((95, 135, .158, .150), (135, 180, .150, .118), (180, 250, .118, .100), (250, 318, .100, .088)): C.bone(fist_pt(s, d0, SHAFT_R + q0 - .006), fist_pt(s, d1, SHAFT_R + q1 - .006), .009, .009, .008, op='-')
-        C.bone(fist_pt(-.3, 0, 0), fist_pt(.3, 0, 0), SHAFT_R - .004, SHAFT_R - .004, .004, op='-')
+            for d0, d1, q0, q1 in ((95, 135, .148, .140), (135, 180, .140, .110), (180, 250, .110, .094), (250, 318, .094, .082)): C.bone(fist_pt(s, d0, SHAFT_R + q0 - .006), fist_pt(s, d1, SHAFT_R + q1 - .006), .008, .008, .006, op='-')
+        C.bone(fist_pt(-.3, 0, 0), fist_pt(.3, 0, 0), SHAFT_R - .003, SHAFT_R - .003, .004, op='-')
     return C
+def finger_nails(J, bone, mx):
+    O = seg_out(J)
+    for n in FN:
+        K, r = J[n], FR[n]; d = nrm(K[3] - K[2]); o = O[n][2]; p = lerp(K[2], K[3], .72) + o * r[3] * 1.04
+        nail(p, d, o, r[3] * .62, r[3] * .80, bone, False); q = OUT[-1]
+        if mx < 0: q.V = q.V * A(-1, 1, 1); q.F = [f[::-1] for f in q.F]
 def nail(p, d, up, w, l, bone, mir, mat='nail'):      # แผ่นเล็บโค้ง
     d = nrm(A(*d)); up = A(*up); up = nrm(up - d * (up @ d)); x = np.cross(d, up)
     ring = [(math.cos(t), math.sin(t)) for t in np.linspace(0, TAU, 8, endpoint=False)]
@@ -161,8 +184,8 @@ def nail(p, d, up, w, l, bone, mir, mat='nail'):      # แผ่นเล็บ
     put(V, F, mat, bone, mir=mir, tag='nail')
 def hands():
     J, O = fist_joints(), open_joints()
-    V, Q = hand_clay(J, True).mesh(1, half=False); v, f = reduce(V, Q, 2600, half=False); put(v, f, 'skin', 'fist', mir=False, smooth=True, tag='hand')
-    V, Q = hand_clay(O, False).mesh(1, half=False); v, f = reduce(V, Q, 2800, half=False); put(v * A(-1, 1, 1), f[:, ::-1], 'skin', 'openhand', mir=False, smooth=True, tag='hand')
+    V, Q = hand_clay(J, True).mesh(1, half=False); v, f = reduce(V, Q, 3200, half=False); put(v, f, 'skin', 'fist', mir=False, smooth=True, tag='hand'); finger_nails(J, 'fist', 1)
+    V, Q = hand_clay(O, False).mesh(1, half=False); v, f = reduce(V, Q, 3300, half=False); put(v * A(-1, 1, 1), f[:, ::-1], 'skin', 'openhand', mir=False, smooth=True, tag='hand'); finger_nails(O, 'openhand', -1)
 # ---------- เท้าเปล่า: ส้น อุ้ง ตาตุ่ม 5 นิ้ว + เล็บ ----------
 TOES = ((.452, .320, .058), (.545, .345, .045), (.622, .335, .041), (.694, .308, .038), (.760, .265, .035))
 def foot_clay(h=.0065):
@@ -252,20 +275,22 @@ def beard():
 def hair(skin):
     T = BVHTree.FromPolygons(skin[0].tolist(), skin[1].tolist())
     def back(x, z, off):
-        hit = T.ray_cast(Vector((x, -2, z)), Vector((0, 1, 0))); y = hit[0][1] if hit[0] is not None else -.45; return (x, y - off, z)
+        hit = T.ray_cast(Vector((max(x, .004), -2, z)), Vector((0, 1, 0))); y = hit[0][1] if hit[0] is not None else -.45; return (x, y - off, z)
+    def top(x, y, off=.045):
+        hit = T.ray_cast(Vector((x, y, 3.0)), Vector((0, 0, -1))); return (x, y, (hit[0][2] if hit[0] is not None else 2.12) + off)
     C = Clay(.013); h = lambda x, y, z: tuple(H(x, y, z))
     C.ell(h(0, .005, 2.40), (.188, .198, .195), .03); C.bone(h(0, -.08, 2.38), h(0, -.19, 2.18), .17, .16, .04)
-    C.bone(h(0, -.19, 2.18), back(0, 2.17, .03), .15, .15, .04); C.bone(back(0, 2.17, .03), back(0, 2.02, .06), .15, .15, .04, fl=((0, 1, 0), .5)); C.bone(back(0, 2.02, .05), back(0, 1.78, .045), .16, .04, .04, fl=((0, 1, 0), .35))
+    C.bone(h(0, -.19, 2.18), back(0, 2.17, .03), .15, .15, .04); C.bone(back(0, 2.17, .03), back(0, 2.02, .06), .15, .15, .04, fl=((0, 1, 0), .5)); C.bone(back(0, 2.02, .05), back(0, 1.93, .045), .14, .04, .04, fl=((0, 1, 0), .35))
     C.ell(h(0, .25, 2.33), (.175, .16, .185), .02, op='-'); C.ell(h(0, .17, 2.19), (.14, .17, .15), .02, op='-')
     V, Q = C.mesh(1); v, f = reduce(V, Q, 800); put(v, f, 'hair_dk', 'hair', smooth=True, tag='hair')
     for m in (1, -1):
         strand([h(.085, .170, 2.488), h(.163, .150, 2.40), h(.182, .125, 2.24), h(.218, .17, 2.07), h(.262, .20, 1.93)], .036, 'head', mx=m, up=(1, .5, 0), ph=1)
         strand([h(.120, .105, 2.508), h(.192, .065, 2.39), h(.212, .030, 2.23), h(.265, .03, 2.14), (.34, .24, 2.06), (.37, .33, 1.90)], .043, 'hair', mx=m, up=(1, .2, .3), ph=2.5)
-        strand([h(.110, .040, 2.532), h(.198, -.035, 2.41), h(.220, -.11, 2.23), (.30, -.20, 2.24), back(.33, 2.06, .08), back(.34, 1.84, .06)], .054, 'hair', mx=m, up=(1, 0, .4), ph=4)
-        for i, (x0, x1, z1, r) in enumerate(((.050, .040, 1.55, .075), (.095, .170, 1.66, .072), (.140, .120, 1.80, .068), (.160, .265, 1.84, .062))):
-            strand([h(x0 * .8, -.06, 2.556), h(x0 * 1.4, -.20, 2.41), h(x0 * 1.6 + .02, -.24, 2.28), back(x0 * 1.6 + .03, 2.19, .09), back((x0 + x1) * .7 + .02, 2.04, .11), back(x1, z1 + .16, .08), back(x1 * 1.04, z1, .06)], r, 'hair', mx=m, up=(0, -1, .5), ph=i * 2 + (m < 0), n=14)
+        strand([h(.110, .040, 2.532), h(.198, -.035, 2.41), h(.220, -.11, 2.23), top(.235, -.20), top(.27, -.32), back(.27, 1.92, .08)], .054, 'hair', mx=m, up=(1, 0, .4), ph=4)
+        for i, (x0, x1, z1, r) in enumerate(((.050, .040, 1.84, .075), (.095, .150, 1.90, .072), (.140, .110, 1.98, .068), (.160, .230, 1.98, .062))):
+            strand([h(x0 * .8, -.06, 2.556), h(x0 * 1.4, -.20, 2.41), back(x0 * 1.6 + .02, 2.32, .09), back(x0 * 1.6 + .03, 2.20, .11), back((x0 + x1) * .7 + .02, 2.04, .11), back(x1, z1 + .16, .08), back(x1 * 1.04, z1, .06)], r, 'hair', mx=m, up=(0, -1, .5), ph=i * 2 + (m < 0), n=14)
         strand([h(.02, .09, 2.558), h(.11, .075, 2.528), h(.168, .045, 2.43), h(.19, -.04, 2.29)], .050, 'head', mx=m, up=(1, 0, 1), wave=0)
-    strand([h(0, -.05, 2.562), h(0, -.22, 2.42), h(0, -.28, 2.27), back(0, 2.18, .11), back(0, 2.02, .13), back(0, 1.82, .09), back(0, 1.62, .07), back(0, 1.45, .06)], .085, 'hair', up=(0, -1, .5), n=16)
+    strand([h(0, -.05, 2.562), h(0, -.22, 2.42), back(0, 2.33, .11), back(0, 2.20, .13), back(0, 2.08, .12), back(0, 1.95, .09), back(0, 1.82, .07)], .085, 'hair', up=(0, -1, .5), n=16)
 body_cache = None
 def build():
     global body_cache

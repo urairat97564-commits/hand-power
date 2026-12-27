@@ -34,7 +34,7 @@ def band(c, axis, rx_, ry_, w, t, bone, mir=True, n=28, mat='gold', y=(0, 1, 0),
 def rod(pts, r, bone, mir=True, n=14, sg=6, mat='gold'):
     t = np.linspace(0, 1, n + 1); C = curve(pts, n); T, U, X = frames(C, (0, 0, 1) if abs(nrm(C[-1] - C[0])[2]) < .9 else (0, 1, 0)); a = np.linspace(0, TAU, sg, endpoint=False); rr = np.broadcast_to(r, (n + 1,))
     P = C[:, None] + (U[:, None] * np.cos(a)[None, :, None] + X[:, None] * np.sin(a)[None, :, None]) * rr[:, None, None]; V, F = ring_mesh(P, False); F += [list(range(sg))[::-1], [n * sg + j for j in range(sg)]]; p = closed(V, F, mat, bone, mir)
-    if bone == 'weapon' and n <= 2 and (r > .018 and np.linalg.norm(C[-1] - C[0]) > .3 or mat == 'glow'):
+    if bone == 'weapon' and n <= 2 and (r > .018 and np.linalg.norm(C[-1] - C[0]) > .3 or mat == 'glow' and r >= .008):
         cols = [0, sg // 3, 2 * sg // 3] if sg >= 6 else [0, 1, 2]; ix = [i * sg + j for i in (0, n) for j in cols]; lv = np.asarray(V)[ix]; p.low = ('sub', ix, vol(lv - lv.mean(0), [[j, (j + 1) % 3, 3 + (j + 1) % 3, 3 + j] for j in range(3)]))
 def spike(base, d, L, w, bone, mir=True, flat=.55, side=None, mat='gold', collar=False, tag='gold'):      # หนามทรงใบมีดสี่เหลี่ยม
     base, d = A(*base), nrm(A(*d)); s = A(*side) if side is not None else np.cross(d, A(0, 1, 0))
@@ -83,7 +83,7 @@ def strap(pts, w, t, bone, mir=True, mat='leather', trim=True, n=20, lift=.008):
 def wrapring(z, w, t, bone, mat, n=44, lift=.0, cy=-.05, mat_rim=None):      # ห่วงรอบลำตัวตามผิวจริง
     P = []
     for a in np.linspace(0, TAU, n, endpoint=False):
-        d = A(math.sin(a), math.cos(a), 0); o = A(0, cy, z) + d * 2; q, _ = cast(o, -d); 
+        d = A(math.sin(a), math.cos(a), 0); q, _ = cast(A(0, cy, z), d)
         P.append(q if q is not None else A(0, cy, z) + d * .3)
     P = np.array(P); P[:, 2] = z
     r = np.linalg.norm(P[:, :2] - (0, cy), axis=1); r = np.minimum(r, .60)
@@ -117,7 +117,7 @@ def halo():
     for s_ in (1, -1): sweep(C0 + N[::2] * R + Y * .048 * s_, N[::2], np.broadcast_to(Y, N[::2].shape), [(-.016, -.004), (0, .012 * s_), (.016, -.004)], 'halo', 'gold', False)
     sweep(C0 + N[::2] * (R - .125), N[::2], np.broadcast_to(Y, N[::2].shape), [(-.013, 0), (0, -.016), (.013, 0), (0, .016)], 'halo', 'gold', False)
     for i in range(12):
-        t = TAU * i / 12; d = A(math.sin(t), 0, math.cos(t)); fluted(C0 + d * (R + .050), d, .24 if i % 2 == 0 else .17, .034 if i % 2 == 0 else .027, 'halo')
+        t = TAU * i / 12; d = A(math.sin(t), 0, math.cos(t)); fluted(C0 + d * (R + .050), d, .21, .032, 'halo')
         if i % 3 == 0:
             for s_ in (1, -1): gem(C0 + d * R + A(0, .050 * s_, 0), (0, s_, 0), .030, .042, 'halo', mir=False, up=tuple(d))
         rod([C0 + d * (R - .122), C0 + d * (R - .05)], .013, 'halo', mir=False, n=1, sg=4)
@@ -129,33 +129,37 @@ def halo():
     for s_ in (1, -1): spike((s_ * .03, y - .03, 1.99), (s_, 0, .55), .24, .033, 'halo', mir=False, flat=.4, side=(0, 1, 0))
     q, n = cast((0, -2, 1.78), (0, 1, 0)); rod([(0, q[1] - .02, 1.78), (0, (q[1] + y) / 2, 1.80), (0, y, 1.86)], .038, 'halo', mir=False, n=4)
 # ---------- เกราะไหล่: แผ่นกว้างแบบปีกหลังคา ----------
-def roof(x0, x1, z0, yc, hw, droop, thick, bone, rimr, mat='armor'):
-    u = np.linspace(0, 1, 12); v = np.linspace(-1, 1, 11); W = np.interp(u, [0, .18, .55, .80, 1], [.55, .92, 1.0, .70, .06]) * hw
-    X = x0 + (x1 - x0) * u; Z = z0 + .075 * np.sin(np.minimum(u * 1.15, 1) * math.pi) - .09 * u + .10 * smooth01(.72, 1, u)
-    S = np.zeros((12, 11, 3)); S[..., 0] = X[:, None]; S[..., 1] = yc + W[:, None] * v[None]; S[..., 2] = Z[:, None] - droop * np.abs(v)[None] ** 2.2 + .012 * (1 - np.abs(v))[None]
-    V = np.concatenate([(S + (0, 0, thick / 2)).reshape(-1, 3), (S - (0, 0, thick / 2)).reshape(-1, 3)]); o = 132; F = []
-    for i in range(11):
-        for j in range(10): a = i * 11 + j; F.append([a, a + 11, a + 12, a + 1]); F.append([o + a + 1, o + a + 12, o + a + 11, o + a])
-    e = [(0, j) for j in range(11)] + [(i, 10) for i in range(1, 12)] + [(11, j) for j in range(9, -1, -1)] + [(i, 0) for i in range(10, 0, -1)]
+def dome(x0, x1, zk, hw, yc, droop, thick, bone, rimr, mat='armor'):      # แผ่นโดมทรงหยดน้ำ ขอบล่างโค้งตัว S ไม่มีหน้าตัดแบน
+    u = np.linspace(0, 1, 14); v = np.linspace(-1, 1, 11); wk = np.interp(u, [0, .08, .22, .42, .62, .80, .92, 1], [.16, .58, .90, 1.0, .88, .60, .32, .03]); W = wk * hw
+    X = x0 + (x1 - x0) * u; Z = curve([(t, 0, z) for t, z in zip((0, .3, .6, .85, 1.0), zk)], 13)[:, 2]
+    S = np.zeros((14, 11, 3)); S[..., 0] = X[:, None]; S[..., 1] = yc + W[:, None] * v[None]; S[..., 2] = Z[:, None] - droop * (np.abs(v) ** 2.0)[None] * wk[:, None] + .040 * np.sin(u * TAU)[:, None] * (np.abs(v) ** 3)[None]
+    th = thick * (1 - .80 * np.maximum((np.abs(v) ** 6)[None], (np.abs(2 * u - 1) ** 8)[:, None]))
+    V = np.concatenate([(S + np.array([0, 0, .5]) * th[..., None]).reshape(-1, 3), (S - np.array([0, 0, .5]) * th[..., None]).reshape(-1, 3)]); n, m = 14, 11; o = n * m; F = []
+    for i in range(n - 1):
+        for j in range(m - 1): a = i * m + j; F.append([a, a + m, a + m + 1, a + 1]); F.append([o + a + 1, o + a + m + 1, o + a + m, o + a])
+    e = [(0, j) for j in range(m)] + [(i, m - 1) for i in range(1, n)] + [(n - 1, j) for j in range(m - 2, -1, -1)] + [(i, 0) for i in range(n - 2, 0, -1)]
     for k in range(len(e)):
-        a, b_ = e[k], e[(k + 1) % len(e)]; a, b_ = a[0] * 11 + a[1], b_[0] * 11 + b_[1]; F.append([a, b_, o + b_, o + a])
+        a, b_ = e[k], e[(k + 1) % len(e)]; a, b_ = a[0] * m + a[1], b_[0] * m + b_[1]; F.append([a, b_, o + b_, o + a])
     put(V, vol(V - V.mean(0), F), mat, bone, smooth=True, tag='gold', low=.3)
     L = np.array([S[i, j] for i, j in e] + [S[e[0]]]); T = nrm(np.gradient(L, axis=0)); Zz = A(0, 0, 1.); Nn = nrm(np.cross(T, Zz)); Nn = np.where((Nn * (L - L.mean(0))).sum(1)[:, None] < 0, -Nn, Nn)
-    sweep(L, Nn, np.broadcast_to(Zz, L.shape), [(-rimr, -rimr * .9), (rimr * .5, -rimr), (rimr, 0), (rimr * .5, rimr), (-rimr, rimr * .9)], bone, 'gold', True)
+    sweep(L, Nn, np.broadcast_to(Zz, L.shape), [(-rimr, -rimr * .8), (rimr * .6, -rimr), (rimr, 0), (rimr * .6, rimr), (-rimr, rimr * .8)], bone, 'gold', True)
     return S
+def horn(pts, r, bone, mat='gold', n=10, sg=6):      # หนามโค้งเรียวปลายแหลม
+    C = curve(pts, n); T, U, X = frames(C, (0, 1, 0)); t = np.linspace(0, 1, n + 1); rr = r * (1 - t) ** .85 + .002; a = np.linspace(0, TAU, sg, endpoint=False); e = U[:, None] * np.cos(a)[None, :, None] + X[:, None] * np.sin(a)[None, :, None]
+    e = e * np.where(np.arange(sg) % 2 == 0, 1.0, .72)[None, :, None]; P = C[:, None] + e * rr[:, None, None]; V, F = ring_mesh(P, False); F += [list(range(sg))[::-1], [n * sg + j for j in range(sg)]]; p = closed(V, F, mat, bone)
+    ix = [i * sg + j for i in (0, 3, 6, n) for j in (0, 2, 4)]; lv = V[ix]; p.low = ('sub', ix, vol(lv - lv.mean(0), [[i * 3 + j, i * 3 + (j + 1) % 3, (i + 1) * 3 + (j + 1) % 3, (i + 1) * 3 + j] for i in range(3) for j in range(3)]))
 def pauldrons():
     b = 'pauldron.R'; yc = -.20
-    roof(.40, 1.06, 2.14, yc, .34, .19, .04, b, .026)
-    S = roof(.34, 1.24, 2.245, yc, .42, .22, .055, b, .043)
-    rod([S[i, 5] + A(0, 0, .040) for i in range(1, 11, 3)], .024, b, n=10)
-    for j in (2, 8): rod([S[i, j] + A(0, 0, .036) for i in range(2, 11, 4)], .014, b, n=8, sg=4)
-    q = S[1, 8] + A(0, .02, .05); gem(q, (-.2, .5, 1), .068, .068, b, up=(1, 0, 0), depth=.9); band(q, (-.2, .5, 1), .092, .092, .04, .016, b, n=12)
-    base = S[7, 5]; fluted(base, (.45, -.05, 1), .52, .085, b, mir=True)
-    band(base + A(.025, 0, .05), (.45, -.05, 1), .098, .098, .05, .018, b, n=10)
-    for d, L, w, off in (((.9, .5, .9), .19, .042, (.02, .085, .02)), ((.9, -.55, .9), .19, .042, (.02, -.085, .02)), ((-.1, .1, 1), .17, .036, (-.10, .02, .03))):
+    dome(.54, 1.15, (2.17, 2.21, 2.175, 2.085, 1.975), .325, yc, .17, .040, b, .022)
+    S = dome(.36, 1.02, (2.235, 2.325, 2.29, 2.195, 2.10), .36, yc, .19, .055, b, .030)
+    rod([S[i, 5] + A(0, 0, .034) for i in (1, 3, 5, 7)], .022, b, n=10)
+    for j in (2, 8): rod([S[i, j] + A(0, 0, .032) for i in (2, 5, 8, 11)], .012, b, n=8, sg=4)
+    q = S[2, 8] + A(0, .015, .045); gem(q, (-.25, .5, 1), .064, .064, b, up=(1, 0, 0), depth=.9); band(q, (-.25, .5, 1), .088, .088, .04, .016, b, n=12)
+    base = S[9, 5] + A(0, 0, -.01); horn([base, base + A(.06, 0, .17), base + A(.15, 0, .31), base + A(.27, 0, .40)], .082, b)
+    band(base + A(.02, 0, .055), (.35, 0, 1), .092, .092, .045, .017, b, n=10)
+    for d, L, w, off in (((.8, .6, .8), .19, .045, (.02, .08, .01)), ((.8, -.6, .8), .19, .045, (.02, -.08, .01)), ((-.45, .25, 1), .18, .040, (-.085, .035, .02)), ((-.4, -.4, 1), .14, .034, (-.08, -.05, .02)), ((1, 0, .5), .16, .040, (.09, 0, 0))):
         spike(base + A(*off), d, L, w, b, mat='violet', flat=.9, tag='gem')
-    fluted(S[3, 3] + A(0, 0, .02), (.1, -.25, 1), .24, .045, b, mir=True)
-    for i, j in ((8, 1), (8, 9)): spike(S[i, j], (.6, -.5 if j < 5 else .5, .5), .12, .035, b)
+    fluted(S[4, 3] + A(0, 0, .02), (-.05, -.25, 1), .20, .042, b, mir=True)
 # ---------- ปลอกแขน ----------
 def bracers():
     ax = nrm(WRI - ELB); F = lambda t: ELB + (WRI - ELB) * t; R = look_R(ax, (0, 1, 0))
@@ -215,12 +219,12 @@ def harness():
     q, n = cast((0, 2, 1.63), (0, -1, 0)); diamond(q + A(0, .035, 0), (0, 1, .0), .085, .105, 'chest')
     plate_on([(-.46, 2.12), (-.2, 2.14), (0, 2.12), (.2, 2.14), (.46, 2.12)], [(-.14, 1.56), (-.08, 1.50), (0, 1.46), (.08, 1.50), (.14, 1.56)], front=False, nu=14, nv=10, off=.034, rim=.020)
     for s_ in (1, -1):      # เส้นทองรูปตัว V บนเกราะหลัง
-        for a, c in (((.30, 2.02), (.02, 1.66)), ((.24, 1.76), (.02, 1.54))):
+        for a, c in (((.34, 2.06), (.03, 1.80)), ((.30, 1.90), (.02, 1.64)), ((.22, 1.74), (.02, 1.52)), ((.06, 2.12), (.10, 1.90))):
             filigree([(s_ * (a[0] + (c[0] - a[0]) * t), a[1] + (c[1] - a[1]) * t) for t in np.linspace(0, 1, 4)], front=False, r=.018, off=.058)
 # ---------- เข็มขัด ----------
 def belt():
     C, N = wrapring(BELT_Z, .125, .030, 'hips', 'gold', lift=.012)
-    wrapring(BELT_Z - .09, .06, .020, 'hips', 'leather', lift=.010)
+    wrapring(BELT_Z - .085, .085, .014, 'hips', 'leather', lift=.004); wrapring(BELT_Z + .075, .060, .012, 'hips', 'leather', lift=.002)
     f = C[0]      # กลางหน้า
     c = A(0, f[1] + .055, BELT_Z - .005)
     band(c, (0, 1, 0), .122, .150, .06, .024, 'hips', mir=False, n=8, y=(0, 0, 1))

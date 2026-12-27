@@ -130,13 +130,29 @@ def crystalize(C):
         if lo[0] < .02: C.add(lambda X, fn=fn: fn(X * M), A(-hi[0], lo[1], lo[2]), A(-lo[0], hi[1], hi[2]), .007)
         out.append((S, N, hgt))
     return out
-def plate_lines(C, plates):      # ขอบแผ่น → เส้นเรืองบนผิวจริง
+def spline(P, n):      # Catmull-Rom ผ่านจุด
+    P = np.asarray(P, float); Q = np.concatenate([P[:1], P, P[-1:]]); out = []
+    t = np.linspace(0, len(P) - 1, n); i = np.minimum(t.astype(int), len(P) - 2); u = (t - i)[:, None]; p0, p1, p2, p3 = Q[i], Q[i + 1], Q[i + 2], Q[i + 3]
+    return .5 * (2 * p1 + (p2 - p0) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (3 * p1 - 3 * p2 + p3 - p0) * u ** 3)
+def onsurf(C, P, far=.11):
+    N = np.array([nrmsurf(C, p) for p in P]); Q = cast(C, P - N * .05, N, far=far, n=200); bad = np.linalg.norm(Q - P, axis=1) > .045; return np.where(bad[:, None], P, Q)
+def organic(C, ctrl, rng, wmax=.0028, g=.95, branch=2, wob=.006):      # เส้นโค้งตามผิว กว้างไม่เท่ากัน ปลายเรียวหาย + กิ่งแตก
+    L = np.linalg.norm(np.diff(ctrl, axis=0), axis=1).sum(); n = max(8, int(L / .012)); P = spline(ctrl, n); t = np.linspace(0, 1, n)
+    P = P + rng.normal(0, wob * .5, P.shape) * np.sin(math.pi * t)[:, None] + np.sin(t * L * 55 + rng.uniform(0, 6))[:, None] * rng.normal(0, wob, 3) * np.sin(math.pi * t)[:, None]
+    P = onsurf(C, P); w = .00015 + wmax * np.sin(math.pi * t) ** .6 * np.clip(.7 + .45 * np.sin(t * rng.uniform(7, 13) + rng.uniform(0, 6)), .25, 1.15); line(P, w, g)
+    for _ in range(branch):
+        i = int(rng.uniform(.15, .8) * (n - 2)); d = nrm(P[i + 1] - P[i]); nn = nrmsurf(C, P[i]); side = nrm(np.cross(nn, d)) * rng.choice([-1, 1]); B_ = [P[i]]; m = rng.integers(3, 7)
+        for j in range(m): p = B_[-1] + (side * .65 + d * .6) * .013 + rng.normal(0, .0055, 3); nn = nrmsurf(C, p); B_.append(cast(C, p - nn * .04, nn, far=.09)[0])
+        line(np.array(B_), np.linspace(w[i] * .6, .00012, len(B_)), g * .85)
+def plate_lines(C, plates):      # ขอบกล้ามเนื้อ: โค้งสองช่วงต่อแผ่น ไม่ปิดเป็นกรอบ
+    rng = np.random.default_rng(11)
     for S, N, hgt in plates:
-        n = len(S)
-        for i in range(n):
-            a, b = S[i], S[(i + 1) % n]; na, nb = N[i], N[(i + 1) % n]; t = np.linspace(0, 1, 14)[:, None]; nn = nrm(na * (1 - t) + nb * t); P = cast(C, a * (1 - t) + b * t - nn * .05, nn, far=.11, n=200)
-            ok = np.linalg.norm(P - (a * (1 - t) + b * t), axis=1) < .045
-            if ok.sum() > 3: line(P[ok], .0019, .85)
+        S = np.asarray(S); n = len(S); start = rng.integers(n)
+        for k0, ln in ((start, max(2, n // 2)), (start + n // 2 + 1, max(1, n // 3))):
+            ctrl = [S[(k0 + j) % n] for j in range(ln + 1)]
+            mid = [ctrl[0]]
+            for p, q in zip(ctrl[:-1], ctrl[1:]): mid += [(p + q) / 2 + rng.normal(0, .007, 3), q]
+            organic(C, np.array(mid), rng, rng.uniform(.0017, .0030), .92, branch=int(rng.integers(0, 3)), wob=.004)
 def rz(deg, ax='z'):
     a = math.radians(deg); c, s = math.cos(a), math.sin(a)
     if ax == 'x': return np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
@@ -163,7 +179,7 @@ def handclay():
     return C
 # ---------- หน้ากากผลึกไร้หน้า: ระนาบเหลี่ยมวางเอง · คางยาวแหลม สันกลาง ร่องตาเฉียง ----------
 MV = dict(a=(0, -.050, 2.752), b=(0, .045, 2.748), d=(0, .100, 2.698), s=(0, .122, 2.628), g=(0, .114, 2.580), n=(0, .122, 2.500), m=(0, .112, 2.445), q=(0, .094, 2.345), u=(0, .035, 2.405), y=(0, -.055, 2.43), x=(0, -.125, 2.56), w=(0, -.135, 2.675),
-    B=(.040, .036, 2.742), E=(.038, .092, 2.674), H=(.018, .111, 2.553), J=(.078, .083, 2.600), Jb=(.078, .083, 2.595), Ei=(.046, .098, 2.563), I=(.082, .074, 2.636), L=(.056, .090, 2.492), P=(.020, .100, 2.412),
+    B=(.040, .036, 2.742), E=(.038, .092, 2.674), H=(.018, .111, 2.553), J=(.078, .083, 2.600), Jb=(.078, .083, 2.5975), Ei=(.0435, .0992, 2.567), I=(.082, .074, 2.636), L=(.056, .090, 2.492), P=(.020, .100, 2.412),
     C=(.074, -.012, 2.712), F=(.092, .040, 2.655), K=(.090, .038, 2.535), O=(.046, .064, 2.425), R=(.098, -.036, 2.625), S=(.085, -.022, 2.515), T=(.055, -.012, 2.442), U=(.070, -.100, 2.678), V=(.066, -.100, 2.545), Cb=(.052, -.075, 2.732))
 MF = 'abB aBCb CbBC bdEB BEF BFC dsE sIE EIF sgH sHI HJI HJEi.g JJbEi.g gHn HEiL HLn EiJbL JbKL IJF JKF JJbK nmP nPL mqP PqO POL LOK CFR CRU CUCb FKR KSR KOT KTS aCbw CbUw URV UVx wUx RSV STV VTy xVy quO OuT uyT'
 def names(t):
@@ -192,9 +208,6 @@ def head():
     put(V, F, M, 'head', tag='head')
     for path, w, g in ((('q', 'O', 'K', 'F'), .0022, .8), (('s', 'I', 'F', 'C'), .0022, .8), (('n', 'm', 'q'), .0018, .7), (('Jb', 'L', 'P', 'q'), .0018, .8), (('b', 'd', 's'), .002, .7), (('H', 'n'), .0014, .6), (('K', 'S', 'T', 'O'), .0018, .5), (('C', 'R', 'S'), .0018, .5), (('a', 'w', 'x', 'y'), .002, .5)):
         line(hx([MV[k] for k in path]), w, g)
-    # ดาวสี่แฉกกลางหน้าผาก รัศมีล่างยาวลงกลางหน้า
-    O = [(0, .128, 2.695), (.007, .131, 2.640), (.034, .120, 2.628), (.007, .132, 2.615), (0, .126, 2.445), (-.007, .132, 2.615), (-.034, .120, 2.628), (-.007, .131, 2.640), (0, .146, 2.628)]
-    put(np.array(O, float), [[(i + 1) % 8, i, 8] for i in range(8)], 'star', 'head', mir=False, tag='glow')
     for p in OUT[n0:]: p.V = hx(p.V)
 def lighten(p, f):
     c = np.array([p.V[q].mean(0) for q in p.F]); p.mat = ['crystal_hi' if f(x) else 'crystal' for x in c]
@@ -243,13 +256,6 @@ def cracks(C):      # รอยร้าวเรืองแตกกิ่ง�
     T = [[f(.04, 2.19), f(.12, 2.215), f(.215, 2.20), arm(.10, 55), arm(.35, 70), arm(.62, 40), arm(.95, 55), farm(.2, 45), farm(.5, 70)],
          [f(.05, 2.09), f(.11, 2.04), f(.16, 1.97), f(.15, 1.87), f(.175, 1.78)], [f(.008, 2.05), f(.012, 1.93), f(.006, 1.80), f(.02, 1.68)],
          [f(.10, 1.60), thigh(.18, 110), thigh(.38, 92), thigh(.55, 105), thigh(.78, 75), thigh(.92, 90)], [thigh(.25, 30), thigh(.45, 20), thigh(.68, 40)], [k(.02, 2.20), k(.09, 2.09), k(.16, 1.98), k(.12, 1.85)]]
-    for t in T:
-        P = np.array([q(C) for q in t]); Q = [P[0]]
-        for a, b in zip(P[:-1], P[1:]):
-            d = np.linalg.norm(b - a)
-            for j in (1, 2, 3): p = a + (b - a) * j / 3 + (rng.normal(0, d * .09, 3) if j < 3 else 0); nn = nrmsurf(C, p); Q.append(cast(C, p - nn * .05, nn, far=.11)[0])
-        Q = np.array(Q); line(Q, np.linspace(.0026, .0009, len(Q)), 1.)
-        for i in range(2, len(Q) - 1, 3):
-            d = nrm(Q[i + 1] - Q[i]); nn = nrmsurf(C, Q[i]); side = nrm(np.cross(nn, d)) * rng.choice([-1, 1]); B_ = [Q[i]]
-            for j in range(1, 5): p = B_[-1] + (side * .7 + d * .5) * .018 + rng.normal(0, .006, 3); nn = nrmsurf(C, p); B_.append(cast(C, p - nn * .04, nn, far=.09)[0])
-            line(np.array(B_), np.linspace(.0015, .0005, 5), .9)
+    for t in T: organic(C, np.array([q(C) for q in t]), rng, .0030, 1., branch=5, wob=.009)
+    for t in ([arm(.05, 8), arm(.35, -8), arm(.7, 12), arm(.95, -4)], [farm(.1, -5), farm(.45, 14), farm(.8, -6)], [thigh(.12, 4), thigh(.4, -10), thigh(.65, 8), thigh(.9, -4)], [arm(.2, 110), arm(.55, 80), arm(.85, 105)]):
+        organic(C, np.array([q(C) for q in t]), rng, .0024, .8, branch=2, wob=.006)
