@@ -74,6 +74,37 @@ def steps():
         for _ in range(130): s = int(np.clip(r.normal(.085, .042), .005, .27) * SR); L = 90; d[s:s + L] += r.normal(size=L) * np.exp(-np.arange(L) / 16) * r.random() ** 2
         C.append(('i', bp(d, 1100, 8200, 1) * 1.6 + bp(r.normal(size=n), 160, 420) * np.exp(-((t - .05) / .03) ** 2) * .5))
     return [(k, st(z / abs(z).max())) for k, z in C]
+def estep():      # ฝีเท้าบนรอยพลังแต่ละธาตุ: a เถ้าไฟ · c หญ้าน้ำแข็ง · p แอ่งน้ำ · k ตอหญ้าที่ลมตัด · e ดินแตก · z พื้นอัดไฟฟ้า · q หญ้าพลังงาน
+    r = np.random.default_rng(57); C = []; bp = lambda z, a, b, o=2: sosfilt(butter(o, [a, b], 'band', fs=SR, output='sos'), z); ax = lambda d: np.arange(int(d * SR)) / SR; g = lambda t, m, w: np.exp(-((t - m) / w) ** 2)
+    def grains(n, k, m, w, L, dec, p=2, hi=.29):      # เม็ดเสียงแตกกรอบ
+        d = np.zeros(n + L)
+        for _ in range(k): s = int(np.clip(r.normal(m, w), .004, hi) * SR); d[s:s + L] += r.normal(size=L) * np.exp(-np.arange(L) / dec) * r.random() ** p
+        return d[:n]
+    for i in range(5):      # ไฟ: ถ่านกรอบ + เถ้านุ่ม + ประกายปะทุ
+        t = ax(.42); n = len(t); z = bp(grains(n, 46, .09, .05, 420, 70, 2, .32), 420, 3200, 1) * 1.5 + bp(r.normal(size=n), 110, 460) * g(t, .05, .035) * .9 + bp(r.normal(size=n), 2400, 9000, 1) * g(t, .12, .06) * .16
+        for _ in range(4): s = int(r.uniform(.12, .36) * SR); L = 260; z[s:s + L] += (r.normal(size=L) * np.exp(-np.arange(L) / 22) * r.uniform(.25, .7))[:max(0, n - s)]
+        C.append(('a', z))
+    for i in range(5):      # น้ำแข็ง: ใบหญ้าแข็งหักเป็นแก้ว
+        t = ax(.45); n = len(t); z = bp(grains(n, 95, .08, .045, 90, 15, 2), 1800, 11000, 1) * 1.2 + bp(r.normal(size=n), 180, 480) * g(t, .05, .03) * .4
+        for _ in range(9): s = int(np.clip(r.normal(.10, .06), .01, .3) * SR); f = np.exp(r.normal(np.log(4200), .28)); q = np.arange(n - s) / SR; z[s:] += (np.sin(2 * np.pi * f * q) + .5 * np.sin(2 * np.pi * f * 1.52 * q)) * np.exp(-q * r.uniform(38, 80)) * r.random() ** 1.5 * .42
+        C.append(('c', z))
+    for i in range(5):      # น้ำ: ย่ำพื้นแฉะ ดูดเท้าขึ้น
+        t = ax(.52); n = len(t); z = bp(r.normal(size=n), 350, 2600, 1) * (g(t, .05, .03) + .5 * g(t, .21, .05)) * .55 + bp(r.normal(size=n), 2500, 8000, 1) * g(t, .07, .03) * .2
+        for _ in range(16): f = np.exp(r.normal(np.log(520), .4)); s = int((.03 + r.random() ** 1.3 * .3) * SR); q = np.arange(min(int(.07 * SR), n - s)) / SR; z[s:s + len(q)] += np.sin(2 * np.pi * f * q * (1 + 6 * q)) * np.exp(-q * f * .06) * r.random() * .55
+        C.append(('p', z))
+    for i in range(5):      # ลม: ตอหญ้าสั้นแห้ง ครูดเบาๆ กับลมวูบ
+        t = ax(.36); n = len(t); z = bp(grains(n, 60, .07, .04, 130, 26, 2), 2400, 9500, 1) * 1.1 + bp(r.normal(size=n), 900, 2600, 1) * g(t, .12, .05) * .30 + bp(r.normal(size=n), 100, 300) * g(t, .035, .02) * .9; C.append(('k', z))
+    for i in range(5):      # ดิน: กรวดร่วนถล่ม
+        t = ax(.46); n = len(t); z = bp(grains(n, 60, .13, .08, 900, 130, 2.5, .36), 260, 2400, 1) * 1.7 + bp(r.normal(size=n), 60, 210) * g(t, .04, .03) * 1.6 + bp(grains(n, 40, .2, .08, 200, 40, 2, .4), 1500, 5500, 1) * .6; C.append(('e', z))
+    for i in range(5):      # สายฟ้า: ถ่านกรอบ + ไฟฟ้าสถิตเปรี๊ยะ
+        t = ax(.40); n = len(t); z = bp(grains(n, 34, .07, .04, 300, 55), 500, 3000, 1) * 1.1; b = np.sign(np.sin(2 * np.pi * r.uniform(95, 140) * t + 3 * np.cumsum(r.normal(size=n)) / np.sqrt(SR) * 4)); w = bp(b * r.normal(1, .5, n), 1600, 9000, 1); e = np.zeros(n)
+        for _ in range(5): s = r.uniform(.04, .30); e += np.exp(-np.maximum(0, t - s) * r.uniform(60, 130)) * (t > s) * r.uniform(.4, 1)
+        C.append(('z', z + w * e * .55))
+    for i in range(5):      # พลังงาน: หญ้านุ่ม + ระฆังแก้วไล่เสียง
+        t = ax(.62); n = len(t); z = bp(r.normal(size=n), 1500, 6000, 1) * (g(t, .035, .025) + .6 * g(t, .13, .035)) * .22 + bp(r.normal(size=n), 90, 300) * g(t, .03, .02) * .5; f = 880 * 2 ** ([0, 2, 4, 7, 9][i] / 12)
+        for h, a, d in ((1, .30, 9), (2.0, .16, 13), (2.99, .09, 18), (4.2, .05, 26)): z += np.sin(2 * np.pi * f * h * t) * a * np.exp(-t * d) * np.minimum(1, t / .012)
+        C.append(('q', z * np.minimum(1, (.62 - t) / .1)))
+    return [(k, st(z / abs(z).max())) for k, z in C]
 def ui():
     C = []
     def cl(name, f, d, v=1.0):

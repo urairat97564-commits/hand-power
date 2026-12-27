@@ -3,7 +3,7 @@ import numpy as np, subprocess, json, sys
 from scipy.io import wavfile
 from concurrent.futures import ThreadPoolExecutor
 import warnings; warnings.filterwarnings('ignore')
-import os; os.makedirs('enc',exist_ok=True); OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../snd'); PAD=.4; J=[('title',1,2,96),('day',1,2,88),('night',1,2,80),('battle',1,2,104),('boss',1,2,104),('win',0,2,96),('lose',0,2,80),('wind',1,2,56),('river',1,2,72),('cricket',1,2,56),('fauna',0,1,48),('steps',0,1,48),('ui',0,2,72)]
+import os; os.makedirs('enc',exist_ok=True); OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../snd'); PAD=.4; J=[('title',1,2,96),('day',1,2,88),('night',1,2,80),('battle',1,2,104),('boss',1,2,104),('win',0,2,96),('lose',0,2,80),('wind',1,2,56),('river',1,2,72),('cricket',1,2,56),('fauna',0,1,48),('steps',0,1,48),('estep',0,1,48),('ui',0,2,72)]
 def run(j):
     n,loop,ch,br=j; sr,x=wavfile.read(n+'.wav'); L=len(x)/sr
     if ch==1: x=x.astype(np.int32).mean(1).astype(np.int16)[:,None]

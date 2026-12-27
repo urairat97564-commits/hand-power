@@ -5,4 +5,5 @@ enc/
 __pycache__/
 fauna.json
 steps.json
+estep.json
 ui.json
