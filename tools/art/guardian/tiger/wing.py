@@ -43,16 +43,16 @@ def wing():      # → รายการ dict(h=(V,F,uv), l=…, strip, w=น�
         elif u >= .62: g = smooth_w((u - .62) / .38, ['pri4.R', 'pri3.R', 'pri2.R', 'pri1.R'])
         else: g = {'scapf.R': 1}
         return mixw1(a, .8, g, .2)
-    rows = ((1, .60, 24, .040, .10, .09, .125), (1, .41, 24, .066, .05, .075, .108), (1, .24, 22, .092, .03, .060, .095), (-1, .40, 18, .048, .10, .06, .135), (-1, .23, 17, .076, .06, .05, .11))
+    rows = ((1, .60, 24, .036, .07, .07, .125), (1, .41, 24, .054, .03, .05, .108), (1, .26, 22, .022, .0, .006, .095), (-1, .40, 18, .042, .07, .05, .135), (-1, .23, 17, .024, .0, .006, .11))
     for r, (side, frac, n, off, tipk, tipu, Wc) in enumerate(rows):
         for i in range(n):
             u = (i + .5 * (r % 2) + .2) / n; root = path(arm, u); d = nrm(path(back, u)); Lf = np.interp(u, [0, .2, .45, .65, .85, 1], [.90, 1.15, 1.10, 1.20, 1.0, .55]); tg = nrm(path(arm, min(u + .08, 1)) - path(arm, max(u - .08, 0))); nn = nrm(np.cross(tg, d)); nn = nn if nn @ UP > 0 else -nn
-            q = vane(root + nn * side * off - d * .02, d + nn * side * .03, tg, Lf * frac * rng.uniform(.92, 1.08), Wc, 0, .04, side * (.008 + .012 * tipk), 0, .14, 'cov', 6)
-            add(q, 'top' if side > 0 and r < 3 else 'cov', cw(u), lq=(r in (0, 3) and i % 2 == 0))
+            lead = r in (2, 4); thin = np.interp(u, [0, .2, .42, .65, .85, 1], [.14, .11, .085, .072, .045, .006]) * np.interp(u, [0, .2, .6, 1], [1, .82, .70, .70]); q = vane(root + nn * side * min(off, thin * (.25 if lead else (.45, .65)[r in (1, 3)])) - d * .02, d + nn * side * (.006 if lead else .025), tg, Lf * frac * rng.uniform(.92, 1.08), Wc, 0, .012 if lead else .032, side * (.002 if lead else .006 + .012 * tipk), 0, .14, 'cov', 6)
+            add(q, 'lead' if lead else 'top' if side > 0 else 'cov', cw(u), lq=(r in (0, 3) and i % 2 == 0))
             if r in (0, 3) and i % 2 == 0: V, F, uv = out[-1]['l']; c = V[:6].reshape(3, 2, 3); m = c.mean(1, keepdims=True); out[-1]['l'] = (np.r_[(m + (c - m) * 1.7).reshape(-1, 3), V[6:]], F, uv)
     # แขน: ท่อขอบหน้ามนปิด
     t = np.linspace(0, 1, 25); C = np.array([path(arm, u) for u in t]); tg = nrm(np.gradient(C, axis=0)); D = nrm(np.array([path(back, u) for u in t])); D = nrm(D - tg * (D * tg).sum(1)[:, None]); N = nrm(np.cross(tg, D)); N *= np.sign(N @ UP)[:, None]
-    rr = np.interp(t, [0, .2, .42, .65, .85, 1], [.14, .11, .085, .072, .045, .006])
+    rr = np.interp(t, [0, .2, .42, .65, .85, 1], [.14, .11, .085, .072, .045, .006]) * np.interp(t, [0, .2, .6, 1], [1, .82, .70, .70])
     def tubem(nu, nv):
         ii = np.round(np.linspace(0, 24, nu + 1)).astype(int); ang = np.linspace(0, TAU, nv + 1)
         V = np.concatenate([C[i] - D[i] * rr[i] * .25 + D[i] * (-np.cos(ang) * rr[i] * np.where(np.cos(ang) < 0, 1.9, 1.0))[:, None] + N[i] * (np.sin(ang) * rr[i] * .95)[:, None] for i in ii])

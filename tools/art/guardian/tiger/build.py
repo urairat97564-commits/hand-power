@@ -52,26 +52,27 @@ for lod, n in (('h', 220), ('l', 50)):
     v, f = reduce(V, Q, n); ix, uf, uv, asp = unwrap(v, f, res=256); wv = B.world(v + A(0, .004, -.008))
     if lod == 'h': M.rect('nose', 130, int(130 / asp), C.nose_paint); part('nose', wv[ix], uf, uv, only(len(ix), 'head'), 'h', N=weldn(wv, f)[ix]); nose_ref = (wv, f, ix, uf, uv)
     else: lp, lff, luv = lowmap(wv, f, nose_ref[0], *nose_ref[2:]); part('nose', lp, lff, luv, only(len(lp), 'head'), 'l')
-# ลิ้น ผนังคอ
-M.rect('tongue', 110, 60, C.tongue_paint)
-def tongue(nu, sg, lod):
-    u = np.linspace(0, 1, nu); c = bez([(0, -.03, -.175), (0, .15, -.095), (0, .32, -.168), (0, .43, -.125)], u); v, f, uv = tube(c, np.interp(u, [0, .3, .75, .93, 1], [.070, .085, .072, .045, .006]), sg, sec=lambda w, a: 1 / np.sqrt(np.cos(w) ** 2 / .13 + np.sin(w) ** 2), half=True)
-    v[np.abs(v[:, 0]) < 1e-6, 0] = 0; wv = jworld(v); t = ss(.1, .5, uv[:, 0]); part('tongue', wv, f, uv, {'tongue': t, 'jaw': 1 - t}, lod)
-tongue(11, 5, 'h'); tongue(4, 2, 'l')
-M.rect('mouth', 64, 40, C.mouth_paint)
-P, F, uv = grid(6, 8, lambda U, V: np.stack([.165 * np.sin(U * math.pi / 2), .02 + .06 * np.cos(U * math.pi / 2) * np.sin(V * math.pi), -.135 - .10 * np.cos(V * math.pi) * np.cos(U * math.pi / 2 * .6)], 1))
-wv = B.world(P); part('mouth', wv, F, uv, only(len(wv), 'head'))
-# ฟัน
+# ช่องปาก ลิ้น
+import mouth as MO
+M.rect('mouth', 420, 300, MO.mouth_paint); M.rect('tongue', 150, 90, MO.tongue_paint)
+def clayvf(C): V, Q = C.mesh(2); return reduce(V, Q, 6000)
+hvf, jvf = clayvf(B.head_clay()), clayvf(B.jaw_clay())
+for lod in 'hl':
+    v, f, uv, w, att = MO.cavity(hvf, jvf, lod); M.add(Part(v, f, uv, 'mouth', w, att, own=lod == 'h'), lod)
+    v, f, uv, w = MO.tongue(lod); M.add(Part(v, f, uv, 'tongue', w, own=lod == 'h'), lod)
+# ฟัน: ฟันหน้า 6 เขี้ยว ฟันกราม 3 คู่ โคนฝังในเหงือก
 M.rect('tooth', 96, 32, C.tooth_paint)
 def spike(name, pts, r, seg, nu, xf, bone, lods, flat=1., upv=None):
     c = bez(pts, np.linspace(0, 1, nu + 1)); rr = r * (1 - np.linspace(0, 1, nu + 1) ** 1.6) + 1e-4; v, f, uv = tube(c, rr, seg, up=upv or (0, 0, 1), sec=lambda w, a: 1 - (1 - flat) * np.sin(w) ** 2); v = xf(v); part(name, v, f, uv, only(len(v), bone), lods)
-def tooth(pts, r, bone, seg=4, nu=3, lods='h'): spike('tooth', pts, r, seg, nu, B.world if bone == 'head' else jworld, bone, lods, upv=(0, 1, 0))
-tooth([(.112, .490, -.115), (.128, .510, -.185), (.112, .492, -.272)], .030, 'head', 7, 6); tooth([(.112, .490, -.115), (.128, .510, -.185), (.112, .492, -.272)], .030, 'head', 4, 2, 'l')
-tooth([(.078, .455, -.155), (.096, .485, -.095), (.084, .462, -.028)], .025, 'jaw', 7, 6); tooth([(.078, .455, -.155), (.096, .485, -.095), (.084, .462, -.028)], .025, 'jaw', 4, 2, 'l')
-for x in (.018, .050): tooth([(x, .565 - x * x * 5, -.115), (x, .569 - x * x * 5, -.131), (x, .566 - x * x * 5, -.147)], .012, 'head')
-for y in (.37, .29): tooth([(.130, y, -.115), (.136, y, -.140), (.130, y + .006, -.163)], .017, 'head')
-for x in (.012, .038): tooth([(x, .500 - x * x * 5, -.148), (x, .504 - x * x * 5, -.133), (x, .502 - x * x * 5, -.119)], .011, 'jaw')
-for y in (.33, .24): tooth([(.098, y, -.145), (.104, y, -.122), (.099, y, -.102)], .015, 'jaw')
+def tooth(pts, r, bone, seg=4, nu=3, lods='h', flat=1.): spike('tooth', pts, r, seg, nu, B.world if bone == 'head' else jworld, bone, lods, flat, upv=(0, 1, 0))
+up_c = [(.112, .490, -.115), (.128, .510, -.185), (.112, .492, -.272)]; lo_c = [(.078, .455, -.160), (.096, .485, -.095), (.084, .462, -.028)]
+tooth(up_c, .030, 'head', 7, 6); tooth(up_c, .030, 'head', 4, 2, 'l'); tooth(lo_c, .025, 'jaw', 7, 6); tooth(lo_c, .025, 'jaw', 4, 2, 'l')
+for x, y in MO.UP_T[:3]: tooth([(x, y, -.108), (x, y + .004, -.130), (x, y + .001, -.156)], .0115, 'head', 5); tooth([(x, y, -.108), (x, y + .004, -.130), (x, y + .001, -.156)], .0115, 'head', 3, 1, 'l')
+for x, y in MO.LO_T[:3]: tooth([(x, y, -.146), (x, y + .004, -.124), (x, y + .002, -.098)], .0105, 'jaw', 5); tooth([(x, y, -.146), (x, y + .004, -.124), (x, y + .002, -.098)], .0105, 'jaw', 3, 1, 'l')
+for (x, y), k in zip(MO.UP_T[3:6], (.8, 1., 1.1)):
+    p = [(x, y, -.100), (x + .006, y - .004, -.135), (x, y - .008, -.130 - .042 * k)]; tooth(p, .021 * k, 'head', 5, flat=.6); tooth(p, .021 * k, 'head', 3, 1, 'l', .6)
+for (x, y), k in zip(MO.LO_T[3:6], (.8, 1., 1.1)):
+    p = [(x, y, -.156), (x + .005, y - .004, -.122), (x, y - .008, -.118 + .035 * k)]; tooth(p, .018 * k, 'jaw', 5, flat=.6); tooth(p, .018 * k, 'jaw', 3, 1, 'l', .6)
 # หนวด
 M.rect('whisk', 64, 8, lambda D: dict(c=np.broadcast_to(A(.93, .95, .97), (len(D['uv']), 3)), r=.4))
 for i, (z, dx, dz) in enumerate(((-.03, .20, .03), (-.045, .22, -.01), (-.06, .19, -.06), (-.035, .16, .075))):
@@ -85,7 +86,7 @@ for j, (px, py, k) in enumerate(B.PAWS):
         pts = [p(.022, .085), p(.080, .100), p(.108, .068), p(.102, .006)]
         spike('claw', pts, .027 * k, 7, 8, lambda v: v, bone, 'h', flat=.72, upv=(0, 0, 1)); spike('claw', pts, .027 * k, 3, 2, lambda v: v, bone, 'l', upv=(0, 0, 1))
 # ---------- แถบภาพใบขน/ปอย: อบจากชิ้นต้นแบบที่วางไกลๆ ----------
-STRIPS = dict(f_cov=(96, 256, C.lock_paint('w')), f_sec=(120, 512, None), f_pri=(128, 700, None), f_out=(128, 700, None), f_sca=(96, 320, None), f_arm=(420, 200, C.arm_paint), k_w=(72, 320, C.lock_paint('w')), k_s=(72, 320, C.lock_paint('s')), k_t=(72, 320, C.lock_paint('t')))
+STRIPS = dict(f_cov=(96, 256, C.lock_paint('w')), f_sec=(120, 512, None), f_pri=(128, 700, None), f_out=(128, 700, None), f_sca=(96, 320, None), f_arm=(420, 200, C.arm_paint), f_lead=(96, 256, C.lead_paint), k_w=(72, 320, C.lock_paint('w')), k_s=(72, 320, C.lock_paint('s')), k_t=(72, 320, C.lock_paint('t')))
 for k in ('cov', 'sec', 'pri', 'out', 'sca'): STRIPS['f_' + k] = (*STRIPS['f_' + k][:2], (lambda k: lambda D: C.vane_paint(D['uv'][:, 0], D['uv'][:, 1], 'cov' if k == 'sca' else k))(k))
 for i, (k, (w, h, f)) in enumerate(STRIPS.items()):
     M.rect(k, w, h, f); P, F, uv = grid(4, 4, lambda U, V: np.stack([U * .1 + i, V * .1, 0 * U], 1)); M.add(Part(P + A(30, 0, 40), F, uv, k, {'root': np.ones(len(P))}, tag='tmp', mir=False), 'h')

@@ -87,6 +87,7 @@ def body_paint(D):
     fm_ = ss(.0025, -.0025, fsd); fc = mix(arr_(TEAL * .9, n), A(.02, .55, .50), ss(-.008, .0, fsd)); fc = mix(fc, A(.80, 1., .93), ss(-.016, -.034, fsd)); c = mix(c, fc, fm_)
     pad = ss(.030, .012, z) * ss(-.5, -.8, N[:, 2]); c = mix(c, A(.52, .42, .44), pad)
     h = .0012 * hair * (1 - pad) + .0006 * fm_
+    mq = (D['P'] - (A(0, 1.09, 1.49) + A(0, .11, -.14) * .85)) / A(.29, .18, .15); inm = ss(1.22, 1.10, np.linalg.norm(mq, axis=1)); c = mix(c, A(.14, .025, .04), inm); h = h * (1 - inm); fm_ = fm_ * (1 - inm); tl = tl * (1 - inm)      # ผิวคอที่เห็นในปาก = เนื้อ
     return dict(c=c, h=h, g=np.clip(fm_ * (.24 + .22 * ss(-.016, -.034, fsd)) + tl * .10, 0, 1), r=.62 - .12 * fm_)
 # ---------- หัว ----------
 def headq(P):      # โลก → พิกัดหัว (คืนการบีบปากกระบอก)
@@ -119,12 +120,14 @@ def head_paint(D, jawm=False):
         c = mix(c, A(.72, .72, .80), ss(.010, .002, x) * ss(.45, .52, y) * ss(.04, -.06, z) * .8)
         e = np.linalg.norm((q - A(.280, -.115, .285)) / A(.060, .085, .072), axis=1); ear = ss(.20, .24, z) * ss(.17, .22, x)
         front = ss(.0, .45, N[:, 1]); c = mix(c, A(.86, .64, .66), ss(1.15, .5, e) * front * .7 * ear); c = mix(c, INK * 1.6, ss(.0, -.35, N[:, 1]) * ear * ss(.25, .31, z))
-        lz = B.lipz(y); lip = ss(.016, .006, np.abs(z - lz - .004)) * ss(.02, .10, y) * ss(.60, .54, y); c = mix(c, A(.16, .08, .10), lip)
-        inn = (N[:, 2] < -.35) & (z < lz + .02) & (z > lz - .06) & (x < .14) & (y > .0) & (y < .54); c = np.where(inn[:, None], mix(arr_(GUM * .55, n), GUM, ss(.2, .5, y)) * (.75 + .25 * np.sin(y * 120))[:, None], c); h = np.where(inn, .002 * np.sin(y * 120), h); r = np.where(inn, .3, r)
+        lz = B.lipz(y); lip = ss(.011, .004, np.abs(z - lz - .003)) * ss(.02, .10, y) * ss(.60, .54, y); c = mix(c, A(.14, .06, .08), lip)
+        inn = (N[:, 2] < -.55) & (z < lz + .05) & (z > lz - .02) & (y > -.04) & (y < .55) & (x < .30); inn = inn | ((np.hypot(x / .14, (z + .125) / .08) < 1) & (y < .10) & (y > -.11)); inn = inn & (np.abs(z - lz - .003) > .007) | (inn & (y < .02))
+        c = np.where(inn[:, None], mix(arr_(A(.10, .02, .03), n), A(.66, .27, .33), ss(-.03, .22, y)), c); h = np.where(inn, 0, h); r = np.where(inn, .22, r)
     else:
-        lip = ss(.020, .008, np.abs(jq[:, 2] + .132)) * ss(.02, .10, jq[:, 1]); c = mix(c, A(.16, .08, .10), lip)
-        inn = (jq[:, 2] > -.20) & (jq[:, 2] < -.10) & (np.abs(jq[:, 0]) < .085 - .03 * ss(.3, .45, jq[:, 1])) & (jq[:, 1] > -.02) & (jq[:, 1] < .47) & (N[:, 2] > .2)
-        c = np.where(inn[:, None], mix(arr_(GUM * .5, n), GUM, ss(.15, .45, jq[:, 1])), c); h = np.where(inn, 0, h); r = np.where(inn, .28, r)
+        jn = N @ B.jawR(); inn = (jq[:, 2] > -.21) & (jq[:, 2] < -.08) & (jq[:, 1] > -.06) & (jn[:, 2] > .55)
+        lip = ss(.013, .006, np.abs(jq[:, 2] + .138)) * ss(.02, .10, jq[:, 1]) * ~inn; c = mix(c, A(.14, .06, .08), lip)
+        inn = inn | ((np.hypot(jq[:, 0] / .14, (jq[:, 2] + .14) / .07) < 1) & (jq[:, 1] < .11) & (jq[:, 1] > -.09))
+        c = np.where(inn[:, None], mix(arr_(A(.10, .02, .03), n), A(.66, .27, .33), ss(-.03, .22, jq[:, 1])), c); h = np.where(inn, 0, h); r = np.where(inn, .22, r)
     return dict(c=c, h=h, g=g, r=r)
 def neck_striped(p): return poly(np.array([[p[1], p[2]]]), smoothpts(NECK[0][0]), .05)[0] < 0 or any(poly(np.array([[p[1], p[2]]]), smoothpts(s), w + .03)[0] < 0 for s, w in NECK + TORSO[:2])
 # ---------- แถบภาพใบขน/ปอยขน (u ขวาง, v โคน→ปลาย) ----------
@@ -150,7 +153,7 @@ def vane_paint(u, v, kind):
     if kind == 'out': m = ss(.15, .65, (u - .5) * 2 * 1.0 + a * .3) * ss(.35, .65, v); c = mix(c, A(.20, .84, .70), m); c = mix(c, PALE, ss(.9, 1., v)); g = .18 * m
     c = c * (1 + .10 * bar + .08 * a)[:, None]
     if kind == 'cov':
-        barb = strand((v - ax * .22) * 55, u * 1.5, 35) - .5; c = c * (1 + .20 * barb * ss(.06, .25, ax))[:, None]; c = mix(c, A(.50, .58, .72), .75 * np.maximum(ss(.66, .96, ax), ss(.90, .99, v))); c = mix(c, A(.45, .52, .66), .55 * ss(.16, .09, np.abs(u - .5)) * ss(.035, .07, np.abs(u - .5)) * ss(.9, .7, v)); shaft = ss(.075, .035, np.abs(u - .5) * (1 + v * .6)) * ss(.93, .8, v)
+        barb = strand((v - ax * .22) * 55, u * 1.5, 35) - .5; c = c * (1 + .20 * barb * ss(.06, .25, ax))[:, None]; c = mix(c, A(.58, .66, .79), .50 * np.maximum(ss(.70, .97, ax), ss(.90, .99, v))); c = mix(c, A(.45, .52, .66), .55 * ss(.16, .09, np.abs(u - .5)) * ss(.035, .07, np.abs(u - .5)) * ss(.9, .7, v)); shaft = ss(.075, .035, np.abs(u - .5) * (1 + v * .6)) * ss(.93, .8, v)
     c = mix(c, A(.98, .99, 1.), shaft * .8); c = c * (1 - .30 * split)[:, None] * (1 - .22 * ss(.82, 1., ax))[:, None]
     c = mix(c, A(.97, .99, 1.), .45 * ss(.62, .80, ax) * ss(.95, .80, ax) * (u < .5))
     return dict(c=c, h=.0030 * shaft + .0012 * bar - .002 * split + (.0015 if kind == 'cov' else .004) * (1 - ax ** 2), g=g, r=.55)
@@ -162,18 +165,17 @@ def swirl(P):
     return tongues(q, T, np.ones(len(q), bool))
 def top_paint(D):      # ขนคลุมด้านบน: มีช่องของตัวเอง (A = uv ในใบ)
     u, v = D['A'][:, 0], D['A'][:, 1]; r = vane_paint(u, v, 'cov'); sd = swirl(D['P']); m = ss(.005, -.004, sd); c = mix(r['c'], mix(arr_(A(.02, .72, .60), len(u)), A(.75, 1., .92), ss(-.008, -.024, sd)), m); c = mix(c, A(.04, .36, .42), ss(.016, .003, sd) * (1 - m) * .85); r['c'] = c; r['g'] = .55 * m; return r
-def arm_paint(D):      # ขอบหน้าปีก: ขนเล็กปลายมนซ้อนกันแบบนุ่ม
-    u, v = D['uv'][:, 0], D['uv'][:, 1]; n = len(u); a = strand(u * 90, v * 8, 41) - .5
-    col = u * 36; k = np.floor(col); row = v * 3.2 + (k % 2) * .5 + .12 * strand(u * 36, v * 3, 42); fx = col - k - .5; y = np.mod(row - 1.3 * fx * fx, 1.0)
-    c = mix(arr_(A(.74, .79, .88), n), WHITE, ss(.0, .4, y + a * .3)); c = c * (1 - .06 * ss(.88, 1., y) - .05 * ss(.38, .5, np.abs(fx)))[:, None] * (1 + .08 * a)[:, None]; c = mix(c, A(.98, .99, 1.), .7 * ss(.07, .02, np.abs(fx)) * ss(.8, .5, y))
-    return dict(c=c, h=.0005 * y * (1 - 1.5 * fx * fx) + .001 * a, r=.6)
-# ---------- ชิ้นเล็ก ----------
+def smoothwhite(n, v): return mix(arr_(SHADE * 1.12, n), WHITE * .97, ss(-.30, .22, v))      # ขาวเรียบ สว่างเท่าขนคลุมแถวอื่น
+def lead_paint(D):      # ขนคลุมขอบหน้าปีก: ขาว เส้นก้านจางๆ เท่านั้น
+    u, v = D['uv'][:, 0], D['uv'][:, 1]; n = len(u); c = smoothwhite(n, v) * (1 + .03 * (strand(u * 18, v * 3, 43) - .5))[:, None]; shaft = ss(.05, .02, np.abs(u - .5) * (1 + v * .8)) * ss(.95, .75, v)
+    c = c * (1 - .07 * ss(.05, .09, np.abs(u - .5)) * ss(.15, .10, np.abs(u - .5)) * ss(.9, .6, v))[:, None]; c = mix(c, A(.98, .99, 1.), shaft * .6); return dict(c=c, h=.0005 * shaft, r=.6)
+def arm_paint(D):      # ท่อขอบหน้าปีก: สีเดียวกับขนคลุมแถวหน้า มีเส้นขนจางตามแนวยาว
+    u, v = D['uv'][:, 0], D['uv'][:, 1]; n = len(u); a = strand(v * 60, u * 3, 41) - .5; c = smoothwhite(n, .25 + 0 * v) * (1 + .04 * a)[:, None]
+    return dict(c=c, h=.0004 * a, r=.6)
 def claw_paint(D): u = D['uv'][:, 0]; return dict(c=mix(arr_(A(.16, .15, .17), len(u)), A(.018, .018, .024), ss(.05, .35, u)) * (1 + .15 * (strand(D['uv'][:, 1] * 20, u * 3, 51) - .5))[:, None], h=.0006 * strand(D['uv'][:, 1] * 30, u * 4, 52), r=.20)
 def tooth_paint(D): u = D['uv'][:, 0]; return dict(c=mix(arr_(A(.68, .55, .40), len(u)), A(.97, .95, .86), ss(.02, .45, u)), h=0 * u, r=.22)
 def nose_paint(D):
     P, ao = D['P'], D['ao']; n = len(P); c = arr_(PINK, n) * (.70 + .34 * ao)[:, None] * (1 + .14 * (fbm(P, 90, 61) - .5))[:, None]; q = headq(P); c = mix(c, A(.20, .07, .09), ss(.55, .30, ao)); c = mix(c, A(.30, .12, .15), ss(.010, .004, np.abs(q[:, 0])) * ss(.05, .02, q[:, 2])); return dict(c=c, h=.0012 * fbm(P, 130, 62), r=.25)
-def tongue_paint(D): u, v = D['uv'][:, 0], D['uv'][:, 1]; n = len(u); c = mix(arr_(A(.50, .12, .20), n), A(.86, .42, .48), ss(.15, .8, u)) * (.85 + .3 * ns(D['P'], 90))[:, None]; mid = ss(.03, .005, np.abs(v - .5)) * .0 + ss(.03, .005, np.minimum(v, 1 - v)); c = c * (1 - .3 * mid)[:, None]; return dict(c=c, h=.002 * ns(D['P'], 120) - .002 * mid, r=.3)
-def mouth_paint(D): n = len(D['P']); return dict(c=arr_(A(.20, .035, .06), n) * (.6 + .6 * ns(D['P'], 30))[:, None], h=np.zeros(n), r=.4)
 def eye_paint(D):
     q = D['A']; x, y, f = q[:, 0], q[:, 1], q[:, 2]; r = np.hypot(x, y); a = np.arctan2(y, x); n = len(x)
     c = mix(arr_(A(.62, 1.0, .82), n), A(.04, .78, .56), ss(.15, .55, r) + .18 * np.sin(a * 23 + 2 * np.sin(a * 5)) * ss(.2, .5, r)); c = mix(c, A(.01, .22, .20), ss(.66, .84, r)); c = mix(c, A(.01, .03, .04), ss(.84, .93, r))
