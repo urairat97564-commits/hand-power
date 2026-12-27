@@ -33,9 +33,9 @@ def scales(s, u):      # ลายเกล็ดซ้อนที่จุด�
     for k in (2, 1, 0):      # แผ่นที่โคนอยู่หน้าสุดทับอยู่บนสุด
         r = np.floor(f) - k; y = (f - r) / 2.05; off = (r % 2) * .5; c = np.round(u / cw - off); c = np.maximum(c, 0); x = (u / cw - off - c) / .56; b = hw(y); ok = todo & (y >= 0) & (y <= 1) & (np.abs(x) < b) & (r >= 0); best[ok] = y[ok]; idc[ok] = hsh(r, c)[ok]; X[ok] = x[ok]; E[ok] = np.minimum((b - np.abs(x)) * .9, (1 - y) * 1.6)[ok]; todo &= ~ok
     y = np.maximum(best, 0); h = np.where(best < 0, 0, (.18 + .82 * y) * (1 - .55 * np.abs(X) ** 2.2) + .22 * np.exp(-(X / .13) ** 2) * ss(.1, .5, y)); return h, idc, np.where(best < 0, 0, np.clip(E * 4, 0, 1)), y, X
-def spot(s, u):      # แผ่นเกล็ดที่เรืองแสง: แถวข้างลำตัว เว้นจังหวะ
+def spot(s, u):      # จุดเรืองแสงกลมไล่ขนาดเรียงข้างลำตัว (คืนความสว่าง 0..1)
     f = rowf(s); out = np.zeros(len(s)); cw = UB / NC; todo = np.ones(len(s), bool)
-    for k in (2, 1, 0): r = np.floor(f) - k; y = (f - r) / 2.05; off = (r % 2) * .5; c = np.maximum(np.round(u / cw - off), 0); x = (u / cw - off - c) / .56; ok = todo & (y >= 0) & (y <= 1) & (np.abs(x) < hw(y)) & (r >= 0); out[ok] = ((r % 6 == 0) & (c == 6) | (r % 6 == 1) & (c == 6))[ok]; todo &= ~ok
+    for k in (2, 1, 0): r = np.floor(f) - k; y = (f - r) / 2.05; off = (r % 2) * .5; c = np.maximum(np.round(u / cw - off), 0); x = (u / cw - off - c) / .56; ok = todo & (y >= 0) & (y <= 1) & (np.abs(x) < hw(y)) & (r >= 0); z = np.choose((r % 6).astype(int), [1., .78, .60, .45, .32, 0.]) * (c == 6); hwm = .56 * cw * math.pi * rad(s); d = np.hypot(x * hwm, (y - .70) * 2.05 / np.maximum((rowf(s + .01) - rowf(s - .01)) / .02, 1e-3)); out[ok] = (ss(1., .72, d / np.maximum(.52 * z * hwm, 1e-5)) * (z > 0))[ok]; todo &= ~ok
     return out * ss(.8, 1.4, s) * ss(11., 9.6, s)
 def scute(s, u):      # แผ่นท้อง
     f = rowf(s) / 1.0; q = f - np.floor(f); return q, hsh(np.floor(f), 7.)
@@ -46,7 +46,7 @@ def skin(s, u, P, ao, scl=True):      # สีลำตัว
     c = c * (.70 + .52 * i)[:, None] * (.62 + .50 * ss(0, .9, y))[:, None]; c = mix(c, CYAN, .62 * ss(.45, .05, e) * ss(.35, .8, y) * (.45 + .55 * ss(.1, .5, u))); c = mix(c, DEEP * .5, .75 * (h <= 0))
     b = mix(np.broadcast_to(BELLY, (n, 3)), A(.40, .74, .92), ss(UB + .10, UB, u)) * (.80 + .22 * sid + .10 * (fbm(P, 9, 5) - .5))[:, None]; b = mix(b, A(.10, .34, .60), .8 * ss(.16, .0, q)); b = b * (.80 + .26 * ss(0, .8, q))[:, None]; c = mix(c, b, bl)
     r = rad(s); hh = np.where(bl > .5, (.10 + .90 * q ** .7) * .055 * r + .004 * r * np.sin(u * 160), h * .085 * r); hh = hh + .0012 * (fbm(P, 40, 7) - .5)
-    gl = ss(.0, .5, e) * ss(.30, .55, y) * (h > 0) * spot(s, u) * (1 - bl); c = mix(c, A(.45, .95, 1.), gl * .9); gl = np.maximum(gl, .20 * ss(.5, .05, e) * ss(.5, .9, y) * (1 - bl) * ss(.75, .35, u))      # เกล็ดเรืองแสงข้างลำตัว + ขอบเกล็ดเรืองจางๆ
+    gl = (h > 0) * spot(s, u) * (1 - bl); c = mix(c, A(.45, .95, 1.), gl * .8); gl = gl * .5; gl = np.maximum(gl, .20 * ss(.5, .05, e) * ss(.5, .9, y) * (1 - bl) * ss(.75, .35, u))      # เกล็ดเรืองแสงข้างลำตัว + ขอบเกล็ดเรืองจางๆ
     return dict(c=c, h=hh, g=gl, r=np.where(bl > .5, .42, .40 + .16 * (1 - y) + .06 * i))
 # ---------- ลำตัว: 4 แถบภาพ ----------
 CUT = [0, 2.75, 5.5, 8.35, LEN]; BW = 2040
@@ -131,8 +131,8 @@ M.rect('horn', 480, 96, hornpaint)
 def horn(C, r0, bone, nl=16, seg=9, half=False, lods='hl', w=None, rect='horn', pw=.8, mir=True):
     for l in lods:
         n, g = (nl, seg) if l == 'h' else (max(4, nl // 3), max(4, seg // 2)); t = np.linspace(0, 1, n + 1); c = bez(C, t); r = r0 * np.maximum(1 - t, 0) ** pw + .0008; rr = r * (1 + .07 * np.sin(t * 24 * TAU / 2) * (l == 'h')); P, F, uv = tube(c, rr, g, half=half); M.add(Part(P, F, uv, rect, {bone: np.ones(len(P))} if w is None else w(P), mir=mir, tag='horn'), l)
-horn([(.090, .195, .158), (.17, -.30, .40), (.36, -.78, .36), (.40, -1.22, .60)], .066, 'head', 26, 11)      # เขาใหญ่ลู่หลังปลายงอน
-horn([(.148, .15, .160), (.30, -.18, .26), (.44, -.44, .20), (.50, -.72, .28)], .044, 'head', 16, 8); horn([(.225, .08, .04), (.36, -.10, .03), (.44, -.28, -.05), (.47, -.46, -.05)], .034, 'head', 12, 7); horn([(.170, .08, -.215), (.24, -.06, -.27), (.30, -.18, -.36), (.29, -.34, -.38)], .028, 'jaw', 10, 7)
+for C, r, n, g in (([(.080, .20, .160), (.12, -.38, .52), (.25, -1.15, .62), (.27, -1.95, 1.04)], .082, 30, 11), ([(.145, .16, .160), (.23, -.26, .42), (.44, -.86, .44), (.52, -1.50, .74)], .064, 24, 10), ([(.185, .12, .105), (.30, -.20, .24), (.44, -.66, .22), (.52, -1.14, .42)], .050, 18, 8), ([(.215, .08, .035), (.32, -.18, .03), (.41, -.56, -.02), (.42, -.90, .08)], .038, 14, 7)): horn(C, r, 'head', n, g)      # เขายาวลู่หลัง 4 คู่ไล่ขนาด
+horn([(.170, .08, -.215), (.25, -.10, -.28), (.32, -.34, -.38), (.31, -.62, -.36)], .034, 'jaw', 12, 7)
 for i, (y, z, l) in enumerate(((.52, .205, .075), (.40, .225, .11), (.27, .235, .15), (.13, .232, .21), (-.01, .215, .26))): horn([(0, y, z), (0, y - l * .35, z + l * .7), (0, y - l * 1.1, z + l * .95)], .016 + .06 * l, 'head', 6, 5, half=True)      # สันหนามกลางหัว
 def toothpaint(D): u = D['uv'][:, 0]; return dict(c=mix(np.broadcast_to(A(.62, .50, .32), (len(u), 3)), A(.96, .94, .86), ss(.05, .45, u)), h=.001 * np.sin(D['uv'][:, 1] * TAU * 4), r=.18)
 M.rect('tooth', 64, 32, toothpaint); T2 = BVHTree.FromPolygons(V.tolist(), Q.tolist())
@@ -140,8 +140,8 @@ def tooth(y, up, l, r, lean=.0):      # หาแนวเหงือกจา�
     zm = H.mouthz(y) + .018 * math.sin(min(1, max(0, (y - .34) / .52)) * TAU); xs = np.interp(y, [.36, .62, .80, .90], [.142, .108, .080, .050]) - (.008 if up else .016); h = T2.ray_cast(Vector((xs, y, zm)), Vector((0, 0, 1 if up else -1)), .12)
     if h[0] is None: return
     p = np.array(h[0]); s = 1 if up else -1; tip = p + A(.10 * l + lean, .06 * l - .10 * l, -s * l); C = [p + A(0, 0, s * .014), p + (tip - p) * .5 + A(.012 * l / .05, .10 * l, 0), tip]; b = 'head' if up else 'jaw'; horn(C, r, b, 5, 6, rect='tooth', pw=.75, lods='h' if l < .05 else 'hl')
-for y, l in ((.395, .030), (.445, .036), (.495, .044), (.545, .038), (.600, .056), (.655, .042), (.705, .060), (.760, .098), (.815, .058), (.862, .070), (.898, .044)): tooth(y, 1, l, .010 + .085 * l)
-for y, l in ((.42, .028), (.47, .036), (.525, .042), (.575, .036), (.630, .050), (.680, .040), (.735, .052), (.790, .076), (.835, .092), (.880, .046)): tooth(y, 0, l, .009 + .085 * l)
+for y, l in ((.395, .030), (.445, .036), (.495, .044), (.545, .038), (.600, .056), (.655, .042), (.705, .060), (.760, .098), (.815, .058), (.862, .070), (.898, .044)): tooth(y, 1, l * (1.6 if y > .74 else 1.35), .011 + .095 * l)
+for y, l in ((.42, .028), (.47, .036), (.525, .042), (.575, .036), (.630, .050), (.680, .040), (.735, .052), (.790, .076), (.835, .092), (.880, .046)): tooth(y, 0, l * (1.6 if y > .74 else 1.35), .010 + .095 * l)
 # ลิ้น
 def tongue(nu, nv):
     def fn(U, V): y = .30 + .50 * U; w = .062 * (1 - .75 * U ** 2.5) * np.sin(np.minimum(1, (1.02 - U) * 5) * math.pi / 2); a = V * math.pi; zc = -.125 + .012 * np.sin(U * 5) + .030 * U; return np.stack([w * np.sin(a), y, zc + .020 * np.cos(a) * (1 - .4 * U) - .010 * np.exp(-(a / .5) ** 2)], 1)

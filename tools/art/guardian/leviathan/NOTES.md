@@ -1,5 +1,5 @@
 # Leviathan: วิธีเอาเข้าเกม
-- `leviathan_h` 80,280 / `leviathan_l` 7,540 สามเหลี่ยม · กระดูก 75 · ภาพ 2048 ฝังในไฟล์: color, normal (OpenGL), glow, rough
+- `leviathan_h` 81,592 / `leviathan_l` 8,204 สามเหลี่ยม · กระดูก 75 · ภาพ 2048 ฝังในไฟล์: color, normal (OpenGL), glow, rough
 - **UV ใช้ร่วมสองซีก:** ซีกซ้ายกลับด้านจากซีกขวา ต้องคิดทิศ bitangent ต่อสามเหลี่ยม ไม่งั้นนูน/บุ๋มกลับกัน
 - เรืองแสง = color × glow (ใน .blend ใช้แรง 2.2) · วัสดุ `thin_fin` = ครีบโปร่ง (alpha .86) สองหน้า
 - 30 fps อยู่กับที่ · หน้า +Y บน +Z · **z = 0 คือผิวน้ำ** ใน rise, roar, strike, sway (ท่อนล่างอยู่ใต้น้ำ) และเป็นพื้นใน coil
