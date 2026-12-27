@@ -103,7 +103,8 @@ body.intro #tiB,body.intro #tiF{display:block}
 .tU>span{display:contents}.tU>span[hidden]{display:none}
 .tU button{display:grid;justify-items:center;align-content:start;gap:5px;min-width:clamp(58px,8vh,76px);padding:0;border:0;background:none;color:#fff3d6;font:600 clamp(13px,1.75vh,16px)/1.2 Kanit,system-ui,sans-serif;text-align:center;text-shadow:0 1px 3px #000,0 0 9px #000}
 .tU .ic2{width:clamp(46px,7.2vh,66px);border-width:3px;transition:transform .18s}
-#goMus .x{opacity:0;stroke:#ff9d8a;stroke-width:3}#goMus[aria-pressed=false] .x{opacity:1}#goMus[aria-pressed=false] .ic2{filter:saturate(.35) brightness(.8)}
+.tU .x{opacity:0;stroke:#ff9d8a;stroke-width:3}.tU [aria-pressed=false] .x{opacity:1}.tU [aria-pressed=false] .ic2{filter:saturate(.35) brightness(.8)}
+#tCamS{margin:0 0 10px;padding:8px 12px;border-radius:10px;background:rgba(120,40,40,.35);color:#ffd9cf;font-size:14px;line-height:1.5}#tCamS[hidden]{display:none}#tCam:disabled{opacity:.6}
 @media(hover:hover){.tU button:hover .ic2{transform:translateY(-4px)}}
 .tU small{display:block;max-width:13em;margin-top:1px;font:400 clamp(11px,1.4vh,13px)/1.2 Sarabun,system-ui,sans-serif;color:#e2d8f6}
 #ldS{position:fixed;inset:0;z-index:38;background:linear-gradient(180deg,#1b1650,#4a3a86 45%,#c98a6a 72%,#2a1f3a);font:600 17px/1.5 Kanit,system-ui,sans-serif;color:#ffe9b8;text-align:center;text-shadow:0 1px 3px #000,0 0 10px #000}
@@ -111,6 +112,7 @@ body.intro #tiB,body.intro #tiF{display:block}
 #ldS img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#ldS div{position:absolute;inset:auto 0 0;padding:64px 20px clamp(20px,7vh,72px);background:linear-gradient(0deg,rgba(6,4,20,.86),rgba(6,4,20,0))}
 #ldS b{display:block;font-size:clamp(16px,2.4vmin + 8px,24px);letter-spacing:.02em}#ldS i{display:block;width:min(440px,78vw);height:6px;margin:10px auto 8px;border-radius:3px;background:linear-gradient(90deg,var(--g2),#fff6d6) 0 0/var(--p,0%) 100% no-repeat,rgba(12,8,30,.75);box-shadow:0 0 0 1px var(--ln),0 0 18px rgba(255,214,140,.25)}#ldS small{font-weight:400;font-size:13px;opacity:.85}
 #tiP{position:fixed;left:50%;bottom:clamp(12px,3vh,34px);width:min(230px,30vw);translate:-50%;text-align:center;font:600 13px/1.4 Kanit,system-ui,sans-serif;color:#ffe9b8;text-shadow:0 1px 3px #000,0 0 8px #000}
+@media(min-width:851px) and (max-width:1300px){#tiP{left:auto;right:clamp(12px,2.6vw,44px);bottom:calc(clamp(12px,3vh,34px) + 118px);translate:0}}
 #tiP[hidden]{display:none}
 #tiP i{display:block;height:4px;margin-top:5px;border-radius:2px;border:0;background:linear-gradient(90deg,var(--g2),#fff6d6) 0 0/var(--p,0%) 100% no-repeat,rgba(12,8,30,.7);box-shadow:0 0 0 1px var(--ln)}
 /* หน้าย่อยของหน้าแรก */
@@ -813,7 +815,9 @@ body:has(#dGuard:not([hidden])) #jump{bottom:calc(var(--vb,84px) + 152px)}
     <div class="pHead"><h2>เมนู</h2><button id="pClose">ปิด</button></div>
     <div class="g3" hidden role="alert"><b></b><p></p><button type="button">ลองเปิดภาพ 3 มิติอีกครั้ง</button><small></small></div>
     <button id="pPlay">เล่นต่อ</button>
+    <p id="tCamS" role="status" hidden></p>
     <div class="tools">
+      <button id="tCam" aria-pressed="true">กล้อง</button>
       <button id="tLock" aria-pressed="true">ล็อกเป้า</button>
       <button id="tElem" aria-expanded="false" aria-controls="elPanel" hidden><i class="dot"></i><span id="tElemTxt">ธาตุ</span></button>
       <button id="tChar" hidden>ตัวละคร</button>
@@ -885,6 +889,7 @@ body:has(#dGuard:not([hidden])) #jump{bottom:calc(var(--vb,84px) + 152px)}
       <button id="goEl"><i class="ic2"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 5h14l6 8-13 15L3 13ZM3 13h26M9 5l3 8 4 15 4-15 3-8"/></svg></i><span>ธาตุ<small>1–2 คน</small></span></button>
       <button id="goMv"><i class="ic2"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 7c4.500-2 9-1.700 13 1.500C20 5.300 24.500 5 29 7v18c-4.500-2-9-1.700-13 1.500C12 23.300 7.500 23 3 25ZM16 8.500v18"/></svg></i><span>คู่มือท่า</span></button>
       <button id="goSet"><i class="ic2"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="6.500"/><path stroke-width="3.600" d="M16 3v4M16 25v4M3 16h4M25 16h4M6.800 6.800l2.900 2.900M22.300 22.300l2.900 2.900M25.200 6.800l-2.900 2.900M9.700 22.300l-2.900 2.900"/></svg></i><span>ตั้งค่า</span></button>
+      <button id="goCam" aria-pressed="true"><i class="ic2"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="9" width="18" height="14" rx="3"/><path d="M21 14l8-4.500v13L21 18"/><path class="x" d="M4 4l24 24"/></svg></i><span>กล้อง</span></button>
       <button id="goMus" aria-pressed="true"><i class="ic2"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 24V8l14-3.500V20M12 12.500l14-3.500"/><ellipse cx="8.500" cy="24" rx="3.700" ry="2.900" transform="rotate(-18 8.500 24)"/><ellipse cx="22.500" cy="20" rx="3.700" ry="2.900" transform="rotate(-18 22.500 20)"/><path class="x" d="M4 4l24 24"/></svg></i><span>เพลง</span></button>
     </div>
     <div id="tiP" hidden role="status"><span>กำลังเปิดประตูสู่โลกเวทมนตร์…</span><i></i></div>
@@ -13562,26 +13567,56 @@ function trkDetect() {
     .then(img => { if (!TRK.w) { img.close(); return; } TRK.w.postMessage({ t: 'frame', kind, ts, img }, [img]); })
     .catch(e => { TRK.busy = false; console.warn(e); });
 }
-async function startCam(tut = false) {
-  sfx.init(); setStatus('');
-  if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) { setStatus(insecureMsg(), true); return; }
-  if (FRAMED && document.featurePolicy?.allowsFeature && !document.featurePolicy.allowsFeature('camera')) { setStatus(NO_CAM_FRAME, true); return; }
-  btnCam.disabled = true; setStatus('กำลังขออนุญาตใช้กล้อง…');
-  const libP = loadModels(); libP.catch(() => {});
+// เปิดกล้อง: คืนข้อความผิดพลาด หรือ '' เมื่อได้ภาพแล้ว
+async function camOpen() {
+  if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) return insecureMsg();
+  if (FRAMED && document.featurePolicy?.allowsFeature && !document.featurePolicy.allowsFeature('camera')) return NO_CAM_FRAME;
   let stream;
   try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: PERF.camW }, height: { ideal: PERF.camH }, frameRate: { ideal: 30 } }, audio: false }); }
-  catch (e) { btnCam.disabled = false; setStatus(camError(e), true); return; }
+  catch (e) { return camError(e); }
   video.srcObject = stream;
   try { await video.play(); } catch (e) { /* บางเบราว์เซอร์เล่นเองหลังได้ภาพ */ }
-  setStatus(''); btnCam.disabled = false;
+  return '';
+}
+// alt = เปิดกล้องไม่ได้ก็เข้าเล่นด้วยเมาส์/นิ้วแทน
+async function startCam(tut = false, alt = false) {
+  sfx.init(); setStatus(''); btnCam.disabled = true; setStatus('กำลังขออนุญาตใช้กล้อง…');
+  const libP = loadModels(); libP.catch(() => {});
+  const er = await camOpen(); btnCam.disabled = false; setStatus(er, !!er);
+  if (er) { if (alt) { setStatus(''); await goPlay('free'); S.notice = 'เปิดกล้องไม่ได้ เล่นแบบไม่ใช้กล้องไปก่อน · เปิดใหม่ได้ในเมนู'; S.noticeT = 6; } return; }
   await goPlay('cam', libP);
   if (tut) tutStart();
+  await camModels(libP);
+}
+async function camModels(libP) {
   try {
     const m = await libP;
     landmarker = m.hand; poseLm = m.pose; S.loading = ''; applyNP();
     if (!poseLm) { $('#tBody').hidden = true; S.notice = 'โหลดท่าทั้งตัวไม่สำเร็จ ตอนนี้ใช้ได้เฉพาะท่ามือ'; S.noticeT = 5; }
   } catch (e) { console.error(e); S.loading = ''; if (TRK.bufs) { TRK.dead = false; trkAgain('เปิดครั้งแรกไม่สำเร็จ'); } else S.loadErr = 'โหลดตัวจับมือไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วรีเฟรช (ระหว่างนี้ใช้เมาส์เล่นได้)'; }
 }
+// ---- เปิด/ปิดกล้องกลางเกม (ปุ่มในเมนู): ตัวละคร เลือด ตำแหน่ง และคนในห้องอยู่เหมือนเดิม ----
+const camOn = () => S.mode === 'intro' ? CFG.cam !== false : S.mode === 'cam';
+let camBusy = false;
+function camUI(er) {
+  const on = camOn(); for (const q of ['#tCam', '#goCam']) $(q).setAttribute('aria-pressed', String(on)); $('#goCam').setAttribute('aria-label', on ? 'ปิดกล้อง' : 'เปิดกล้อง'); $('#tCam').disabled = camBusy;
+  if (er !== undefined) { $('#tCamS').textContent = er; $('#tCamS').hidden = !er; }
+}
+function camMode(mode) {
+  S.mode = mode; hands.clear(); mouse.trail.length = 0; mouseOff(); const au = players.map(p => p.auraT); resetBody(); players.forEach((p, i) => { p.auraT = au[i]; Object.assign(p, { pair: null, link: null, act: null, want: {}, blk: null, claim: new Map() }); }); sfx.hum(0, 0); S.tip = S.tipCand = ''; S.light = -1; S.loadErr = ''; cenOff(); calClose();
+  const c = mode === 'cam'; $('#tBones').hidden = !c; $('#tBody').hidden = !c || !!(landmarker && !poseLm); $('#tHand').hidden = !c || (DUEL.on && !BOT.on); if (!c) stopCam(); duelUI(); arenaUI(); if (DUM.on) dumUI(true);
+}
+async function camSet(on) {
+  if (camBusy) return; sfx.init(); CFG.cam = on; saveCfg(); camUI('');
+  if (S.mode === 'intro') return;
+  if (!on) { if (S.mode === 'cam') camMode('free'); camUI(); return; }
+  if (S.mode === 'cam') return; camBusy = true; camUI(''); $('#tCamS').textContent = 'กำลังขออนุญาตใช้กล้อง…'; $('#tCamS').hidden = false;
+  const er = await camOpen(); camBusy = false;
+  if (S.mode !== 'free' || CFG.cam === false) { stopCam(); camUI(''); return; }      // กลับหน้าแรกหรือกดปิดไปก่อน
+  if (er) { CFG.cam = false; saveCfg(); camUI(er); return; }
+  const libP = loadModels(); libP.catch(() => {}); camMode('cam'); camUI(''); await camModels(libP);
+}
+$('#tCam').addEventListener('click', () => camSet(!camOn())); $('#goCam').addEventListener('click', () => camSet(!camOn()));
 function stopCam() {
   const s = video.srcObject; if (s) s.getTracks().forEach(t => t.stop());
   video.srcObject = null; lastVT = -1;
@@ -13615,7 +13650,7 @@ function enter(mode) {
   calClose(); $('#tHand').hidden = mode !== 'cam';
   if (mode === 'intro') { stopCam(); tutStop(); S.loadErr = ''; S.tip = ''; TI.t = 99; titlePage(bt ? 'bot' : DUEL.on || DUEL.state === 'lobby' ? 'duel' : ''); if (!tpg) $(R3.ok ? '#startDum' : '#startCam').focus({ preventScroll: true }); }
   else if (TUT.on) tutGo(TUT.i, 1);
-  if (mode !== 'intro' && BOT.want) botOpen(); duelEnter(mode); dumEnter(mode); landUI(); if (mode !== 'intro' && WLD.want && !WLD.duel && !DUEL.on && !BOT.on) wldStart(); wldUI();
+  if (mode !== 'intro' && BOT.want) botOpen(); duelEnter(mode); dumEnter(mode); landUI(); camUI(''); if (mode !== 'intro' && WLD.want && !WLD.duel && !DUEL.on && !BOT.on) wldStart(); wldUI();
 }
 
 // ================= ปุ่มต่างๆ =================
@@ -13624,7 +13659,7 @@ $('#startTut').addEventListener('click', () => startCam(true));
 $('#startFree').addEventListener('click', () => { sfx.init(); if (R3.ok) DUM.want = true; goPlay('free'); });      // เล่นด้วยเมาส์/นิ้ว = เข้าหมู่บ้านเลย (ปิดหุ่นในเมนู = ฉากซ้อมยิงเป้า)
 // ---- หน้าเมนู (ปุ่ม ☰ หรือ ESC): ปุ่มทุกอย่างอยู่ในนี้ จอเล่นจึงโล่ง ----
 let menuBack = false;
-function menuShow(on) { const p = $('#pause'); p.hidden = !on; slkSync(); $('#tMenu').setAttribute('aria-expanded', String(on)); if (on) { menuBack = false; mouseOff(); $('#tChar').hidden = !R3.ok || (DUEL.on && S.mode !== 'intro'); $('#tHand').hidden = S.mode !== 'cam' || (DUEL.on && !BOT.on); $('#pPlay').textContent = S.mode === 'intro' ? 'ปิดเมนู' : 'เล่นต่อ'; closeElPanel(); closeSetPanel(); closeSndPanel(); closeProf(); tgtShut(); clkSync(); FPL.calib(); fpsTip(); $('#pPlay').focus({ preventScroll: true }); } }
+function menuShow(on) { const p = $('#pause'); p.hidden = !on; slkSync(); $('#tMenu').setAttribute('aria-expanded', String(on)); if (on) { camUI(''); menuBack = false; mouseOff(); $('#tChar').hidden = !R3.ok || (DUEL.on && S.mode !== 'intro'); $('#tHand').hidden = S.mode !== 'cam' || (DUEL.on && !BOT.on); $('#pPlay').textContent = S.mode === 'intro' ? 'ปิดเมนู' : 'เล่นต่อ'; closeElPanel(); closeSetPanel(); closeSndPanel(); closeProf(); tgtShut(); clkSync(); FPL.calib(); fpsTip(); $('#pPlay').focus({ preventScroll: true }); } }
 $('#tMenu').addEventListener('click', () => menuShow($('#pause').hidden));
 for (const id of ['#pClose', '#pPlay']) $(id).addEventListener('click', () => menuShow(false));
 $('#pause').addEventListener('click', e => { if (e.target.id === 'pause') menuShow(false); });
@@ -15105,7 +15140,7 @@ function dumDrawNums() {
 dEl('dumReset').addEventListener('click', dumReset);
 addEventListener('resize', () => { DUM.hudB = 0; });
 toggle('#tDum', v => { sfx.init(); dumSet(v); });
-for (const q of ['#startDum', '#startSolo']) $(q).addEventListener('click', () => { DUM.want = true; startCam(false); });
+for (const q of ['#startDum', '#startSolo']) $(q).addEventListener('click', () => { DUM.want = true; if (CFG.cam === false) { sfx.init(); goPlay('free'); } else startCam(false, true); });
 // ================= ท้าประลองจอมเวท: สมองของคู่ต่อสู้คอมพิวเตอร์ =================
 // จอมเวทต่อเข้ามาทางช่องเดียวกับเพื่อนออนไลน์ (DUEL.conn ปลอม): ส่งข้อความชุดเดียวกัน ใช้กติกา ท่า โล่ และการหลบเหมือนคนจริงทุกอย่าง
 // ใครโดนตีเป็นคนตัดสินเลือดของตัวเอง: พลังของเราที่ไปถึงตัวเขา ตัดสินที่ botHurt · ท่าใหญ่ในสนาม botUlt · มังกร botDragon
@@ -17782,7 +17817,7 @@ function ckUI() {
   [...$('#clk .ckW').children].forEach((b, i) => b.setAttribute('aria-pressed', String(SKY.md === (i === 4 ? -1 : i)))); $('#ckN').textContent = ro ? 'เจ้าของห้องเป็นคนตั้งเวลาและอากาศ ใช้เหมือนกันทั้งสองเครื่อง' : `อากาศตอนนี้: ${SKY_WX[SKY.w][0]}${SKY.md < 0 ? ' (สุ่มเปลี่ยนเอง)' : ''} · ${SKY.run ? '1 วัน = 24 นาทีจริง' : 'หยุดเวลาไว้'}` + (DUEL.on ? ' · เพื่อนในห้องเห็นเหมือนกัน' : '');
 }
 function metSync() { const v = clamp(Math.round(+CFG.met || 0), 0, 100), ro = !SKY.own(); $('#vMet').value = v; $('#vMet').disabled = ro; $('#oMet').value = ro ? '-' : v ? v + '%' : 'ปิด'; $('#nMet').textContent = ro ? 'เจ้าของห้องเป็นคนตั้ง' : v ? `ต่อหนึ่งคืนในเกม · เฉลี่ยราว ${Math.max(1, Math.round(100 / v))} คืนเจอ 1 ครั้ง · เรียกเองได้ในนาฬิกาเวท` : 'ไม่มีเลย · ยังเรียกเองได้ในนาฬิกาเวท'; }
-function clkSync() { const s = `${SKY.txt()} · ${SKY_WX[SKY.w][0]}`; $('#tClk').textContent = 'เวลา ' + s; $('#nClk').textContent = (SKY.own() ? '' : 'เจ้าของห้องเป็นคนตั้ง · ') + 'ตอนนี้ ' + s; $('#dClk span').textContent = (DUEL.host || !DUEL.on ? 'เวลาในสนาม ' : 'เวลาในสนาม (เจ้าของห้องตั้ง) ') + s; metSync(); if (CK.on) ckUI(); }
+function clkSync() { const s = `${SKY.txt()} · ${!SKY.w && SKY.night(SKY.h) ? 'ฟ้าโปร่ง' : SKY_WX[SKY.w][0]}`; $('#tClk').textContent = 'เวลา ' + s; $('#nClk').textContent = (SKY.own() ? '' : 'เจ้าของห้องเป็นคนตั้ง · ') + 'ตอนนี้ ' + s; $('#dClk span').textContent = (DUEL.host || !DUEL.on ? 'เวลาในสนาม ' : 'เวลาในสนาม (เจ้าของห้องตั้ง) ') + s; metSync(); if (CK.on) ckUI(); }
 function ckLoop() { if (!CK.on) return; if (!CK.own) { CK.base = CK.m = (SKY.ff ? SKY.ff.b % 24 : SKY.h) * 60; if (ckMin() !== CK.lm) { CK.lm = ckMin(); ckUI(); } } ckDraw(); requestAnimationFrame(ckLoop); }
 function ckOpen() { if (CK.on) return; sfx.init(); CK.on = true; CK.own = false; CK.g = null; CK.lm = -1; CK.back = !$('#pause').hidden || !$('#setPanel').hidden; mouseOff(); if (CK.back) menuShow(true); $('#pause').hidden = true; $('#clk').hidden = false; ckLoop(); ckUI(); CK.cv.focus({ preventScroll: true }); }
 function ckClose(menu = true) { if (!CK.on) return; CK.on = false; $('#clk').hidden = true; if (menu && CK.back) menuShow(true); else menuShow(false); clkSync(); }
