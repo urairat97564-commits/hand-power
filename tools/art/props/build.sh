@@ -5,3 +5,5 @@
 set -e; cd "$(dirname "$0")"; PY=${PY:-python3}; mkdir -p o
 $PY build.py castle worldtree arch boulder1 boulder2 fstone1 fstone2 skyisle shroomA shroomB shroomC shroomD pier gazebo boat lily tentA tentB campfire watchtower haybale haystack fence scarecrow cart pumpkins crate signpost stump
 $PY pack.py ../../../art
+# บ้านในหมู่บ้านกับหอคอย → house.bin house_s.bin
+$PY hbuild.py && $PY hpack.py ../../../art

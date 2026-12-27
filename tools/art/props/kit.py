@@ -133,7 +133,7 @@ def bake(P, ground=None, dist=2.2, scale=1.0):
                         for d in D:
                             h = tree.ray_cast(o, q @ d, dist * scale)
                             if h[0] is not None: s += 1 - (h[3] / (dist * scale)) ** .7 * .9
-                        a = 1 - s / len(D); a = max(.12, a) ** 1.15; cache[k2] = a
+                        a = 1 - s / len(D); a = max(.12, a) ** 1.15; q_ = getattr(P, 'aoq', 0); a = round(a * q_) / q_ if q_ else a; cache[k2] = a
                     a = 1 - (1 - a) * aok; c = [x * (.30 + .74 * a) for x in col] if M not in (5, 10) else list(col)
                     if cf: r = cf(co, N); c = [x * y for x, y in zip(c, r if isinstance(r, tuple) else (r, r, r))]
                     i = out[key] = len(V); V.append((co.x, co.z, co.y, N.x, N.z, N.y, *c, M, t[0] * us, t[1] * us))
