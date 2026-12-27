@@ -421,7 +421,9 @@ class Set:
                     if not V: continue
                     V, F, U, N = [np.concatenate(q) for q in (V, F, U, N)]; name = f'{pc.name}_{lod}'; me = bpy.data.meshes.new(name); me.from_pydata(V.tolist(), [], F.tolist()); me.uv_layers.new(name='UVMap').data.foreach_set('uv', U.astype('f4').ravel()); me.shade_smooth(); me.normals_split_custom_set(N.tolist()); me.materials.append(mat_of(pc))
                     ob = bpy.data.objects.new(name, me); sc.collection.objects.link(ob); ob.location = pc.origin; ob['model'] = md.name
-                    if lod == 'l': ob.hide_viewport = ob.hide_render = True
+        bpy.context.view_layer.update()      # ให้ matrix_world ของตัวเบาถูกก่อนซ่อน
+        for ob in sc.objects:
+            if ob.name.endswith('_l'): ob.hide_viewport = ob.hide_render = True
         sc.render.fps = 30; bpy.context.preferences.filepaths.save_version = 0; bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(path), compress=True); print('saved', path, os.path.getsize(path) // 1024, 'KB')
 
 # ================= ตรวจ =================
