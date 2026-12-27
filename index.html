@@ -2294,6 +2294,20 @@ void sh(){
       float tp = clamp(vO.y, 0.0, 1.0); vec3 b = mix(vec3(0.01, 0.07, 0.19), vec3(0.08, 0.40, 0.66), clamp(m2*1.3 - 0.35 + 0.35*wr + 0.45*tp, 0.0, 1.0)); b = mix(b, vec3(0.72, 0.92, 1.0), clamp(smoothstep(0.55, 0.95, m)*0.45 + cr*0.55 + tp*tp*0.5, 0.0, 1.0));
       vec3 col = b*(am*0.85 + sun*(0.25 + 0.65*wr) + pl) + env(R)*(0.10 + 0.95*pow(fr, 2.5)) + vec3(0.9, 0.97, 1.0)*(pow(hd, 90.0)*1.5 + ed*0.55) + c*0.0;
       o = vec4(mix(col, vec3(0.86, 0.95, 1.0)*(am + sun*wr*0.7), smoothstep(0.55, 1.0, -N.y)*0.45)*c, 1.0); return; }
+    if (a > 1.315 && a < 1.325) {   // กำแพงคลื่นของไม้ตายน้ำ: r = ตามรอบวง (พับไปกลับ ไม่มีรอยต่อ) g = โคน→ยอด b = ฟอง · ริ้วน้ำไหลตั้ง ยอดแตกเป็นฟองฉีก บางแล้วมองทะลุ
+      float g = c.g, T2 = uTm, wb = texture(uR, vec2(c.r*1.3, g*0.6 - T2*0.35)).b - 0.5;
+      float s1 = texture(uR, vec2(c.r*7.0 + wb*0.20, g*0.22 - T2*0.55)).b, s2 = texture(uR, vec2(c.r*17.0 + wb*0.35 + 0.37, g*0.40 - T2*1.05)).b, br = texture(uR, vec2(c.r*9.0 + 0.11, g*2.2 - T2*1.4)).b;
+      float st = smoothstep(0.42, 0.68, s1*0.62 + s2*0.38), thin = smoothstep(0.30, 0.88, g);
+      float lip = smoothstep(0.80, 0.99, g + (br - 0.5)*0.34 + (s2 - 0.5)*0.16);
+      if (g > 0.86 && br*0.7 + s2*0.3 < smoothstep(0.86, 1.02, g)*0.62) discard;      // ยอดคลื่นฉีกเป็นแฉก
+      float gap = texture(uR, vec2(c.r*5.0 + wb*0.25 + 0.71, g*0.55 - T2*0.75)).b;
+      if (thin > 0.3 && lip < 0.5 && gap*0.75 + s2*0.25 < 0.36*smoothstep(0.3, 0.95, g)) discard;      // ส่วนบางขาดเป็นช่องตามแนวน้ำไหล มองทะลุเห็นข้างหลัง
+      N = normalize(N + vec3((s1 - 0.5)*0.7, wb*0.25, (s2 - 0.5)*0.5)); float nd = max(dot(N, Vd), 0.0), f2 = pow(1.0 - nd, 3.0), h2 = max(dot(N, normalize(uL + Vd)), 0.0); vec3 R = reflect(-Vd, N);
+      vec3 b = mix(vec3(0.0, 0.07, 0.19), vec3(0.0, 0.27, 0.48), smoothstep(0.0, 0.5, g)); b = mix(b, vec3(0.06, 0.64, 0.66), thin*(0.45 + 0.55*st));
+      vec3 lt = am*0.9 + sun*(0.32 + 0.4*wr) + min(pl, vec3(0.6))*0.6;
+      vec3 col = b*lt*(0.62 + 0.75*st) + min(env(R), vec3(0.7))*(0.04 + 0.45*f2) + vec3(1.0)*pow(h2, 80.0)*0.25 + vec3(0.06, 0.50, 0.44)*thin*(0.35 + st)*0.5;
+      float fl = smoothstep(0.60, 0.76, s2*0.75 + br*0.25)*smoothstep(0.12, 0.7, g)*0.75, toe = smoothstep(0.14, 0.0, g + (br - 0.5)*0.22);
+      float fo = clamp(max(max(lip, fl), toe*0.8), 0.0, 1.0); o = vec4(mix(col, vec3(0.90, 0.96, 1.0)*(am*0.85 + sun*0.45)*(0.82 + 0.3*br), fo), 1.0); return; }
     if (a > 1.1) {   // คลื่นยักษ์: r = ตามแนวกว้าง g = ไล่จากโคนถึงปลายม้วน b = ฟอง
       float st = texture(uR, vec2(c.r*9.0, c.g*0.55 + uTm*0.42)).b, n1 = texture(uR, vec2(c.r*3.0 + uTm*0.05, c.g*1.6 + uTm*0.30)).b, n2 = texture(uR, vec2(c.r*17.0, c.g*2.6 + uTm*0.9)).b;
       N = normalize(N + vec3((st - 0.5)*0.9, (n1 - 0.5)*0.8, (n2 - 0.5)*0.4)); float nd = max(dot(N, Vd), 0.0), f2 = pow(1.0 - nd, 3.0), h2 = max(dot(N, normalize(uL + Vd)), 0.0); vec3 R = reflect(-Vd, N);
@@ -2480,7 +2494,7 @@ void main(){ vec2 t = vT; if (uK.w > 0.5) { vec2 n = textureLod(uR, t*5.3 + vec2
   vec2 q = gl_FragCoord.xy/uVp - 0.5; c = mix(c, uVig.rgb, uVig.a*smoothstep(0.3, 1.0, length(q)*1.41)); c = mix(c, vec3(1.0), uK.y); o = vec4(c*al, al); }`;
   const SK = { P: null, C: null, T: null, v: null, bad: false, k: 0, n: 0, a: null };      // n = ภาพที่เสร็จแล้ว (หรือโหลดไม่ได้) จาก 3 แผ่น
   // ภาพที่อบไว้ล่วงหน้า (โฟลเดอร์ art): โหลดไม่ได้ = ยังเล่นได้ แค่ไม่มีก้อนเมฆ
-  const ART = {}, ARTV = { 'cloudA.webp': 2, 'cloudB.webp': 2, 'tree.webp': 2, 'treen.webp': 2, 'tree_s.webp': 2, 'treen_s.webp': 2 }, artGet = (n, k) => fetch('art/' + n + '?v=' + (ARTV[n] || 1)).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }).catch(e => k ? new Promise(r => setTimeout(r, 2500 * (3 - k))).then(() => artGet(n, k - 1)) : (console.warn('art', n, String(e)), null)), art = n => ART[n] || (ART[n] = artGet(n, 2));      // เน็ตสะดุดลองใหม่ให้อีก 2 ครั้ง
+  const ART = {}, ARTV = { 'cloudA.webp': 2, 'cloudB.webp': 2, 'tree.webp': 2, 'treen.webp': 2, 'tree_s.webp': 2, 'treen_s.webp': 2, 'dragon_a.bin': 1 }, artGet = (n, k) => fetch('art/' + n + '?v=' + (ARTV[n] || 1)).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }).catch(e => k ? new Promise(r => setTimeout(r, 2500 * (3 - k))).then(() => artGet(n, k - 1)) : (console.warn('art', n, String(e)), null)), art = n => ART[n] || (ART[n] = artGet(n, 2));      // เน็ตสะดุดลองใหม่ให้อีก 2 ครั้ง
   // ส่งภาพขึ้นการ์ดจอแถบละไม่เกิน ~1 เมกะไบต์ (ภาพภูเขาแผ่นเดียว 32 เมกะไบต์ ส่งรวดเดียวจอค้าง) · ok() = ยังต้องใช้อยู่ไหม · fn(t) = ครบแล้ว · o: r1 ช่องสีเดียว, lv จำนวนขั้นย่อที่ใช้, P ค่าตั้งของภาพ
   // Anisotropic Filtering: จำพื้นผิวที่ใช้ไว้ ปรับได้ทันทีจากเมนู · เรียกตอนพื้นผิวผูกอยู่ · fl = อย่างน้อยเท่านี้เมื่อไม่ได้เลือกเอง
   const AFT = new Map(), afV = ([, , fl, mx], x) => Math.min(mx, gl.getParameter(x.MAX_TEXTURE_MAX_ANISOTROPY_EXT) || 1, GQ.v.af == null ? Math.max(fl, GQ.def('af')) : GQ.v.af);
@@ -3013,7 +3027,7 @@ float coc(float d){ float z = uDp.y/(d*2.0 - 1.0 - uDp.x); return min(uF.z, uF.y
     gl.bindFramebuffer(gl.FRAMEBUFFER, CSH.f); gl.viewport(0, 0, n, n); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 4);
     gl.useProgram(CSH.P[0].p); gl.uniform4fv(CSH.P[0].u.uSm, CSH.rows); for (const b of Q.values()) { if (!b.n || (b.st !== 0 && b.st !== 9 && b.st !== 10 && b.st !== 13)) continue; const g = GEO[b.geo]; gl.bindVertexArray(g.vao); gl.bindBuffer(gl.ARRAY_BUFFER, g.inst); gl.bufferData(gl.ARRAY_BUFFER, b.a, gl.STREAM_DRAW, 0, b.n * 16); if (g.indexed) gl.drawElementsInstanced(gl.TRIANGLES, g.n, gl.UNSIGNED_SHORT, 0, b.n); else gl.drawArraysInstanced(gl.TRIANGLES, 0, g.n, b.n); }
     gl.useProgram(CSH.P[1].p); gl.uniform4fv(CSH.P[1].u.uSm, CSH.rows); for (const t of TB.values()) { if (!t.ni || (t.st !== 0 && t.st !== 9 && t.st !== 10 && t.st !== 13)) continue; gl.bindVertexArray(t.vao); tbUp(t); t.up = true; gl.drawElements(gl.TRIANGLES, t.ni, gl.UNSIGNED_INT, 0); }
-    if (R.skin && R.skin.n) R.skin.shadow(CSH.rows); if (R.world && ANI.ok) ANI.shadow(CSH.rows);
+    if (R.grd && R.grd.n) { try { R.grd.shadow(CSH.rows); } catch (e) { R.oops('guardian shadow', e); R.grd.off(); } } if (R.skin && R.skin.n) R.skin.shadow(CSH.rows); if (R.world && ANI.ok) ANI.shadow(CSH.rows);
     gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindVertexArray(null); return CSH;
   }
   let fr = 0, vT = -1, camOn = false, sh = [0, 0], warm = true;
@@ -3090,7 +3104,7 @@ float coc(float d){ float z = uDp.y/(d*2.0 - 1.0 - uDp.x); return min(uF.z, uF.y
       camOn = cam && video.readyState >= 2;
       if (camOn && video.currentTime !== vT) { vT = video.currentTime; gl.bindTexture(gl.TEXTURE_2D, vtex); try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video); } catch (e) { } }
       if (R.dbg) R.cov = {}; R.dark = dark; R.tint = tint; R.vig = [0, 0, 0, 0]; R.flash = 0; R.fc = R.fcN; R.fcN = null;
-      if (!lost) boost(); if (R.skin) R.skin.begin();
+      if (!lost) boost(); if (R.skin) R.skin.begin(); if (R.grd) R.grd.begin();
     },
     // ขอบจอติดสี: เก็บสีที่แรงสุดของเฟรม
     vignette(col, a) { if (a > R.vig[3]) R.vig = [col[0] / 255, col[1] / 255, col[2] / 255, Math.min(0.85, a)]; },
@@ -3181,8 +3195,9 @@ float coc(float d){ float z = uDp.y/(d*2.0 - 1.0 - uDp.x); return min(uF.z, uF.y
       const stn = R.stn = PP.on && AO.k > 0; let sfz = false; if (stn) { gl.enable(gl.STENCIL_TEST); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE); gl.stencilFunc(gl.ALWAYS, 0, 255); }      // ตรา: 1 ตัวละคร 2 หญ้า (ได้เงาซอกบางกว่าของอื่น)
       if (AR.on && R.world && !SO) { gl.disable(gl.BLEND); gl.depthMask(true); try { dc += R.world(proj4, dep, Lk, nl, LP, LC, SC, nw); } catch (e) { R.oops('world', e); } }
       if (R.skin && R.skin.n) { gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); if (stn) gl.stencilFunc(gl.ALWAYS, 0, 255); try { dc += R.skin.draw(setP, SC); } catch (e) { R.oops('dragon', e); R.skin.off(); } cur = null; }      // มังกรเพลิง (โมเดลมีกระดูก)
+      if (R.grd && R.grd.n) { gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); if (stn) gl.stencilFunc(gl.ALWAYS, 0, 255); try { dc += R.grd.draw(setP, SC); } catch (e) { R.oops('guardian', e); R.grd.off(); } cur = null; }      // สัตว์ผู้พิทักษ์
       const BY = [], TY = []; for (const b of Q.values()) if (b.n) (BY[b.st] || (BY[b.st] = [])).push(b); for (const t of TB.values()) if (t.ni) (TY[t.st] || (TY[t.st] = [])).push(t);
-      for (const st of ORDER) { if (st === 11 && R.skin && R.skin.n) { try { dc += R.skin.late(setP); } catch (e) { R.oops('dragon fire', e); R.skin.off(); } cur = null; } if (st === 1) { try { sfz = SO ? false : aoDraw(w, h, proj4, dep); } catch (e) { R.oops('ao', e); AO.bad = true; aoFree(); gl.disable(gl.STENCIL_TEST); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.activeTexture(gl.TEXTURE0); } if (stn) gl.disable(gl.STENCIL_TEST); if (sfz && R.wet) { try { gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, null); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, PP.ms.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, PP.rs.f); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, PP.ms.f); gl.viewport(0, 0, w, h); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, AO.z.t); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, PP.rs.t); gl.activeTexture(gl.TEXTURE0); dc += R.wet(); } catch (e) { R.oops('wet', e); } R.wet = null; gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0); } if (PP.on) { gl.bindFramebuffer(gl.FRAMEBUFFER, PP.ms.f); gl.viewport(0, 0, w, h); } cur = null; gl.useProgram(PS_.p); gl.uniform1i(PS_.u.uSd, sfz ? 6 : 1); gl.uniform3f(PS_.u.uSf, dep[0], dep[1], sfz ? 1 : 0); }
+      for (const st of ORDER) { if (st === 11 && R.grd && R.grd.n) { try { dc += R.grd.late(setP, SC); } catch (e) { R.oops('guardian fins', e); R.grd.off(); } cur = null; } if (st === 11 && R.skin && R.skin.n) { try { dc += R.skin.late(setP); } catch (e) { R.oops('dragon fire', e); R.skin.off(); } cur = null; } if (st === 1) { try { sfz = SO ? false : aoDraw(w, h, proj4, dep); } catch (e) { R.oops('ao', e); AO.bad = true; aoFree(); gl.disable(gl.STENCIL_TEST); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.activeTexture(gl.TEXTURE0); } if (stn) gl.disable(gl.STENCIL_TEST); if (sfz && R.wet) { try { gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, null); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, PP.ms.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, PP.rs.f); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, PP.ms.f); gl.viewport(0, 0, w, h); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, AO.z.t); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, PP.rs.t); gl.activeTexture(gl.TEXTURE0); dc += R.wet(); } catch (e) { R.oops('wet', e); } R.wet = null; gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0); } if (PP.on) { gl.bindFramebuffer(gl.FRAMEBUFFER, PP.ms.f); gl.viewport(0, 0, w, h); } cur = null; gl.useProgram(PS_.p); gl.uniform1i(PS_.u.uSd, sfz ? 6 : 1); gl.uniform3f(PS_.u.uSf, dep[0], dep[1], sfz ? 1 : 0); }
         if (!BY[st] && !TY[st]) continue; if (stn && (st === 0 || st === 13 || st === 10 || st === 9)) gl.stencilFunc(gl.ALWAYS, st === 13 ? 1 : 0, 255);
         if (st === 0 || st === 10 || st === 13) { gl.disable(gl.BLEND); gl.depthMask(true); }
         else if (st === 9) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(true); }    // หิน: ทึบ แต่ใกล้เลนส์ค่อยๆ ใสแบบเนียน (ไม่เป็นจุดๆ)
@@ -3225,7 +3240,7 @@ float coc(float d){ float z = uDp.y/(d*2.0 - 1.0 - uDp.x); return min(uF.z, uF.y
     fcT = tx(); fcC = null; FCK.fill(''); FCP.fill(0); wfT = null; WFK.length = 0; atex = tx(); gtex = tx(); rtex = tx([128, 128, 128, 0]); rtH = null; rtN = 256; AFT.clear(); ctex = null; shNo = null; vT = -1; bgVao = gl.createVertexArray();
     vtex = tx([6, 8, 13, 255]); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     if (!again) return; for (const k in GEO) delete GEO[k]; for (const k in GEO0) mkGeo(k, GEO0[k]); TB.clear(); if (scW) for (const w of scW) w.terminate(); scW = null; scK = -1; scBad = false; scR.clear(); scP = 0; AO.F = AO.D = null; AO.w = AO.h = AO.k = 0; AO.bad = false; PP.F = null; PP.w = PP.h = 0; PP.bad = false; CSH.t = null; CSH.n = 0;
-    if (R.skin) R.skin.boot(); if (KEEP.at) R.atlas(KEEP.at); if (KEEP.rk) R.rockTex(...KEEP.rk); if (KEEP.sg) R.sigTex(KEEP.sg);
+    if (R.skin) R.skin.boot(); if (R.grd) R.grd.boot(); if (KEEP.at) R.atlas(KEEP.at); if (KEEP.rk) R.rockTex(...KEEP.rk); if (KEEP.sg) R.sigTex(KEEP.sg);
   }
   cvs.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; R.lostN++; console.warn('R3 lost', R.lostN); R.onLost && R.onLost(); });
   cvs.addEventListener('webglcontextrestored', () => { lost = false; try { boot(true); console.warn('R3 back'); R.onBack && R.onBack(); } catch (e) { console.error(e); } });
@@ -9492,6 +9507,149 @@ void main(){ float v = (float(gl_InstanceID) + float(gl_VertexID & 1))/18.0, u =
       gl.bindVertexArray(null); return n; } };
   return R3.skin = S0;
 })() : null;
+// ---------- ท่ามังกรจากคลิป (art/dragon_a.bin · GRD1 บีบ gzip · tools: แกน x หน้า y บน z ข้าง · ลำดับกระดูกตรงกับ DRG) ----------
+// โหลดไม่ได้ = ใช้ท่าคำนวณสด (rig5) แบบเดิม · คีย์ห่างไม่เท่ากัน: หาด้วยเลขติ๊ก แล้วผสมเชิงเส้น ลื่นทุกความเร็วเฟรม
+const DRGA = DRG ? (() => {
+  const NB = 90, N7 = NB * 7, C = {}; let st = 0, par = null, inv = null, rest = null;
+  const G = Array.from({ length: NB }, () => new Float64Array(12)), T1 = new Float64Array(12);
+  const parse = buf => {
+    const d = new DataView(buf); if (d.getUint32(0, true) !== 0x31445247) throw new Error('not GRD1');
+    const n = d.getUint32(4, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), base = 8 + n;
+    if (h.kind !== 'clips' || h.bones.length !== NB || h.bones[24] !== 'head' || h.bones[25] !== 'jaw') throw new Error('dragon clips');
+    par = h.parents; rest = h.rest.flat(); inv = [];
+    for (let b = 0; b < NB; b++) { const m = rest.slice(b * 12, b * 12 + 12), o = new Float64Array(12); for (let i = 0; i < 3; i++) { for (let j = 0; j < 3; j++) o[i * 4 + j] = m[j * 4 + i]; o[i * 4 + 3] = -(m[i] * m[3] + m[4 + i] * m[7] + m[8 + i] * m[11]); } inv.push(o); }
+    for (const c of h.clips) {
+      let o = base + c.offset; const take = (T, m) => { const r = new T(buf, o, m); o += r.byteLength + (-r.byteLength & 3); return r; };
+      const still = take(Int16Array, (NB - c.rot.length) * 4), q = take(Int16Array, c.frames * c.rot.length * 4), ts = take(Float32Array, c.trs.length * 3), tn = take(Float32Array, c.frames * c.trn.length * 3), F = [];
+      for (let k = 0; k < c.frames; k++) {
+        const a = new Float32Array(N7); let s = 0;
+        for (let b = 0; b < NB; b++) { const j = c.rot.indexOf(b), src = j < 0 ? still : q, off = j < 0 ? (s++) * 4 : (k * c.rot.length + j) * 4; for (let e = 0; e < 4; e++) a[b * 7 + e] = src[off + e] / 32767; for (let e = 0; e < 3; e++) a[b * 7 + 4 + e] = h.t0[b][e]; }
+        c.trs.forEach((b, j) => { for (let e = 0; e < 3; e++) a[b * 7 + 4 + e] = ts[j * 3 + e]; });
+        c.trn.forEach((b, j) => { for (let e = 0; e < 3; e++) a[b * 7 + 4 + e] = tn[(k * c.trn.length + j) * 3 + e]; });
+        F.push(a);
+      }
+      C[c.name] = { sec: c.seconds, fps: c.fps, loop: c.loop, keys: c.keys, F };
+    }
+  };
+  const load = () => {
+    if (st || !window.DecompressionStream) return; st = 1;
+    R3.art('dragon_a.bin').then(b => b && new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()).then(buf => { if (!buf) { st = 3; return; } parse(buf); st = 2; }).catch(e => { st = 3; console.warn('dragon clips', e); });
+  };
+  { const w = DRG.want; DRG.want = now => { w.call(DRG, now); if (now) load(); }; }
+  const pool = [];
+  return {
+    load, ready() { if (!st && DRG.ready()) load(); return st === 2; },
+    sec: n => C[n].sec,
+    // ท่าของคลิปที่เวลา sec → out (กระดูกละ q4 + t3) · w < 1 = ผสมทับท่าที่อยู่ใน out แล้ว
+    mix(out, name, sec, w = 1) {
+      if (w <= 0.001) return out; const c = C[name], x = (c.loop ? ((sec % c.sec) + c.sec) % c.sec : clamp(sec, 0, c.sec)) * c.fps, K = c.keys, n = c.F.length;
+      let lo = 0, hi = n - 2; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (K[m] <= x) lo = m; else hi = m - 1; }
+      const f = clamp((x - K[lo]) / (K[lo + 1] - K[lo]), 0, 1), A = c.F[lo], B = c.F[lo + 1];
+      for (let b = 0; b < N7; b += 7) {
+        let qx = A[b] + (B[b] - A[b]) * f, qy = A[b + 1] + (B[b + 1] - A[b + 1]) * f, qz = A[b + 2] + (B[b + 2] - A[b + 2]) * f, qw = A[b + 3] + (B[b + 3] - A[b + 3]) * f; const l = 1 / Math.hypot(qx, qy, qz, qw); qx *= l; qy *= l; qz *= l; qw *= l;
+        if (w < 1) { const g = out[b] * qx + out[b + 1] * qy + out[b + 2] * qz + out[b + 3] * qw < 0 ? -1 : 1; qx = out[b] + (qx * g - out[b]) * w; qy = out[b + 1] + (qy * g - out[b + 1]) * w; qz = out[b + 2] + (qz * g - out[b + 2]) * w; qw = out[b + 3] + (qw * g - out[b + 3]) * w; }
+        out[b] = qx; out[b + 1] = qy; out[b + 2] = qz; out[b + 3] = qw;
+        for (let e = 4; e < 7; e++) { const v = A[b + e] + (B[b + e] - A[b + e]) * f; out[b + e] = w < 1 ? out[b + e] + (v - out[b + e]) * w : v; }
+      }
+      return out;
+    },
+    // ท่าท้องถิ่น → เมทริกซ์รวม 90 ชิ้น (พิกัดโมเดล)
+    fk(P) {
+      for (let b = 0; b < NB; b++) {
+        const o = b * 7, x = P[o], y = P[o + 1], z = P[o + 2], w = P[o + 3], l = 2 / (x * x + y * y + z * z + w * w), M = par[b] < 0 ? G[b] : T1;
+        M[0] = 1 - l * (y * y + z * z); M[1] = l * (x * y - z * w); M[2] = l * (x * z + y * w); M[3] = P[o + 4];
+        M[4] = l * (x * y + z * w); M[5] = 1 - l * (x * x + z * z); M[6] = l * (y * z - x * w); M[7] = P[o + 5];
+        M[8] = l * (x * z - y * w); M[9] = l * (y * z + x * w); M[10] = 1 - l * (x * x + y * y); M[11] = P[o + 6];
+        if (par[b] >= 0) mmul(G[par[b]], M, G[b]);
+      }
+      return G;
+    },
+    // หมุนกระดูกกลุ่ม list รอบจุด J (บนเมทริกซ์รวม)
+    turn(list, ax, th, J) { if (Math.abs(th) < 1e-4) return; const R = mRot(ax, th, J); for (const b of list) { mmul(R, G[b], T1); G[b].set(T1); } },
+    at: b => [G[b][3], G[b][7], G[b][11]],
+    skin(b, sh) { const o = M34(); mmul(G[b], inv[b], o); o[3] += sh[0]; o[7] += sh[1]; o[11] += sh[2]; return o; },
+    fwd(b) { const m = G[b], v = inv[b]; return [m[0] * v[0] + m[1] * v[4] + m[2] * v[8], m[4] * v[0] + m[5] * v[4] + m[6] * v[8], m[8] * v[0] + m[9] * v[4] + m[10] * v[8]]; },
+    buf: () => new Float32Array(N7),
+  };
+})() : null;
+const DRG_NECK = Array.from({ length: 24 }, (_, k) => [...Array(k).keys(), 24, 25]), DRG_TAIL = Array.from({ length: 24 }, (_, k) => Array.from({ length: 24 - k }, (_, i) => k + i));
+const DRG_SH = [1.46, 0.05, 0];      // คลิปมีจุดกำเนิดที่โคนหัว: เลื่อนให้กลางลำตัว (กระดูกสันหลังข้อ 10) อยู่ที่ s.h เหมือนท่าเดิม
+const smo = (t, a, b) => { const q = clamp((t - a) / (b - a), 0, 1); return q * q * (3 - 2 * q); };
+if (DRGA) Object.assign(SPI.fire, {
+  // น้ำหนักท่าที่ต้องการ: จากเส้นเวลาของฉากมือเปล่า (ไม้ตายคฑากำหนดเองใน s.want)
+  wantC(s) {
+    if (s.want) return s.want;
+    const t = s.t || 0, K = this.TK; if (!s.ar) return { hover: s.pass && s.pass.hov ? 1 : 0, breath: s.br || 0, dive: s.pass && s.pass.dive ? 1 : 0 };
+    const go = smo(t, K.go, K.go + 0.45), cw = smo(t, K.warn - 0.05, K.warn + 0.35) * (1 - smo(t, K.go + 0.05, K.go + 0.55)), a = K.claw - 0.25;
+    return { hover: smo(t, K.out + 0.45, K.hov) * (1 - go), charge: smo(t, K.br0 - 0.85, K.br0 - 0.55) * (1 - smo(t, K.br0 - 0.05, K.br0 + 0.25)), ct: lerp1(0.15, 1.4, clamp((t - K.br0 + 0.85) / 1.1, 0, 1)),
+      breath: smo(t, K.br0 - 0.05, K.br0 + 0.25) * (1 - smo(t, K.br1, K.br1 + 0.4)), claw: cw, lt: t < a ? 0.47 * clamp((t - K.warn) / (a - K.warn), 0, 1) : t < K.claw ? 0.47 + 0.23 * ((t - a) / 0.25) ** 1.4 : 0.70 + (t - K.claw), go, entry: t < K.hov ? 1 : 0, lift: smo(t, K.claw - 0.3, K.claw - 0.05) * (1 - smo(t, K.go - 0.1, K.go + 0.3)) };
+  },
+  // สถานะต่อเนื่องระหว่างเฟรม: จังหวะปีก ความเร็ว การเลี้ยว (คิดตามเวลา ไม่ใช่จำนวนเฟรม)
+  stepC(s, W, KS) {
+    const t = s.t ?? S.time, h = s.h, f = s.B.f;
+    let c = s.an; if (!c) c = s.an = { t, h: xyz(h), f: xyz(f), v: V(0, 0, 0), yr: 0, ph: 0.06, dive: W.entry || W.dive ? 1 : 0, glide: 0, la: 0, lp: 0, P: DRGA.buf() };
+    const dt = Math.min(0.1, t - c.t); if (!(dt > 0.0005)) return c;
+    const k = a => 1 - Math.exp(-dt / a), raw = mul(sub(h, c.h), 1 / dt);
+    if (len(raw) < 60) c.v = lerp3(c.v, raw, k(0.12));
+    const vy = -c.v.y, sp = Math.hypot(c.v.x, c.v.z), r = s.B.r, turn = dot(sub(f, c.f), r) / dt; c.yr += (clamp(turn, -3, 3) - c.yr) * k(0.2);
+    const hv = W.hover || 0, dv = Math.max(W.dive || 0, clamp((-vy - 1.0) / 2.4, 0, 1) * (1 - hv)), gl = clamp((-vy - 0.25) / 1.1 + (sp - 7) / 6, 0, 1) * (1 - hv) * (vy > 0.4 ? 0 : 1);
+    c.dive += (dv - c.dive) * k(0.14); c.glide += (gl - c.glide) * k(0.22);
+    // ลากหางกับคอตามทางบิน (สปริงหน่วง)
+    const u = s.B.u, vu = dot(c.v, u) / (KS || 1);
+    c.lp += (clamp(vu * 0.05, -0.32, 0.32) - c.lp) * k(0.28); c.la += (clamp(c.yr * 0.28, -0.45, 0.45) - c.la) * k(0.28);
+    c.ph += dt * (0.78 + 0.22 * clamp(vy / 3, 0, 1) + 0.06 * hv + 0.16 * (W.go || 0) + 0.1 * (W.breath || 0)) * (s.hz || 1);
+    c.t = t; c.h = xyz(h); c.f = xyz(f);
+    return c;
+  },
+  rigC(s, R) {
+    const T = DRG.rest, BS = T.bs, KS = DGK * R.U * (s.foe ? 1.2 : 1), W = this.wantC(s), c = this.stepC(s, W, KS), P = c.P, ph = c.ph, t = s.t ?? S.time;
+    DRGA.mix(P, 'fly', ph * DRGA.sec('fly'));
+    DRGA.mix(P, 'glide', t, c.glide);
+    DRGA.mix(P, 'dive', 0.62 + 0.45 * smo(t % 2.4, 0, 1.2) * (1 - smo(t % 2.4, 1.2, 2.4)), c.dive * (1 - (W.hover || 0)));
+    DRGA.mix(P, 'hover', ph * DRGA.sec('hover'), W.hover || 0);
+    DRGA.mix(P, 'charge', W.ct || 0, W.charge || 0);
+    DRGA.mix(P, 'breath', ph, W.breath || 0);
+    DRGA.mix(P, 'claw', W.lt || 0, W.claw || 0);
+    DRGA.fk(P);
+    // หัวหันหาเป้า: คอช่วยตั้งแต่กลางคอ (ข้อ 1-8) แล้วหัวหมุนต่อ
+    const { f, u, r } = s.B, h = s.h, inM = p => { const x = p.x - h.x, y = p.y - h.y, z = p.z - h.z; return [(x * f.x + y * f.y + z * f.z) / KS - DRG_SH[0], (x * u.x + y * u.y + z * u.z) / KS - DRG_SH[1], (x * r.x + y * r.y + z * r.z) / KS - DRG_SH[2]]; };
+    const roar = s.roarT > 0 ? Math.min(1, s.roarT * 4) * Math.min(1, (0.75 - s.roarT) * 8 + 0.2) : 0, br = s.br || 0, lk = s.look ? (s.lookK || 0) * (1 - 0.5 * (W.claw || 0)) : 0;
+    if (lk > 0.001) {
+      const L_ = inM(s.look);
+      const aim = () => { const a = DRGA.fwd(24), d = a3.n(a3.sub(L_, DRGA.at(24))), x = a3.x(a3.n(a), d), l = Math.hypot(...x); return [l > 1e-5 ? [x[0] / l, x[1] / l, x[2] / l] : [0, 1, 0], Math.min(1.25, Math.acos(clamp(a3.dot(a3.n(a), d), -1, 1)))]; };
+      { const [ax, an] = aim(); for (let k = 8; k >= 1; k--) DRGA.turn(DRG_NECK[k], ax, an * lk * 0.6 / 8, DRGA.at(k)); }
+      { const [ax, an] = aim(); DRGA.turn(DRG_NECK[0], ax, an * lk * 0.82, DRGA.at(24)); }
+    }
+    DRGA.turn(DRG_NECK[0], [0, 0, 1], 0.14 * roar + 0.05 * br, DRGA.at(24));
+    if (W.lift) for (let k = 8; k >= 1; k--) DRGA.turn(DRG_NECK[k], [0, 0, 1], 0.7 * W.lift / 8, DRGA.at(k));      // ตะปบ: ชูคอขึ้น หัวไม่จมพื้น
+    if (roar > 0) DRGA.turn(DRG_NECK[0], [0, 1, 0], 0.09 * roar * Math.sin(t * 13), DRGA.at(24));
+    // หางลากตามทาง · ตอนลอยตัวยกหางขึ้นไม่ให้จมพื้น
+    const hv = W.hover || 0; for (let k = 12; k < 22; k++) { const J = DRGA.at(k); DRGA.turn(DRG_TAIL[k], [0, 0, 1], (c.lp - 0.2 * hv) / 10, J); DRGA.turn(DRG_TAIL[k], [0, 1, 0], c.la / 10, J); }
+    // เอียงตัว: ลอยตัวเชิดอกขึ้น · เลี้ยวเอียงปีก (ฉากในสนามเอียงมาใน s.B แล้ว)
+    const tilt = 0.14 * hv + (s.tilt || 0), bank = s.ar ? 0 : clamp(c.yr * 0.25, -0.5, 0.5), J0 = DRGA.at(10);
+    if (tilt) DRGA.turn(DRG_TAIL[0].concat(Array.from({ length: 66 }, (_, i) => 24 + i)), [0, 0, 1], tilt, J0);
+    if (bank) DRGA.turn(DRG_TAIL[0].concat(Array.from({ length: 66 }, (_, i) => 24 + i)), [1, 0, 0], bank, J0);
+    const B = new Array(90); for (let i = 0; i < 90; i++) B[i] = DRGA.skin(i, DRG_SH);
+    // ปาก: มุมอ้าจากคลิป แล้วอ้าเพิ่มตอนคำราม พ่นไฟ
+    const Hj = [T.hinge[0] * T.HS * T.HX, T.hinge[1] * T.HS + T.HY, 0], H0 = B[24], J1 = B[25];
+    const r10 = H0[1] * J1[0] + H0[5] * J1[4] + H0[9] * J1[8], r00 = H0[0] * J1[0] + H0[4] * J1[4] + H0[8] * J1[8], jo = Math.max(-Math.atan2(r10, r00), br * 0.68 * (0.95 + 0.05 * Math.sin(t * 23)), roar * 0.66, 0.08 * (s.rais || 0));
+    B[25] = mmul(B[24], mRot([0, 0, 1], -jo, Hj));
+    // จุดต่างๆ ที่เอฟเฟกต์ใช้
+    const L = p => V(h.x + (f.x * p[0] + u.x * p[1] + r.x * p[2]) * KS, h.y + (f.y * p[0] + u.y * p[1] + r.y * p[2]) * KS, h.z + (f.z * p[0] + u.z * p[1] + r.z * p[2]) * KS);
+    const n = BS.length, seg = x => { let i = 0; while (i < n - 2 && x > BS[i + 1]) i++; return [i, clamp((x - BS[i]) / (BS[i + 1] - BS[i]), 0, 1)]; }, Q = BS.map((x, i) => mpt(B[i], [-x, 0, 0])), pS = x => { const [i, k] = seg(x); return a3.mix(Q[i], Q[i + 1], k); }, spm = (x, p) => { const [i, k] = seg(x); return a3.mix(mpt(B[i], p), mpt(B[i + 1], p), k); };
+    R.wings = []; R.legs = []; const W0 = T.wing;
+    for (const sd of [1, -1]) {
+      const off = sd > 0 ? 0 : 32, sw = p => sd > 0 ? p : [p[0], p[1], -p[2]], tips = [0, 1, 2, 3].map(q => L(mpt(B[41 + q * 4 + off], sw(T.tip[q]))));
+      R.wings.push({ sd, S: L(mpt(B[36 + off], sw(W0[0]))), E: L(mpt(B[37 + off], sw(W0[1]))), Wr: L(mpt(B[38 + off], sw(W0[2]))), T: tips, C: tips.slice(), Bf: L(spm(2.12, sw(T.bf))), Mf: L(spm(1.6, [-1.6, 0.05, 0.18 * sd])) });
+      const leg = (rs, b) => [0, 1, 2, 3].map(k => mpt(B[b + k + off], sw(rs[k]))), c1 = leg(T.fore, 26), c2 = leg(T.hind, 31);
+      R.legs.push({ sd, fore: c1.map(L), hind: c2.map(L), toe: L(a3.add(c1[3], [0.08, -0.03, 0])) });
+    }
+    R.B5 = B; const SX = [0, 0.25, 0.6, 1.0, 1.4, 1.8, 2.15, 2.6, 3.15, 3.8, 4.45]; R.C = SX.map(x => L(pS(x))); R.spade = [R.C[9], R.C[9], R.C[10], R.C[9]];
+    const Hc = [T.HS * T.HX, T.HS, T.HS * T.HZ]; R.Hp = (a, b, z) => L(mpt(B[24], [a * Hc[0], b * Hc[1] + T.HY, z * Hc[2]])); { const q = jo * 0.5, mo = d => R.Hp(T.hinge[0] + d * Math.cos(q) / T.HX, T.hinge[1] - d * Math.sin(q), 0); R.mouth = mo(0.40); R.mdir = norm(sub(mo(0.9), mo(0.3))); }
+    R.hb = R.C[0]; R.chest = L(spm(1.3, [-1.3, -0.16, 0])); R.eyes = [1, -1].map(z => R.Hp(T.eye[0] * 1.02, T.eye[1], T.eye[2] * 1.08 * z)); R.jo = jo; R.KS = KS; R.dp = L;
+    s.fp = ph * TAU + Math.PI / 2;      // พังผืดปีกพลิ้วตามจังหวะคลิป
+  },
+});
 // ไฟ: มังกรเพลิง 3 มิติ — เกล็ดคมทีละแผ่น (ดำแดง → แดงเพลิง → ทองที่ท้อง) มีลาวาเรืองตามร่องเกล็ด เขาโค้ง ฟัน กรงเล็บ ปีกผืนใหญ่มีเส้นเลือดไฟ
 // วัสดุ 'cloth': 0.13 = เกล็ด (โคนเรืองไฟ ปลายทอง) · 0.08 = พังผืดปีก · 0.03 = หนังเรียบ
 const bez3 = (a, c, b, u) => add(add(mul(a, (1 - u) * (1 - u)), mul(c, 2 * u * (1 - u))), mul(b, u * u));
@@ -9630,7 +9788,7 @@ Object.assign(SPI.fire, {
   arPose(s, dt = 0.016) {
     const t = s.t, K = this.TK, sm = (a, b) => { const q = clamp((t - a) / (b - a), 0, 1); return q * q * (3 - 2 * q); }, A = sm(K.out, K.hov), up = sm(K.warn, K.warn + 0.6), dv = Math.pow(clamp((t - K.claw + 0.4) / 0.4, 0, 1), 1.9), X = clamp((t - K.go) / (K.fly - K.go), 0, 1), U = s.U, ct = t - K.claw, sq = ct > 0 ? Math.exp(-ct * 7) * Math.cos(ct * 15) : 0;
     const P0 = this.stand(s), M = V((s.gate.x + P0.x) / 2 + s.off.x * 1.5, P0.y - 0.4, (s.gate.z + P0.z) / 2 + s.off.z * 1.5), to = norm(V(s.tgt.x - P0.x, 0, s.tgt.z - P0.z)); let p = bez3(s.gate, M, P0, A);
-    p = V(p.x, p.y + 0.1 * Math.sin(s.fp) * (1 - dv), p.z); p = add(p, add(mul(to, -(s.foe ? 1.05 : 0.5) * U * up), V(0, -((s.foe || AR.fp ? 0.12 : 0.42) * up + 0.22 * sm(K.claw - 0.55, K.claw - 0.25)) * U, 0)));       // ชูตัวขึ้นสูง เงื้อกรงเล็บสองข้าง
+    p = V(p.x, p.y + (s.an ? 0 : 0.1) * Math.sin(s.fp) * (1 - dv), p.z); p = add(p, add(mul(to, -(s.foe ? 1.05 : 0.5) * U * up), V(0, -((s.foe || AR.fp ? 0.12 : 0.42) * up + 0.22 * sm(K.claw - 0.55, K.claw - 0.25)) * U, 0)));       // ชูตัวขึ้นสูง เงื้อกรงเล็บสองข้าง
     const ck = V(s.tgt.x - to.x * 0.66 * U, s.tgt.y - 0.3 * U, s.tgt.z - to.z * 0.66 * U); s.h = lerp3(p, ck, dv); s.h.y += 0.07 * U * sq; const lf = X > 0 ? 1 - sm(K.go, K.go + 0.3) : 1; if (X > 0) { const k = X * X * 0.75 + X * 0.25; s.h = V(s.h.x + to.x * 15 * k, s.h.y - 6.5 * Math.sin(X * Math.PI / 2) ** 1.2 - (s.foe ? (fpIn(s) ? 2.3 : 1.4) * ease3(clamp(X / 0.36, 0, 1)) : 0), s.h.z + to.z * 15 * k); }      /* บินข้ามหัวเรา: เชิดสูงกว่าเดิม ไม่ทะลุกล้อง */
     s.sc = 0.25 + 0.75 * sm(K.out, K.out + 0.5); const lv = sm(K.go + 0.02, K.go + 0.55), T1 = bez3(s.gate, M, P0, Math.min(1, A + 0.03)), vd = A < 0.97 ? norm(add(sub(T1, bez3(s.gate, M, P0, A)), mul(to, 0.001))) : to, turn = sm(K.hov - 0.45, K.hov), fl = norm(add(mul(vd, 1 - turn), mul(to, turn + 0.001)));
     const dk = turn * (1 - lv), rl = 0.35 * Math.sin(A * Math.PI) * (1 - turn) + 0.05 * Math.sin(t * 1.7) * (1 - dv) + (s.off.x * s.Xd.x + s.off.z * s.Xd.z > 0 ? -1 : 1) * 1.15 * Math.sin(Math.PI * Math.min(1, X * 1.25)) ** 1.3, pt2 = 0.1 * Math.sin(t * 1.1) * dk + 0.3 * up * (1 - dv) - (0.42 + 0.07 * sq) * dv * (1 - lv) + 0.34 * lv, f0 = norm(add(fl, V(0, -Math.tan(clamp(pt2, -0.9, 0.9)), 0))), sd = norm(cross(V(0, -1, 0), f0)), u1 = norm(cross(f0, sd)), uu = dot(u1, V(0, -1, 0)) > 0 ? u1 : mul(u1, -1), u = norm(add(mul(uu, Math.cos(rl)), mul(sd, Math.sin(rl))));
@@ -9744,6 +9902,7 @@ const DGA = { fly: [[0, -4], [0.25, 6], [0.51, 20], [0.77, 25], [1.04, 16], [1.3
 const DGL = { ff: [-158, -22, -30, -52, 0.30], fh: [-112, -34, -52, -74, 0.42], fs: [-34, -30, -34, -30, 0.26], fu: [6, 62, 44, -18, 0.86], fg: [-46, -66, -52, -6, 0.42], hf: [-146, -172, -166, -156, 0.26], hh: [-62, -128, -84, -52, 0.36], hg: [-28, -128, -76, -8, 0.40] };
 Object.assign(SPI.fire, {
   rig5(s, R) {
+    if (DRGA && DRGA.ready()) return this.rigC(s, R);
     const T = DRG.rest, BS = T.bs, n = BS.length, U = R.U, KS = DGK * U * (s.foe ? 1.2 : 1), t = S.time, ph = s.fp, lw = s.ar && fpIn(s) ? 1 : 0, hv = s.ar ? s.B.dk * (1 - 0.42 * lw) : s.B.dk * 0.35, br = s.br || 0, stk = s.strk || 0, rs = s.rais || 0, pl = s.plnt || 0, P = s.pass || {}, dive = !!P.dive && !s.ar, fy = 1 - hv, sn = Math.sin, cs = Math.cos, mx = (a, b, k) => a + (b - a) * k, D2 = Math.PI / 180;
     const { f, u, r } = s.B, h = s.h, bob = -0.055 * sn(ph), inv = p => { const x = p.x - h.x, y = p.y - h.y, z = p.z - h.z; return [(x * f.x + y * f.y + z * f.z) / KS, (x * u.x + y * u.y + z * u.z) / KS, (x * r.x + y * r.y + z * r.z) / KS]; };
     const roar = s.roarT > 0 ? Math.min(1, s.roarT * 4) * Math.min(1, (0.75 - s.roarT) * 8 + 0.2) : 0;
@@ -20404,6 +20563,342 @@ const UB_FIRE = { n: 'Crimson Sun', g: '2hi', p: 'ho', cd: 10, lk: 2.5, h: [[0, 
       if (dv < 0.3) { R3.spr(up3(G, 1.4 * K), 6.5 * K * (0.5 + 2 * dv), 4, [255, 240, 200], 1 - dv / 0.3, s.sd); } R3.light(up3(G, 1.8 * K), [255, 140, 50], 6.5 * f, 8 * K);
     }
   } } };
+// GRD: สัตว์ผู้พิทักษ์แบบมีกระดูก (ไฟล์ GRD1) — เอนจินกลางใช้ได้ทุกตัว (ตัวแรก: ลีไวอาธาน)
+// ไฟล์: <ชื่อ>_h.bin / _l.bin (รูปทรง) · _a.bin (ท่า) บีบ gzip ไว้ · ภาพ _c _n _g(.webp) (_s = มือถือ/ประสิทธิภาพ)
+// GRD.load(ชื่อ) เบื้องหลัง · GRD.ready(ชื่อ) · GRD.pose(ชื่อ, [{clip, t, w}], {extras, aim}) · GRD.put(ชื่อ, {pose, pos, fwd, up, scale, ...}) ทุกเฟรมที่จะวาด · GRD.bone(ชื่อ, กระดูก)
+// ยังไม่พร้อม/โหลดไม่ได้ = ผู้เรียกวาดแบบเดิมของตัวเอง · เพิ่มตัวใหม่ = เติมรายการใน CFG (ธาตุ สีขอบแสง กระดูกคอ หัว)
+const GRD = R3.ok ? (() => {
+  const gl = R3.gl, MAXB = 128, UBP = 1;
+  // el = ธาตุที่ใช้ (อยู่ในสนาม = โหลดไว้) · rim = สีแสงขอบ/สลาย · neck = กระดูกคอจากโคนไปหาหัว (หันมองเป้า) · head = กระดูกหัว · axis = แกนหน้าจมูกของกระดูกหัว
+  const CFG_ = { leviathan: { el: 2, rim: [0.22, 0.72, 1.0], wet: 0.8, neck: [7, 6, 5, 4, 3, 2, 1, 0].map(i => 'spine0' + i), head: 'head', axis: 1,
+    lk: [0.50, 0.72, 0.30, 0.40], edge: 0.42, emit: 0.34, sat: 1.18, belly: [0.48, 0.62, 0.86], tint: [0.90, 0.84, 1.06] } };      // lk = แรง แดด แสงฟ้า ไฟรอบตัว สะท้อนฟ้า · belly = ย้อมส่วนสีอ่อนอมฟ้า (ท้อง)
+  const VH = `#version 300 es
+precision highp float; precision highp int;
+layout(std140) uniform Gb { vec4 B[${MAXB * 3}]; };
+layout(location=0) in vec4 aP; layout(location=1) in vec4 aN; layout(location=2) in vec4 aT; layout(location=3) in vec2 aUV; layout(location=4) in uvec4 aB; layout(location=5) in vec4 aW;
+uniform vec3 uPS, uPO; uniform vec4 uM0, uM1, uM2, uClip; vec4 X, Y, Z; out float vH; out vec3 vR;
+vec3 skin(){ ivec4 i = ivec4(aB)*3; X = B[i.x]*aW.x + B[i.y]*aW.y + B[i.z]*aW.z + B[i.w]*aW.w; Y = B[i.x+1]*aW.x + B[i.y+1]*aW.y + B[i.z+1]*aW.z + B[i.w+1]*aW.w; Z = B[i.x+2]*aW.x + B[i.y+2]*aW.y + B[i.z+2]*aW.z + B[i.w+2]*aW.w;
+  vR = aP.xyz*uPS + uPO; vec4 h = vec4(vR, 1.0), p = vec4(dot(X, h), dot(Y, h), dot(Z, h), 1.0); vec3 w = vec3(dot(uM0, p), dot(uM1, p), dot(uM2, p)); vH = dot(uClip.xyz, w) + uClip.w; return w; }
+`;
+  const VS = VH + `uniform mat3 uV; uniform vec4 uProj; uniform vec2 uDep, uUS, uUO; out vec3 vW, vN, vT, vB; out vec2 vT0;
+vec3 dir(vec3 d){ vec3 m = vec3(dot(X.xyz, d), dot(Y.xyz, d), dot(Z.xyz, d)); return m; }
+vec3 cam(vec3 d){ return vec3(dot(uM0.xyz, d), dot(uM1.xyz, d), dot(uM2.xyz, d)); }
+void main(){ vW = skin(); vec3 n = dir(aN.xyz), t = dir(aT.xyz); vN = cam(n); vT = cam(t); vB = cam(cross(n, t)*aP.w); vT0 = aUV*uUS + uUO;
+  vec3 v_ = uV*vW; gl_Position = vec4(v_.x*uProj.x + uProj.z*v_.z, -v_.y*uProj.y - uProj.w*v_.z, v_.z*uDep.x + uDep.y, v_.z); }`;
+  const VSH = VH + 'uniform vec4 uSm[3]; void main(){ vec4 s = vec4(skin(), 1.0); gl_Position = vec4(dot(uSm[0], s)*2.0 - 1.0, dot(uSm[1], s)*2.0 - 1.0, clamp(dot(uSm[2], s)*2.0 - 1.0, -1.0, 1.0), 1.0); }';
+  const NOISE = `float h3(vec3 p){ p = fract(p*vec3(0.1031, 0.1130, 0.1370)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y)*p.z); }
+float vn(vec3 p){ vec3 i = floor(p), f = p - i; f = f*f*(3.0 - 2.0*f); return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
+`;
+  const FSH = '#version 300 es\nprecision highp float; in float vH; in vec3 vR; uniform float uDis;\n' + NOISE + 'void main(){ if (vH < 0.0) discard; if (uDis > 0.001 && 0.65*vn(vR*1.7) + 0.35*vn(vR*5.3) < uDis*1.15 - 0.08) discard; }';
+  // แสงชุดเดียวกับมังกรเพลิง (DRG): ดวงอาทิตย์ + เงาฉาก + เงาตัว + แสงฟ้า + ไฟรอบตัว แล้วปรับโทนเหมือนกัน · เพิ่มเกล็ดเปียก แสงขอบสีธาตุ ฟองตรงแนวน้ำ
+  const FS = `#version 300 es
+precision highp float; precision highp sampler2D; precision highp sampler2DShadow;
+in vec3 vW, vN, vT, vB, vR; in vec2 vT0; in float vH; out vec4 o;
+uniform sampler2D uC, uNm, uG; uniform sampler2DShadow uSw, uSc; uniform vec4 uSm[3], uSn[3]; uniform vec2 uSq; uniform vec3 uL, uAmb, uKc; uniform float uEv, uRf, uTm; uniform int uNL; uniform vec4 uLP[4]; uniform vec3 uLC[4];
+uniform vec3 uRim, uTint; uniform vec4 uFx; uniform float uDis, uEm, uAl, uSelf, uFoam, uSat; uniform vec4 uLk; uniform vec3 uBe;      // uFx = แรงเรืองเสริม ความจาง เปียก แสงขอบ
+` + NOISE + `vec3 lin(vec3 c){ return c*c*(0.35 + 0.65*c); }
+void main(){
+  if (vH < 0.0) discard;
+  float nf = smoothstep(0.14, 0.34, 1.0/gl_FragCoord.w)*uFx.y; if (nf < 0.999 && nf < fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;
+  vec3 em = vec3(0.0);
+  if (uDis > 0.001) { float n = 0.65*vn(vR*1.7) + 0.35*vn(vR*5.3), k = uDis*1.15 - 0.08; if (n < k) discard; em += uRim*2.6*(1.0 - smoothstep(k, k + 0.11, n)); }
+  vec4 A = texture(uC, vT0); vec4 T = texture(uNm, vT0); vec3 V = normalize(-vW); vec2 ab = T.xy*2.0 - 1.0;
+  vec3 n = normalize(vT*ab.x + vB*ab.y + normalize(vN)*sqrt(max(1.0 - dot(ab, ab), 0.02))); if (!gl_FrontFacing) n = -n; float nv = dot(n, V); if (nv < 0.04) n = normalize(n + V*(0.04 - nv)); nv = max(dot(n, V), 0.04);
+  vec3 c = A.rgb*A.rgb*uTint; c *= mix(vec3(1.0), uBe, smoothstep(0.10, 0.42, c.r)*step(c.r, c.b*0.92)); float wet = uFx.z, ro = clamp(T.z, 0.10, 0.95)*(1.0 - 0.45*wet);
+  float night = 1.0 - smoothstep(0.30, 0.75, dot(uKc, vec3(0.333))); em += c*texture(uG, vT0).r*uEm*(1.0 + uFx.x)*(1.0 + 0.8*night);
+  float SD = 1.0; if (uSq.x > 0.5) { vec4 q = vec4(vW, 1.0); vec3 h = vec3(dot(uSm[0], q), dot(uSm[1], q), dot(uSm[2], q) - 0.0006); if (all(lessThan(abs(h.xy - 0.5), vec2(0.495)))) SD = mix(1.0, 0.5*(texture(uSw, h) + texture(uSw, h + vec3(0.0005, 0.0004, 0.0))), uSq.y); }
+  if (uSelf > 0.5) { vec4 q = vec4(vW + n*0.09, 1.0); vec3 h = vec3(dot(uSn[0], q), dot(uSn[1], q), dot(uSn[2], q) - 0.0026); if (all(lessThan(abs(h.xy - 0.5), vec2(0.495)))) SD *= 0.3 + 0.7*0.25*(texture(uSc, h + vec3(0.0007, 0.0003, 0.0)) + texture(uSc, h + vec3(-0.0003, 0.0007, 0.0)) + texture(uSc, h - vec3(0.0007, 0.0003, 0.0)) + texture(uSc, h - vec3(-0.0003, 0.0007, 0.0))); }
+  vec3 K = vec3(2.15, 1.98, 1.78)*lin(uKc)*SD*uLk.x, M = lin(uAmb)*vec3(1.22, 1.22, 1.22)*uLk.y; float nl = max(dot(n, uL), 0.0), up = 0.5 - 0.5*n.y; vec3 am = mix(M*vec3(0.55, 0.52, 0.50), M, up);
+  vec3 D = am + K*nl, S = vec3(0.0); float ex = clamp(2.0/(ro*ro*ro*ro) - 2.0, 6.0, 220.0), sn = (ex + 8.0)/60.0; { vec3 H = normalize(uL + V); S += K*pow(max(dot(n, H), 0.0), ex)*sn*0.13*nl; }
+  { vec3 L2 = normalize(vec3(-uL.x, -0.25, -uL.z)); D += uRim*max(dot(n, L2), 0.0)*0.30; }
+  for (int i = 0; i < 4; i++) { if (i >= uNL) break; vec3 q = uLP[i].xyz - vW; float d = max(length(q), 1e-4), at = 1.0/(1.0 + d*d/(uLP[i].w*uLP[i].w)); q /= d; vec3 C = uLC[i]*(0.45 + 0.55*uLC[i]/max(max(uLC[i].x, uLC[i].y), max(uLC[i].z, 1e-3)))*at*1.1*uLk.z; float l = dot(n, q); D += C*max(l, 0.0); vec3 H = normalize(q + V); S += C*pow(max(dot(n, H), 0.0), ex)*sn*0.10*max(l, 0.0); }
+  float fr = 1.0 - nv; fr *= fr; float f4 = fr*fr; vec3 R = reflect(-V, n), E = mix(vec3(0.07, 0.09, 0.11), vec3(0.50, 0.62, 0.78)*(0.35 + 0.65*uEv), smoothstep(-0.35, 0.75, -R.y));
+  vec3 C = c*D + E*(0.18 + M*1.6)*(0.05 + 0.55*f4 + 0.16*wet*(0.3 + 0.7*fr))*(1.0 - 0.6*ro)*uRf*uLk.w + S*(0.6 + 0.6*wet) + em; C += uRim*(fr*0.30 + f4*0.55)*uFx.w*(0.45 + 0.55*up);
+  // ฟองคลื่นเกาะตัวตรงแนวน้ำ
+  if (uFoam > 0.001 && vH < 0.75) { float n = vn(vec3(vW.x*5.0, vW.z*5.0, uTm*2.2) + vec3(vH*6.0, 0.0, 0.0)), k = smoothstep(0.0, 0.55, 0.62 - vH + (n - 0.5)*0.55)*uFoam; C = mix(C, (M*1.4 + K*0.45 + vec3(0.10, 0.22, 0.30)), min(k, 0.93)); }
+  C = max(mix(vec3(dot(C, vec3(0.25, 0.60, 0.15))), C, uSat), 0.0);
+  vec3 q = C*(1.0 + 0.16*C)/(1.0 + 0.85*C)*1.18; o = vec4((pow(q, vec3(0.4545)) + max(em - 0.9, 0.0)*0.28)*uAl, uAl); }`;
+  const G_ = {};                 // สถานะรายตัว
+  const Q = []; let P = null, PS = null, ub = [], ubN = 0, last = 0, seen = 0;
+  const gz = async b => { if (!window.DecompressionStream) throw new Error('no DecompressionStream'); return new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); };
+  const parse = buf => { const d = new DataView(buf); if (d.getUint32(0, true) !== 0x31445247) throw new Error('not GRD1'); const n = d.getUint32(4, true); return { h: JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), buf, base: 8 + n }; };
+  const inv34 = m => { const [a, b, c, x, d, e, f, y, g, h, i, z] = m, A = e * i - f * h, B = f * g - d * i, C = d * h - e * g, det = a * A + b * B + c * C; const R = [A / det, (c * h - b * i) / det, (b * f - c * e) / det, B / det, (a * i - c * g) / det, (c * d - a * f) / det, C / det, (b * g - a * h) / det, (a * e - b * d) / det]; const o = []; for (let k = 0; k < 3; k++) o.push(R[k * 3], R[k * 3 + 1], R[k * 3 + 2], -(R[k * 3] * x + R[k * 3 + 1] * y + R[k * 3 + 2] * z)); return o; };
+  const mulTo = (R, r, A, a, B, b) => { for (let i = 0; i < 3; i++) { const a0 = A[a + i * 4], a1 = A[a + i * 4 + 1], a2 = A[a + i * 4 + 2], a3 = A[a + i * 4 + 3]; for (let j = 0; j < 4; j++) R[r + i * 4 + j] = a0 * B[b + j] + a1 * B[b + 4 + j] + a2 * B[b + 8 + j] + (j === 3 ? a3 : 0); } };
+  // ท่าทั้งหมดแตกเป็นตารางตัวเลขครั้งเดียว (หาคีย์ด้วยเลขจังหวะ ห่างกัน 1 หรือ 2)
+  function decode(A, name) {
+    const h = A.h, nb = h.bones.length; if (nb > MAXB) throw new Error('too many bones');
+    const clips = {};
+    for (const c of h.clips) { let o = A.base + c.offset; const take = (T, n) => { const r = new T(A.buf, o, n); o += r.byteLength + (-r.byteLength & 3); return r; };
+      const rs = new Set(c.rot), still = take(Int16Array, (nb - c.rot.length) * 4), q = take(Int16Array, c.frames * c.rot.length * 4), ts = take(Float32Array, c.trs.length * 3), tn = take(Float32Array, c.frames * c.trn.length * 3), Qf = new Float32Array(c.frames * nb * 4), Tf = new Float32Array(c.frames * nb * 3);
+      for (let k = 0; k < c.frames; k++) { let s = 0; for (let b = 0; b < nb; b++) { if (!rs.has(b)) { for (let e = 0; e < 4; e++) Qf[(k * nb + b) * 4 + e] = still[s * 4 + e] / 32767; s++; } Tf.set(h.t0[b], (k * nb + b) * 3); }
+        c.rot.forEach((b, j) => { for (let e = 0; e < 4; e++) Qf[(k * nb + b) * 4 + e] = q[(k * c.rot.length + j) * 4 + e] / 32767; });
+        c.trs.forEach((b, j) => Tf.set(ts.subarray(j * 3, j * 3 + 3), (k * nb + b) * 3)); c.trn.forEach((b, j) => Tf.set(tn.subarray((k * c.trn.length + j) * 3, (k * c.trn.length + j) * 3 + 3), (k * nb + b) * 3)); }
+      clips[c.name] = { sec: c.seconds, fps: c.fps, loop: c.loop, n: c.frames, keys: c.keys, Q: Qf, T: Tf }; }
+    const cfg = CFG_[name], ix = {}; h.bones.forEach((b, i) => ix[b] = i);
+    const rest = h.rest.map(r => Float32Array.from(r)), inv = h.rest.map(r => Float32Array.from(inv34(r)));
+    // หันคอ: กระดูกไหนขยับตามข้อคอแต่ละข้อ (ฝั่งหัว) — เดินตามต้นไม้กระดูกจากแต่ละชิ้นไปหาหัว เจอข้อคอข้อแรกข้อไหน
+    const par = h.parents, neck = cfg.neck.map(n => ix[n]), head = ix[cfg.head], up = b => { const a = []; while (b >= 0) { a.push(b); b = par[b]; } return a; }, hp = up(head);
+    const attach = new Int16Array(nb); for (let x = 0; x < nb; x++) { const xp = up(x); let path; const l = xp.findIndex(b => hp.includes(b)); path = xp.slice(0, l + 1).concat(hp.slice(0, hp.indexOf(xp[l])).reverse()); let a = -1; for (const b of path) { const j = neck.indexOf(b); if (j >= 0) { a = j === 0 && x !== b ? -1 : j; break; } if (b === head) { a = neck.length; break; } } attach[x] = a; }
+    const distal = neck.map((_, i) => { const L = []; for (let x = 0; x < nb; x++) if (attach[x] >= i) L.push(x); return L; });
+    // กระดูกสันหลัง (+หัว) สำหรับเลื้อยตามเส้นทาง: anchor = กระดูกสันที่แต่ละชิ้นเกาะอยู่ · sx = ระยะจากหัวตามลำตัวในท่าพัก (ท่าพักเหยียดตรงตามแกน -x)
+    const isSp = b => b === head || /^spine\d+$/.test(h.bones[b]), anchor = h.bones.map((_, x) => { let b = x; while (b >= 0 && !isSp(b)) b = par[b]; return b < 0 ? head : b; }), sx = rest.map(r => -r[3]);
+    return { nb, par, clips, ix, rest, inv, neck, distal, head, axis: cfg.axis, anchor, sx, spine: anchor.filter((a, i) => a === i) };
+  }
+  const mkPose = nb => ({ q: new Float32Array(nb * 4), t: new Float32Array(nb * 3), G: new Float32Array(nb * 12), S: new Float32Array(MAXB * 12), L: new Float32Array(12) });
+  function pose(name, layers, o = {}) {
+    const g = G_[name]; if (!g || !g.A) return null; const A = g.A, nb = A.nb; if (!g.pool) g.pool = []; const p = g.pool[g.pi = ((g.pi | 0) + 1) % 4] || (g.pool[g.pi] = mkPose(nb)), q = p.q, t = p.t; q.fill(0); t.fill(0); let wsum = 0;
+    for (const l of layers) {
+      const c = A.clips[l.clip], w = l.w === undefined ? 1 : l.w; if (!c || !(w > 0.001)) continue; let s = Math.max(0, l.t); if (c.loop) s %= c.sec; const x = Math.min(s * c.fps, c.keys[c.n - 1]); let k = 0; while (k < c.n - 2 && c.keys[k + 1] <= x) k++; const f = clamp((x - c.keys[k]) / (c.keys[k + 1] - c.keys[k]), 0, 1), a = k * nb * 4, d = nb * 4, a3 = k * nb * 3, d3 = nb * 3;
+      for (let b = 0; b < nb; b++) { const i = a + b * 4, x0 = c.Q[i] * (1 - f) + c.Q[i + d] * f, y0 = c.Q[i + 1] * (1 - f) + c.Q[i + d + 1] * f, z0 = c.Q[i + 2] * (1 - f) + c.Q[i + d + 2] * f, w0 = c.Q[i + 3] * (1 - f) + c.Q[i + d + 3] * f, j = b * 4, sg = q[j] * x0 + q[j + 1] * y0 + q[j + 2] * z0 + q[j + 3] * w0 < 0 ? -w : w; q[j] += x0 * sg; q[j + 1] += y0 * sg; q[j + 2] += z0 * sg; q[j + 3] += w0 * sg; }
+      for (let e = 0; e < d3; e++) t[e] += w * (c.T[a3 + e] * (1 - f) + c.T[a3 + e + d3] * f); wsum += w;
+    }
+    if (!wsum) return null; for (let e = 0; e < nb * 3; e++) t[e] /= wsum;
+    for (let b = 0; b < nb; b++) { const j = b * 4, l = Math.hypot(q[j], q[j + 1], q[j + 2], q[j + 3]) || 1; q[j] /= l; q[j + 1] /= l; q[j + 2] /= l; q[j + 3] /= l; }
+    for (const e of o.extras || []) { const b = typeof e.bone === 'number' ? e.bone : A.ix[e.bone]; if (b === undefined) continue; const j = b * 4, ax = q[j], ay = q[j + 1], az = q[j + 2], aw = q[j + 3], [bx, by, bz, bw] = e.q; q[j] = aw * bx + ax * bw + ay * bz - az * by; q[j + 1] = aw * by - ax * bz + ay * bw + az * bx; q[j + 2] = aw * bz + ax * by - ay * bx + az * bw; q[j + 3] = aw * bw - ax * bx - ay * by - az * bz; }
+    const L = p.L, G = p.G;
+    for (let b = 0; b < nb; b++) { const j = b * 4, x = q[j], y = q[j + 1], z = q[j + 2], w = q[j + 3]; L[0] = 1 - 2 * (y * y + z * z); L[1] = 2 * (x * y - z * w); L[2] = 2 * (x * z + y * w); L[3] = t[b * 3]; L[4] = 2 * (x * y + z * w); L[5] = 1 - 2 * (x * x + z * z); L[6] = 2 * (y * z - x * w); L[7] = t[b * 3 + 1]; L[8] = 2 * (x * z - y * w); L[9] = 2 * (y * z + x * w); L[10] = 1 - 2 * (x * x + y * y); L[11] = t[b * 3 + 2]; if (A.par[b] < 0) G.set(L, b * 12); else mulTo(G, b * 12, G, A.par[b] * 12, L, 0); }
+    if (o.aim && o.aim.w > 0.001) aim(A, G, o.aim);
+    if (o.path && o.path.w > 0.001) follow(A, p, o.path);
+    for (let b = 0; b < nb; b++) mulTo(p.S, b * 12, G, b * 12, A.inv[b], 0);
+    return p;
+  }
+  // เลื้อยตามเส้นทาง (พิกัดโมเดล): path = { w: 0..1 ผสมกับท่าเดิม, d: ระยะของหัวบนเส้นทาง, at(s) → [จุด, ทิศไปข้างหน้า, ทิศหลัง] }
+  // กระดูกสันแต่ละข้อวางที่ระยะ d - (ระยะจากหัว) · ครีบ ขากรรไกร หนวด คงท่าสัมพัทธ์กับข้อที่เกาะ
+  function follow(A, p, path) {
+    const G = p.G, nb = A.nb, N = p.N || (p.N = new Float32Array(nb * 12)), w = Math.min(1, path.w), T = p.T || (p.T = new Float32Array(12)), R = p.R || (p.R = new Float32Array(12));
+    for (const a of A.spine) { const [q, f, u] = path.at(path.d - A.sx[a]), z = [f[1] * u[2] - f[2] * u[1], f[2] * u[0] - f[0] * u[2], f[0] * u[1] - f[1] * u[0]], s = A.sx[a];
+      for (let i = 0; i < 3; i++) { T[i * 4] = f[i]; T[i * 4 + 1] = u[i]; T[i * 4 + 2] = z[i]; T[i * 4 + 3] = q[i] + f[i] * s; } mulTo(N, a * 12, T, 0, A.rest[a], 0); }
+    for (let b = 0; b < nb; b++) { const a = A.anchor[b]; if (a === b) continue; const M = inv34(G.subarray(a * 12, a * 12 + 12)); mulTo(R, 0, M, 0, G, b * 12); mulTo(N, b * 12, N, a * 12, R, 0); }
+    for (let b = 0; b < nb; b++) { const o = b * 12; for (let k = 0; k < 12; k++) G[o + k] += (N[o + k] - G[o + k]) * w;
+      // ผสมเมทริกซ์แล้วจัดแกนให้ตั้งฉากคืน (ไม่ให้กระดูกลีบระหว่างรอยต่อ)
+      let ax = G[o], ay = G[o + 4], az = G[o + 8], bx = G[o + 1], by = G[o + 5], bz = G[o + 9], l = Math.hypot(ax, ay, az) || 1; ax /= l; ay /= l; az /= l; const d = ax * bx + ay * by + az * bz; bx -= ax * d; by -= ay * d; bz -= az * d; l = Math.hypot(bx, by, bz) || 1; bx /= l; by /= l; bz /= l;
+      G[o] = ax; G[o + 4] = ay; G[o + 8] = az; G[o + 1] = bx; G[o + 5] = by; G[o + 9] = bz; G[o + 2] = ay * bz - az * by; G[o + 6] = az * bx - ax * bz; G[o + 10] = ax * by - ay * bx; }
+  }
+  // หันหัวหาจุดเป้า (พิกัดโมเดล) กระจายมุมไปตามข้อคอทีละน้อย จากโคนคอไปหัว
+  function aim(A, G, a) {
+    const h = A.head * 12, ax = a.axis ?? A.axis; let fx = G[h + ax], fy = G[h + 4 + ax], fz = G[h + 8 + ax], tx = a.at[0] - G[h + 3], ty = a.at[1] - G[h + 7], tz = a.at[2] - G[h + 11]; const fl = Math.hypot(fx, fy, fz) || 1, tl = Math.hypot(tx, ty, tz) || 1; fx /= fl; fy /= fl; fz /= fl; tx /= tl; ty /= tl; tz /= tl;
+    let kx = fy * tz - fz * ty, ky = fz * tx - fx * tz, kz = fx * ty - fy * tx; const s = Math.hypot(kx, ky, kz); if (s < 1e-5) return; kx /= s; ky /= s; kz /= s; const an = Math.min(Math.atan2(s, fx * tx + fy * ty + fz * tz), a.max ?? 0.7) * a.w / A.neck.length, c = Math.cos(an), n = Math.sin(an), C = 1 - c, R = [c + kx * kx * C, kx * ky * C - kz * n, kx * kz * C + ky * n, ky * kx * C + kz * n, c + ky * ky * C, ky * kz * C - kx * n, kz * kx * C - ky * n, kz * ky * C + kx * n, c + kz * kz * C];
+    for (let i = 0; i < A.neck.length; i++) { const v = A.neck[i] * 12, px = G[v + 3], py = G[v + 7], pz = G[v + 11];
+      for (const b of A.distal[i]) { const o = b * 12; for (let col = 0; col < 4; col++) { let x = G[o + col], y = G[o + 4 + col], z = G[o + 8 + col]; if (col === 3) { x -= px; y -= py; z -= pz; } const X = R[0] * x + R[1] * y + R[2] * z, Y = R[3] * x + R[4] * y + R[5] * z, Z = R[6] * x + R[7] * y + R[8] * z; G[o + col] = X + (col === 3 ? px : 0); G[o + 4 + col] = Y + (col === 3 ? py : 0); G[o + 8 + col] = Z + (col === 3 ? pz : 0); } } }
+  }
+  // ---------- โหลด ----------
+  const low = () => LO || PHONE, key = () => low() ? 'l' : 'h';
+  async function load(name) {
+    if (!CFG_[name] || !window.DecompressionStream) return; let g = G_[name]; const k = key(); if (g && (g.k === k || g.st === 1)) return;
+    const old = g; g = G_[name] = { name, k, st: 1, t: performance.now(), use: performance.now(), pool: [], old: old && old.st === 2 ? old : old && old.old };
+    try {
+      const s = k === 'l' ? '_s' : '', fs = [name + '_' + k + '.bin', name + '_a.bin', name + '_c' + s + '.webp', name + '_n' + s + '.webp', name + '_g' + s + '.webp'], bl = await Promise.all(fs.map(f => R3.art(f))); if (G_[name] !== g) return; if (bl.some(b => !b)) throw new Error('missing');
+      g.mesh = parse(await gz(bl[0])); g.A = decode(parse(await gz(bl[1])), name); g.blobs = bl.slice(2); if (G_[name] !== g) return; build(g);
+    } catch (e) { g.st = 3; console.warn('grd', name, String(e)); }
+  }
+  function build(g) {
+    const k0 = R3.lostN, live = () => G_[g.name] === g && R3.lostN === k0 && !R3.isLost(); g.gn = k0; g.st = 1;
+    Promise.all(g.blobs.map(b => createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))).then(im => { if (!live()) { im.forEach(m => m.close()); return; } PREP.add('grd', gpu(g, im, live)); }).catch(e => { g.st = 3; console.warn('grd image', String(e)); });
+  }
+  function* gpu(g, im, live) {
+    const M = g.mesh, h = M.h, gp = { T: [], ranges: h.ranges, h, type: h.indexType === 'u16' ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT, is: h.indexType === 'u16' ? 2 : 4 }, K = 1 << 19;
+    if (!P || P.n !== R3.lostN) { P = R3.prog(VS, FS); P.n = R3.lostN; PS = R3.prog(VSH, FSH); }
+    yield; if (!live()) return;
+    const vb = gl.createBuffer(), ib = gl.createBuffer(), va = gl.createVertexArray(), vlen = h.vertexCount * h.stride, ilen = h.indexCount * gp.is; gp.vb = vb; gp.ib = ib; gp.va = va;
+    gl.bindVertexArray(va); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, vlen, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ilen, gl.STATIC_DRAW);
+    for (const [i, n, t, nm, off] of [[0, 4, gl.SHORT, false, 0], [1, 4, gl.BYTE, true, 8], [2, 4, gl.BYTE, true, 12], [3, 2, gl.UNSIGNED_SHORT, false, 16], [5, 4, gl.UNSIGNED_BYTE, true, 24]]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, t, nm, h.stride, off); }
+    gl.enableVertexAttribArray(4); gl.vertexAttribIPointer(4, 4, gl.UNSIGNED_BYTE, h.stride, 20); gl.bindVertexArray(null);
+    const V8 = new Uint8Array(M.buf, M.base + h.vertexOffset, vlen), I8 = new Uint8Array(M.buf, M.base + h.indexOffset, ilen);
+    for (let a = 0; a < vlen; a += K) { yield; if (!live()) return; gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferSubData(gl.ARRAY_BUFFER, a, V8, a, Math.min(K, vlen - a)); gl.bindBuffer(gl.ARRAY_BUFFER, null); }
+    for (let a = 0; a < ilen; a += K) { yield; if (!live()) return; gl.bindVertexArray(null); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, a, I8, a, Math.min(K, ilen - a)); }
+    for (let i = 0; i < 3; i++) { yield* R3.texUp(im[i], live, t => { gp.T[i] = t; }, { af: ['grd_' + g.name + i, low() ? 1 : 4] }); if (!gp.T[i]) return; }
+    while (!R3.done(P) || !R3.done(PS)) { yield 1; if (!live()) return; }
+    for (const q of [P, PS]) { q.u; gl.uniformBlockBinding(q.p, gl.getUniformBlockIndex(q.p, 'Gb'), UBP); }
+    if (g.old) { free(g.old.gp); g.old = null; } g.gp = gp; g.st = 2; g.warm = 2;
+  }
+  const free = gp => { if (!gp) return; if (gl.isContextLost()) return; gl.deleteBuffer(gp.vb); gl.deleteBuffer(gp.ib); gl.deleteVertexArray(gp.va); for (const t of gp.T) if (t) gl.deleteTexture(t); };
+  const ready = name => { const g = G_[name]; return !!g && !R3.isLost() && (g.st === 2 ? g.gn === R3.lostN : !!(g.old && g.old.gp && g.old.gn === R3.lostN && g.A)); };
+  const gpOf = g => g && (g.st === 2 ? g.gp : g.old && g.old.gp);
+  // ---------- ส่งท่าวาด ----------
+  // พิกัดเกม (y ลง) → พิกัดกล้อง: ตอนวาดไม้ตาย AR.raw = แปลงเส้นตรงล้วน จึงเก็บเป็นเมทริกซ์ก้อนเดียวได้
+  const camP = p => AR.on ? arV(p) : p;
+  function put(name, o) {
+    const g = G_[name]; if (!g || !ready(name) || !o.pose) return null; g.use = performance.now();
+    const F = norm(o.fwd), U0 = o.up || V(0, -1, 0), U = norm(sub(U0, mul(F, dot(F, U0)))), Z = cross(F, U), s = o.scale || 1, p = o.pos;
+    // model (x หน้า, y ขึ้น, z ข้าง) → เกม
+    const Mg = [F.x * s, U.x * s, Z.x * s, p.x, F.y * s, U.y * s, Z.y * s, p.y, F.z * s, U.z * s, Z.z * s, p.z];
+    const toGame = v => V(Mg[0] * v[0] + Mg[1] * v[1] + Mg[2] * v[2] + Mg[3], Mg[4] * v[0] + Mg[5] * v[1] + Mg[6] * v[2] + Mg[7], Mg[8] * v[0] + Mg[9] * v[1] + Mg[10] * v[2] + Mg[11]);
+    const q0 = camP(p), o0 = V(q0.x, q0.y, q0.z), ax = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(e => { const q = camP(toGame(e)); return [q.x - o0.x, q.y - o0.y, q.z - o0.z]; });
+    const C = new Float32Array([ax[0][0], ax[1][0], ax[2][0], o0.x, ax[0][1], ax[1][1], ax[2][1], o0.y, ax[0][2], ax[1][2], ax[2][2], o0.z]);
+    const det = ax[0][0] * (ax[1][1] * ax[2][2] - ax[1][2] * ax[2][1]) - ax[1][0] * (ax[0][1] * ax[2][2] - ax[0][2] * ax[2][1]) + ax[2][0] * (ax[0][1] * ax[1][2] - ax[0][2] * ax[1][1]);
+    // ระนาบตัด (ผิวน้ำ): เก็บเฉพาะส่วนที่อยู่เหนือ y = o.clip ของเกม
+    let clip = [0, 0, 0, 1e6]; if (o.clip !== undefined) { const a = camP(V(p.x, o.clip, p.z)), b = camP(V(p.x, o.clip - 1, p.z)), n = [b.x - a.x, b.y - a.y, b.z - a.z], l = Math.hypot(...n) || 1; clip = [n[0] / l, n[1] / l, n[2] / l, -(n[0] * a.x + n[1] * a.y + n[2] * a.z) / l]; }
+    const it = { name, g, S: o.pose.S, G: o.pose.G, C, det, clip, o, Mg,
+      point(bone, v = [0, 0, 0]) { const b = (typeof bone === 'number' ? bone : g.A.ix[bone]) * 12, G = this.G; return toGame([G[b] * v[0] + G[b + 1] * v[1] + G[b + 2] * v[2] + G[b + 3], G[b + 4] * v[0] + G[b + 5] * v[1] + G[b + 6] * v[2] + G[b + 7], G[b + 8] * v[0] + G[b + 9] * v[1] + G[b + 10] * v[2] + G[b + 11]]); },
+      dir(bone, axis = 1) { const b = (typeof bone === 'number' ? bone : g.A.ix[bone]) * 12, G = this.G; return norm(sub(toGame([G[b + axis], G[b + 4 + axis], G[b + 8 + axis]]), toGame([0, 0, 0]))); },
+      bone(b) { return { p: this.point(b), x: this.dir(b, 0), y: this.dir(b, 1), z: this.dir(b, 2) }; } };
+    if (Q.length < 6) Q.push(it); g.last = it; return it;
+  }
+  const bone = (name, b) => G_[name] && G_[name].last ? G_[name].last.bone(b) : null;
+  // ---------- วาด ----------
+  const zero = new Float32Array(MAXB * 12);
+  function sync(i) { if (!ub[i]) ub[i] = gl.createBuffer(); gl.bindBufferBase(gl.UNIFORM_BUFFER, UBP, ub[i]); const q = Q[i]; if (!q) { gl.bufferData(gl.UNIFORM_BUFFER, zero, gl.STREAM_DRAW); return; } if (!q.up) { gl.bufferData(gl.UNIFORM_BUFFER, q.S, gl.STREAM_DRAW); q.up = true; } }
+  const warmOne = () => { for (const n in G_) { const g = G_[n]; if (g.st === 2 && g.warm) return g; } return null; };
+  const items = () => { const w = warmOne(); return Q.length ? Q : w ? [null] : []; };
+  function geo(U, gp) { gl.bindVertexArray(gp.va); gl.uniform3fv(U.uPS, gp.h.posScale); gl.uniform3fv(U.uPO, gp.h.posOffset); gl.uniform2fv(U.uUS, gp.h.uvScale); gl.uniform2fv(U.uUO, gp.h.uvOffset); }
+  function mats(U, q) { if (!q) { gl.uniform4f(U.uM0, 0, 0, 0, 0); gl.uniform4f(U.uM1, 0, 0, 0, 0); gl.uniform4f(U.uM2, 0, 0, 0, 1); gl.uniform4f(U.uClip, 0, 0, 0, 1); gl.uniform1f(U.uDis, 0); return; } const C = q.C; gl.uniform4f(U.uM0, C[0], C[1], C[2], C[3]); gl.uniform4f(U.uM1, C[4], C[5], C[6], C[7]); gl.uniform4f(U.uM2, C[8], C[9], C[10], C[11]); gl.uniform4fv(U.uClip, q.clip); gl.uniform1f(U.uDis, clamp(q.o.dis || 0, 0, 1)); }
+  const drawR = (gp, r) => gl.drawElements(gl.TRIANGLES, r.count, gp.type, r.first * gp.is);
+  function pass(setP, SC, thin) {
+    const L = items(); if (!L.length) return 0; const U = P.u; let n = 0; gl.useProgram(P.p); setP(P);
+    gl.uniform1i(U.uC, 16); gl.uniform1i(U.uNm, 17); gl.uniform1i(U.uG, 19); gl.activeTexture(gl.TEXTURE11); gl.bindTexture(gl.TEXTURE_2D, SC ? SC.t : R3.noShade()); gl.uniform1i(U.uSc, 11); if (SC) gl.uniform4fv(U.uSn, SC.rows); gl.uniform1f(U.uSelf, SC ? 1 : 0);
+    gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); if (thin) gl.disable(gl.CULL_FACE);
+    for (let i = 0; i < L.length; i++) {
+      const q = L[i], g = q ? q.g : warmOne(), gp = gpOf(g); if (!gp) continue; const o = q ? q.o : {}, cfg = CFG_[g.name]; sync(i); geo(U, gp); mats(U, q);
+      for (const [u, t] of [[16, gp.T[0]], [17, gp.T[1]], [19, gp.T[2]]]) { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); }
+      gl.uniform3fv(U.uRim, o.rim || cfg.rim); gl.uniform3fv(U.uTint, o.tint || cfg.tint || [1, 1, 1]); gl.uniform4f(U.uFx, o.glow || 0, o.fade === undefined ? 1 : o.fade, o.wet === undefined ? cfg.wet : o.wet, (o.edge === undefined ? 1 : o.edge) * (cfg.edge ?? 1)); gl.uniform4fv(U.uLk, cfg.lk || [1, 1, 1, 1]); gl.uniform3fv(U.uBe, cfg.belly || [1, 1, 1]); gl.uniform1f(U.uSat, cfg.sat ?? 1); gl.uniform1f(U.uFoam, o.clip === undefined ? 0 : o.foam === undefined ? 1 : o.foam);
+      gl.frontFace(q && q.det < 0 ? gl.CW : gl.CCW);
+      for (const r of gp.ranges) { if (!!r.thin !== thin) continue; gl.uniform1f(U.uEm, r.emissive*(cfg.emit ?? 0.4)); gl.uniform1f(U.uAl, thin ? r.alpha : 1); drawR(gp, r); }
+      n++;
+    }
+    gl.frontFace(gl.CCW); gl.disable(gl.CULL_FACE); gl.activeTexture(gl.TEXTURE0); gl.bindVertexArray(null); return n;
+  }
+  const S0 = {
+    load, ready, pose, put, bone, boneIx: (name, b) => G_[name]?.A?.ix[b], CFG: CFG_, Q, state: name => G_[name] ? G_[name].st : 0, src: [VS, FS, VSH, FSH],
+    get n() { return Q.length || (warmOne() ? 1 : 0); },
+    // ต้นเฟรม: ธาตุของใครอยู่ในสนาม = โหลดไว้ (ไม่โหลดตอนเปิดหน้า) · ไม่มีใครใช้นานๆ = คืนหน่วยความจำ · เปลี่ยนระดับกราฟิก = โหลดชุดใหม่
+    begin() {
+      Q.length = 0; if (R3.isLost()) return; const now = performance.now(); if (now - seen < 700) return; seen = now;
+      for (const name in CFG_) { const e = CFG_[name].el, g = G_[name], want = typeof S !== 'undefined' && S.mode !== 'intro' && (players[0].el === e || foeE() === e);
+        if (want) { if (g) g.use = now; if (!g || g.st === 2 && g.k !== key()) load(name); } else if (g && now - g.use > 90000 && !DUEL.on) { free(g.gp); if (g.old) free(g.old.gp); delete G_[name]; } }
+    },
+    boot() { P = PS = null; ub = []; Q.length = 0; for (const n in G_) { const g = G_[n]; g.gp = g.old = null; if (g.mesh && g.A && g.blobs) build(g); else if (g.st !== 1) delete G_[n]; } },
+    off() { for (const n in G_) G_[n].st = 3; Q.length = 0; },
+    shadow(rows) {
+      const L = items(); if (!L.length || !PS) return; const U = PS.u; gl.useProgram(PS.p); gl.uniform4fv(U.uSm, rows); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
+      for (let i = 0; i < L.length; i++) { const q = L[i], gp = gpOf(q ? q.g : warmOne()); if (!gp) continue; sync(i); geo(U, gp); mats(U, q); gl.frontFace(q && q.det < 0 ? gl.CW : gl.CCW); for (const r of gp.ranges) { if (r.thin) gl.disable(gl.CULL_FACE); else gl.enable(gl.CULL_FACE); drawR(gp, r); } }
+      gl.frontFace(gl.CCW); gl.disable(gl.CULL_FACE); gl.bindVertexArray(null);
+    },
+    draw(setP, SC) { return pass(setP, SC, false); },
+    late(setP, SC) { if (!items().length) return 0; gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); const n = pass(setP, SC, true); const w = warmOne(); if (w) w.warm--; return n; }
+  };
+  return R3.grd = S0;
+})() : null;
+// ไฟ (ไม้ตายคฑา Crimson Sun): วงเวทเปิดบนฟ้าเหนือหัว → มังกรลงมาลอยกางปีกคำราม → เกลียวเพลิงรวมเป็นลูกไฟหน้าปาก → พ่นลูกไฟโค้งใส่เป้า → โดมเพลิง → บินจากไป
+// มังกรยังโหลดไม่เสร็จ = ฉากดวงอาทิตย์-ฟีนิกซ์เดิม (เลื่อนเวลาให้จังหวะกระแทกตรงกัน)
+{ const d0 = UB_FIRE.U.draw, HIT = 2.55, LAUNCH = 2.15, BURST = [0.25, 0.5, 0.8, 1.3];
+UB_FIRE.h = [[0, ...BURST], [6, 5, 5, 5, 11]];
+Object.assign(UB_FIRE.U, { hit: HIT, end: 5.35, ev: [
+  [0.02, () => { sfx.sub(2, 50, 90, 0.9); sfx.swell(1.0, 120, 900, 0.42, 0.8); sfx.flameN(1.4, 0.4, 600); }], [0.42, () => { sfx.pass(0.8, 140, 760, 0.55, 0.7); sfx.fwoosh(1.1); }], [0.68, () => { sfx.roar(); shake(16); }],
+  [1.0, () => { sfx.rumble(1.2); sfx.crackle(1.1, 0.5, 'highpass', 1500, 1.1); sfx.swell(1.05, 140, 1900, 0.45, 1); }], [1.95, () => { sfx.sub(0.5, 70, 40, 0.8); }],
+  [LAUNCH, () => { sfx.fwoosh(1.5); sfx.flameN(0.8, 0.6, 900); sfx.pass(0.42, 300, 2400, 0.8, 1.2); shake(14); }],
+  [HIT, () => { sfx.special('fire'); sfx.bigBoom(1); sfx.sub(2.2, 160, 18, 1.4); sfx.flameN(1.6, 0.6, 900); flash(0.6); shake(56); }],
+  ...BURST.slice(0, 3).map(q => [HIT + q, () => { sfx.boom(0.6); sfx.flameN(0.5, 0.45, 1300); shake(18); }]),
+  [3.6, () => { sfx.pass(1.4, 160, 640, 0.6, 0.7); }], [HIT + BURST[3], () => { sfx.bigBoom(0.8); shake(30); }],
+],
+draw(s, t) {
+  if (!(DRG && DRG.ready())) return d0.call(this, s, t - (HIT - 1.95));
+  const { G, K } = bigC(s), D = s.dir, X = s.X, C = [255, 128, 34], W1 = [255, 236, 190], hf = LO ? 0.5 : 1, sm = (a, b) => smo(t, a, b); useE(1);
+  const Gc = V(s.src.x, ultGround(s.F, s.src.x, s.src.z), s.src.z), Tg = up3(G, 0.55);
+  // กล้องคัตซีน (หรือมองจากฝั่งศัตรู) = เหนือหัวและเยื้องหลังผู้ใช้ · ไม่มีคัตซีน = ขยับไปหน้าให้เห็นในจอ
+  const near = !s.cin && !s.foe, back = near ? AR.fp ? 7.4 : 4.6 : -1.5, high = near ? AR.fp ? 3.5 : 4.3 : 4.7, P0 = add(add(up3(Gc, high), mul(D, back)), mul(X, near ? (AR.fp ? 3.3 : 4.4) * (s.side || 1) : 0));
+  const sky = add(up3(P0, 2.3), mul(D, -0.9));
+  S.dark = Math.max(S.dark, 1.05 * sm(0.8, 1.55) * (1 - sm(HIT - 0.05, HIT + 0.45)));      // ตอนชาร์จ: ฉากมืดลง ลูกไฟกับรอยแตกบนตัวมังกรเป็นแหล่งแสง
+  // ---------- วงเวทเปิดบนฟ้า
+  const sg = sm(0.0, 0.35) * (1 - sm(1.05, 1.75));
+  if (sg > 0.01) { const R = 2.6 * (0.45 + 0.55 * sm(0, 0.45)); R3.fx(2, up3(sky, 0.1), mul(X, R * 1.9), mul(D, R * 1.9), C, 0.9 * sg, 0.3 + 0.6 * sg, 0.2, 0.3); sigil3(sky, BUP, R * 0.82, sg); R3.ring(sky, BUP, R, 0.07 * sg, C, sg, 'energy', 0, TAU, LO ? 34 : 56); R3.ring(sky, BUP, R * 1.14, 0.03 * sg, W1, 0.8 * sg, 'energy', t * 3, t * 3 + 4.6, 40); R3.light(sky, C, 1.3 * sg, 3.4);
+    fireWall(sky, R * 0.9, R * 1.05, -0.9 * sg, 0.7 * sg, { n: 5, tw: 0.8, sp: t * 0.7, hot: 0.3, col: 1, nu: LO ? 18 : 30 });
+    for (let i = 0; i < 16 * hf; i++) { const q = (hash(i * 1.9) + t * 0.8) % 1, a = i * 2.4 + t, r = R * (0.25 + 0.75 * hash(i * 3.3)); R3.spr(V(sky.x + Math.cos(a) * r, sky.y + 2.6 * q, sky.z + Math.sin(a) * r), 0.09 + 0.08 * hash(i), i % 4 ? 0 : 4, i % 3 ? [255, 150, 50] : W1, sg * (1 - q), i + t); } }
+  // ---------- ตัวมังกร
+  const d = s.dg || (s.dg = { U: !s.cin && !s.foe ? 1.05 : 1.8, sc: 1, fp: 0, pass: { hov: true }, rais: 0, wv: 0, hz: 1 });
+  const inn = 1 - (1 - clamp(t / 1.0, 0, 1)) ** 2.2, kick = sm(LAUNCH - 0.02, LAUNCH + 0.1) * (1 - sm(LAUNCH + 0.18, LAUNCH + 0.9)), lv = clamp((t - 3.55) / 1.75, 0, 1), side = s.side || 1;
+  const away = norm(add(mul(D, 0.55), mul(X, 0.85 * side)));
+  let p = lerp3(add(up3(P0, 3.0), mul(D, -1.4)), P0, inn);
+  p = add(p, mul(D, -0.65 * kick)); p = up3(p, 0.18 * kick);
+  p = add(p, mul(away, 9.5 * lv * lv)); p = up3(p, 6.5 * lv ** 1.7);
+  const turn = sm(3.45, 4.35), flat = norm(add(mul(D, 1 - turn), mul(away, turn + 0.001))), pitch = -0.34 * (1 - sm(0.3, 0.95)) + 0.02 - 0.08 * sm(1.9, 2.12) * (1 - sm(2.15, 2.25)) + 0.26 * kick + 0.4 * sm(3.55, 4.2);
+  const f = norm(V(flat.x, -Math.tan(pitch), flat.z)), sd = norm(cross(V(0, -1, 0), f)), u1 = norm(cross(f, sd)), uu = u1.y < 0 ? u1 : mul(u1, -1), rl = -0.3 * side * Math.sin(Math.PI * clamp((t - 3.5) / 1.6, 0, 1)), u = norm(add(mul(uu, Math.cos(rl)), mul(sd, Math.sin(rl))));
+  const hv = sm(0.4, 0.9) * (1 - sm(3.45, 3.95)), br = sm(LAUNCH - 0.02, LAUNCH + 0.08) * (1 - sm(LAUNCH + 0.4, LAUNCH + 0.65));
+  Object.assign(d, { t, h: p, B: { f, u, r: cross(f, u), dk: hv }, foe: false, br, ar: true, tilt: 0.1 * hv - 0.05,
+    want: { dive: 1 - sm(0.3, 0.75), hover: hv, charge: sm(0.9, 1.15) * (1 - sm(LAUNCH - 0.08, LAUNCH + 0.08)), ct: 0.15 + 1.3 * clamp((t - 0.9) / 1.15, 0, 1), breath: sm(LAUNCH - 0.08, LAUNCH + 0.08) * (1 - sm(2.8, 3.25)), go: sm(3.5, 4.0), entry: t < 0.6 ? 1 : 0 },
+    roarT: t > 0.62 && t < 1.37 ? 1.37 - t : 0, look: lerp3(Tg, add(p, mul(f, 8)), sm(2.75, 3.45)), lookK: 0.9 * sm(0.55, 1.05) * (1 - sm(3.1, 3.6)),
+    warmth: sm(0.9, 1.9) * (1 - sm(2.45, 3.0)), wv: t < LAUNCH ? sm(1.45, 2.1) : ((t - LAUNCH) * 1.8) % 1, ash: Math.max(1 - sm(0.02, 0.5), sm(4.6, 5.3)) });
+  if (t < 5.32) { d.R3 = SPI.fire.rig(d); if (d.R3.B5) SPI.fire.body5(d); else SPI.fire.body3(d); }
+  const R = d.R3, m = R.mouth, toT = norm(sub(Tg, m)), md = norm(lerp3(R.mdir, toT, 0.6));
+  // แสงส้มจากลูกไฟจับอก คอ และเยื่อปีกด้านที่หันเข้าหากล้อง (รัศมีสั้น ไม่ลามถึงต้นไม้)
+  const gl = sm(1.0, 1.9) * (1 - sm(2.45, 3.2));
+  if (gl > 0.01) { const c0 = add(d.h, mul(d.B.f, 0.5)); R3.light(up3(add(c0, mul(norm(sub(V(AR.ex, AR.ey, AR.ez), c0)), 1.7)), -0.7), [255, 116, 34], 1.3 * gl, 1.9); }
+  // ---------- ชาร์จลูกไฟหน้าปาก
+  const ch = sm(0.98, 1.98), rad = lerp1(0.15, 1.05, ch) * (1 + 0.04 * Math.sin(t * 31) * sm(1.9, 2.0)), mouthBall = add(m, mul(md, rad * 0.92 + 0.12));
+  const sun = (c, r, al, hot) => {      // ดวงอาทิตย์ย่อส่วน: แกนเหลืองขาว พลาสมาเป็นแถบส้มแดง ขอบสว่าง เปลวเลียรอบผิว ไอร้อนรอบนอก
+    const e = norm(sub(V(AR.ex, AR.ey, AR.ez), c)), [a1, b1] = R3.frame(e), pf = add(c, mul(e, r * 1.03)), pl = 1 + 0.05 * Math.sin(t * 23) + 0.03 * Math.sin(t * 41);
+    R3.fb(4, c, r * 3.4 * pl, [255, 120, 34], al * (0.3 + 0.2 * hot), 0.12 * t, 0.22);
+    R3.fb(1, c, r * 1.22 / 0.4 * pl, [255, 70, 14], al, 0.7 * t); R3.fb(1, c, r * 1.02 / 0.4, [255, 170, 48], 0.9 * al, -1.1 * t);
+    mdl('sphH', c, bOri(norm(add(BUP, mul(X, 0.3))), V(Math.cos(t * 0.9), 0, Math.sin(t * 0.9))), r * 0.93, WHT, 4.62);
+    R3.spr(pf, r * 2.3, 0, [255, 118, 18], 0.7 * al);
+    for (let k = 0; k < (LO ? 3 : 6); k++) {      // แถบพลาสมาไหลวนบนผิว
+      const ax = norm(V(Math.sin(k * 2.4 + t * 0.6), Math.cos(k * 1.7) * 0.9, Math.cos(k * 3.1 + t * 0.45))), [u, v] = R3.frame(ax), a0 = t * (k & 1 ? -3.4 : 2.7) + k * 1.9, h = 0.75 * (hash(k * 4.1) - 0.5), rr = Math.sqrt(1 - h * h), n = LO ? 9 : 16;
+      const Q = []; for (let i = 0; i <= n; i++) { const a = a0 + i / n * 3.8, w = 1 + 0.07 * Math.sin(a * 5 + t * 9 + k); Q.push(add(c, mul(add(mul(ax, h), mul(add(mul(u, Math.cos(a)), mul(v, Math.sin(a))), rr)), r * 1.01 * w))); }
+      ribbon3(Q, q => r * 0.17 * Math.sin(Math.PI * q) + 0.01, k % 3 === 2 ? [255, 214, 110] : k & 1 ? [214, 40, 8] : [255, 112, 18], q => al * Math.sin(Math.PI * q) * (k & 1 ? 0.85 : 0.7)); }
+    R3.spr(pf, r * 1.25 * pl, 0, [255, 196, 70], 0.85 * al); R3.spr(pf, r * 0.72, 0, [255, 248, 214], al * (0.55 + 0.45 * hot));
+    R3.ring(c, e, r * 1.0, r * 0.035, [255, 196, 90], 0.85 * al, 'energy', 0, TAU, LO ? 28 : 46);
+    for (let i = 0, n = LO ? 9 : 20; i < n; i++) {      // ลิ้นเปลวเลียออกจากผิว
+      const q = (hash(i * 2.7) + t * (1.1 + 0.8 * hash(i))) % 1, a = i / n * TAU + t * 0.8 + 0.5 * Math.sin(t * 3 + i), v = add(mul(a1, Math.cos(a)), mul(b1, Math.sin(a))), sw = add(mul(a1, -Math.sin(a)), mul(b1, Math.cos(a))), L = r * (0.35 + 0.65 * hash(i * 5.3)) * Math.sin(Math.PI * q);
+      const p0 = add(c, mul(v, r * 0.93)), p1 = up3(add(c, add(mul(v, r * 0.95 + L), mul(sw, L * 0.7))), L * 0.45);
+      ribbon3([p0, up3(lerp3(p0, p1, 0.5), L * 0.12), p1], f => r * 0.2 * (1 - f) + 0.01, i & 1 ? [255, 92, 16] : [255, 160, 40], f => al * (1 - 0.8 * f));
+      FL(add(c, mul(v, r * (1.0 + 0.45 * q))), r * (0.7 - 0.35 * q), 0.1 + 0.6 * q, al * Math.sin(Math.PI * q), i); }
+  };
+  if (t >= 0.95 && t < LAUNCH) {
+    const b = mouthBall, g = sm(0.95, 1.2), ck = sm(1.55, 2.05); s.bp = xyz(b);
+    sun(b, rad * g, g, 0.25 + 0.75 * ck);
+    const sa = 1 - sm(1.85, 2.02), [a1, b1] = R3.frame(md);
+    for (let j = 0; j < (LO ? 3 : 6); j++) { const a0 = j * TAU / (LO ? 3 : 6), Q = [], m_ = LO ? 8 : 14, head = (t * 1.5 + j * 0.37) % 1; for (let i = 0; i <= m_; i++) { const q = clamp(head - 0.45 + 0.45 * i / m_, 0, 1), rr = (3.0 - 0.6 * ch) * (1 - q) ** 1.1 + rad * 0.4, a = a0 + q * 5.2 + t * 2; Q.push(add(add(b, mul(a1, Math.cos(a) * rr)), add(mul(b1, Math.sin(a) * rr), mul(md, -1.4 * (1 - q) ** 2)))); } const al = g * sa * Math.min(1, head * 4) * Math.min(1, (1 - head) * 5 + 0.2); ribbon3(Q, v => 0.3 * v + 0.02, [255, 92, 20], v => 0.85 * al * v); ribbon3(Q, v => 0.11 * v + 0.01, [255, 226, 150], v => al * v); FL(Q[m_], 0.42, 0.3, 0.8 * al, j); }
+    for (let i = 0; i < 30 * hf; i++) { const q = (hash(i * 1.7) + t * 1.3) % 1, a = i * 2.4, y = 1 - 2 * hash(i * 3.7), r = Math.sqrt(1 - y * y), v = V(Math.cos(a) * r, y, Math.sin(a) * r), e = rad + 2.6 * (1 - q) ** 1.4; R3.streak(add(b, mul(v, e + 0.35 * (1 - q))), add(b, mul(v, e)), 0.06, 2, i % 3 ? [255, 170, 70] : W1, g * sa * q); }
+    if (ck > 0.2) R3.ring(b, md, rad * (2.4 - 1.3 * ((t * 3) % 1)), 0.05, W1, ck * ((t * 3) % 1), 'energy', 0, TAU, 40);
+    R3.light(b, [255, 128, 40], (0.8 + 0.7 * ch) * g, 2.0 + 0.6 * ch);
+  }
+  // แสงพื้นกับสะเก็ดไฟลอยขึ้นรอบผู้ใช้ตอนชาร์จ
+  const em = sm(0.75, 1.5) * (1 - sm(2.3, 3.0));
+  if (em > 0.01) { R3.fx(6, up3(Gc, 0.07), mul(X, 3.6), mul(D, 3.6), C, 0.75 * em, 0.55 * em, 1.0, 0.5 * ch); R3.light(up3(Gc, 0.7), C, (0.6 + 0.9 * ch) * em, 2.6);
+    for (let i = 0; i < 40 * hf; i++) { const q = (hash(i * 2.3) + t * (0.35 + 0.3 * hash(i))) % 1, a = i * 2.4 + t * 0.4, r = 0.7 + 2.9 * hash(i * 5.1); R3.spr(V(Gc.x + Math.cos(a) * r, Gc.y - 3.4 * q, Gc.z + Math.sin(a) * r), 0.045 + 0.05 * hash(i * 7), i % 5 ? 0 : 4, i % 3 ? [255, 140, 44] : W1, em * Math.sin(Math.PI * q), i + t); } }
+  // ---------- ลูกไฟพุ่งโค้งใส่เป้า
+  if (br > 0.02) SPI.fire.breath5(m, add(m, mul(md, 2.6)), br * 0.4, 1.1, d);
+  if (t >= LAUNCH && t < HIT) {
+    const b0 = s.bp || mouthBall, at = q => { const e = q * q * 0.55 + q * 0.45, p = lerp3(b0, Tg, e); return up3(p, 0.8 * Math.sin(Math.PI * e)); }, q = (t - LAUNCH) / (HIT - LAUNCH), c = at(q);
+    sun(c, 1.05, 1, 0.95);
+    const n = LO ? 10 : 18, tail = k => { const p = at(Math.max(0, q - 0.7 * k)), w = 0.7 * k; return add(p, V(w * Math.sin(17 * k - t * 31), w * Math.sin(23 * k - t * 27 + 2), w * 0.6 * Math.sin(13 * k - t * 37 + 4))); };
+    const Q = []; for (let i = 0; i <= n; i++) Q.push(tail(i / n * 0.85));
+    ribbon3(Q, v => 1.9 * (1 - v) ** 0.6 + 0.05, [200, 40, 8], v => 0.8 * (1 - v)); ribbon3(Q, v => 1.15 * (1 - v) ** 0.8, [255, 112, 20], v => 0.9 * (1 - v)); ribbon3(Q, v => 0.55 * (1 - v), W1, v => (1 - v));
+    for (let i = 0; i < 34 * hf; i++) { const k = (hash(i * 1.3) + t * 3.1) % 1, p = add(tail(k), V((hash(i * 3) - 0.5) * 1.9 * (0.25 + k), (hash(i * 5) - 0.5) * 1.9 * (0.25 + k), (hash(i * 7) - 0.5) * 1.2)); FL(p, 1.25 * (1 - 0.55 * k) * (0.7 + 0.6 * hash(i)), 0.05 + 0.75 * k, 1 - k * k, i); }
+    for (let i = 0; i < 7 * hf; i++) { const k = 0.45 + 0.55 * ((hash(i * 9.1) + t * 2) % 1); R3.spr(tail(k), 1.0 + 1.1 * k, 16 + (i & 3), [70, 36, 28], 0.5 * (1 - k) + 0.1, i + t * 2, 'alpha'); }
+    R3.light(c, [255, 140, 50], 3.2, 3.6); R3.spr(add(c, mul(norm(sub(V(AR.ex, AR.ey, AR.ez), c)), 1.1)), 2.4, 4, [255, 230, 180], 0.45, t * 9);
+  }
+  // ---------- กระแทก: โดมเพลิง คลื่นกระแทก รอยแตกลาวา หินกระเด็น แล้วระเบิดตามอีกสี่ลูก
+  const b = t - HIT;
+  if (b >= 0) {
+    const cool = 1 - seg3(b, 1.5, 2.7), fade = 1 - seg3(t, 4.7, 5.34), e = 1 - (1 - clamp(b / 0.45, 0, 1)) ** 3, Rd = (0.6 + 2.9 * e) * K, da = 1 - seg3(b, 0.3, 1.05);
+    if (b < 0.22) { R3.spr(up3(G, 1.0 * K), 8 * K * (0.45 + 2.6 * b), 0, [255, 190, 90], 1 - b / 0.22); R3.spr(up3(G, 1.0 * K), 5 * K, 4, W1, 1 - b / 0.22, 0.3); }
+    if (da > 0.01) { fireWall(G, Rd, Rd * 0.25, Rd * 0.6, 0.55 * da, { n: 9, tw: 0.6, sp: b * 0.8, hot: 0.3 * da, ex: 1.3, col: 1, nu: LO ? 20 : 36 });
+      for (let i = 0, n = LO ? 24 : 46; i < n; i++) { const a = i * 2.399 + b * (i & 1 ? 0.7 : -0.5), h = hash(i * 2.1) ** 1.3 * 0.95, rr = Math.sqrt(1 - h * h) * Rd * (0.9 + 0.3 * hash(i * 4.7)), p = V(G.x + Math.cos(a) * rr, G.y - h * Rd * 0.95, G.z + Math.sin(a) * rr), o = norm(sub(p, G)), sz = (0.75 + 0.9 * hash(i * 6.3)) * K * (0.5 + 0.5 * e);
+        FL(p, sz, 0.1 + 0.6 * b + 0.25 * hash(i), da, i); if (i % 3 === 0) ribbon3([p, up3(add(p, mul(o, sz * 0.5)), sz * 0.35), up3(add(p, mul(o, sz * 0.75)), sz * 1.1)], f => 0.22 * K * (1 - f) + 0.01, [255, 130, 30], f => da * (1 - f)); } }
+    { // เสาเห็ดไฟ: ลำต้นเปลวพุ่งจากใจกลาง หมวกม้วนตัวออก แล้วกลายเป็นควัน
+      const rise = 1 - (1 - clamp((b - 0.08) / 1.7, 0, 1)) ** 2.2, H = (0.6 + 4.4 * rise) * K, Rc = (0.5 + 1.9 * rise) * K, fa = clamp((b - 0.08) * 6, 0, 1) * (1 - seg3(b, 1.7, 2.75)), age = seg3(b, 0.35, 1.9);
+      if (fa > 0.01) {
+        for (let i = 0, n = LO ? 8 : 12; i < n; i++) { const k = (hash(i * 1.7) + b * 1.1) % 1, a = i * 2.4 + b * 2.5, r = Rc * (0.14 + 0.22 * (1 - k)) * (0.5 + hash(i * 3)), p = V(G.x + Math.cos(a) * r, G.y - H * k, G.z + Math.sin(a) * r);
+          if (i & 1) R3.spr(p, (0.9 + 0.7 * k) * K, 16 + (i & 3), [54, 38, 36], fa * (0.3 + 0.55 * age), i + b, 'alpha'); FL(p, (1.5 - 0.4 * k) * K, age * 0.3 + 0.2 * k, fa * (1 - 0.4 * age), i); R3.spr(p, 0.8 * K, 0, [255, 130, 34], 0.4 * fa * (1 - 0.6 * age)); }
+        for (let i = 0, n = LO ? 16 : 30; i < n; i++) { const a = i * 2.399, roll = i * 1.7 + b * 4.2 * (1 - 0.5 * age), tu = Rc * 0.42, rr = Rc * 0.75 + Math.cos(roll) * tu * (0.6 + 0.6 * hash(i * 2)), y = H + Math.sin(roll) * tu * 0.75, p = V(G.x + Math.cos(a) * rr, G.y - y, G.z + Math.sin(a) * rr), sz = (1.0 + 0.8 * hash(i * 5)) * K * (0.7 + 0.5 * rise);
+          if (i & 1) R3.spr(up3(p, 0.3 * K), sz * 1.05, 16 + (i % 4), age > 0.45 ? [62, 50, 50] : [104, 56, 34], fa * (0.25 + 0.6 * age), a + b * 0.6, 'alpha'); const f2 = 1 - seg3(b, 0.8, 1.8); if (f2 > 0.02) FL(p, sz * 0.92, 0.05 + 0.4 * age + 0.2 * hash(i), fa * f2, i); if (i % 4 === 0) R3.spr(up3(p, -0.3 * K), sz * 0.7, 0, [255, 150, 50], 0.55 * fa * (1 - age)); }
+        R3.spr(up3(G, H), Rc * 1.5, 0, [255, 120, 30], 0.6 * fa * (1 - age)); R3.streak(up3(G, H), G, 0.6 * K, 0, [255, 150, 50], 0.75 * fa * (1 - age));
+      } }
+    R3.fb(3, up3(G, 1.9 * K), 6.4 * K, [255, 112, 26], 0.75, 1.1, clamp(b / 1.4, 0, 1), hash(s.sd), 1); R3.fb(4, up3(G, 1.2 * K), 6.5 * K * e, [255, 190, 100], 1 - seg3(b, 0.15, 0.8), 0.2 * t, 0.05);
+    shockRing(G, b, 0.9, 5.6 * K, C, 1); shockRing(G, b - 0.12, 0.8, 4.4 * K, [255, 236, 180], 1); { const q = clamp(b / 0.8, 0, 1); if (q < 1) R3.ring(up3(G, 0.45), BUP, (0.8 + 7.5 * (1 - (1 - q) ** 3)) * K, 0.2 * K * (1 - q), [255, 214, 140], 1 - q, 'energy', 0, TAU, LO ? 34 : 60); }
+    if (cool * fade > 0.02) { const gr = ease3(seg3(b, 0, 0.22)); R3.decal(V(G.x, G.y - 0.03, G.z), 3.4 * K * gr, 40, [255, 120, 40], 0.9 * cool * fade, 0.4); R3.decal(V(G.x, G.y - 0.025, G.z), 3.0 * K * gr, 0, [10, 4, 2], 0.8 * fade, 0, 'alpha');
+      const Rm = 5.2 * (s.foe ? 0.9 : 1), gr2 = ease3(seg3(b, 0, 0.5)), crack = (a, r0, r1, wd, sd) => { const Q = Array.from({ length: 8 }, (_, j) => { const q = j / 7, z = (j & 1 ? 1 : -1) * (j === 7 ? 0 : 0.1 + 0.3 * hash(sd + j * 7)); return up3(gAt(s, G, a + z / Math.max(1.2, lerp1(r0, r1, q)), lerp1(r0, r1, q)), 0.06); }); gash3(Q, q => wd * (1 - q) + 0.025, cool, fade, sd); return Q; };      // รอยแตกลาวาลามถึงขอบวงสนามไฟ
+      for (let i = 0; i < (LO ? 6 : 9); i++) { const a = i / (LO ? 6 : 9) * TAU + s.sd, Q = crack(a, 0.2, Math.max(0.3, Rm * (0.88 + 0.14 * hash(i * 3.1 + s.sd)) * gr2), 0.24 * K, i * 5 + 1); if (!LO) crack(a + (i & 1 ? 0.3 : -0.3), Rm * 0.45 * gr2, Math.max(Rm * 0.45 * gr2 + 0.1, Rm * 0.8 * gr2), 0.1 * K, i * 7 + 3); if (b < 1.7) { flames3(Q[3], 0.7 * cool, t + i, 0.8 * cool, i * 2.1, 2); if (!LO && i & 1) flames3(Q[6], 0.5 * cool, t + i, 0.7 * cool, i * 3.7, 2); } }
+      if (gr2 > 0.05) { const n = LO ? 18 : 34; for (let i = 0; i < n; i++) { const a = i / n * TAU + 0.2 * hash(i), r = Rm * gr2 * (0.93 + 0.1 * hash(i * 3)), p = gAt(s, G, a, r), k = cool * fade * (0.6 + 0.4 * Math.sin(t * 9 + i * 2)); R3.decal(up3(p, 0.04), 0.5, 0, [255, 96, 20], 0.75 * k); if (i % (LO ? 4 : 3) === 0) FL(up3(p, 0.25), 0.6, 0.3, k * 0.9, i); } } }
+    debris(G, LO ? 9 : 20, b, 1.5, 5.6 * K, s.sd, (p, i, r) => R3.rock(p, (0.1 + 0.16 * hash(i)) * K, [104, 66, 48], i, r, 1, 'rock', 0.5));
+    BURST.forEach((q0, i) => { const a = i * 2.5 + s.sd, p = gAt(s, G, a, (1.3 + 0.35 * i) * K); if (t - HIT - q0 >= 0) umBoom(1, up3(p, 0.6), p, t - HIT - q0, (i === 3 ? 1.35 : 0.9) * K, s.sd + i); });
+    for (let i = 0; i < 9 * hf; i++) { const a = i * 2.4, r = (0.4 + 2.3 * Math.sqrt(hash(i * 1.3))) * K, p = gAt(s, G, a, r), k = clamp(b * 4, 0, 1) * (1 - seg3(t, 4.3, 5.3)); if (k > 0.02) flames3(p, (0.8 + 0.6 * hash(i)) * K * k, t, 0.8 * k, i * 3.3, LO ? 2 : 3); }
+    puffs(G, LO ? 6 : 12, b - 0.15, 2.4, 3.2 * K, 2.0, 0.9 * K, 16, [92, 66, 58], 0.6, 7.7);
+    R3.light(up3(G, 1.6 * K), [255, 130, 44], 2.6 * (1 - seg3(b, 0.2, 1.6)) + 1.1 * cool * fade, 4.2 * K);
+  }
+  // ---------- ถ่านไฟจางตามมังกรตอนบินจากไป
+  if (t > 3.55 && t < 5.34) { const a = sm(3.55, 3.9) * (1 - sm(4.9, 5.33)); for (let i = 0; i < 34 * hf; i++) { const k = (hash(i * 1.9) + t * 0.9) % 1, q = clamp((t - 0.55 * k - 3.55) / 1.75, 0, 1), c = up3(add(P0, mul(away, 9.5 * q * q)), 6.5 * q ** 1.7); R3.spr(add(c, V((hash(i * 3) - 0.5) * 3.4, (hash(i * 5) - 0.5) * 2.0 + 1.2 * k, (hash(i * 7) - 0.5) * 3.4)), 0.07 + 0.09 * hash(i), i % 5 ? 0 : 4, i % 3 ? [255, 140, 44] : W1, a * (1 - k), i + t); } }
+} }); }
 // มังกรสมุทร: P = จุดบนตัวเรียงจากโคนไปคอ (ระยะเท่ากัน) · hd = [ตำแหน่งหัว, ทิศจมูก, ทิศบนหัว] · k = ขนาดหัว · op = อ้าปาก 0..1
 function levSkin(P, rad, up0, fw = 0) {      // หนังเกล็ดผืนเดียว: หมุนกรอบตามแนวตัวจากหัวไปหาง ไม่บิด
   const n = P.length - 1, FR = []; let o = up0, y = 0; for (let i = n; i >= 0; i--) { const T1 = norm(sub(P[Math.min(n, i + 1)], P[Math.max(0, i - 1)])); o = norm(sub(o, mul(T1, dot(o, T1)))); const r = rad(1 - i / n); if (i < n) y += len(sub(P[i], P[i + 1])) / (Math.max(r, 0.05) * TAU / 24); FR[i] = { p: P[i], T: T1, o, x: cross(o, T1), r, y }; }
@@ -20419,14 +20914,74 @@ function levHead(h, d, up, k, op, t) {
     R3.tube(smP([at(0.16 * q, 0.1, 1.32), at(0.55 * q, 0.12 + 0.1 * Math.sin(t * 4), 1.15), at((1.0 + 0.1 * Math.sin(t * 3.1)) * q, 0.05 + 0.16 * Math.sin(t * 4 + 1), 0.4), at((1.15 + 0.14 * Math.sin(t * 2.7)) * q, -0.1 + 0.2 * Math.sin(t * 4 + 2), -0.6), at((1.05 + 0.2 * Math.sin(t * 2.5)) * q, -0.2 + 0.26 * Math.sin(t * 4 + 3), -1.6)], 4), f => 0.045 * k * (1 - 0.92 * f), [228, 206, 140], 3.3, 'cloth', { seg: 6 }); }
   return at;
 }
-// เสาน้ำ: ผิวน้ำจริงหมุนบิดขึ้นฟ้า ยอดบานแตกเป็นฟอง
+// เสาน้ำ: ผิวน้ำปั่นป่วนพุ่งขึ้น ขอบขรุขระฉีกขาด โคนมีกองฟอง ยอดแตกแล้วน้ำร่วงกลับลงมา
 function wCol(g, H1, r, a, sd, t) {
-  if (a <= 0 || a >= 1) return; const k = outB(Math.min(1, a / 0.22)), f = 1 - ease3(seg3(a, 0.6, 1)), h = H1 * k * (0.25 + 0.75 * f), nv = LO ? 10 : 20, rd = v => r * (0.62 + 0.5 * (1 - v) ** 3 + 0.75 * v ** 4) * (0.35 + 0.65 * f), sw = v => [0.12 * r * Math.sin(v * 7 - t * 6 + sd), 0.12 * r * Math.cos(v * 6 - t * 5 + sd)];
-  R3.grid(LO ? 12 : 24, nv, (u, v, o) => { const an = u * TAU + v * 2.4 - t * 3.5, q = rd(v) * (1 + 0.09 * Math.sin(an * 3 + v * 14 - t * 13) + 0.05 * Math.sin(an * 7 - v * 20 - t * 17)), [x, z] = sw(v); o[0] = g.x + x + Math.cos(an) * q; o[1] = g.y + 0.1 - v * h; o[2] = g.z + z + Math.sin(an) * q; const c = 0.5 + 0.5 * Math.sin(an * 4 + v * 9); o[3] = 70 + 70 * c + 60 * v; o[4] = 158 + 50 * c + 30 * v; o[5] = 236; o[6] = 0.94; }, true, 6);
-  for (let j = 0; j < (LO ? 2 : 4); j++) { const m = LO ? 7 : 12, Q = []; for (let i = 0; i <= m; i++) { const v = i / m, an = j * TAU / 4 + v * 5.5 - t * 7, q = rd(v) * 1.04, [x, z] = sw(v); Q.push(V(g.x + x + Math.cos(an) * q, g.y + 0.1 - v * h, g.z + z + Math.sin(an) * q)); } ribbon3(Q, f2 => r * 0.3 * (0.6 + f2), [214, 240, 255], f2 => 0.55 * f * Math.sin(Math.PI * clamp(f2, 0.05, 0.95))); }
-  const n = LO ? 6 : 13; for (let i = 0; i < n; i++) { const w = i * 2.4 + sd, z = (t * 1.3 + hash(i + sd)) % 1, R = r * (1.1 + 2.4 * hash(i * 1.7 + sd)); R3.spr(V(g.x + Math.cos(w) * R * z, g.y - h - r * (2.2 * z - 3.6 * z * z), g.z + Math.sin(w) * R * z), r * (0.75 + 0.8 * z), 16 + (i & 3), [240, 250, 255], 0.85 * f * (1 - z * 0.6), i + t, 'alpha'); if (i < 7) R3.spr(V(g.x + Math.cos(w) * r * 1.15, g.y - 0.15 - 0.2 * z, g.z + Math.sin(w) * r * 1.15), r * (0.7 + 0.5 * z), 16 + (i & 3), [240, 250, 255], 0.8 * f, i + t * 2, 'alpha'); if (i % 2) { const q = (z + 0.3) % 1; R3.streak(V(g.x + Math.cos(w) * R * q, g.y - h - r * (2.6 * q - 4.2 * q * q) - 0.3 * r, g.z + Math.sin(w) * R * q), V(g.x + Math.cos(w) * R * q * 0.85, g.y - h - r * (2.6 * q - 4.2 * q * q) + 0.35 * r, g.z + Math.sin(w) * R * q * 0.85), r * 0.3, 2, [205, 236, 255], f * (1 - q)); } }
+  if (a <= 0 || a >= 1) return; const k = outB(Math.min(1, a / 0.22)), f = 1 - ease3(seg3(a, 0.6, 1)), h = H1 * k * (0.25 + 0.75 * f), rd = v => r * (0.55 + 0.6 * (1 - v) ** 3 + 0.5 * v ** 4) * (0.35 + 0.65 * f), sw = v => [0.14 * r * Math.sin(v * 7 - t * 6 + sd), 0.14 * r * Math.cos(v * 6 - t * 5 + sd)];
+  const rough = (an, v) => 1 + 0.20 * Math.sin(an * 3 + v * 17 - t * 15 + sd) * Math.sin(an * 2 - v * 9 - t * 7) + 0.13 * Math.sin(an * 7 - v * 31 - t * 21) + 0.07 * Math.sin(an * 13 + v * 53 - t * 29);
+  for (let j = 0; j < (LO ? 1 : 2); j++) R3.grid(LO ? 18 : 40, LO ? 14 : 34, (u, v, o) => { const an = u * TAU + v * 1.6 - t * (3.5 - j * 1.6) + j, q = rd(v) * rough(an, v + j * 0.37) * (j ? 1.22 : 0.86), [x, z] = sw(v), top = v * (1.04 + 0.16 * Math.sin(u * TAU * 5 + t * 8 + j) * Math.sin(u * TAU * 3 - t * 11)); o[0] = g.x + x + Math.cos(an) * q; o[1] = g.y + 0.1 - top * h; o[2] = g.z + z + Math.sin(an) * q;
+    const st = 0.5 + 0.5 * Math.sin(u * TAU * 9 + j * 2 + 1.7 * Math.sin(v * 6 - t * 9)) * Math.sin(u * TAU * 4 - v * 13 + t * 17), c = st * st; o[3] = 36 + 190 * c + 30 * v; o[4] = 128 + 116 * c + 10 * v; o[5] = 220 + 34 * c; o[6] = (j ? 0.55 : 0.85) * (0.30 + 0.70 * st) * (1 - 0.85 * v ** 5); }, true, 6);
+  const m = fxN(LO ? 14 : 34); for (let i = 0; i < m; i++) { const q = (hash(i * 1.9 + sd) + t * (0.9 + 0.5 * hash(i))) % 1, an = i * 2.4 + sd - t * 3, v = q, R = rd(v) * rough(an, v) * 1.12, [x, z] = sw(v); R3.spr(V(g.x + x + Math.cos(an) * R, g.y - v * h, g.z + z + Math.sin(an) * R), r * (0.3 + 0.35 * hash(i * 5 + sd)), 16 + (i & 3), [232, 246, 255], 0.65 * f * Math.sin(Math.PI * clamp(q, 0.04, 0.96)), i + t * 3, 'alpha'); }
+  const nb = LO ? 9 : 18; for (let i = 0; i < nb; i++) { const w = i / nb * TAU + sd + t * 1.1, q = (t * 1.6 + hash(i + sd)) % 1, R = r * (1.05 + 0.9 * q + 0.3 * hash(i * 2.2)); R3.spr(V(g.x + Math.cos(w) * R, g.y - 0.15 - r * (0.2 + 0.9 * hash(i * 3.3)) * (1 - q * 0.5), g.z + Math.sin(w) * R), r * (0.8 + 0.6 * q), 16 + (i & 3), [240, 250, 255], 0.85 * f * (1 - q * 0.6), i + t, 'alpha'); }
+  const n = LO ? 12 : 30; for (let i = 0; i < n; i++) { const w = i * 2.4 + sd, z = (t * 1.15 + hash(i + sd)) % 1, R = r * (0.7 + 2.2 * hash(i * 1.7 + sd)), P = q => V(g.x + Math.cos(w) * (r * 0.6 + R * q), g.y - h - r * (2.0 * q) + r * 9 * q * q * Math.min(1, h / (6 * r)), g.z + Math.sin(w) * (r * 0.6 + R * q));      // น้ำแตกจากยอดแล้วร่วง
+    if (i % 3 === 0) R3.spr(P(z * 0.7), r * (0.55 + 0.7 * z), 16 + (i & 3), [240, 250, 255], 0.75 * f * (1 - z), i + t, 'alpha'); R3.streak(P(Math.max(0, z - 0.1)), P(z), r * 0.09, 2, [214, 240, 255], 0.95 * f * (1 - z * 0.7)); }
 }
 const wDrop = (p, n, r, h, t, sd, a = 0.8) => { n = fxN(n); for (let i = 0; i < n; i++) { const q = (hash(sd + i * 1.7) + t * 1.7) % 1, b = i * 2.4 + sd, o = V(p.x + Math.cos(b) * r * hash(i * 3.1 + sd), p.y + h * q * q, p.z + Math.sin(b) * r * hash(i * 3.1 + sd)); R3.streak(V(o.x, o.y - 0.3 - 0.4 * q, o.z), o, 0.05, 2, [196, 232, 255], a * (1 - q)); } };
+// ลีไวอาธาน (โมเดลจริงผ่าน GRD): โผล่จากน้ำวนด้านหลังเป้า → คำราม → ฉกกัด สะบัดซ้ำสองที → เชิดหัวเรียกคลื่น → ฟาดพร้อมคลื่นถล่ม → จมกลับ สลายเป็นน้ำ
+// ทุกจังหวะคิดจากเวลา t ล้วน (ความเร็วเครื่องเท่าไรก็เหมือนกัน) · รอยต่อท่าผสมกัน 0.15-0.3 วินาที
+// เส้นทางกระโจนกลับลงน้ำ: ดิ่งใต้น้ำที่ A → โค้งสูง hi → ดิ่งลงที่ B · at(ระยะ) → [จุด, ทิศไป, ทิศหลังตัว] (พิกัดเกม y ลง)
+function levLeap(s, A, B, hi) {
+  if (s.levL) return s.levL; const a = V(A.x, B.y, A.z), c = hi / 0.75, P = [a, up3(a, c), up3(B, c), B], N = 48, T = [[0, a]]; let l = 0;
+  for (let i = 1; i <= N; i++) { const q = i / N, r = 1 - q, p = add(add(mul(P[0], r * r * r), mul(P[1], 3 * r * r * q)), add(mul(P[2], 3 * r * q * q), mul(P[3], q * q * q))); l += len(sub(p, T[i - 1][1])); T.push([l, p]); }
+  const e1 = norm(sub(B, a)), back = f => { const x = dot(f, e1), y = -f.y; return norm(V(-e1.x * y, -x, -e1.z * y)); };
+  const at = d => { let p, f; if (d <= 0) { p = V(a.x, a.y - d, a.z); f = V(0, -1, 0); } else if (d >= l) { p = V(B.x, B.y + d - l, B.z); f = V(0, 1, 0); } else { let i = 1; while (i < N && T[i][0] < d) i++; const u = (d - T[i - 1][0]) / (T[i][0] - T[i - 1][0] || 1), g = j => norm(sub(T[Math.min(N, j + 1)][1], T[Math.max(0, j - 1)][1])); p = lerp3(T[i - 1][1], T[i][1], u); f = norm(lerp3(g(i - 1), g(i), u)); } return [p, f, back(f)]; };
+  return s.levL = { len: l, at, d: 0, entry: null };
+}
+const LEV_SPINE = ['head', ...Array.from({ length: 44 }, (_, i) => 'spine' + String(i).padStart(2, '0'))];
+const levKey = (t, K) => { let i = 0; while (i < K.length - 2 && t > K[i + 1][0]) i++; const [a, x] = K[i], [b, y, pw] = K[i + 1], u = clamp((t - a) / (b - a), 0, 1); return lerp1(x, y, pw ? u ** pw : u * u * (3 - 2 * u)); };
+function levGuard(s, t, G, K, F, X, sg) {
+  if (t < 0.4 || t > 5.3) return;
+  const me = (s.levF ??= !s.cin && !!fpv()), S0 = 1.55 * K * (s.levS ??= s.cin ? 1 : me ? 0.66 : 0.82), D0 = (me ? 9.5 : 6.3) * K, wy = G.y - 0.3 * K, e = (a, b) => ease3(seg3(t, a, b)), ca = Math.cos(-0.95 * sg), sa = Math.sin(-0.95 * sg), Fw = V(F.x * ca + F.z * sa, 0, F.z * ca - F.x * sa), B0 = V(G.x - Fw.x * D0, G.y, G.z - Fw.z * D0);      // ยืนเฉียง: เห็นคอโค้งตัวเอสจากข้าง
+  // ท่า: น้ำหนักผสมต่อเนื่องกัน รวมได้ 1 เสมอ
+  const w1 = e(1.02, 1.3), w2 = e(1.45, 1.7), w3 = e(2.82, 3.08), w4 = e(3.14, 3.32), w5 = e(3.6, 4.0), call = e(2.82, 3.02) * (1 - e(3.14, 3.3));
+  const layers = [{ clip: 'rise', t: (t - 0.4) * 1.65, w: 1 - w1 }, { clip: 'roar', t: (t - 0.75) * 1.6, w: w1 * (1 - w2) }, { clip: 'strike', t: levKey(t, [[1.45, 0.02], [1.74, 0.32], [1.95, 0.62, 1.8], [2.72, 0.72], [3.1, 1.15]]), w: w2 * (1 - w3) },
+    { clip: 'sway', t: t, w: w3 * (1 - w4) }, { clip: 'strike', t: levKey(t, [[3.12, 0.05], [3.3, 0.32], [3.45, 0.62, 1.8], [3.9, 0.74]]), w: w4 * (1 - w5) }, { clip: 'swim', t: t - 3.6, w: w5 }, { clip: 'roar', t: 0.85 + 0.02 * Math.sin(t * 34), w: 0.85 * call }];
+  // สะบัดหัวตอนกัดซ้ำ + หัวสั่นตอนคำราม
+  let wag = 0; for (const q0 of [2.25, 2.55]) { const u = (t - q0 + 0.12) / 0.3; if (u > 0 && u < 1) wag += Math.sin(u * TAU) * Math.sin(u * Math.PI); }
+  const tremble = 0.022 * Math.sin(t * 41) * w1 * (1 - w2), rq = (ax, a) => { const q = [0, 0, 0, Math.cos(a / 2)]; q[ax] = Math.sin(a / 2); return q; };
+  const extras = []; if (wag) { extras.push({ bone: 'head', q: rq(2, 0.34 * wag) }, { bone: 'head', q: rq(1, 0.45 * wag) }, { bone: 'jaw', q: rq(0, 0.10 * Math.abs(wag)) }); } if (tremble) extras.push({ bone: 'head', q: rq(1, tremble) });
+  const bite = e(1.74, 1.95) * (1 - e(2.74, 3.1)), slam = e(3.24, 3.45) * (1 - e(3.85, 4.3)), env = Math.max(bite, slam);
+  // ที่ยืน: หลังเป้า หันมาหาเป้า/คนร่าย · จมอยู่ตอนเริ่มกับตอนจบ
+  const sink = (1 - e(0.4, 0.82)) * 2.4 * K, pos = V(B0.x, wy + sink, B0.z), U = V(0, -1, 0), Z = cross(Fw, U);
+  const toM = q => { const d = sub(q, pos); return [dot(d, Fw) / S0, dot(d, U) / S0, dot(d, Z) / S0]; };
+  // มองเป้า (หันคอแบบนุ่ม): เป้า → เชิดคำรามใส่คนดู → เป้า → แหงนขึ้นฟ้าเรียกคลื่น
+  const roarW = w1 * (1 - w2), at = lerp3(lerp3(up3(G, 1.0 * K), add(add(B0, mul(F, 12 * K)), V(0, -5.2 * K, 0)), roarW), add(add(B0, mul(F, 3 * K)), V(0, -16 * K, 0)), call);
+  const aimW = e(0.75, 1.15) * (1 - env) * (1 - w5) * (0.8 + 0.2 * call) * (1 - e(3.0, 3.22));
+  // ตอนจบ: โค้งตัวข้ามเสาน้ำ พุ่งหัวดิ่งกลับลงกลางน้ำวน ลำตัวตามลงไปจนครีบหาง (ให้กล้องเห็นตลอด)
+  const L = S0 * 11.9, T0 = 3.82, TL = 1.36, lp = t > 3.58 ? levLeap(s, B0, V(G.x, wy, G.z), (me ? 4.4 : 8.6) * K) : null, path = lp && { w: ease3(seg3(t, 3.58, 4.08)), d: (lerp1(lp.len * 0.30, lp.len + L + 0.5 * K, seg3(t, T0, T0 + TL) ** 1.3)) / S0,
+    at: m => { const [q, f, u] = lp.at(m * S0), sw = 0.45 * K * Math.sin(m * 0.85 - t * 9) * Math.min(1, Math.max(0, (lp.d - m * S0) / (6 * K))); const z = cross(f, u); return [toM(add(q, mul(z, sw))), [dot(f, Fw), dot(f, U), dot(f, Z)], [dot(u, Fw), dot(u, U), dot(u, Z)]]; } };
+  if (path) lp.d = path.d * S0;
+  const P = GRD.pose('leviathan', layers, { extras, aim: { at: toM(at), w: aimW, max: 0.75 + 0.3 * call }, path }); if (!P) return;
+  // ปากต้องถึงเป้าจริงตอนกัด/ฟาด: เลื่อนทั้งตัวชดเชยตามส่วนต่างของปากในท่านั้น
+  if (env > 0) { const M = P.G, b = GRD.boneIx('leviathan', 'head') * 12; { const mx = M[b + 1] * 0.8 + M[b + 3], my = M[b + 5] * 0.8 + M[b + 7], mz = M[b + 9] * 0.8 + M[b + 11], mouth = V(pos.x + S0 * (Fw.x * mx + Z.x * mz), pos.y - S0 * my, pos.z + S0 * (Fw.z * mx + Z.z * mz)), T = add(up3(G, 1.0 * K), mul(X, wag * 0.6 * K)); pos.x += (T.x - mouth.x) * env; pos.y += (T.y - mouth.y) * env; pos.z += (T.z - mouth.z) * env; } }
+  const dis = e(5.0, 5.38), it = GRD.put('leviathan', { pose: P, pos, fwd: Fw, scale: S0, clip: wy, dis, glow: 0.6 * roarW + 0.9 * call + 0.4 * slam, edge: 1 + 0.4 * call });
+  if (!it) return;
+  const hp = it.point('head', [0, 0.45, 0]), hd = it.dir('head', 1), mouth = it.point('head', [0, 0.8, -0.12]); s.levAt = { hp, mouth };
+  // ---------- น้ำ: แตกกระจายตอนโผล่ · ฟองรอบแนวน้ำ · น้ำไหลจากตัว ----------
+  if (t < 1.6) { wCol(B0, 3.6 * K, 1.25 * K, (t - 0.4) / 1.15, 5, t); umBoom(2, up3(B0, 0.5), B0, t - 0.46, 1.5 * K, s.sd + 9); shockRing(B0, t - 0.44, 0.85, 4.2 * K, [200, 236, 255], 0.9); }
+  const pts = LEV_SPINE.map(n => it.point(n)), pres = (1 - dis) * e(0.4, 0.6);
+  let n = 0; for (let i = 0; i < pts.length - 1 && n < 3; i++) { const a = pts[i], b = pts[i + 1]; if ((a.y < wy) === (b.y < wy)) continue; const c = lerp3(a, b, (wy - a.y) / (b.y - a.y || 1e-3)); n++;
+    const rr = S0 * (i < 4 ? 0.55 : 0.75), m = LO ? 8 : 16, al = pres * (1 - e(4.8, 5.3)); for (let j = 0; j < m; j++) { const q = (hash(j * 3.7 + i) + t * 1.3) % 1, a2 = j / m * TAU + t * 0.7 + n, r = rr * (1.0 + 0.55 * q); R3.spr(V(c.x + Math.cos(a2) * r, wy - 0.05 - 0.45 * K * Math.sin(Math.PI * q) * (0.4 + hash(j + i)), c.z + Math.sin(a2) * r), (0.34 + 0.34 * q) * K, 16 + (j & 3), [236, 248, 255], 0.85 * al * (1 - q * q), j + t, 'alpha'); }
+    for (let j = 0; j < 2; j++) { const q = (t * 0.9 + j * 0.5) % 1; R3.ring(V(c.x, wy - 0.04, c.z), BUP, rr * (1.2 + 2.0 * q), 0.07 * K * (1 - q), [190, 232, 255], 0.8 * al * (1 - q), 'water', 0, TAU, LO ? 20 : 32); } }
+  const fall = 1 - 0.55 * e(1.3, 2.2) + 0.5 * e(3.9, 4.4); for (let i = 2; i < pts.length; i += LO ? 5 : 3) { const p = pts[i]; if (p.y > wy - 0.3 * K) continue; wDrop(p, 4, S0 * 0.45, Math.min(2.6 * K, wy - p.y), t, i * 1.7, 0.8 * fall * pres); if (dis > 0) for (let j = 0; j < 2; j++) { const q = (t * 1.1 + hash(i + j * 7)) % 1; R3.spr(V(p.x + 0.5 * K * (hash(i * 3 + j) - 0.5), Math.min(wy, p.y + 1.6 * K * q * q - 0.3 * K * q), p.z + 0.5 * K * (hash(i * 5 + j) - 0.5)), (0.22 + 0.2 * q) * K, j ? 16 + (i & 3) : 0, j ? [236, 248, 255] : [110, 208, 255], 0.9 * Math.sin(Math.PI * Math.min(1, dis * 1.2)) * (1 - q), i + t, j ? 'alpha' : 'add'); } }
+  wDrop(mouth, 3, 0.35 * S0, 1.5 * K, t, 91, 0.7 * fall * pres);
+  R3.light(add(hp, mul(F, 1.4 * K)), [110, 205, 255], (0.35 * pres + 0.6 * (roarW + call)) * (1 - e(3.5, 3.9)), 3.2 * K);
+  // หัวดำลงกลางน้ำวน: น้ำแตกกระจาย ตามด้วยระลอกตอนหางจมตาม
+  if (lp && t > T0) { if (lp.entry === null && path.d * S0 >= lp.len) lp.entry = T0 + TL * Math.pow((lp.len - lp.len * 0.30) / (lp.len * 0.70 + L + 0.5 * K), 1 / 1.3); const q = lp.entry === null ? -1 : t - lp.entry;
+    if (q >= 0) { umBoom(2, up3(G, 0.4), G, q, 1.7 * K, s.sd + 21); shockRing(G, q, 0.8, 5.4 * K, [200, 236, 255], 0.9); wCol(G, 3.2 * K, 1.5 * K, q / 0.75, 23, t); const n = LO ? 14 : 34; for (let i = 0; i < n; i++) { const b = i * 2.4, v = (1.5 + 2.8 * hash(i * 1.7)) * K, x = q * (0.8 + 0.6 * hash(i)), y = v * 3.2 * q - 6.5 * K * q * q; if (y > 0) R3.spr(V(G.x + Math.cos(b) * (0.8 * K + v * x), G.y - 0.2 - y, G.z + Math.sin(b) * (0.8 * K + v * x)), (0.22 + 0.3 * hash(i * 3)) * K, 16 + (i & 3), [236, 248, 255], 0.9 * Math.max(0, 1 - q / 0.8), i + t * 3, 'alpha'); } } }
+  // คลื่นเสียงคำราม (อ้าปาก) + ละอองน้ำพ่น
+  const roar = Math.max(e(1.08, 1.2) * (1 - e(1.45, 1.6)), call); if (roar > 0.05) { for (let i = 0; i < 3; i++) { const q = (t * 2.6 + i / 3) % 1; R3.ring(add(mouth, mul(hd, (0.5 + 3.2 * q) * K)), hd, (0.35 + 2.3 * q) * K, 0.06 * K, [196, 238, 255], (1 - q) * roar * 0.9, 'energy', 0, TAU, LO ? 22 : 34); }
+    R3.spr(mouth, 1.0 * S0, 0, [60, 170, 255], 0.26 * roar); const m = LO ? 6 : 12, [u, v] = R3.frame(hd); for (let i = 0; i < m; i++) { const q = (hash(i * 2.3) + t * 2.1) % 1, a = i * 2.4, r = q * 0.9 * K; R3.spr(add(mouth, add(mul(hd, q * 3.4 * K), add(mul(u, Math.cos(a) * r), mul(v, Math.sin(a) * r)))), (0.25 + 0.5 * q) * K, 16 + (i & 3), [232, 247, 255], 0.55 * roar * (1 - q), i + t, 'alpha'); } }
+}
 const UB_WATER = { n: 'Leviathan Tsunami', g: '2sw', p: 'sd', cd: 10, lk: 2.2, h: [[0, 0.3, 0.6, 1.5], [10, 5, 5, 12]], U: { hit: 1.95, end: 5.4, dark: 0.6, cine: true, ev: [[0.03, () => { sfx.gush(2, 0.5, 120, 600); sfx.sub(1.8, 45, 80, 0.9); sfx.rumble(1.6); }], [0.5, () => { sfx.splash(1.2); shake(16); }], [1.0, () => { sfx.growl(1.0, 74, 46, 0.55); sfx.howl(0.9, 0.2, 180, 420); shake(12); }], [1.68, () => sfx.pass(0.3, 1800, 200, 0.9, 1.5)], [1.95, () => { sfx.special('water'); sfx.bigBoom(1); sfx.splash(1.5); flash(0.4); shake(46); }], [2.25, () => { sfx.splash(1.1); sfx.growl(0.4, 90, 60, 0.4); shake(20); }], [2.55, () => { sfx.splash(1.1); shake(20); }], [2.8, () => { sfx.gush(1.1, 0.7, 90, 900); sfx.growl(0.8, 66, 110, 0.5); sfx.rumble(1.2); }], [3.45, () => { sfx.special('water'); sfx.bigBoom(1); sfx.splash(1.6); sfx.sub(2.4, 140, 18, 1.5); flash(0.5); shake(58); }], [3.8, () => sfx.splash(1.2)]],
   // น้ำวนยักษ์เปิดกลางพื้น → มังกรสมุทรชูคอขึ้นคำราม → ฉกกัดเป้าสะบัดสามที → เชิดหัวขึ้นเรียกคลื่นยักษ์สองฝั่ง → ถล่มพร้อมกัน เสาน้ำพุ่งฟ้า ฝนโปรย รุ้งขึ้น
   draw(s, t) {
@@ -20436,7 +20991,9 @@ const UB_WATER = { n: 'Leviathan Tsunami', g: '2sw', p: 'sd', cd: 10, lk: 2.2, h
     // ลำตัว: ฐานใต้น้ำ → คอตั้งโค้งตัวเอส → ฉก → เชิดกลับ
     const A0 = [at(-2.6, 1.9, -2.6), at(-3.2, 1.6, 0.6), at(-3.1, 0.5, 2.6), at(-3.3, -0.75, 4.4), at(-2.5, -0.65, 6.0), at(-0.9, 0, 6.35)], A1 = [at(-2.6, 1.9, -2.6), at(-3.4, 1.7, 0.7), at(-3.9, 0.6, 2.9), at(-4.2, -0.6, 4.9), at(-3.6, -0.4, 6.6), at(-2.0, 0, 7.3)], A2 = [at(-2.6, 1.9, -2.6), at(-3.2, 1.5, 0.8), at(-2.9, 0.7, 2.5), at(-2.4, 0.1, 3.6), at(-1.2, 0, 3.4), at(-0.2, 0, 1.75)];
     const rise = ease3(seg3(t, 0.4, 1.25)), rear = ease3(seg3(t, 1.3, 1.7)), bite = seg3(t, 1.72, 1.95) ** 2 * (1 - ease3(seg3(t, 2.72, 3.12))), slam = seg3(t, 3.24, 3.45) ** 2, bs = Math.max(bite, slam), op = Math.max(ease3(seg3(t, 0.95, 1.15)) * (1 - seg3(t, 1.35, 1.5)) * (0.85 + 0.15 * Math.sin(t * 40)), ease3(seg3(t, 1.55, 1.75)) * (1 - seg3(t, 1.93, 2.0)), ease3(seg3(t, 2.9, 3.1)) * (0.88 + 0.12 * Math.sin(t * 40)));
-    if (h < 0.5 && rise > 0) {
+    if (s.grd === undefined) { s.grd = !!(GRD && GRD.ready('leviathan')); if (!s.grd) GRD?.load('leviathan'); }
+    const mg = s.grd && GRD.ready('leviathan'); if (mg) levGuard(s, t, G, K, F, X, sg);      // โมเดลจริง · ยังไม่พร้อม = แบบเดิมข้างล่าง
+    if (!mg && h < 0.5 && rise > 0) {
       const wag = bite > 0.9 ? Math.sin((t - 1.95) / 0.3 * Math.PI) : 0, cp = A0.map((p, i) => { let q = lerp3(p, A1[i], Math.max(rear, ease3(seg3(t, 2.75, 3.15)))); q = lerp3(q, A2[i], bs); const w = i / 5; return add(q, add(mul(X, (0.28 * w * Math.sin(t * 1.9 - i * 0.7) * (1 - bs) + wag * 0.85 * w ** 3) * K), V(0, 0.16 * w * Math.sin(t * 2.3 - i) * K * (1 - bs), 0))); }), Q = smP(cp, LO ? 5 : 8), N1 = Q.length - 1, L = [0]; for (let i = 1; i <= N1; i++) L.push(L[i - 1] + len(sub(Q[i], Q[i - 1])));
       const ut = L[N1] * (0.1 + 0.9 * rise), at1 = d => { let i = 1; while (i < N1 && L[i] < d) i++; return lerp3(Q[i - 1], Q[i], clamp((d - L[i - 1]) / Math.max(1e-4, L[i] - L[i - 1]), 0, 1)); }, m = LO ? 22 : 44, P = Array.from({ length: m + 1 }, (_, i) => at1(ut * i / m)), sink = h > 0 ? ease3(seg3(h, 0, 0.5)) : 0; if (sink) for (const p of P) p.y += 5 * sink * K;
       const hp = P[m], dT = norm(sub(hp, P[m - 2])), look = norm(lerp3(add(F, V(0, 0.66 - 0.2 * op, 0)), norm(sub(up3(G, 0.4), up3(hp, -0.2))), clamp(bs * 1.4, 0, 1))), hd = norm(lerp3(dT, look, 0.85)), Xs = cross(BUP, F), up = norm(cross(hd, Xs)), R = 0.74 * K, FR = levSkin(P, q => R * (0.84 + 0.62 * Math.sin(Math.PI * Math.min(1, q * 0.72 + 0.02))) , up);
@@ -20448,15 +21005,19 @@ const UB_WATER = { n: 'Leviathan Tsunami', g: '2sw', p: 'sd', cd: 10, lk: 2.2, h
     }
     for (const [q0, r] of [[1.95, 1.9], [2.25, 1.3], [2.55, 1.3]]) umBoom(2, up3(G, 0.5), G, t - q0, r * K, s.sd + q0);
     // กำแพงคลื่นยักษ์วงกลมล้อมเป้า ม้วนถล่มเข้ากลางพร้อมกันทุกทิศ
-    { const u = seg3(t, 2.55, 3.45), fall = ease3(seg3(h, 0, 0.34)); if (u > 0 && fall < 1) { const fa = Math.atan2(F.z, F.x), ampF = an => { const c = 0.5 - 0.5 * Math.cos(an - fa); return lerp1(0.16 + 0.55 * ease3(seg3(u, 0.75, 1)), 1.08, ease3(seg3(c, 0.12, 0.62))); }, Rw = lerp1(6.1, 0.9, ease3(u) ** 1.5) * K, Hw = lerp1(0.3, 5.4, outB(seg3(u, 0, 0.75))) * (1 - 0.75 * fall) * K, cu = 0.35 + 0.65 * ease3(seg3(u, 0.3, 0.95)), nu = LO ? 34 : 72; R3.grid(nu, LO ? 15 : 28, (a, v, o) => { const an = a * TAU, hh = Hw * (0.86 + 0.09 * Math.sin(an * 3 + t * 2.3) + 0.06 * Math.sin(an * 8 - t * 3.7) + 0.03 * Math.sin(an * 19 + t * 5)) * ampF(an); let r, y, fo; if (v < 0.42) { const q = v / 0.42; r = Rw + 2.3 * K * (1 - q) ** 1.6; y = hh * q * q * (3 - 2 * q); fo = 0.16 + 0.24 * q; } else if (v < 0.66) { const q = (v - 0.42) / 0.24, w = q * Math.PI * (0.55 + 0.5 * cu); r = Rw - Math.sin(w) * hh * 0.26 * cu; y = hh - (1 - Math.cos(w)) * hh * 0.15; fo = 0.42 + 0.58 * q; } else { const q = (v - 0.66) / 0.34, w = Math.PI * (0.55 + 0.5 * cu), r0 = Rw - Math.sin(w) * hh * 0.26 * cu, y0 = hh - (1 - Math.cos(w)) * hh * 0.15; r = lerp1(r0, Rw - 0.35 * K, q) + Math.sin(Math.PI * q) * hh * 0.24; y = y0 * (1 - q); fo = q < 0.12 ? 0.9 : 0.25 + 0.6 * q ** 4; } r = Math.max(0.05, r); o[0] = G.x + Math.cos(an) * r; o[1] = G.y - y + 0.05; o[2] = G.z + Math.sin(an) * r; o[3] = ((a * 4) % 1) * 255; o[4] = clamp(y / Math.max(0.1, hh), 0, 1) * 250; o[5] = clamp(fo, 0, 1) * 255; o[6] = 1.2; }, true);
+    { const u = seg3(t, 2.55, 3.45), fall = ease3(seg3(h, 0, 0.34)); if (u > 0 && fall < 1) { const fa = Math.atan2(F.z, F.x), ampF = an => { const c = 0.5 - 0.5 * Math.cos(an - fa); return lerp1(0.16 + 0.55 * ease3(seg3(u, 0.75, 1)), 1.08, ease3(seg3(c, 0.12, 0.62))); }, Rw = lerp1(6.1, 0.9, ease3(u) ** 1.5) * K, Hw = lerp1(0.3, 5.4, outB(seg3(u, 0, 0.75))) * (1 - 0.75 * fall) * K, cu = 0.35 + 0.65 * ease3(seg3(u, 0.3, 0.95)), nu = LO ? 34 : 72; R3.grid(nu, LO ? 15 : 28, (a, v, o) => { const an = a * TAU, hh = Hw * (0.86 + 0.09 * Math.sin(an * 3 + t * 2.3) + 0.06 * Math.sin(an * 8 - t * 3.7) + 0.03 * Math.sin(an * 19 + t * 5)) * ampF(an); let r, y, fo; if (v < 0.42) { const q = v / 0.42; r = Rw + 2.3 * K * (1 - q) ** 1.6; y = hh * q * q * (3 - 2 * q); fo = 0.16 + 0.24 * q; } else if (v < 0.66) { const q = (v - 0.42) / 0.24, w = q * Math.PI * (0.55 + 0.5 * cu); r = Rw - Math.sin(w) * hh * 0.26 * cu; y = hh - (1 - Math.cos(w)) * hh * 0.15; fo = 0.42 + 0.58 * q; } else { const q = (v - 0.66) / 0.34, w = Math.PI * (0.55 + 0.5 * cu), r0 = Rw - Math.sin(w) * hh * 0.26 * cu, y0 = hh - (1 - Math.cos(w)) * hh * 0.15; r = lerp1(r0, Rw - 0.35 * K, q) + Math.sin(Math.PI * q) * hh * 0.24; y = y0 * (1 - q); fo = q < 0.12 ? 0.9 : 0.25 + 0.6 * q ** 4; } r = Math.max(0.05, r); o[0] = G.x + Math.cos(an) * r; o[1] = G.y - y + 0.05; o[2] = G.z + Math.sin(an) * r; o[3] = Math.abs(((a * 6) % 2) - 1) * 255; o[4] = clamp(y / Math.max(0.1, hh), 0, 1) * 255; o[5] = clamp(fo, 0, 1) * 255; o[6] = 1.32; }, true);
+      { const nd = LO ? 26 : 70; for (let i = 0; i < nd; i++) { const an = (i + hash(i * 7.3)) / nd * TAU, A = ampF(an), hh = Hw * A * 0.94, q = (hash(i * 2.9) + t * (1.3 + 0.6 * hash(i))) % 1; if (hh < 0.5 * K) continue; const r0 = Rw - hh * 0.2 * cu, P = qq => { const rr = r0 - (0.35 + 1.1 * hash(i * 5.1)) * K * qq; return V(G.x + Math.cos(an) * rr, G.y - hh - (1.5 * qq - 2.1 * qq * qq) * K * (0.5 + hash(i * 1.3)), G.z + Math.sin(an) * rr); }, al = (1 - q) * Math.min(1, q * 6) * (1 - fall) * seg3(u, 0.12, 0.4);
+        if (i % 3 === 0) R3.spr(P(q), (0.22 + 0.5 * q) * K, 16 + (i & 3), [238, 248, 255], 0.75 * al, i + t * 2, 'alpha'); else R3.streak(P(Math.max(0, q - 0.09)), P(q), 0.055 * K, 2, [222, 244, 255], 0.9 * al); } }
       const m = LO ? 18 : 44; for (let i = 0; i < m; i++) { const an = i / m * TAU + t * 0.4, q = (hash(i * 3.1) + t * 1.5) % 1, A = ampF(an), r = Rw - (0.1 + 0.55 * q) * Hw * A * 0.5; R3.spr(V(G.x + Math.cos(an) * r, G.y - Hw * A * (0.92 - 0.35 * q), G.z + Math.sin(an) * r), (0.4 + 0.5 * q) * K, 16 + (i & 3), [240, 250, 255], 0.8 * (1 - q) * seg3(u, 0.1, 0.4), i + t, 'alpha'); if (i % 2) { const p = V(G.x + Math.cos(an) * (Rw + 2.2 * K), G.y - 0.25, G.z + Math.sin(an) * (Rw + 2.2 * K)); R3.spr(p, 0.6 * K, 16 + ((i >> 1) & 3), [232, 245, 255], 0.75, i, 'alpha'); } } R3.light(up3(G, 2), [110, 215, 255], 2.5 * u, 6 * K); } }
     if (h > 0) {
-      const f = 1 - ease3(seg3(h, 0.9, 1.7)); umBoom(2, up3(G, 0.6), G, h, 2.6 * K, s.sd); umBoom(2, up3(G, 0.6), G, h - 0.16, 2.1 * K, s.sd + 4); wCol(G, 9.0 * K, 1.15 * K, h / 1.6, 11, t); const n = LO ? 4 : 6; for (let i = 0; i < n; i++) { const a = i / n * TAU + 0.3, p = gAt(s, G, a, 3.3 * K); wCol(p, (4.2 - 0.9 * (i & 1)) * K, 0.3 * K, (h - 0.1 - 0.05 * (i % 3)) / 1.15, i, t); }
-      { const q = clamp(h / 1.0, 0, 1), e = 1 - (1 - q) ** 2.4; if (q < 1) for (let j = 0; j < 2; j++) R3.grid(LO ? 30 : 60, LO ? 5 : 9, (u, v, o) => { const an = u * TAU, sp2 = 0.55 + 0.45 * Math.sin(an * (LO ? 7 : 13) + j * 2) * Math.sin(an * 5 + s.sd), hh = (3.8 - 1.2 * j) * K * Math.sin(Math.PI * Math.min(1, q * 1.08 + 0.04)) * (0.45 + 0.55 * sp2 * v), r = (0.8 + (3.6 + 1.5 * j) * e) * K * (0.72 + 0.5 * v * v); o[0] = G.x + Math.cos(an) * r; o[1] = G.y - v * hh; o[2] = G.z + Math.sin(an) * r; o[3] = 96 + 130 * v; o[4] = 180 + 66 * v; o[5] = 242; o[6] = 0.94 * (1 - q ** 3) * (1 - 0.35 * v); }, true, 6); }      // มงกุฎน้ำแตกกระจาย
+      const f = 1 - ease3(seg3(h, 0.9, 1.7)); umBoom(2, up3(G, 0.6), G, h, 2.6 * K, s.sd); umBoom(2, up3(G, 0.6), G, h - 0.16, 2.1 * K, s.sd + 4); wCol(G, 7.4 * K, 1.2 * K, h / 1.6, 11, t); const n = LO ? 4 : 6; for (let i = 0; i < n; i++) { const a = i / n * TAU + 0.3, p = gAt(s, G, a, 3.3 * K); wCol(p, (4.2 - 0.9 * (i & 1)) * K, 0.3 * K, (h - 0.1 - 0.05 * (i % 3)) / 1.15, i, t); }
+      { const q = clamp(h / 1.0, 0, 1), e = 1 - (1 - q) ** 2.4; if (q < 1) { const lip = (an, j) => { const n1 = Math.sin(an * 7 + j * 2 + s.sd) * Math.sin(an * 5 + s.sd), n2 = Math.sin(an * 17 - t * 9 + j) * Math.sin(an * 11 + t * 6), n3 = Math.sin(an * 31 + j * 5 - t * 13); return 0.55 + 0.25 * n1 + 0.13 * n2 + 0.07 * n3; }, ring = (an, v, j) => { const hh = (3.6 - 1.2 * j) * K * Math.sin(Math.PI * Math.min(1, q * 1.08 + 0.04)) * (0.35 + 0.65 * lip(an, j) * v) , r = (0.8 + (3.6 + 1.5 * j) * e) * K * (0.72 + 0.5 * v * v); return V(G.x + Math.cos(an) * r, G.y - v * hh, G.z + Math.sin(an) * r); };
+        for (let j = 0; j < 2; j++) { R3.grid(LO ? 48 : 112, LO ? 7 : 12, (u, v, o) => { const an = u * TAU, p = ring(an, v, j), st = 0.5 + 0.5 * Math.sin(an * 43 + j * 3) * Math.sin(an * 19 - v * 5 + t * 7); o[0] = p.x; o[1] = p.y; o[2] = p.z; o[3] = 60 + 90 * st + 90 * v; o[4] = 150 + 62 * st + 40 * v; o[5] = 236; o[6] = 0.62 * (1 - q ** 3) * Math.min(1, (1 - v) * (1.5 + st)) * (0.45 + 0.55 * st); }, true, 6);
+          const n = LO ? 26 : 74; for (let i = 0; i < n; i++) { const an = (i + hash(i + j * 31)) / n * TAU, v = 0.72 + 0.42 * hash(i * 3.3 + j), p = ring(an, v, j), a = (1 - q * q) * (0.55 + 0.45 * hash(i * 1.9)); R3.spr(p, (0.3 + 0.55 * hash(i * 4.7)) * K * (0.6 + 0.7 * q), 16 + (i & 3), [236, 248, 255], 0.8 * a, i + t * 2, 'alpha'); if (i % 2) R3.streak(ring(an, v - 0.22, j), ring(an, v + 0.08 * hash(i), j), 0.05 * K, 2, [220, 242, 255], 0.8 * a); } } } }      // มงกุฎน้ำแตกกระจาย
       R3.streak(up3(G, 9 * K), up3(G, 0), 1.9 * K * f, 0, [60, 160, 255], 0.55 * f); for (let i = 0; i < 3; i++) { const q = clamp((h - 0.12 * i) / 0.9, 0, 1); if (q > 0 && q < 1) R3.ring(up3(G, 0.3), BUP, (1 + 6.5 * ease3(q)) * K, 0.42 * K * (1 - q), [150, 216, 255], 0.95, 'water', 0, TAU, LO ? 28 : 48); shockRing(G, h - 0.1 * i, 0.9, (5 + 1.2 * i) * K, C, 1); } bDust(G, h, 5.4 * K, [232, 245, 255], s.sd, 0.85);
       const m = LO ? 14 : 40; for (let i = 0; i < m; i++) { const q = (hash(i * 1.3) + t * 1.5) % 1, a = i * 2.4, r = 5.2 * K * Math.sqrt(hash(i * 4.1)), x = G.x + Math.cos(a) * r, z = G.z + Math.sin(a) * r, y = 7.5 * K * (1 - q); R3.streak(V(x, G.y - y - 0.7, z), V(x, G.y - y, z), 0.045, 0, [190, 228, 255], 0.75 * seg3(h, 0.3, 0.6) * (1 - seg3(h, 1.4, 1.9))); }
       const rb = seg3(h, 0.7, 1.1) * (1 - seg3(h, 1.5, 1.95)); if (rb > 0) [[255, 70, 70], [255, 160, 50], [255, 235, 90], [90, 230, 120], [80, 170, 255], [160, 100, 255]].forEach((c, i) => R3.ring(add(up3(G, 0.2), mul(F, -2.5 * K)), F, (6.3 - 0.2 * i) * K, 0.12 * K, c, 0.3 * rb, 'energy', 0, TAU, LO ? 36 : 60));
-      R3.light(up3(G, 2 * K), [120, 210, 255], 5 * f, 8 * K);
+      R3.light(up3(G, 2 * K), [110, 195, 255], 1.7 * f, 5 * K);
     }
   } } };
 // พัดหยกยักษ์: P = หมุดหัวพัด U = แกนกลางพัด N = หน้าพัด · op = คลี่ 0..1 (ทีละซี่) W = มุมกว้างสุด L = ยาว
@@ -20771,7 +21332,7 @@ const CINE_UM = [
     { d: 2.75, k: [0, 0.24, 0.5, 0.78, 1], a: [0.50 * sd, 0.42 * sd, 0.38 * sd, 0.36 * sd, 0.36 * sd], g: [0.35, 0.8, 1, 1, 1], R: [6.0, 8.2, 10.4, 10.8, 9.8], h: [0.5, 0.9, 1.5, 1.2, 0.8], at: [[0, 3.4, 2.0], [0, 4.0, 0.8], [0, 4.3, 0], [0, 4.5, 0], [0, 2.8, 0]], f: [0.62, 0.70, 0.74, 0.74, 0.72], r: [-0.04 * sd, -0.02 * sd, 0, 0, 0], sh: 1.5 },
     { d: 1.2, a: [0.36 * sd, 0.22 * sd], R: [9.8, 13.0], h: [1.0, 2.4], at: [[0, 2.4, 0], [0, 3.0, 0]], g: 1, f: [0.74, 0.7], e: 'out', sh: 2.5 }],
   sd => [      // น้ำ: เลียดผิวน้ำตอนมังกรสมุทรโผล่และฉก แล้วลอยขึ้นสูงดูกำแพงคลื่นบีบเข้า (ช็อตเดียว) → มุมต่ำดูเสาน้ำระเบิด
-    { d: 2.65, k: [0, 0.28, 0.5, 1], a: [0.56 * sd, 0.45 * sd, 0.38 * sd, 0.24 * sd], R: [8.6, 8.2, 8.6, 11.4], h: [0.5, 0.9, 1.8, 5.6], at: [[0, 2.6, 0], [0, 4.0, 0], [0, 2.3, 0], [0, 1.7, 0]], g: 1, f: [0.76, 0.74, 0.78, 0.78], r: [-0.05 * sd, -0.02 * sd, 0, 0], sh: 1.5 },
+    { d: 2.65, k: [0, 0.26, 0.47, 0.76, 1], a: [0.50 * sd, 0.42 * sd, 0.36 * sd, 0.30 * sd, 0.24 * sd], R: [11.0, 12.0, 11.0, 12.6, 13.0], h: [0.6, 0.7, 1.2, 2.2, 5.4], at: [[-1.4 * sd, 2.6, 2.4], [-1.7 * sd, 4.0, 3.0], [-1.0 * sd, 2.4, 1.2], [-1.5 * sd, 3.6, 2.6], [-0.6 * sd, 2.6, 1.2]], g: 1, f: [0.76, 0.76, 0.80, 0.78, 0.78], r: [-0.05 * sd, -0.02 * sd, 0, 0, 0], sh: 1.5 },
     { d: 1.1, a: [-0.36 * sd, -0.24 * sd], R: [9.8, 12.8], h: [0.8, 1.4], at: [[0, 3.0, 0], [0, 3.8, 0]], g: 1, f: [0.72, 0.68], e: 'out', sh: 2.5 }],
   sd => [      // ลม: พัดหยกคลี่ใต้ตาพายุ วนข้างพัดตอนโบกฟัน ลงไปนอนเงยใต้จักรหยก (ช็อตเดียว) → ถอยสูงตอนกดลงมา
     { d: 2.55, k: [0, 0.25, 0.62, 1], a: [-0.24 * sd, -0.34 * sd, -0.48 * sd, -0.52 * sd], R: [7.8, 9.0, 9.2, 8.0], h: [0.8, 1.2, 1.4, 0.6], at: [[0, 3.4, 0], [0, 3.9, 0], [0, 3.0, 0], [0, 3.9, 0]], g: 1, f: [0.78, 0.74, 0.74, 0.66], r: [-0.04 * sd, 0, 0.03 * sd, 0], sh: 1.5 },
@@ -20786,9 +21347,13 @@ const CINE_UM = [
     { d: 1.24, k: [0, 0.5, 0.8, 1], a: [-0.44 * sd, -0.32 * sd, -0.26 * sd, -0.24 * sd], R: [9.8, 10.2, 9.8, 9.8], h: [0.7, 0.7, 0.5, 0.5], at: [[0.9, 3.8, 0], [0.6, 4.8, 0], [0, 5.4, 0], [0, 3.0, 0]], g: 1, f: [0.74, 0.70, 0.66, 0.70], r: [0.05 * sd, 0.02 * sd, 0, 0], sh: 1.5 },
     { d: 2.72, k: [0, 0.3, 0.58, 1], a: [-0.52 * sd, -0.70 * sd, -0.72 * sd, -0.56 * sd], R: [8.8, 9.4, 10.6, 14.6], h: [0.8, 1.4, 1.5, 1.6], at: [[0, 3.2, 0], [0, 3.6, 0], [0, 4.2, 0], [0, 4.6, 0]], g: 1, f: [0.72, 0.70, 0.68, 0.66], r: [0.03 * sd, 0, 0, 0], sh: 2 }]
 ];
-const UMFACE = [0.8, 0.8, 0.75, 0.75, 0.7, 0.7, 0.7], umLen = e => UMFACE[e] + CINE_UM[e](1).reduce((a, q) => a + q.d, 0);
+CINE_UM[1] = sd => [      // ไฟ (มังกร): หลังผู้ใช้มุมต่ำเงยดูวงเวทกับมังกรลงมา → ด้านข้างดูลูกไฟโต → หลังเป้าเห็นลูกไฟพุ่งเข้าใส่ แล้วถอยดูมังกรบินจากไป
+  { d: 1.0, a: [0.8 * sd, 0.62 * sd], R: [8.4, 7.8], h: [0.55, 0.6], at: [[0, 4.3, -0.6], [0, 3.8, -0.1]], g: 0, f: [0.66, 0.68], r: [-0.04 * sd, -0.02 * sd], sh: 1.2 },
+  { d: 1.2, a: [1.55 * sd, 1.36 * sd], R: [9.2, 8.4], h: [2.0, 2.5], at: [[0, 4.3, 0.2], [0, 4.4, 0.6]], g: 0, f: [0.74, 0.8], r: [0.02 * sd, 0], sh: 1 },
+  { d: 2.55, k: [0, 0.16, 0.42, 1], a: [(PI - 0.42) * sd, (PI - 0.46) * sd, (PI - 0.55) * sd, (PI - 0.75) * sd], R: [7.4, 7.6, 9.6, 12.5], h: [1.5, 1.6, 2.2, 2.6], at: [[0, 3.0, -2.4], [0, 2.0, -0.9], [0, 2.0, -0.4], [0, 3.4, -2.0]], g: 1, f: [0.70, 0.70, 0.68, 0.66], r: [0.03 * sd, 0, 0, 0], sh: 2.5 }];
+const UMFACE = [0.8, 0, 0.75, 0.75, 0.7, 0.7, 0.7], umLen = e => UMFACE[e] + CINE_UM[e](1).reduce((a, q) => a + q.d, 0);
 const cineUm = s => { const sd = s.side || 1, e = s.e, face = [[0.55, 0.28, 1.0, 1.24], [-0.5, -0.22, 0.86, 1.16], [0.7, 0.36, 1.3, 1.25], [-0.7, -0.4, 1.0, 1.25], [0.4, 0.16, 0.8, 1.08], [-0.42, -0.14, 1.3, 1.35], [0.46, 0.2, 0.7, 0.96]][e]; return cineGo('big', [
-  { d: UMFACE[e], a: [PI + face[0] * sd, PI + face[1] * sd], R: [2.0, 1.45], h: [face[2], face[3]], at: [[0, 1.42, 0], [0, 1.52, 0]], f: [0.94, 1.0], r: [0.07 * sd * Math.sign(face[0]), 0], e: 'io', li: 0.3 }, ...CINE_UM[e](sd)], { slow: 0.9, bl: 1.0, s }); };
+  { d: UMFACE[e], a: [PI + face[0] * sd, PI + face[1] * sd], R: [2.0, 1.45], h: [face[2], face[3]], at: [[0, 1.42, 0], [0, 1.52, 0]], f: [0.94, 1.0], r: [0.07 * sd * Math.sign(face[0]), 0], e: 'io', li: 0.3 }, ...CINE_UM[e](sd)].slice(e === 1 ? 1 : 0), { slow: 0.9, bl: 1.0, s }); };
 // ท่าไม้ตายมือเปล่าดิน/สายฟ้า: ตัดไปมุมต่ำเงยดูตอนง้างสุดตัว → ถอยกว้างตอนฟาดลงพื้น
 const cineSlam = s => { const sd = s.k === 'earth' ? -1 : 1; if (cineOk() && CINE_ULT[s.k]) CN.q = { t: S.time + (s.ct ? 0.04 : 0.3), s, f: () => ['ult', CINE_ULT[s.k](sd), { bl: 1.0, s }] }; };
 // คัตซีนท่าไม้ตายมือ: ช็อตยาวต่อเนื่องธาตุละ 2-3 ช็อต (sd = ฝั่งที่ฉากเล่น)

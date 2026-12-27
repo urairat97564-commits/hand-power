@@ -1,0 +1,150 @@
+<!DOCTYPE html><meta charset="utf-8"><title>GRD1 viewer</title>
+<body style="margin:0;background:#000"><canvas id="c" width="900" height="560"></canvas>
+<script>
+'use strict';
+const gl = c.getContext('webgl2', {antialias: true, preserveDrawingBuffer: true});
+function grd(buf) {                       // 'GRD1', u32 n, n bytes of JSON, sections
+  const d = new DataView(buf); if (d.getUint32(0, true) !== 0x31445247) throw Error('not GRD1');
+  const n = d.getUint32(4, true); return {h: JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), buf, base: 8 + n};
+}
+const VS = `#version 300 es
+precision highp float; precision highp int;
+layout(location=0) in vec4 aPos; layout(location=1) in vec4 aN; layout(location=2) in vec4 aT;
+layout(location=3) in vec2 aUV; layout(location=4) in uvec4 aBone; layout(location=5) in vec4 aW;
+uniform highp sampler2D uBones; uniform vec3 uPS, uPO; uniform vec2 uUS, uUO; uniform mat4 uVP;
+out vec3 vP, vN, vT, vB; out vec2 vUV;
+vec4 row(int r) {
+  return texelFetch(uBones, ivec2(int(aBone.x), r), 0) * aW.x + texelFetch(uBones, ivec2(int(aBone.y), r), 0) * aW.y
+       + texelFetch(uBones, ivec2(int(aBone.z), r), 0) * aW.z + texelFetch(uBones, ivec2(int(aBone.w), r), 0) * aW.w;
+}
+void main() {
+  vec4 r0 = row(0), r1 = row(1), r2 = row(2);
+  vec4 p = vec4(aPos.xyz * uPS + uPO, 1.0);
+  vP = vec3(dot(r0, p), dot(r1, p), dot(r2, p));
+  vN = normalize(vec3(dot(r0.xyz, aN.xyz), dot(r1.xyz, aN.xyz), dot(r2.xyz, aN.xyz)));
+  vT = normalize(vec3(dot(r0.xyz, aT.xyz), dot(r1.xyz, aT.xyz), dot(r2.xyz, aT.xyz)));
+  vB = cross(vN, vT) * aPos.w;            // aPos.w = bitangent sign (+1 / -1)
+  vUV = aUV * uUS + uUO;
+  gl_Position = uVP * vec4(vP, 1.0);
+}`;
+const FS = `#version 300 es
+precision highp float;
+in vec3 vP, vN, vT, vB; in vec2 vUV;
+uniform sampler2D uC, uNm, uG; uniform vec3 uEye; uniform float uAlpha, uEmit;
+out vec4 o;
+void main() {
+  vec3 base = texture(uC, vUV).rgb; vec3 nr = texture(uNm, vUV).rgb;
+  vec2 xy = nr.rg * 2.0 - 1.0; float z = sqrt(max(1.0 - dot(xy, xy), 0.0));
+  vec3 N = normalize(vT * xy.x + vB * xy.y + vN * z);
+  if (!gl_FrontFacing) N = -N;
+  vec3 V = normalize(uEye - vP), L = normalize(vec3(-0.532, 0.765, 0.364)), H = normalize(L + V);
+  float nl = max(dot(N, L), 0.0), nv = max(dot(N, V), 1e-3), nh = max(dot(N, H), 0.0), vh = max(dot(V, H), 0.0);
+  float rough = clamp(nr.b, 0.08, 1.0), a2 = rough * rough * rough * rough, d = nh * nh * (a2 - 1.0) + 1.0, k = rough * rough * 0.5;
+  float F = 0.04 + 0.96 * pow(1.0 - vh, 5.0);
+  float spec = a2 / (3.14159 * d * d) * F / (4.0 * (nl * (1.0 - k) + k) * (nv * (1.0 - k) + k));
+  vec3 sky = vec3(0.35, 0.42, 0.55);
+  vec3 col = (base * (1.0 - F) / 3.14159 + spec) * nl * 4.0 + base * sky * 0.85 + sky * 0.04;
+  col += base * texture(uG, vUV).r * uEmit;
+  col = clamp(col, 0.0, 1.0);
+  col = mix(col * 12.92, 1.055 * pow(col, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), col));
+  o = vec4(col, uAlpha);
+}`;
+const prog = gl.createProgram();
+for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) {
+  const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh);
+  if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(sh));
+  gl.attachShader(prog, sh);
+}
+gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(prog));
+const U = n => gl.getUniformLocation(prog, n);
+let M, A;                                  // mesh, clips
+const bytes = async url => (await fetch(url)).arrayBuffer();
+async function tex(unit, url, srgb) {
+  const img = await createImageBitmap(await (await fetch(url)).blob(), {premultiplyAlpha: 'none', colorSpaceConversion: 'none'});
+  gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  gl.texImage2D(gl.TEXTURE_2D, 0, srgb ? gl.SRGB8_ALPHA8 : gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, img);
+  gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+}
+window.load = async function (d) {
+  M = grd(await bytes(d.mesh)); A = grd(await bytes(d.anim)); const h = M.h;
+  gl.useProgram(prog); gl.bindVertexArray(gl.createVertexArray());
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(M.buf, M.base + h.vertexOffset, h.vertexCount * h.stride), gl.STATIC_DRAW);
+  [[0, 3, gl.SHORT, false, 0], [1, 4, gl.BYTE, true, 8], [2, 4, gl.BYTE, true, 12], [3, 2, gl.UNSIGNED_SHORT, false, 16], [5, 4, gl.UNSIGNED_BYTE, true, 24]]
+    .forEach(([i, n, t, norm, off]) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, i ? n : 4, t, norm, h.stride, off); });
+  gl.enableVertexAttribArray(4); gl.vertexAttribIPointer(4, 4, gl.UNSIGNED_BYTE, h.stride, 20);
+  const is = h.indexType === 'u16' ? 2 : 4;
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint8Array(M.buf, M.base + h.indexOffset, h.indexCount * is), gl.STATIC_DRAW);
+  await tex(0, d.c, true); await tex(1, d.n, false); await tex(2, d.g, false);
+  gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, 256, 3); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.uniform1i(U('uC'), 0); gl.uniform1i(U('uNm'), 1); gl.uniform1i(U('uG'), 2); gl.uniform1i(U('uBones'), 3);
+  gl.uniform3fv(U('uPS'), h.posScale); gl.uniform3fv(U('uPO'), h.posOffset); gl.uniform2fv(U('uUS'), h.uvScale); gl.uniform2fv(U('uUO'), h.uvOffset);
+};
+// ---- animation ----
+function decode(c) {
+  if (c.d) return c.d;
+  const h = A.h, nb = h.bones.length; let o = A.base + c.offset;
+  const take = (T, n) => { const a = new T(A.buf.slice(o, o + n * T.BYTES_PER_ELEMENT)); o += a.byteLength + (-a.byteLength & 3); return a; };
+  const still = [...Array(nb).keys()].filter(i => !c.rot.includes(i));
+  return c.d = {still, qs: take(Int16Array, still.length * 4), q: take(Int16Array, c.frames * c.rot.length * 4), ts: take(Float32Array, c.trs.length * 3), t: take(Float32Array, c.frames * c.trn.length * 3)};
+}
+const mul = (a, b) => {                    // 3x4 row-major affine
+  const r = new Array(12);
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) r[i * 4 + j] = a[i * 4] * b[j] + a[i * 4 + 1] * b[4 + j] + a[i * 4 + 2] * b[8 + j] + (j === 3 ? a[i * 4 + 3] : 0);
+  return r;
+};
+function inverse(m) {
+  const [a, b, c, x, d, e, f, y, g, h, i, z] = m, A0 = e * i - f * h, B0 = f * g - d * i, C0 = d * h - e * g, det = a * A0 + b * B0 + c * C0;
+  const R = [A0, c * h - b * i, b * f - c * e, B0, a * i - c * g, c * d - a * f, C0, b * g - a * h, a * e - b * d].map(v => v / det);
+  return [0, 1, 2].flatMap(k => [R[k * 3], R[k * 3 + 1], R[k * 3 + 2], -(R[k * 3] * x + R[k * 3 + 1] * y + R[k * 3 + 2] * z)]);
+}
+function pose(name, sec) {
+  const h = A.h, c = h.clips.find(c => c.name === name), d = decode(c), nb = h.bones.length;
+  const tick = Math.min(Math.max(c.loop ? (sec % c.seconds) * c.fps : sec * c.fps, 0), c.keys[c.keys.length - 1]);
+  let k = 0; while (k < c.keys.length - 2 && c.keys[k + 1] <= tick) k++;
+  const a = (tick - c.keys[k]) / (c.keys[k + 1] - c.keys[k]);
+  const q = [], t = h.t0.map(v => v.slice()), G = [], out = new Float32Array(256 * 3 * 4);
+  d.still.forEach((b, j) => q[b] = [0, 1, 2, 3].map(e => d.qs[j * 4 + e]));
+  c.rot.forEach((b, j) => { const i = (k * c.rot.length + j) * 4, i1 = i + c.rot.length * 4; q[b] = [0, 1, 2, 3].map(e => d.q[i + e] * (1 - a) + d.q[i1 + e] * a); });
+  c.trs.forEach((b, j) => t[b] = [0, 1, 2].map(e => d.ts[j * 3 + e]));
+  c.trn.forEach((b, j) => { const i = (k * c.trn.length + j) * 3, i1 = i + c.trn.length * 3; t[b] = [0, 1, 2].map(e => d.t[i + e] * (1 - a) + d.t[i1 + e] * a); });
+  for (let b = 0; b < nb; b++) {
+    const n = Math.hypot(...q[b]), [x, y, z, w] = q[b].map(v => v / n);
+    const L = [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), t[b][0],
+               2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w), t[b][1],
+               2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y), t[b][2]];
+    G[b] = h.parents[b] < 0 ? L : mul(G[h.parents[b]], L);
+    const S = mul(G[b], inverse(h.rest[b]));
+    for (let r = 0; r < 3; r++) out.set(S.slice(r * 4, r * 4 + 4), (r * 256 + b) * 4);
+  }
+  return out;
+}
+// ---- draw: same camera description as sheet.py ("az el dist x y z" in Blender axes) ----
+window.show = function (clip, sec, view) {
+  const [az, el, dist, bx, by, bz] = view.split(' ').map(Number), ra = az * Math.PI / 180, re = el * Math.PI / 180;
+  const tgt = [by, bz, bx], dir = [Math.sin(ra) * Math.cos(re), Math.sin(re), Math.cos(ra) * Math.cos(re)];
+  const eye = tgt.map((v, i) => v + dir[i] * dist);
+  const norm = v => v.map(x => x / Math.hypot(...v)), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const fwd = dir.map(v => -v), rt = norm(cross(fwd, [0, 1, 0])), up = cross(rt, fwd), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const ty = 0.36 * 0.75, tx = ty * c.width / c.height, n = 0.2, f = 200;      // Blender 50 mm lens on a 4:3 frame
+  const V = [[...rt, -dot(rt, eye)], [...up, -dot(up, eye)], [...dir, -dot(dir, eye)], [0, 0, 0, 1]];
+  const P = [[1 / tx, 0, 0, 0], [0, 1 / ty, 0, 0], [0, 0, -(f + n) / (f - n), -2 * f * n / (f - n)], [0, 0, -1, 0]];
+  const VP = new Float32Array(16);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) for (let k = 0; k < 4; k++) VP[j * 4 + i] += P[i][k] * V[k][j];
+  gl.uniformMatrix4fv(U('uVP'), false, VP); gl.uniform3fv(U('uEye'), eye);
+  gl.activeTexture(gl.TEXTURE3); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 256, 3, gl.RGBA, gl.FLOAT, pose(clip, sec));
+  gl.viewport(0, 0, c.width, c.height); gl.clearColor(160 / 255, 173 / 255, 196 / 255, 1); gl.depthMask(true);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
+  const is = M.h.indexType === 'u16' ? 2 : 4, type = is === 2 ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT;
+  for (const thin of [false, true]) for (const r of M.h.ranges) {
+    if (r.thin !== thin) continue;
+    if (thin) { gl.disable(gl.CULL_FACE); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); }
+    else { gl.enable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.depthMask(true); }
+    gl.uniform1f(U('uAlpha'), r.alpha); gl.uniform1f(U('uEmit'), r.emissive);
+    gl.drawElements(gl.TRIANGLES, r.count, type, r.first * is);
+  }
+  return gl.getError();
+};
+</script>
