@@ -26,9 +26,9 @@ def shell(name, clay, nh, nl, keep, xf, wf, width, painter):      # ผิวห
     return hv, hf
 def only(n, b): return {b: np.ones(n)}
 def jworld(v): return B.world(B.jaw_pose(v))
-body = shell('body', B.clay(), 13000, 2500, lambda P: np.where((P[:, 2] < .24) | (P[:, 1] < -1.2), .3, 1.), lambda v: v, R.body_w, 1240, C.body_paint)
-head = shell('head', B.head_clay(), 2600, 700, lambda P: np.where((P[:, 1] > .0) | (P[:, 2] > .2), .3, 1.), B.world, R.head_w, 760, C.head_paint)
-jaw = shell('jaw', B.jaw_clay(), 700, 170, None, jworld, lambda P: only(len(P), 'jaw'), 330, lambda D: C.head_paint(D, True))
+body = shell('body', B.clay(), 13000, 3600, lambda P: np.where((P[:, 2] < .24) | (P[:, 1] < -1.2), .3, 1.), lambda v: v, R.body_w, 1240, C.body_paint)
+head = shell('head', B.head_clay(), 2600, 950, lambda P: np.where((P[:, 1] > .0) | (P[:, 2] > .2), .3, 1.), B.world, R.head_w, 760, C.head_paint)
+jaw = shell('jaw', B.jaw_clay(), 700, 220, None, jworld, lambda P: only(len(P), 'jaw'), 330, lambda D: C.head_paint(D, True))
 # ---------- ชิ้นเล็กของหัวและเท้า ----------
 def part(name, v, f, uv, w, lods='hl', **kw): M.add(Part(v, f, uv, name, w, **kw), lods)
 # เปลือกตา ขอบตา
@@ -111,7 +111,6 @@ for i, q in enumerate(LK):
     mb = None if g in ('skin', 'tail') else mane_bone(root, g)
     if g == 'mane' and not q['mir']: base = {'head': np.ones(1)} if root[1] > .95 else {'neck2': np.ones(1)}
     for lod, key in (('h', 'h'), ('l', 'l')):
-        if lod == 'l' and i % 3 == 2 and g in ('neck', 'skin'): continue
         v, f, uv = q[key]; t = uv[:, 1]
         if g == 'tail': w = R.chainw(np.interp(t, [0, 1], [.89, 1.]), list(R.TB[:-1]) + [9], [f'tail{k}' for k in range(1, 10)], [.05] * 10)
         else:

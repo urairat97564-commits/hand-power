@@ -13,8 +13,11 @@ def vane(root, d, side, L, W, lift, camber, tip, bend=0., roof=.16, kind='flight
     if np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]).sum(0) @ n < 0: F = F[:, ::-1]
     uv = np.array([[j / 2, ti] for ti in t for j in range(3)])
     return V, F, uv
-def low(q):      # 4 สามเหลี่ยม
-    V, F, uv = q; n_ = len(V) // 3 - 1; k = [0, n_ // 2 + 1, n_]; ix = [i * 3 + j for i in k for j in (0, 2)]; return V[ix], np.array([[0, 1, 3], [0, 3, 2], [2, 3, 5], [2, 5, 4]]), uv[ix]
+def low(q):      # ตัวเบา 5 สามเหลี่ยม: คงปลายแหลม
+    V, F, uv = q; n_ = len(V) // 3 - 1; k = [0, round(n_ * .5), n_ - 1]; ix = [i * 3 + j for i in k for j in (0, 2)] + [n_ * 3 + 1]; v = V[ix]; u = uv[ix]
+    f = np.array([[0, 1, 3], [0, 3, 2], [2, 3, 5], [2, 5, 4], [4, 5, 6]]); n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]).sum(0)
+    if np.cross(v[1] - v[0], v[3] - v[0]) @ n < 0: f = f[:, ::-1]
+    return v, f, u
 def smooth_w(u, names):      # ผสมกลุ่มข้างเคียง: u 0..1 ตามกลุ่ม
     n = len(names); x = min(max(u * n - .5, 0), n - 1); i = int(min(x, n - 2)); t = x - i; t = t * t * (3 - 2 * t); return {names[i]: 1 - t, names[i + 1]: t}
 def wing():      # → รายการ dict(h=(V,F,uv), l=…, strip, w=น้ำหนักต่อขน/ต่อจุด, t, cell)
@@ -39,14 +42,14 @@ def wing():      # → รายการ dict(h=(V,F,uv), l=…, strip, w=น�
         if .25 < u < .62: g = smooth_w((.62 - u) / .37, ['sec1.R', 'sec2.R', 'sec3.R'])
         elif u >= .62: g = smooth_w((u - .62) / .38, ['pri4.R', 'pri3.R', 'pri2.R', 'pri1.R'])
         else: g = {'scapf.R': 1}
-        return mixw1(a, .65, g, .35)
+        return mixw1(a, .8, g, .2)
     rows = ((1, .52, 20, .040, .12, .09, .155), (1, .34, 20, .068, .07, .075, .135), (1, .20, 19, .096, .05, .060, .115), (-1, .34, 18, .048, .12, .06, .15), (-1, .20, 17, .076, .08, .05, .12))
     for r, (side, frac, n, off, tipk, tipu, Wc) in enumerate(rows):
         for i in range(n):
             u = (i + .5 * (r % 2) + .2) / n; root = path(arm, u); d = nrm(path(back, u)); Lf = np.interp(u, [0, .2, .45, .65, .85, 1], [.90, 1.15, 1.10, 1.20, 1.0, .55]); tg = nrm(path(arm, min(u + .08, 1)) - path(arm, max(u - .08, 0))); nn = nrm(np.cross(tg, d)); nn = nn if nn @ UP > 0 else -nn
             q = vane(root + nn * side * off - d * .02, d + nn * side * .03, tg, Lf * frac * rng.uniform(.94, 1.06), Wc, 0, .05, side * (.018 + .02 * tipk), 0, .22, 'cov', 6)
             add(q, 'top' if side > 0 and r < 2 else 'cov', cw(u), lq=(r in (0, 3) and i % 2 == 0))
-            if r in (0, 3) and i % 2 == 0: V, F, uv = out[-1]['l']; c = V.reshape(3, 2, 3); m = c.mean(1, keepdims=True); out[-1]['l'] = ((m + (c - m) * 1.7).reshape(-1, 3), F, uv)
+            if r in (0, 3) and i % 2 == 0: V, F, uv = out[-1]['l']; c = V[:6].reshape(3, 2, 3); m = c.mean(1, keepdims=True); out[-1]['l'] = (np.r_[(m + (c - m) * 1.7).reshape(-1, 3), V[6:]], F, uv)
     # แขน: ท่อขอบหน้ามนปิด
     t = np.linspace(0, 1, 25); C = np.array([path(arm, u) for u in t]); tg = nrm(np.gradient(C, axis=0)); D = nrm(np.array([path(back, u) for u in t])); D = nrm(D - tg * (D * tg).sum(1)[:, None]); N = nrm(np.cross(tg, D)); N *= np.sign(N @ UP)[:, None]
     rr = np.interp(t, [0, .2, .42, .65, .85, 1], [.14, .11, .085, .072, .045, .006])

@@ -23,10 +23,10 @@ def stripes(q, S, gate, sd):      # รวมหลายลาย: S = [(จุ
     return sd
 # ลายลำตัว: พิกัดมองข้าง (y, z)
 TORSO = []
-for y0, top, bot, w, fork in ((.34, 1.52, 1.04, .032, 0), (.20, 1.52, .90, .040, 1), (.07, 1.50, 1.12, .026, 0), (-.06, 1.52, .88, .042, 1), (-.20, 1.48, 1.08, .030, 0), (-.33, 1.52, .90, .040, 1), (-.47, 1.46, 1.10, .028, 0),
-                              (-.60, 1.52, .94, .042, 1), (-.75, 1.48, 1.14, .030, 0), (-.88, 1.50, .98, .040, 1), (-1.02, 1.42, 1.06, .030, 0)):
-    h = top - bot; p = lambda dy, f: (y0 + dy, top - h * f); TORSO.append(([p(-.085, -.08), p(-.04, .22), p(.0, .5), p(-.005, .75), p(-.05, 1.0)], w))
-    if fork: TORSO.append(([p(-.02, .40), p(.045, .58), p(.075, .80)], w * .62))
+for y0, top, bot, w, fork, bow in ((.34, 1.52, 1.04, .032, 0, .06), (.19, 1.52, .90, .044, 1, .10), (.02, 1.34, 1.02, .024, 0, .07), (-.14, 1.52, .86, .046, 1, .12), (-.34, 1.50, 1.12, .026, 0, .05),
+                                   (-.49, 1.52, .90, .042, 1, .11), (-.68, 1.36, 1.02, .024, 0, .08), (-.80, 1.52, .96, .044, 0, .12), (-.98, 1.48, 1.04, .036, 1, .09)):
+    h = top - bot; p = lambda dy, f: (y0 + dy, top - h * f); TORSO.append(([p(-bow, -.08), p(-bow * .25, .22), p(.02, .52), p(.0, .78), p(-bow * .7, 1.04)], w))
+    if fork: TORSO.append(([p(-.01, .42), p(.06, .60), p(.075, .84)], w * .55))
 NECK = [([(y - .17, 1.82), (y - .06, 1.60), (y, 1.40), (y - .015, 1.20)], w) for y, w in ((.62, .030), (.78, .036), (.95, .034), (1.10, .024))]
 CHEST = [([(.02, .98), (.11, 1.04), (.22, 1.16)], .026), ([(.01, .86), (.09, .91), (.19, 1.00)], .022)]      # พิกัด (x, z)
 # ลายขา: พิกัด (มุมรอบขา×รัศมี, ระยะตามขา) · มุม 0 = ด้านนอก + = ด้านหน้า
@@ -40,11 +40,20 @@ def limbq(P, pts):      # → (มุม, ระยะตามขา, ระย
     r = P - c; th = np.arctan2(r[:, 1] + .35 * np.where(np.abs(r[:, 2]) > np.abs(r[:, 1]), 0, 0), r[:, 0]); return th, s, d
 def flame(q, S, gate):      # ลายเปลว/ก้นหอย → ระยะมีเครื่องหมาย
     return stripes(q, S, gate, np.full(len(q), 9.))
-def scurl(o, sx, sz, k=1.):      # ลายเปลวตัว S มีแฉก: o = กลาง · sx = ทิศ (+1 หน้า)
-    f = lambda pts, w: ([(o[0] + x * sx * k, o[1] + z * sz * k) for x, z in pts], w * k)
-    return [f([(.20, -.20), (.09, -.15), (.06, -.04), (-.03, .03), (-.14, .05), (-.25, .13)], .040), f([(.07, -.09), (-.02, -.13), (-.11, -.09), (-.18, -.01)], .026), f([(.03, .0), (.07, .08), (.03, .16), (-.05, .17), (-.08, .12), (-.04, .09)], .024), f([(-.08, .045), (-.12, .13), (-.20, .19), (-.29, .22)], .020), f([(.12, -.16), (.14, -.06), (.11, .02)], .018)]
-SHOULDER = scurl((.54, 1.04), 1, 1, 1.0); THIGH = scurl((-.76, .99), -1, 1, .95)
-FOREARM = [([(x, s) for x, s in pts], w) for pts, w in (([(.10, .80), (.02, .72), (-.03, .64), (.02, .55), (.07, .48), (.03, .40)], .030), ([(-.01, .68), (-.09, .61), (-.11, .52)], .018), ([(.03, .57), (.11, .60), (.12, .68), (.07, .70)], .016))]
+def tongues(q, T, gate):      # เปลวไฟ: อ้วนที่โคน แหลมที่ปลาย → ระยะมีเครื่องหมาย
+    sd = np.full(len(q), 9.)
+    for pts, w in T:
+        pts = smoothpts(pts, 20); i = np.nonzero(gate & (q[:, 0] > pts[:, 0].min() - .12) & (q[:, 0] < pts[:, 0].max() + .12) & (q[:, 1] > pts[:, 1].min() - .12) & (q[:, 1] < pts[:, 1].max() + .12))[0]
+        if not len(i): continue
+        p = q[i]; L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))]; best = np.full(len(p), 9.)
+        for j in range(len(pts) - 1):
+            a, b = pts[j], pts[j + 1]; ba = b - a; t = np.clip((p - a) @ ba / max(ba @ ba, 1e-12), 0, 1); d = np.linalg.norm(p - a - t[:, None] * ba, axis=1); u = (L[j] + t * (L[j + 1] - L[j])) / L[-1]; best = np.minimum(best, d - w * np.maximum(1 - u, 0) ** .75 * np.minimum(1, .45 + 2.2 * u))
+        sd[i] = np.minimum(sd[i], best)
+    return sd
+def fire(o, k): return [([(o[0] + x * k, o[1] + z * k) for x, z in pts], w * k * 1.45) for pts, w in (([(.14, -.22), (.11, -.08), (.0, .0), (-.13, .05), (-.20, .17), (-.33, .20)], .050), ([(.10, -.11), (.09, .05), (.02, .13), (-.02, .24), (-.12, .28)], .032),
+    ([(.07, -.07), (-.06, -.09), (-.15, -.04), (-.22, -.07), (-.30, -.02)], .030), ([(.13, -.18), (.18, -.05), (.14, .06), (.17, .16)], .022), ([(-.04, .03), (-.15, .0), (-.24, .05), (-.27, .11)], .018))]
+SHOULDER = fire((.56, .95), 1.02); THIGH = fire((-.74, .99), .95)
+FOREARM = [([(x, s) for x, s in pts], w * 1.4) for pts, w in (([(.05, .86), (.03, .74), (-.04, .64), (.0, .53), (-.02, .44), (.02, .36)], .040), ([(.03, .79), (.10, .69), (.07, .60), (.11, .50), (.09, .46)], .024), ([(.0, .73), (-.09, .68), (-.08, .59), (-.13, .50)], .022), ([(-.01, .60), (.05, .53), (.04, .47)], .014))]
 def body_paint(D):
     P, N, ao = D['P'], D['N'], D['ao']; n = len(P); x, y, z = np.abs(P[:, 0]), P[:, 1], P[:, 2]
     thf, sf, df = limbq(P, FL_); thh, sh, dh = limbq(P, HL_)
@@ -56,7 +65,7 @@ def body_paint(D):
     st = strand(u, v, 3); st2 = strand(u * 2.3, v * 1.6, 9); hair = (st - .5) + .6 * (st2 - .5); jag = hair * .024 + (strand(u * .8, v * 3, 5) - .5) * .008
     c = mix(arr_(SHADE, n), WHITE, ss(.25, .88, ao)); c = c * (1 + .11 * hair + .05 * (fbm(P, 5, 2) - .5))[:, None]
     c = mix(c, WHITE * A(.93, .95, .98), ss(.45, .8, fbm(P, 2.2, 8)) * .35)
-    sd = np.full(n, 9.); yz = np.stack([y, z], 1); sd = stripes(yz, TORSO, torso & (z > .80), sd); sd = stripes(yz, NECK, torso & (y > .5), sd); sd = stripes(np.stack([x, z], 1), CHEST, torso & (y > .74), sd)
+    sd = np.full(n, 9.); yz = np.stack([y, z], 1); ys = y + ss(1.18, 1.45, z) * (x - .10) * .30 + (fbm(P, 7, 71) - .5) * .07; sd = stripes(np.stack([ys, z], 1), TORSO, torso & (z > .80), sd); sd = stripes(yz, NECK, torso & (y > .5), sd); sd = stripes(np.stack([x, z], 1), CHEST, torso & (y > .74), sd)
     sd = stripes(np.stack([thf * .12, sf], 1), FORE, fm, sd); sd = stripes(np.stack([thh * .12, sh], 1), HIND, hm, sd)
     # ด้านในของขา (มุมข้าม ±180)
     sd = stripes(np.stack([np.mod(thf, TAU) * .12, sf], 1), [q for q in FORE if max(p[0] for p in q[0]) > .36], fm & (thf < 0), sd); sd = stripes(np.stack([np.mod(thh, TAU) * .12, sh], 1), [q for q in HIND if max(p[0] for p in q[0]) > .36], hm & (thh < 0), sd)
@@ -65,15 +74,15 @@ def body_paint(D):
     for i in range(12):
         w = .040 - .0017 * i; q = np.abs(s_m + .035 * np.sin(np.arctan2(x, z) * 2 + i * 2.3) - at) - w * (.75 + .25 * np.sin(x * 40 + i)); sd = np.where(tm, np.minimum(sd, q), sd); at += .165 - .0085 * i
     # ลายเปลวเรืองแสง
-    fsd = flame(yz, SHOULDER, (x > .25) & (z > .72) & ~tm); fsd = np.minimum(fsd, flame(yz, THIGH, (x > .2) & (z > .68) & (y < -.4))); fsd = np.minimum(fsd, flame(np.stack([thf * .12, sf], 1), FOREARM, fm & (np.abs(thf) < 1.7)))
-    fsd = fsd + jag * .35; tl = ss(.70, .80, ta) * tm
+    fsd = tongues(yz, SHOULDER, (x > .25) & (z > .72) & ~tm); fsd = np.minimum(fsd, tongues(yz, THIGH, (x > .2) & (z > .68) & (y < -.4))); fsd = np.minimum(fsd, tongues(np.stack([thf * .12, sf], 1), FOREARM, fm & (np.abs(thf) < 1.7)))
+    fsd = fsd + jag * .35; tl = ss(.82, .93, ta) * tm
     mk = ss(.005, -.004, sd + jag); c = mix(c, INK * (1 + .5 * hair)[:, None], mk)
     c = mix(c, mix(arr_(TEAL * .85, n), PALE, ss(.0, .5, hair + .2)) , tl * (1 - mk * .5)); c = mix(c, TEAL * .45, tl * mk * .6)
     edge = ss(.014, .002, fsd) * ss(-.004, .004, fsd); c = mix(c, A(.05, .45, .42), edge * .75)
-    fm_ = ss(.004, -.003, fsd); fc = mix(arr_(TEAL, n), PALE, ss(-.014, -.002, fsd)); c = mix(c, fc, fm_)
+    fm_ = ss(.004, -.003, fsd); fc = mix(arr_(A(.03, .66, .56), n), A(.45, .98, .82), ss(-.024, -.004, fsd)); c = mix(c, fc, fm_)
     pad = ss(.030, .012, z) * ss(-.5, -.8, N[:, 2]); c = mix(c, A(.52, .42, .44), pad)
     h = .0030 * hair * (1 - pad) + .0006 * fm_
-    return dict(c=c, h=h, g=np.clip(fm_ * .42 + tl * .12, 0, 1), r=.62 - .12 * fm_)
+    return dict(c=c, h=h, g=np.clip(fm_ * .26 + tl * .10, 0, 1), r=.62 - .12 * fm_)
 # ---------- หัว ----------
 def headq(P):      # โลก → พิกัดหัว (คืนการบีบปากกระบอก)
     q = (P - B.HC) / B.HS; y = q[:, 1]; q[:, 1] = np.where(y > .2, .2 + (y - .2) / .80, y); return q
@@ -117,7 +126,7 @@ def neck_striped(p): return poly(np.array([[p[1], p[2]]]), smoothpts(NECK[0][0])
 def lock_paint(kind):
     def f(D):
         u, v = D['uv'][:, 0], D['uv'][:, 1]; n = len(u); a = strand(u * 16 + .6 * v, v * 2.2, 21); b = strand(u * 40 + 1.5 * v, v * 5, 22); hair = (a - .5) + .6 * (b - .5)
-        c = mix(arr_(SHADE * 1.06, n), WHITE, ss(.0, .48, v + hair * .25)); c = c * (1 + .13 * hair)[:, None] * (1 - .07 * ss(.25, .5, np.abs(u - .5)))[:, None]; g = np.zeros(n)
+        c = mix(arr_(SHADE * 1.12, n), WHITE, ss(-.12, .34, v + hair * .25)); c = c * (1 + .13 * hair)[:, None] * (1 - .07 * ss(.25, .5, np.abs(u - .5)))[:, None]; g = np.zeros(n)
         if kind == 's':
             w = .15 * np.sin(np.clip((v - .14) / .82, 0, 1) * math.pi) ** .8; m = ss(.03, -.03, np.abs(u - .5 - .22 * (v - .55)) - w + hair * .10); c = mix(c, INK, m * (w > .005))
         if kind == 't':
@@ -130,27 +139,26 @@ def vane_paint(u, v, kind):
     split = np.zeros(n)
     for v0, sd in ((.34, 1), (.57, -1), (.72, 1)):
         split = np.maximum(split, ss(.010, .003, np.abs(v - v0 - ax * .08)) * ss(.45, .65, ax) * ((u - .5) * sd > 0))
-    c = mix(arr_(SHADE * 1.04, n), WHITE, ss(.02, .42, v + a * .2)); g = np.zeros(n)
+    c = mix(arr_(SHADE * 1.12, n), WHITE, ss(-.14, .28, v + a * .2)); g = np.zeros(n)
     if kind == 'sec': m = ss(.20, .62, v + a * .18 + ax * .05); c = mix(c, A(.20, .80, .66), m); c = mix(c, TEAL, ss(.55, .78, v) * m); c = mix(c, PALE * 1.02, ss(.82, .99, v + ax * .14 + a * .2)); g = .22 * ss(.72, .98, v + ax * .2)
     if kind == 'pri': m = ss(.42, .72, v + a * .18 + ax * .05); c = mix(c, A(.18, .78, .66), m); c = mix(c, TEAL, ss(.66, .84, v) * m); c = mix(c, PALE, ss(.86, 1., v + ax * .12 + a * .2)); g = .24 * ss(.78, 1., v + ax * .15)
     if kind == 'out': m = ss(.15, .65, (u - .5) * 2 * 1.0 + a * .3) * ss(.35, .65, v); c = mix(c, A(.20, .84, .70), m); c = mix(c, PALE, ss(.9, 1., v)); g = .18 * m
     c = c * (1 + .10 * bar + .08 * a)[:, None]; c = mix(c, A(.96, .98, 1.), shaft * .65); c = c * (1 - .30 * split)[:, None] * (1 - .22 * ss(.82, 1., ax))[:, None]
     c = mix(c, A(.97, .99, 1.), .45 * ss(.62, .80, ax) * ss(.95, .80, ax) * (u < .5))
-    return dict(c=c, h=.0030 * shaft + .0012 * bar - .002 * split + .004 * (1 - ax ** 2), g=g, r=.55)
+    return dict(c=c, h=.0030 * shaft + .0012 * bar - .002 * split + (.0015 if kind == 'cov' else .004) * (1 - ax ** 2), g=g, r=.55)
 # ลายก้นหอยบนขนคลุมปีก (พิกัดบนระนาบแขนปีก)
 def swirl(P):
-    o = R.WB[1] * .45 + R.WB[2] * .55 + A(.04, -.26, -.16); e1 = nrm(R.WB[2] - R.WB[1]); e2 = A(0, -1, .1); e2 = nrm(e2 - e1 * (e2 @ e1)); d = P - o; a = np.abs(P[:, 0]) if False else None
-    q = np.stack([d @ e1, d @ e2], 1); t = np.linspace(0, 1, 40); ang = t * TAU * 1.55 - 1.2; r = .025 + .21 * t ** 1.15; sp = np.stack([r * np.cos(ang), r * np.sin(ang)], 1)
-    sd = poly(q, sp, .034, .5)
-    for tail in ([sp[-1], sp[-1] + A(-.10, .08), sp[-1] + A(-.24, .09)], [sp[30], sp[30] * 1.45, sp[30] * 1.55 + A(-.12, .02)], [sp[22], sp[22] * 1.7 + A(.05, .05), sp[22] * 1.9 + A(.14, .05)]): sd = np.minimum(sd, poly(q, smoothpts(tail, 10), .026, .7))
-    return sd
+    o = R.WB[1] * .45 + R.WB[2] * .55 + A(.04, -.24, -.14); e1 = nrm(R.WB[2] - R.WB[1]); e2 = A(0, -1, .1); e2 = nrm(e2 - e1 * (e2 @ e1)); d = P - o
+    q = np.stack([d @ e1, d @ e2], 1); t = np.linspace(0, 1, 48); ang = t * TAU * 1.35 - .6; r = .035 + .27 * t ** 1.1; sp = np.stack([r * np.cos(ang), r * np.sin(ang)], 1)
+    T = [(sp[::-1][::3], .040), (np.array([sp[-1], sp[-1] * 1.02 + A(-.14, .06), sp[-1] + A(-.30, .02)]), .030), (np.array([sp[36], sp[36] * 1.35 + A(-.06, 0), sp[36] * 1.45 + A(-.18, .0)]), .024), (np.array([sp[28], sp[28] * 1.6, sp[28] * 1.7 + A(.10, .06)]), .022)]
+    return tongues(q, T, np.ones(len(q), bool))
 def top_paint(D):      # ขนคลุมด้านบน: มีช่องของตัวเอง (A = uv ในใบ)
-    u, v = D['A'][:, 0], D['A'][:, 1]; r = vane_paint(u, v, 'cov'); sd = swirl(D['P']); m = ss(.006, -.004, sd); c = mix(r['c'], mix(arr_(TEAL, len(u)), PALE, ss(-.016, -.002, sd)), m); c = mix(c, A(.05, .45, .42), ss(.016, .003, sd) * (1 - m) * .6); r['c'] = c; r['g'] = .38 * m; return r
-def arm_paint(D):      # ขอบหน้าปีก: เกล็ดขนเล็กซ้อน
-    u, v = D['uv'][:, 0], D['uv'][:, 1]; n = len(u); a = strand(u * 200, v * 30, 41) - .5
-    row = u * 30; col = v * 14; k = np.floor(row); col = col + (k % 2) * .5; fx = col - np.floor(col) - .5; fy = row - k
-    y = np.mod(fy + 1.6 * fx * fx, 1.0); c = mix(arr_(SHADE * 1.1, n), WHITE, ss(.0, .55, y + a * .3)); c = c * (1 - .16 * ss(.88, 1., y) - .10 * ss(.38, .5, np.abs(fx)))[:, None] * (1 + .08 * a)[:, None]
-    return dict(c=c, h=.005 * y * (1 - 1.5 * fx * fx) + .001 * a, r=.6)
+    u, v = D['A'][:, 0], D['A'][:, 1]; r = vane_paint(u, v, 'cov'); sd = swirl(D['P']); m = ss(.005, -.004, sd); c = mix(r['c'], mix(arr_(A(.03, .70, .58), len(u)), PALE, ss(-.022, -.004, sd)), m); c = mix(c, A(.35, .75, .72), ss(.014, .003, sd) * (1 - m) * .5); r['c'] = c; r['g'] = .28 * m; return r
+def arm_paint(D):      # ขอบหน้าปีก: ขนเล็กปลายมนซ้อนกันแบบนุ่ม
+    u, v = D['uv'][:, 0], D['uv'][:, 1]; n = len(u); a = strand(u * 90, v * 8, 41) - .5
+    col = u * 20; k = np.floor(col); row = v * 5 + (k % 2) * .5 + .12 * strand(u * 20, v * 3, 42); fx = col - k - .5; y = np.mod(row - 1.3 * fx * fx, 1.0)
+    c = mix(arr_(A(.74, .79, .88), n), WHITE, ss(.0, .4, y + a * .3)); c = c * (1 - .10 * ss(.90, 1., y) - .06 * ss(.40, .5, np.abs(fx)))[:, None] * (1 + .07 * a)[:, None]
+    return dict(c=c, h=.0025 * y * (1 - 1.5 * fx * fx) + .001 * a, r=.6)
 # ---------- ชิ้นเล็ก ----------
 def claw_paint(D): u = D['uv'][:, 0]; return dict(c=mix(arr_(A(.16, .15, .17), len(u)), A(.018, .018, .024), ss(.05, .35, u)) * (1 + .15 * (strand(D['uv'][:, 1] * 20, u * 3, 51) - .5))[:, None], h=.0006 * strand(D['uv'][:, 1] * 30, u * 4, 52), r=.20)
 def tooth_paint(D): u = D['uv'][:, 0]; return dict(c=mix(arr_(A(.68, .55, .40), len(u)), A(.97, .95, .86), ss(.02, .45, u)), h=0 * u, r=.22)

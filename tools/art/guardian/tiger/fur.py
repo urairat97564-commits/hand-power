@@ -14,10 +14,10 @@ def lockmesh(C, W, up):      # C = 7 จุดตามแนว · up = ด้�
     if np.einsum('ij,ij->i', np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]), V[F].mean(1) - C[np.minimum(F[:, 0] // 6, 6)]).sum() < 0: F = F[:, ::-1]
     t = np.r_[LT, 1.]; uv = np.r_[np.array([[(LX[j, 0] + 1) / 2, t[i]] for i in range(6) for j in range(6)]), [[.5, 1.]]]
     return V, F, uv
-def lowlock(C, W, up):      # ตัวเบา: 3 สามเหลี่ยม
-    T = nrm(C[-1] - C[0]); X = nrm(np.cross(T, up[3])); V = np.array([C[0] - X * W * .35, C[0] + X * W * .35, C[3] - X * W * .45, C[3] + X * W * .45, C[6]]); F = np.array([[0, 1, 3], [0, 3, 2], [2, 3, 4]])
-    if np.cross(V[1] - V[0], V[3] - V[0]) @ up[0] < 0: F = F[:, ::-1]
-    return V, F, np.array([[0, 0], [1, 0], [0, .52], [1, .52], [.5, 1.]])
+def lowlock(C, W, up):      # ตัวเบา: 5 สามเหลี่ยม คงรูปโค้งและปลายแหลม
+    T = nrm(np.gradient(C, axis=0)); X = nrm(np.cross(T, up)); V = np.array([C[i] + X[i] * W * w * m for i, w in ((0, .36), (2, .52), (4, .30)) for m in (-1, 1)] + [C[6]]); F = np.array([[0, 1, 3], [0, 3, 2], [2, 3, 5], [2, 5, 4], [4, 5, 6]])
+    if np.cross(V[1] - V[0], V[3] - V[0]) @ up[1] < 0: F = F[:, ::-1]
+    return V, F, np.array([[0, 0], [1, 0], [0, .33], [1, .33], [0, .72], [1, .72], [.5, 1.]])
 class Skin:
     def __init__(s, parts):      # [(จุด, หน้า)]
         V, F = B.merge(parts); s.V, s.F = V, F; s.T = BVHTree.FromPolygons(V.tolist(), F.tolist()); n = vn(V, F); s.N = n; a, b, c = V[F[:, 0]], V[F[:, 1]], V[F[:, 2]]; s.fn = nrm(np.cross(b - a, c - a))
@@ -62,17 +62,17 @@ def locks(head, jaw, body):
             r = sk.ray((x0, 2.6, z), (0, -1, 0))
             if r is not None and r[1] > .5: make(out, sk, r, (x0 * .25, -.10, -1), L, W, 'w', 14, mir=x0 > 0, group='neck')
     # ไหล่/โคนปีก: ปอยใหญ่ทรงเปลว สีเขียว
-    for p, d, L, W, lf in (((.34, .55, 1.26), (.25, -1, .22), .42, .13, 18), ((.37, .50, 1.17), (.22, -1, -.02), .38, .115, 16), ((.30, .52, 1.36), (.15, -1, .40), .40, .12, 20), ((.38, .46, 1.07), (.18, -1, -.28), .30, .09, 14), ((.26, .38, 1.42), (.10, -1, .25), .34, .10, 18)):
+    for p, d, L, W, lf in (((.40, .62, 1.20), (.30, -1, .10), .46, .14, 24), ((.42, .55, 1.09), (.26, -1, -.16), .42, .125, 22), ((.34, .58, 1.32), (.20, -1, .34), .44, .13, 24), ((.42, .48, .99), (.20, -1, -.36), .32, .095, 18), ((.28, .42, 1.42), (.10, -1, .25), .34, .10, 20)):
         make(out, sk, p, d, L, W, 't', lf, curl=.16, group='skin')
     # ศอก ข้อเท้าหลัง ใต้ท้อง
     for p, d, L, W in (((.37, .28, .80), (.05, -1, -.3), .18, .055), ((.38, .29, .73), (.02, -1, -.5), .20, .060), ((.34, .28, .68), (0, -.8, -.7), .15, .048), ((.32, -1.08, .44), (.0, -.8, -.5), .13, .045), ((.34, -1.07, .38), (.05, -.7, -.7), .11, .038)):
         make(out, sk, p, d, L, W, 'w', 20, group='skin')
     for y in (.20, .06, -.08, -.22, -.34): make(out, sk, (.10, y, .72), (0, -1, -.3), .15, .05, 'w', 16, group='skin')
     # พู่หาง: 6 ปอยโอบแนวหางแล้วรวมเป็นปลายเปลวเดียว
-    T = B.tail_curve(200); Td = nrm(np.gradient(T, axis=0)); i0 = 172; end = T[-1] + nrm(Td[-1] + A(0, .25, -.05)) * .34
+    T = B.tail_curve(200); Td = nrm(np.gradient(T, axis=0)); i0 = 172; end = T[-1] + nrm(Td[-1] + A(0, .25, -.05)) * .36
     e1 = nrm(np.cross(Td[i0], A(1, 0, 0))); e2 = np.cross(Td[i0], e1); t = np.r_[LT, 1.]
     for k in range(6):
         a = k * TAU / 6 + .3; e = e1 * math.cos(a) + e2 * math.sin(a); i1 = i0 - (k % 2) * 10; r = T[i1] + e * .045
-        C = bez([r, T[190] + e * .17 + Td[190] * .02, T[-1] + Td[-1] * .12 + e * .12, end], t); W = .12; U = np.tile(e, (7, 1))
+        C = bez([r, T[190] + e * .26 + Td[190] * .02, T[-1] + Td[-1] * .12 + e * .14, end + e * (.12 + .12 * (k % 2)) - Td[-1] * .14 * (k % 2)], t); W = .115; U = np.tile(e, (7, 1))
         out.append(dict(h=lockmesh(C, W, U), l=lowlock(C, W, U), strip='t', mir=False, root=r, mid=C[3], group='tail'))
     return out

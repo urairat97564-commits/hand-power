@@ -87,11 +87,18 @@ def fold(rig, k=1.):      # → {กระดูก: ทิศหมุนรว
     def put(n, a, f, ra, rf): M = frame(A(*a), A(*f)) @ frame(ra, rf).T; G[n] = M
     for sd, m in (('R', 1), ('L', -1)):
         q = A(m, 1, 1); qq = lambda p: A(*p) * q
-        s2 = lambda i: b(f'sec{i}.{sd}'); p2 = lambda i: b(f'pri{i}.{sd}')
-        put(f'wing1.{sd}', qq((.20, -.86, .34)), qq((0, -.30, -.95)), b(f'wing1.{sd}'), s2(3))
-        put(f'wing2.{sd}', qq((.06, .93, .10)), qq((0, -.99, -.10)), b(f'wing2.{sd}'), s2(2))
-        put(f'wing3.{sd}', qq((.05, -.97, .12)), qq((0, -.99, -.12)), b(f'wing3.{sd}'), p2(2))
-        for i in range(1, 5): put(f'pri{i}.{sd}', qq((.06 - .008 * i, -1, .10 - .075 * i)), qq((1, 0, 0)), p2(i), A(1, 0, 0))
-        for i in range(1, 4): put(f'sec{i}.{sd}', qq((.05, -1, -.10 - .09 * i)), qq((1, 0, 0)), s2(i), A(1, 0, 0))
-        put(f'scapf.{sd}', qq((.02, -1, -.06)), qq((1, 0, 0)), b(f'scapf.{sd}'), A(1, 0, 0))
+        def nor(n):      # แนวตั้งฉากแผ่นขนตอนพัก (คิดแบบเดียวกับ wing.vane)
+            d = nrm(b(n)); W_ = [p * q for p in WB]; side = W_[3] - W_[2] if n.startswith('pri') else W_[1] - W_[2] if n.startswith('sec') else W_[1] - W_[0]
+            v = np.cross(nrm(side - d * (side @ d)), d); return v if v @ (A(-.6, -.2, .75) * q) > 0 else -v
+        def flat(n, a):      # ขนหุบ: ชี้ตาม a แผ่นแนบสีข้าง หลังขนหันออก
+            put(n, qq(a), qq((1, 0, .12)), b(n), nor(n))
+        put(f'wing1.{sd}', qq((.36, -.93, -.04)), qq((0, -.30, -.95)), b(f'wing1.{sd}'), b(f'sec3.{sd}'))
+        put(f'wing2.{sd}', qq((.10, .86, .40)), qq((0, -.99, -.10)), b(f'wing2.{sd}'), b(f'sec2.{sd}'))
+        put(f'wing3.{sd}', qq((.02, -.98, .02)), qq((0, -.99, -.14)), b(f'wing3.{sd}'), b(f'pri2.{sd}'))
+        for i in range(1, 5): flat(f'pri{i}.{sd}', (.12 + .006 * i, -1, -.02 - .045 * i))
+        for i in range(1, 4): flat(f'sec{i}.{sd}', (.17, -1, -.16 - .07 * i))
+        flat(f'scapf.{sd}', (.0, -1, -.10))
+    if k < 1:
+        from scipy.spatial.transform import Rotation as Rt
+        G = {n: Rt.from_rotvec(Rt.from_matrix(M).as_rotvec() * k).as_matrix() for n, M in G.items()}
     return G
