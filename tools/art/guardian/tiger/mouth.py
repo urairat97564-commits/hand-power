@@ -4,7 +4,7 @@ from kit import *
 import body as B
 from paint import headq
 def jworld(v): return B.world(B.jaw_pose(v))
-YB, YC = -.045, .25      # ท้ายลำคอ, มุมปาก
+YB, YC = -.045, .17      # ท้ายลำคอ, มุมปาก
 def au(y): return np.interp(y, [YB, 0, .05, .12, .20, .30, .36, .42, .48, .52, .548], [.075, .14, .19, .205, .182, .176, .170, .158, .135, .105, .03])      # ครึ่งกว้างเหงือกบน
 def al(y): return np.interp(y, [YB, 0, .05, .12, .18, .24, .30, .36, .42, .47, .515], [.07, .13, .20, .205, .182, .166, .146, .122, .092, .068, .02])      # ล่าง
 UP_T = [(.016, .545), (.040, .540), (.063, .529), (.150, .215), (.145, .295), (.135, .372), (.116, .490)]      # โคนฟันบน (x, y)
@@ -55,12 +55,13 @@ def cavity(head_clay_vf, jaw_clay_vf, lod):
     fold = np.sin(math.pi * v)[None] * ss(YB - .02, .05, ys[:nb])[:, None]; q = q + np.stack([-.040 * fold, -.030 * fold * ss(.08, YC, ys[:nb])[:, None], 0 * fold], 2)
     q[:, 0] = U_; q[:, -1] = L_; uv = np.stack([np.broadcast_to(.49 * v, (nb, nc)), np.broadcast_to(.62 + .37 * (ys[:nb, None] - YB) / (YC - YB), (nb, nc))], 2)
     mid = B.world(np.array([[0, .09, -.14]]))[0]
+    COL = q[-1].copy()
     add(q, v[None] * np.ones((nb, 1)), uv, 2, dk(ys[:nb, None] * np.ones((1, nc))), 0 * w + .5, 0 * w, lambda c: np.broadcast_to(mid, c.shape))
     # ผนังคอท้ายสุด: โป่งเข้าไปข้างหลัง
     U_ = B.world(pal[0]); L_ = jworld(flo[0]); q = U_[None] * (1 - v)[:, None, None] + L_[None] * v[:, None, None]; q = q + np.stack([0 * q[..., 0], -.022 * np.sin(math.pi * v)[:, None] * np.cos(S * math.pi / 2)[None], 0 * q[..., 0]], 2); q[0] = U_; q[-1] = L_
     uv = np.stack([np.broadcast_to(.5 + .49 * S, (nc, ns)), np.broadcast_to(.62 + .37 * v[:, None], (nc, ns))], 2)
     add(q, v[:, None] * np.ones((1, ns)), uv, 3, np.ones((nc, ns)), np.broadcast_to(S, (nc, ns)), np.zeros((nc, ns)), lambda c: np.broadcast_to(mid, c.shape))
-    V = np.concatenate(P); wj = np.concatenate(W); return V, np.concatenate(F), np.concatenate(U), {'head': 1 - wj, 'jaw': wj}, np.concatenate(At)
+    V = np.concatenate(P); wj = np.concatenate(W); return V, np.concatenate(F), np.concatenate(U), {'head': 1 - wj, 'jaw': wj}, np.concatenate(At), COL, v
 def tongue(lod):      # ลิ้นกว้างเต็มพื้นปาก ร่องกลาง ปลายยกงอ
     nu, na = (18, 11) if lod == 'h' else (6, 5); u = np.linspace(0, 1, nu); th = np.linspace(0, math.pi, na); U, T = np.meshgrid(u, th, indexing='ij')
     y = .005 + .485 * U; w = np.interp(U, [0, .25, .55, .78, .92, 1], [.075, .112, .104, .078, .052, .006]) * np.minimum(1, al(y) / .09 + .15)
@@ -78,8 +79,7 @@ def mouth_paint(D):
     c = c * (1 + .16 * (fbm(P, 45, 81) - .5) + .08 * (ns(P, 130, 82) - .5))[:, None]
     fold = (zone == 2) * np.sin(uv[:, 0] / .49 * math.pi * 3) ** 2; c = c * (1 - .12 * fold)[:, None]
     c = mix(c, A(.06, .01, .015), ss(.12, .95, dark) * np.where(zone == 2, .85, 1.))
-    lip = ss(.925, .965, s) * (zone < 2) * ss(.10, .22, y); c = mix(c, A(.14, .06, .08), lip)
-    return dict(c=np.clip(c * 1.28, 0, 1), h=.0005 * ns(P, 110, 83), g=np.zeros(n), r=.22 + .5 * ss(.3, .9, dark))
+    return dict(c=np.clip(c * 1.28, 0, 1), h=.0005 * ns(P, 110, 83), g=np.zeros(n), r=.22 + .7 * ss(.08, .55, dark))
 def tongue_paint(D):
     u, v = D['uv'][:, 0], D['uv'][:, 1]; n = len(u); P = D['P']; c = np.broadcast_to(A(.90, .46, .52), (n, 3)).astype(float).copy()
     c = mix(c, A(.50, .14, .22), ss(.35, .0, u)); c = mix(c, A(.62, .20, .28), ss(.40, .62, v)); c = c * (1 + .22 * (ns(P, 140, 84) - .5))[:, None]; mid = ss(.035, .008, v) * ss(1., .8, u); c = c * (1 - .28 * mid)[:, None]

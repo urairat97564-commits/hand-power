@@ -272,6 +272,14 @@ def claw(t):
     d('w_el', 1, (10, 5), (17, -10), (22, 6), (30, -3), (37, 0)); d('w_tip', 2, (10, 8), (17, -18), (22, 12), (28, -8), (35, 0)); d('w_fl', 3, (10, 6), (17, -16), (22, 10), (28, -7), (35, 0))
     for i in range(9): P[f'ty{i}'] += keys(f - i, (0, 0), (10, 11), (18, -15), (24, 7), (29, -5), (31, 0)); P[f'tp{i}'] += keys(f - i, (0, 0), (10, -7), (18, 9), (25, -4), (31, 0))
     return P
+# ยกหางไม่ให้จมพื้น (แตะเฉพาะกระดูกหาง): ท่า → (องศาต่อท่อน tail2..4, จุดคุมตามเฟรม)
+TAILUP = dict(land=(12.5, ((8, 0), (15, .55), (19, 1.), (22, .92), (25, .25), (29, 0))), roar=(2.6, ((3, 0), (10, 1.), (13, 1.), (20, 0))))
+def liftTail(F, k):
+    if k not in TAILUP: return
+    deg, pts = TAILUP[k]
+    for i, (L, loc) in enumerate(F):
+        w = keys(i, (0, 0), *pts, (len(F) - 1, 0))
+        for b in ('tail2', 'tail3', 'tail4'): L[b] = np.array(rv((-deg * float(w), 0, 0))) @ np.array(L[b])
 CL = dict(idle=(3.0, idle, True), fly=(1.2, fly, True), flap=(1.6, flap, False), land=(1.0, land, False), run=(20 / 30, run, True), roar=(1.6, roar, False), claw=(40 / 30, claw, False))
 # เกลี่ยค่าท่าตามเวลาเล็กน้อย (เฉพาะท่าครั้งเดียว) ให้ความเร่งนุ่ม · เฟรมต้น/ท้ายคงเดิม
 def bake(R, d, f, lp, k_=''):
@@ -326,7 +334,7 @@ def limit(F, lp, act):
 def build(ob):
     R = Rig(ob)
     for k, (d, f, lp) in CL.items():
-        F = bake(R, d, f, lp, k); R.action(k, d, lambda t, u: F[round(t * 30) % (len(F) if lp else 10 ** 6)], lp)
+        F = bake(R, d, f, lp, k); liftTail(F, k); R.action(k, d, lambda t, u: F[round(t * 30) % (len(F) if lp else 10 ** 6)], lp)
     ob.animation_data.action = bpy.data.actions['idle']; bpy.context.scene.render.fps = 30; bpy.context.scene.frame_start, bpy.context.scene.frame_end = 1, 91
 if __name__ == '__main__':
     bpy.ops.wm.open_mainfile(filepath=HD + '/tiger.blend'); build(bpy.data.objects['rig']); bpy.ops.wm.save_as_mainfile(filepath=HD + '/tiger.blend', compress=True); print('ok', os.path.getsize(HD + '/tiger.blend'))

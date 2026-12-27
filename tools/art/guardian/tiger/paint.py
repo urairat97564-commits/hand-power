@@ -5,6 +5,9 @@ import body as B, rig as R
 WHITE, SHADE, INK = A(.90, .92, .94), A(.58, .65, .79), A(.06, .065, .08)
 TEAL, PALE, PINK, GUM = A(.12, .92, .72), A(.66, 1.0, .91), A(.78, .42, .44), A(.62, .24, .30)
 FL_, HL_ = R.FC, R.HL
+from scipy.spatial import cKDTree
+def MO_au(y): import mouth as M_; return M_.au(y)
+def MO_al(y): import mouth as M_; return M_.al(y)
 def arr_(v, n): return np.broadcast_to(v, (n, 3)).astype(float).copy()
 def strand(a, b, sd): return ns(np.stack([a, b, 0 * a], 1), 1, sd)
 def poly(q, pts, w, taper=1.05):      # ระยะมีเครื่องหมายถึงเส้นหัก 2 มิติที่เรียวปลายสองข้าง (<0 = ในลาย)
@@ -101,6 +104,15 @@ CHEEK = [([(.165, .00), (.06, -.045), (-.04, -.11), (-.07, -.20)], .024), ([(.13
 CROWN = [([(.0, .135), (.05, .150), (.105, .120), (.150, .075)], .019), ([(.0, .040), (.055, .060), (.125, .030), (.185, -.035)], .023), ([(.0, -.060), (.07, -.045), (.14, -.085), (.20, -.160)], .025), ([(.0, -.175), (.08, -.165), (.17, -.215), (.22, -.30)], .028),
          ([(.0, .215), (.0, .150)], .011), ([(.0, .020), (.0, -.20)], .013), ([(.225, .03), (.255, -.06), (.28, -.16)], .016)]      # (x, y) มองบน
 BROWS = [([(.022, .235), (.040, .170), (.085, .150)], .013), ([(.015, .135), (.055, .120), (.090, .122)], .009)]      # (x, z) มองหน้า
+LIP = []      # จุดตามวงริมฝีปาก (โลก) จาก build.py
+def lipfade(P):      # สีริมฝีปากซึมเข้าขนราว 5 มม.
+    Q = np.c_[np.abs(P[:, 0]), P[:, 1:]]; d, i = cKDTree(LIP[0]).query(Q); return ss(.0075, .0005, d - LIP[1][i])      # ไล่สีเข้าขน ~6 มม.
+def inring(P):      # อยู่ด้านในวงริมฝีปาก (ไม่ทาเนื้อแดงออกไปนอกปาก)
+    i = cKDTree(LIP[0][:, 1:2]).query(P[:, 1:2])[1]; return np.abs(P[:, 0]) < LIP[0][i, 0] - .012
+def lip_paint(D):      # ถ่านชมพูคล้ำ · ด้านในปาก (v≈.75) ชมพูหม่น
+    P = D['P']; n = len(P); v = D['uv'][:, 1]; c = mix(arr_(A(.16, .10, .115), n), A(.50, .23, .28), np.exp(-((v - .75) / .13) ** 2)); return dict(c=c * (1 + .12 * (ns(P, 90, 91) - .5))[:, None], h=.0006 * ns(P, 140, 92), r=.55)
+def gum_paint(D):
+    u, v = D['uv'][:, 0], D['uv'][:, 1]; P = D['P']; n = len(P); c = arr_(A(.74, .32, .39), n) * (1 + .10 * (fbm(P, 45, 93) - .5))[:, None]; c = mix(c, A(.50, .17, .23), .7 * np.exp(-((v - .16) / .11) ** 2)); c = mix(c, A(.30, .07, .10), ss(.55, .72, v)); return dict(c=c, h=.0004 * ns(P, 110, 94), r=.25 + .55 * ss(.5, .7, v))
 def head_paint(D, jawm=False):
     P, N, ao = D['P'], D['N'], D['ao']; n = len(P); q = headq(P); x, y, z = np.abs(q[:, 0]), q[:, 1], q[:, 2]; q = np.stack([x, y, z], 1)
     jq = (q - B.HINGE) @ B.jawR() + B.HINGE if jawm else q
@@ -120,14 +132,14 @@ def head_paint(D, jawm=False):
         c = mix(c, A(.72, .72, .80), ss(.010, .002, x) * ss(.45, .52, y) * ss(.04, -.06, z) * .8)
         e = np.linalg.norm((q - A(.280, -.115, .285)) / A(.060, .085, .072), axis=1); ear = ss(.20, .24, z) * ss(.17, .22, x)
         front = ss(.0, .45, N[:, 1]); c = mix(c, A(.86, .64, .66), ss(1.15, .5, e) * front * .7 * ear); c = mix(c, INK * 1.6, ss(.0, -.35, N[:, 1]) * ear * ss(.25, .31, z))
-        lz = B.lipz(y); lip = ss(.011, .004, np.abs(z - lz - .003)) * ss(.02, .10, y) * ss(.60, .54, y); c = mix(c, A(.14, .06, .08), lip)
-        inn = (N[:, 2] < -.55) & (z < lz + .05) & (z > lz - .02) & (y > -.04) & (y < .55) & (x < .30); inn = inn | ((np.hypot(x / .14, (z + .125) / .08) < 1) & (y < .10) & (y > -.11)); inn = inn & (np.abs(z - lz - .003) > .007) | (inn & (y < .02))
+        lz = B.lipz(y)
+        inn = (N[:, 2] < -.7) & (np.abs(z - lz) < .011) & (y > -.04) & (y < .55) & inring(P); inn = inn | (np.linalg.norm(np.stack([x / .10, (y - .27) / .27, (z + .11) / .06], 1), axis=1) < 1.2) | (np.linalg.norm(np.stack([x / .13, y / .09, (z + .125) / .07], 1), axis=1) < 1.2); inn = inn | ((np.hypot(x / .14, (z + .125) / .08) < 1) & (y < .10) & (y > -.11)); 
         c = np.where(inn[:, None], mix(arr_(A(.10, .02, .03), n), A(.66, .27, .33), ss(-.03, .22, y)), c); h = np.where(inn, 0, h); r = np.where(inn, .22, r)
     else:
-        jn = N @ B.jawR(); inn = (jq[:, 2] > -.21) & (jq[:, 2] < -.08) & (jq[:, 1] > -.06) & (jn[:, 2] > .55)
-        lip = ss(.013, .006, np.abs(jq[:, 2] + .138)) * ss(.02, .10, jq[:, 1]) * ~inn; c = mix(c, A(.14, .06, .08), lip)
-        inn = inn | ((np.hypot(jq[:, 0] / .14, (jq[:, 2] + .14) / .07) < 1) & (jq[:, 1] < .11) & (jq[:, 1] > -.09))
+        jn = N @ B.jawR(); inn = (jq[:, 2] > -.147) & (jq[:, 2] < -.08) & (jq[:, 1] > -.06) & (jn[:, 2] > .5) & inring(P)
+        inn = inn | ((np.hypot(jq[:, 0] / .14, (jq[:, 2] + .14) / .07) < 1) & (jq[:, 1] < .11) & (jq[:, 1] > -.09)) | ((jq[:, 2] > -.155) & (jq[:, 1] < .12) & (np.abs(jq[:, 0]) < .24))
         c = np.where(inn[:, None], mix(arr_(A(.10, .02, .03), n), A(.66, .27, .33), ss(-.03, .22, jq[:, 1])), c); h = np.where(inn, 0, h); r = np.where(inn, .22, r)
+    lf = lipfade(P); c = mix(c, A(.18, .12, .135), lf * .92); h = h * (1 - lf)
     return dict(c=c, h=h, g=g, r=r)
 def neck_striped(p): return poly(np.array([[p[1], p[2]]]), smoothpts(NECK[0][0]), .05)[0] < 0 or any(poly(np.array([[p[1], p[2]]]), smoothpts(s), w + .03)[0] < 0 for s, w in NECK + TORSO[:2])
 # ---------- แถบภาพใบขน/ปอยขน (u ขวาง, v โคน→ปลาย) ----------
@@ -168,6 +180,7 @@ def top_paint(D):      # ขนคลุมด้านบน: มีช่อ�
 def smoothwhite(n, v): return mix(arr_(SHADE * 1.12, n), WHITE * .97, ss(-.30, .22, v))      # ขาวเรียบ สว่างเท่าขนคลุมแถวอื่น
 def lead_paint(D):      # ขนคลุมขอบหน้าปีก: ขาว เส้นก้านจางๆ เท่านั้น
     u, v = D['uv'][:, 0], D['uv'][:, 1]; n = len(u); c = smoothwhite(n, v) * (1 + .03 * (strand(u * 18, v * 3, 43) - .5))[:, None]; shaft = ss(.05, .02, np.abs(u - .5) * (1 + v * .8)) * ss(.95, .75, v)
+    c = c * (1 - .15 * ss(.50, .05, v) - .10 * ss(.33, .50, np.abs(u - .5)))[:, None]      # โคน/ขอบใบเทาอ่อน ให้เห็นรูปใบ
     c = c * (1 - .07 * ss(.05, .09, np.abs(u - .5)) * ss(.15, .10, np.abs(u - .5)) * ss(.9, .6, v))[:, None]; c = mix(c, A(.98, .99, 1.), shaft * .6); return dict(c=c, h=.0005 * shaft, r=.6)
 def arm_paint(D):      # ท่อขอบหน้าปีก: สีเดียวกับขนคลุมแถวหน้า มีเส้นขนจางตามแนวยาว
     u, v = D['uv'][:, 0], D['uv'][:, 1]; n = len(u); a = strand(v * 60, u * 3, 41) - .5; c = smoothwhite(n, .25 + 0 * v) * (1 + .04 * a)[:, None]
