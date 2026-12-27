@@ -81,11 +81,11 @@ def tower(P):
     # ---------- ห้องบนยอด ----------
     R2 = 2.05; V = arcF(0, 0, R2)
     W8 = [dict(x=((i + .5) / 8 * 2 - 1) * PI * R2, y=12.0, w=.68, h=1.34, k=1) for i in range(8)]
-    wall(H, V, -PI * R2, PI * R2, 11.3, 14.0, W8, 11, (.88, .83, .76), .16, xs=V.arc(32 if hi else 14))
+    wall(H, V, -PI * R2, PI * R2, 11.3, 14.66, W8, 11, (.88, .83, .76), .16, xs=V.arc(32 if hi else 14))
     for w in W8:
         window(H, tanF(0, 0, R2 + .045, w['x'] / R2), dict(w, x=0), trim=WOOD2, corbel=hi)
         a = (w['x'] + PI * R2 / 8) / R2; s, e = math.sin(a), -math.cos(a)
-        H.sweep([(s * (R2 + .03), 11.35, e * (R2 + .03)), (s * (R2 + .03), 13.95, e * (R2 + .03))], .17, .12, WOOD, 8, (s, 0, e), False, back=False)
+        H.sweep([(s * (R2 + .03), 11.35, e * (R2 + .03)), (s * (R2 + .03), 14.55, e * (R2 + .03))], .17, .12, WOOD, 8, (s, 0, e), False, back=False)
         if hi:
             for d in (-1, 1):
                 G = tanF(0, 0, R2, a + d * .02); H.sweep([G(d * .02, 13.30, .06), G(d * .14, 13.62, .10), G(d * .36, 13.86, .10)], .09, .08, WOOD, 8, vs(G(0, 0, 1), G(0, 0, 0)), False, back=False)
@@ -107,7 +107,7 @@ def tower(P):
             for j in range(ny):
                 u0, u1, v0, v1 = i / nx, (i + 1) / nx, j / ny, (j + 1) / ny; edge = i == 0 or i == nx - 1
                 c = (.72, .54, .18) if edge and hi else (.17, .14, .48)
-                for sd, dz in ((1, 0), (-1, .01)):
+                for sd, dz in ((1, 0),):      # แผ่นเดียว (การ์ดจอวาดสองหน้า): สองแผ่นจะโบกสวนกันจนกระพริบ
                     H.poly([va(B(u0, v0), G(0, 0, 1), dz), va(B(u1, v0), G(0, 0, 1), dz), va(B(u1, v1), G(0, 0, 1), dz), va(B(u0, v1), G(0, 0, 1), dz)], G(0, 0, -sd), 12, c if sd > 0 else vm(c, .7), [(u0, v0), (u1, v0), (u1, v1), (u0, v1)], 60, 0)
         H.sweep([G(-.62, 10.25, -2.70), G(.62, 10.25, -2.70)], .08, .08, GOLD, 13, (0, 1, 0))
         for e in (-1, 1):

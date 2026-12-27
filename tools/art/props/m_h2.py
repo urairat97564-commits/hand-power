@@ -31,7 +31,7 @@ def thatch(H, group):
         x, z = at(i, t); return (x, top(x, z) + lift + dy, z)
     def nrm(p): x, y, z = p; return vn((x * .25, 1, z * .8))
     for r in range(rows):      # ชั้นฟางซ้อน ขอบล่างแต่ละชั้นยกและแหว่ง
-        t0, t1 = max(.015, r / rows), (r + 1) / rows
+        t0, t1 = r / rows, (r + 1) / rows
         for i in range(N):
             j = lambda k: .022 * math.sin(k * 2.7 + r * 1.9) if H.hi and r < rows - 1 else 0
             u0, u1 = A[i], A[i + 1] if i + 1 < N + 1 else A[-1]
@@ -50,31 +50,12 @@ def thatch(H, group):
                 x, z = at(i, min(t, 1)); q = t if t > 1 else 1; return (x * q, top(x, z) + d, z * q)
             g = .9 - .11 * k if k < 3 else .34
             H.poly([Q(i, ta, da), Q(i + 1, ta, da), Q(i + 1, tb, db), Q(i, tb, db)], vn((E[i][0] * .4, -.3 if k > 2 else .3, E[i][1])) if k < 4 else (0, -1, 0), 18, vm(THATCH, g), [(A[i], Hs + k * .12), (A[i + 1], Hs + k * .12), (A[i + 1], Hs + k * .12 + .12), (A[i], Hs + k * .12 + .12)], 50, .6)
-    if H.hi:      # ปลายฟางห้อยที่ชาย
+    for ta, tb in (((.78, .60), (.60, .34), (.34, .02)) if H.hi else ((.78, .02),)):      # ท้องฟางปิดสนิทต่อจากชายเข้าไปในผนัง
         for i in range(N):
-            for f in (.25, .75):
-                x0, z0 = at(i, 1); x1, z1 = at(i + 1, 1); x, z = mix(x0, x1, f), mix(z0, z1, f); o = vn((x0 - E[i][2], 0, z0)); y = top(x, z) - th + .02
-                a = (mix(x0, x1, f - .2), y, mix(z0, z1, f - .2)); b = (mix(x0, x1, f + .2), y, mix(z0, z1, f + .2))
-                H.poly([va(a, o, -.02), va(b, o, -.02), (x * 1.0 + o[0] * .01, y - H.rr(.07, .17), z + o[2] * .01)], o, 18, vm(THATCH, H.rr(.62, .85)), [(0, 0), (.1, 0), (.05, .14)], 30, .4)
-    # ครอบสันถักขอบหยัก + ไม้ตรึงไขว้
-    RX = L + .45; k = 26 if H.hi else 8; rc = vm(THATCH, .80)
-    wv = lambda x: .30 + .06 * math.cos(x * TAU / .46)
-    rt = lambda x, z: top(clamp(x, -L - .42, L + .42), z)
-    for s in (-1, 1):
-        for i in range(k):
-            a, b = mix(-RX, RX, i / k), mix(-RX, RX, (i + 1) / k)
-            pts = lambda x: [(x, rt(x, 0) + .16, 0), (x, rt(x, s * wv(x) * .6) + .15, s * wv(x) * .6), (x, rt(x, s * wv(x)) + .09, s * wv(x)), (x, rt(x, s * wv(x) * 1.05) + .0, s * wv(x) * 1.05)]
-            p, q = pts(a), pts(b)
-            for m in range(3): H.poly([p[m], q[m], q[m + 1], p[m + 1]], (0, .5 if m == 2 else 1, s * (1 if m == 2 else .3)), 18, vm(rc, .7 if m == 2 else 1), [(a, m * .2), (b, m * .2), (b, m * .2 + .2), (a, m * .2 + .2)], 50, .5)
-        if H.hi:
-            n_ = 11
-            for i in range(n_):
-                x = mix(-RX + .25, RX - .25, i / (n_ - 1))
-                for d in (-1, 1): H.sweep([(x - .16 * d, rt(x, s * .06) + .175, s * .05), (x + .16 * d, rt(x, s * .27) + .165, s * .26)], .026, .022, WOOD2, 8, (0, 1, 0), False, 0, back=False)
-    for s in (-1, 1):
-        x = s * RX; H.lathe((x, rt(x, 0) - .02, 0), [(.20, -.05), (.17, .14), (.09, .30), (.11, .36), (1e-5, .56)], 8 if H.hi else 5, vm(THATCH, .75), 18)
-    f = lambda x, z: top(x, z) if tOf(x, z) <= 1.001 else -1e3
-    return top, f
+            def Q(i, t):
+                x, z = at(i, t); return (x, top(x, z) - th + .04 - (.06 if t < .5 else 0), z)
+            H.poly([Q(i, ta), Q(i + 1, ta), Q(i + 1, tb), Q(i, tb)], (0, -1, 0), 18, vm(THATCH, .42), [(A[i], 0), (A[i + 1], 0), (A[i + 1], .5), (A[i], .5)], 50, .6)
+    return top, None
 
 def picket(H, P, pts, h=.72, col=(.80, .76, .68)):
     for a, b in zip(pts, pts[1:]):
@@ -105,10 +86,14 @@ def house2(P):
     H.warp = None
     ey = 2.62
     faces = [(Fz(-Z), -(X - r), X - r, [dr, wA, wB], 0), (Fx(X, 1), -(Z - r), Z - r, [wR], 7), (Fz(Z, 0, 1), -(X - r), X - r, [b1, b2], 14), (Fx(-X, -1), -(Z - r), Z - r, [], 21)]
-    for F, a0, a1, holes, uo in faces: wall(H, F, a0, a1, .5, ey, holes, 11, WHITE, .18, uo)
+    def under(F):      # ปลายบนผนังจมในความหนาของฟาง
+        def t_(a):
+            x, y, z = F(a, 0, 0); return max(ey, top(x, z) - .22)
+        return t_
+    for F, a0, a1, holes, uo in faces: wall(H, F, a0, a1, .5, under(F), holes, 11, WHITE, .18, uo, [a0 + (a1 - a0) * i / 14 for i in range(1, 14)])
     for cx, cz, th in ((X - r, -(Z - r), 0), (X - r, Z - r, math.pi / 2), (-(X - r), Z - r, math.pi), (-(X - r), -(Z - r), -math.pi / 2)):
         C = lambda rr, cx=cx, cz=cz, th=th: (lambda a, y, o: (cx + math.sin(th + a / r) * (rr + o), y, cz - math.cos(th + a / r) * (rr + o)))
-        arc = r * math.pi / 2; wall(H, C(r), 0, arc, .5, ey, [], 11, WHITE, xs=[arc * i / (5 if hi else 2) for i in range(6 if hi else 3)])
+        arc = r * math.pi / 2; wall(H, C(r), 0, arc, .5, under(C(r)), [], 11, WHITE, xs=[arc * i / (5 if hi else 2) for i in range(6 if hi else 3)])
         # ฐานหินตรงมุม
         wall(H, C(r + .09), 0, arc, -.5, .58, [], 20 if hi else 2, vm(ST, .62) if hi else ST, xs=[arc * i / (5 if hi else 2) for i in range(6 if hi else 3)])
         if hi:

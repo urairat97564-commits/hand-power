@@ -58,7 +58,7 @@ def stone(H, F, a0, a1, y0, y1, out, col, bev=.035, m=20):      # ก้อน�
         e = vn(vs(F(am + g[0], ym + g[1], math.hypot(*g) * .8), F(am, ym, 0)))
         H.poly([F(*O[i], -.01), F(*O[k], -.01), F(*I[k]), F(*I[i])], e, m, c, None, 50, .7)
 
-def courses(H, F, a0, a1, y0, y1, holes, out, col, hh=.27, ww=.46, top=None, pad=.07):      # แถวหินก่อสลับรอยต่อ
+def courses(H, F, a0, a1, y0, y1, holes, out, col, hh=.27, ww=.46, top=None, pad=.07, gap=.012, bev=.035):      # แถวหินก่อสลับรอยต่อ
     y = y0; row = 0
     while y < y1 - .08:
         h = min(hh * H.rr(.86, 1.12), y1 - y);
@@ -70,7 +70,7 @@ def courses(H, F, a0, a1, y0, y1, holes, out, col, hh=.27, ww=.46, top=None, pad
                 w = ww * H.rr(.65, 1.3) * (.6 if a == s0 and row & 1 else 1)
                 if s1 - a - w < .18: w = s1 - a
                 t = top(a + w / 2) if top else 1e9
-                if y + .10 < t: stone(H, F, a + .012, a + w - .012, y + .012, min(y + h, t) - .012, out, col)
+                if y + .10 < t: stone(H, F, a + gap, a + w - gap, y + gap, min(y + h, t) - gap, out, col, bev)
                 a += w
         y += h; row += 1
 
@@ -135,15 +135,11 @@ def roof(H, R, col, group, fin=0, gut=(), barge=True, ridge=True, under=True, mo
             if hi:
                 for p in pts[1:-1:2]: H.tube([(p[0], p[1] - .06, p[2]), (p[0], p[1] + .02, p[2] + .07 * s), (p[0], p[1] + .09, p[2])], .012, 4, IRON, 13)
     if barge:
-        for x, sx in ((X0, -1), (X1, 1)):
+        for x, sx in ((X0, -1), (X1, 1))[0 if barge is True else 1:]:
             for s in (-1, 1):
                 n = 6 if hi else 3
                 g = [P(s, x + sx * .015, i / n, .075) for i in range(n + 1)]
                 H.sweep(g, .25, .09, WOOD2, 8, R.dirT((1, 0, 0)))
-                if hi:
-                    for i in range(1, 12):      # ฟันแกะสลักใต้ปั้นลม
-                        t = i / 12; y = R.RY(x, t) - .19; z = R.zm + s * R.hw * t; q = x + sx * .03
-                        H.poly([T(q, y, z - .075), T(q, y, z + .075), T(q, y - .12, z)], R.dirT((sx, 0, 0)), 8, vm(WOOD2, .86), None, 20)
     if ridge:      # กระเบื้องครอบสันทีละท่อน
         n = round((X1 - X0) / .34) if hi else 6; S = 6 if hi else 3; cc = vm(col, .76)
         for i in range(n):

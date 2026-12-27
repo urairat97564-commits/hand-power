@@ -10,6 +10,23 @@ WOOD, WOOD2, OAK = (.20, .115, .075), (.30, .19, .12), (.44, .27, .15); STONE, S
 def tint(c, k): return tuple(v * k for v in c)
 def lerp(a, b, t): return a + (b - a) * t
 def reset(): bpy.ops.wm.read_factory_settings(use_empty=True)
+def outward(bm):      # recalc_face_normals พลาดได้ (กลับในนอกทั้งก้อน): ก้อนปิดที่ปริมาตรติดลบให้กลับหน้า
+    bm.normal_update(); seen = set()
+    for f0 in bm.faces:
+        if f0 in seen: continue
+        isl = [f0]; seen.add(f0); closed = True
+        for f in isl:
+            for e in f.edges:
+                if len(e.link_faces) != 2: closed = False
+                for g in e.link_faces:
+                    if g not in seen: seen.add(g); isl.append(g)
+        if not closed: continue
+        c = isl[0].verts[0].co; vol = 0.0
+        for f in isl:
+            L = [v.co - c for v in f.verts]
+            for i in range(1, len(L) - 1): vol += L[0].dot(L[i].cross(L[i + 1]))
+        if vol < 0: bmesh.ops.reverse_faces(bm, faces=isl)
+    bm.normal_update()
 class Prop:
     def __init__(s, name, hi=True): s.name, s.hi, s.parts, s.S, s.L, s.T = name, hi, [], [], [], []; s.R = random.Random(sum(map(ord, name)) * 77); s.occ = []
     def rr(s, a, b): return a + (b - a) * s.R.random()
@@ -19,6 +36,7 @@ class Prop:
         if isinstance(bm, tuple): v, f = bm; b = bmesh.new(); V = [b.verts.new(p) for p in v]; [b.faces.new([V[i] for i in q]) for q in f if len(set(q)) > 2]; bm = b
         if xf is not None: bm.transform(xf)
         if sm != 'keep': bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        if sm != 'keep': outward(bm)
         bm.normal_update(); s.parts.append((bm, M, col, uv, 40 if sm == 'keep' else sm, cf, ao, us, occ)); return bm
     # ---------- ของแข็ง (หน่วยเมตรในกรอบของชิ้น: a = x, e = y ของ Blender) ----------
     def cyl(s, x, y, r, z0, z1, nc=False, ri=0): s.S.append(dict(t='c', v=[x, y, r, z0, z1, ri], nc=int(nc)))
@@ -99,8 +117,8 @@ def baked(P, b, M, col, uv, m, sm=40, cf=None, us=1, ao=1):      # คิด uv 
     P.add(b, M, col, 'own', sm, cf, m, ao, us)
 def boxuv(co, n): a = max(range(3), key=lambda i: abs(n[i])); return (co.y, co.z) if a == 0 else (co.x, co.z) if a == 1 else (co.x, co.y)
 def uvrand(sd): o = (sd * 3.17 % 7, sd * 1.93 % 5); return lambda co, n: tuple(a + b for a, b in zip(boxuv(co, n), o))
-def block(P, x, y, z, sx, sy, sz, a=0, col=STONE, M=20, bv=.05, sd=0, rx=0, ry=0, jk=.03):      # หินสกัดก้อนเดียว
-    b = cube(sx, sy, sz, bv * (1 if P.hi else 0), 2 if P.hi else 1)
+def block(P, x, y, z, sx, sy, sz, a=0, col=STONE, M=20, bv=.05, sd=0, rx=0, ry=0, jk=.03, bs=0):      # หินสกัดก้อนเดียว
+    b = cube(sx, sy, sz, bv * (1 if P.hi else 0), bs or (2 if P.hi else 1))
     if P.hi and jk: jit(b, jk, sd, 2.0)
     P.add(b, M, col, uvrand(sd), 35, None, T_(x, y, z, a, rx, ry))
 # ---------- ส่งออก ----------

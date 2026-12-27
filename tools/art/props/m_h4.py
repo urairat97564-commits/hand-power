@@ -95,7 +95,12 @@ def house4(P):
         for t in (.02, .34, .67):
             x = mix(x0, x1, t); H.sweep([(x, dk * t - .12, z), (x, dk * t + 1.0, z)], .10, .10, WOOD2, 8, (0, 0, 1)); H.ball((x, dk * t + 1.07, z), .06, OAK, 8, 6 if hi else 4)
         P.box((x0 + x1) / 2, z, 0, (x1 - x0) / 2, .05, [-.2, dk - .2], [.95, dk + .95], True)
-    H.box(ID, x1 - .05, x1 - .01, -.1, dk - .16, -.53, .53, 0, 8, vm(OAK, .7))
+    for z in (-.50, .50):      # เสารับหัวบันไดบนฐานหิน ค้ำยันถึงคานระเบียง
+        xp = x1 - .03; H.sweep([(xp, -.3, z), (xp, dk - .05, z)], .13, .13, WOOD, 8, (1, 0, 0)); H.box(ID, xp - .15, xp + .15, -.2, .09, z - .15, z + .15, .035, 20, SLAB)
+        if hi: H.sweep([(xp, dk - .80, z), (xp + .55, dk - .09, z)], .10, .10, WOOD2, 8, (0, 0, 1))
+    H.sweep([(x1 - .03, dk - .62, -.50), (x1 - .03, dk - .62, .50)], .09, .09, WOOD2, 8, (0, 1, 0))
+    zc = RG * tq
+    for s in (-1, 1): balus(H, P, (-RG + .02, s * zc), (-RG + .02, s * .60), dk, .86, post=(0, 1), sp=.27)
     # ---------- หมวกกังหัน ----------
     r = lambda t: 1.90 * math.sin(clamp(t, 0, 1) * math.pi / 2) ** 1.15 * (1 + .10 * math.sin(clamp(t, 0, 1) * math.pi)) + .02
     y = lambda t: yT + .02 + 2.02 * max(0, 1 - t) ** 1.45
@@ -106,7 +111,7 @@ def house4(P):
     H.box(ID, -.46, .46, yT + .05, yT + 1.14, -2.0, -1.2, .06, 8, (.44, .27, .17))
     rf = Roof(-2.14, -1.2, -.46, .46, yT + 1.12, .42, .12, sg=.1, fl=.1, T=lambda a, b, c: (c, b, a))
     roof(H, rf, CAP, 'cap', fin=2, ridge=True, under=True, moss=0, barge=True)
-    H.tube([(0, hy, -1.3), (0, hy, -2.1)], .17, 10 if hi else 6, WOOD2, 8, True)
+    H.tube([(0, hy, -1.3), (0, hy, -2.32)], .17, 10 if hi else 6, WOOD2, 8, True)
     H.tube([(0, hy, -2.28), (0, hy, -2.48), (0, hy, -2.60), (0, hy, -2.72)], lambda t: .27 * (1 - t * t * .9), 12 if hi else 7, vm(IRON, 1.8), 13, True)
     P.box(0, -1.60, 0, .48, .42, yT, yT + 1.1)
     sails(H, (0, hy, hz), 3.18, .76, (.95, .91, .80))
@@ -119,19 +124,22 @@ def house4(P):
     P.grid(H.shell('cap'), .28)
     # รอกยกกระสอบ
     if hi:
-        H.sweep([(1.2, 6.45, 1.2), (2.25, 6.45, 2.25)], .14, .14, WOOD, 8, (0, 1, 0)); H.tube([(2.15, 6.38, 2.15), (2.15, 4.35, 2.15)], .016, 4, (.62, .52, .34), 0)
+        H.sweep([(.80, 6.45, .80), (2.25, 6.45, 2.25)], .14, .14, WOOD, 8, (0, 1, 0)); H.tube([(2.15, 6.38, 2.15), (2.15, 4.35, 2.15)], .016, 4, (.62, .52, .34), 0)
         sack(H, 2.15, 2.15, .9, 3.8)
     # กระสอบ โม่หิน ถัง
     for x, z, s, yy in ((1.72, -2.32, 1, 0), (2.12, -1.98, .92, 0), (1.95, -2.20, .85, .5)):
         sack(H, x, z, s, yy); P.cyl(x, z, .22, yy - .1, yy + .58 * s)
-    mx, mz = -1.92, -2.10
-    seg = 18 if hi else 9
-    pt = lambda i, r, o: (mx + math.cos(i / seg * TAU) * r * .96 - o * .02, .52 + math.sin(i / seg * TAU) * r, mz + o + math.sin(i / seg * TAU) * r * .22)
+    mr = 2.30; mx, mz = -.7071 * mr, -.7071 * mr; lean = .25
+    seg = 18 if hi else 7
+    nm = (-.7071, -.7071); tg = (.7071, -.7071)
+    def pt(i, r, o):
+        c, s_ = math.cos(i / seg * TAU) * r, math.sin(i / seg * TAU) * r; d = -s_ * lean + o * .97
+        return (mx + tg[0] * c + nm[0] * d, .42 + s_ * .97 + o * lean, mz + tg[1] * c + nm[1] * d)
     for i in range(seg):
         for (r0, o0), (r1, o1), col in (((.085, -.08), (.53, -.07), .9), ((.53, -.07), (.53, .07), 1.0), ((.53, .07), (.085, .08), .82)):
-            a = i + .5; n = (math.cos(a / seg * TAU) if o0 != o1 and r0 == r1 else 0, math.sin(a / seg * TAU) if r0 == r1 else 0, 0 if r0 == r1 else math.copysign(1, o0 + o1 if o0 + o1 else o0))
+            a = i + .5; s_ = o0 + o1 if o0 + o1 else o0; ca, sa = math.cos(a / seg * TAU), math.sin(a / seg * TAU); n = (tg[0] * ca, sa, tg[1] * ca) if r0 == r1 else (nm[0] * s_, 0, nm[1] * s_)
             H.poly([pt(i, r0, o0), pt(i + 1, r0, o0), pt(i + 1, r1, o1), pt(i, r1, o1)], n, 20, vm((.68, .65, .60), col), None, 30, .5)
-    P.box(mx, mz + .03, 0, .52, .18, -.1, 1.02)
+    P.box(mx, mz, -math.pi / 4, .52, .22, -.1, 1.0)
     barrel(H, 2.62, .75, .95); P.cyl(2.62, .75, .32, -.3, .77, True)
     H.ivy(face(1), [(-.5, .1), (-.2, .8), (-.45, 1.5), (-.15, 2.2)], [], 34)
     H.flush()

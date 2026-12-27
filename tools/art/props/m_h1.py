@@ -60,7 +60,7 @@ def house1(P):
     window(H, Fu, u0, box=1); window(H, Fu, uA, sh=sh, box=None); window(H, Fu, uB, sh=sh, box=None); window(H, Fu, ug, arch=True)
     window(H, Fr_, uR, sh=sh, box=4); window(H, Fl, uL, arch=False); window(H, Fb, b1, sh=sh); window(H, Fb, b2, sh=sh)
     # ---------- ระเบียงซ้าย ประตูชั้นบน บันไดหิน ----------
-    door(H, Fl, uD, (.34, .19, .11), wreath=False)
+    door(H, Fl, uD, (.34, .19, .11), wreath=False); H.poly([Fl(a, y, -.158) for a, y in ((-.55, 2.9), (.65, 2.9), (.65, 4.95), (-.55, 4.95))], vs(Fl(0, 0, 1), Fl(0, 0, 0)), 8, vm(WOOD, .5))
     H.sweep([Fl(a, y, .08) for a, y in hLine(uD, .07, 8 if hi else 3)], .13, .14, WOOD2, 8, (-1, 0, 0), back=False)
     planks(H, -4.66, -2.64, 2.965, -1.95, 1.95, 13)
     H.sweep([(-4.62, 2.84, -1.9), (-4.62, 2.84, 1.9)], .16, .14, WOOD, 8, (1, 0, 0))

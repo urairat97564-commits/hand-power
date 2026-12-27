@@ -246,10 +246,10 @@ def wall(H, F, a0, a1, y0, top, holes, m, col, dp=.16, uo=0, xs=(), ao=.45, ys=(
 # ---------- หลังคาจั่วแอ่น (สูตรเดียวกับของเดิม) T = แปลงพิกัดของหลังคา (สันตามแกน x) ----------
 class Roof:
     def __init__(s, x0, x1, z0, z1, y, h, ov, sg=.13, fl=.16, T=None, wob=0):
-        s.zm = (z0 + z1) / 2; s.hw = (z1 - z0) / 2 + ov * .95; s.X0, s.X1 = x0 - ov, x1 + ov; s.y, s.h, s.sg, s.fl, s.wob = y, h, sg, fl, wob; s.T = T or (lambda a, b, c: (a, b, c))
+        s.zm = (z0 + z1) / 2; s.hw = (z1 - z0) / 2 + ov * .95; s.X0, s.X1 = x0 - ov, x1 + ov; s.y, s.h, s.sg, s.fl, s.wob = y, h, sg, fl, wob; s.T = T or (lambda a, b, c: (a, b, c)); s.sg0 = 1
     def RY(s, x, t):
         q = 2 * (x - s.X0) / (s.X1 - s.X0) - 1
-        sag = s.sg * s.h * q * q + s.wob * math.sin(q * 4.1 + 1.3) * (1 - min(t, 1) * .6)
+        sag = s.sg * s.h * q * q * (s.sg0 if q < 0 else 1) + s.wob * math.sin(q * 4.1 + 1.3) * (1 - min(t, 1) * .6)
         return s.y + s.h + sag - (s.h + .22) * (.70 * t + .30 * (1 - (1 - t) * (1 - t))) + s.fl * s.h * t ** 3
     def P(s, side, x, t, d=0): return s.T(x, s.RY(x, t) - d, s.zm + side * s.hw * t)
     def N(s, side, x, t):      # ทิศออกของผิวหลังคา (พิกัดของหลังคา)

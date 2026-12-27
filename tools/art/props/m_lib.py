@@ -49,7 +49,7 @@ def balus(H, P, p, q, y, h=.92, col=WOOD2, post=(1, 1), sp=.24):      # รา�
             H.ball((x, y + h + .14, z), .07, vm(col, 1.25), 8, 6 if H.hi else 4)
     a, b = at(0), at(L)
     H.sweep([(a[0], y + h, a[1]), (b[0], y + h, b[1])], .10, .09, vm(col, 1.15), 8, (0, 1, 0))
-    n = max(1, round(L / (sp if H.hi else sp * 2.4)))
+    n = max(1, round(L / (sp if H.hi else sp * 3.6)))
     for i in range(n):
         x, z = at((i + .5) * L / n)
         if H.hi: H.lathe((x, y, z), [(.032, 0), (.03, .10), (.055, .28), (.022, .48), (.03, h - .04)], 5, vm(col, .95), 8, sm=50)
@@ -147,11 +147,11 @@ def sails(H, hub, L, w, cloth, ax=(0, -1)):      # ax = แกนหมุน (x
             quad([f(x0, r0, e1), f(x1, r0, e1), f(x1, r1, e1), f(x0, r1, e1)], col); quad([f(x0, r0, e0), f(x1, r0, e0), f(x1, r1, e0), f(x0, r1, e0)], vm(col, .65))
             for x in (x0, x1): quad([f(x, r0, e0), f(x, r0, e1), f(x, r1, e1), f(x, r1, e0)], vm(col, .8))
             for r in (r0, r1): quad([f(x0, r, e0), f(x1, r, e0), f(x1, r, e1), f(x0, r, e1)], vm(col, .85))
-        bx(-.085, .085, 0, L, -.05, .08, WOOD2); r0 = L * .22; m = 10 if H.hi else 4
+        bx(-.085, .085, .12, L + .045, -.075, .06, WOOD2); r0 = L * .22; m = 10 if H.hi else 4
         for i in range(m + 1):
-            r = mix(r0, L * .985, i / m); bx(-.14, w, r - .022, r + .022, -.012, .03, OAK)
-        for x in ((-.14, w * .34, w * .67, w) if H.hi else (w,)): bx(x - .024, x + .024, r0 - .02, L * .985 + .02, -.022, .022, OAK)
+            r = mix(r0, L * .985, i / m); bx(-.14, w, r - .022, r + .022, -.02, .02, OAK)
+        for x in ((-.14, w * .34, w * .67, w) if H.hi else (w,)): bx(x - .024, x + .024, r0 - .02, L * .985 + .02, -.05, -.004, OAK)
         n = 5 if H.hi else 2; full = 1.0 if s & 1 else .68      # ใบคู่หนึ่งม้วนผ้าครึ่งหนึ่ง
         for i in range(n):
-            g0, g1 = mix(r0 + .08, L * .97, i / n), mix(r0 + .08, L * .97, (i + 1) / n); f = lambda x, r: Q(x, r, -.035 + tw(x) - .06 * math.sin(math.pi * clamp(x / w, 0, 1)) - .01 * (i & 1))
-            for j in range(2): quad([f(.07 + (w * full - .07) * j / 2, g0), f(.07 + (w * full - .07) * (j + 1) / 2, g0), f(.07 + (w * full - .07) * (j + 1) / 2, g1), f(.07 + (w * full - .07) * j / 2, g1)], vm(cloth, .93 + .1 * (i & 1)))
+            g0, g1 = mix(r0 + .08, L * .97, i / n), mix(r0 + .08, L * .97, (i + 1) / n); f = lambda x, r: Q(x, r, -.07 + tw(x) - .06 * math.sin(math.pi * clamp(x / w, 0, 1)) - .01 * (i & 1))
+            for j in range(2): quad([f(.10 + (w * full - .10) * j / 2, g0), f(.10 + (w * full - .10) * (j + 1) / 2, g0), f(.10 + (w * full - .10) * (j + 1) / 2, g1), f(.10 + (w * full - .10) * j / 2, g1)], vm(cloth, .93 + .1 * (i & 1)))

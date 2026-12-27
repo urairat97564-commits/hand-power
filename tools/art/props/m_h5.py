@@ -10,7 +10,7 @@ def crystal(H, p, d, r, L, col):
         H.poly([P(i, r, L * .7), P(i + 1, r, L * .7), P(0, 0, L)], vn(va(o, z, .6)), 10, vm(c, 1.25), None, 10, 0)
 def moonfin(H, p, s, star):
     x, y, z = p; n = 8 if H.hi else 5
-    H.lathe(p, [(.09 * s, -.12 * s), (.10 * s, .02 * s), (.035 * s, .10 * s), (.028 * s, .34 * s), (.07 * s, .40 * s), (.012 * s, .56 * s)], n, GOLD, 13)
+    H.lathe(p, [(.09 * s, -.12 * s), (.10 * s, .02 * s), (.035 * s, .10 * s), (.028 * s, .34 * s), (.07 * s, .40 * s), (.02 * s, .64 * s)], n, GOLD, 13)
     cy = y + .86 * s
     if star:
         for d in (-1, 1):

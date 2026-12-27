@@ -58,7 +58,7 @@ lathe_ = lathe
 def fstone1(P): fstone(P, 3, 1.25)
 def fstone2(P): fstone(P, 8, 1.6)
 def skyisle(P):      # เกาะใหญ่ มีศาลาคริสตัล
-    from m_castle import column, crystal, SLAB as SL, rubble
+    from m_castle import column, crystal, SLAB as SL, rubble, arcstone
     b = isle_shape(P, 6.4, 21, .34, .25, P.seg(.26, .3)); P.S.append(dict(t='g', ob=[b], h=.4, nc=0)); P.add(deci(b, .42 if P.hi else .07), 9, RK, 'box', 60, isle_top); n = 8
     for r, z in ((3.3, .16), (2.9, .32)): P.add(lathe([(0, z), (r - .05, z), (r, z - .05), (r, -.3)], P.seg(32, 8)), 20, tint(SL, .92), 'box', 25); P.cyl(0, 0, r, -.3, z)
     k0 = len(P.parts); s0 = len(P.S)
@@ -69,9 +69,9 @@ def skyisle(P):      # เกาะใหญ่ มีศาลาคริส�
     for i in range(n):
         a0, a1 = TAU * (i + .5) / n, TAU * (i + 1.5) / n
         if i in (2, 3, 4, 5): continue
-        x0, y0, x1, y1 = 2.45 * math.cos(a0), 2.45 * math.sin(a0), 2.45 * math.cos(a1), 2.45 * math.sin(a1); block(P, (x0 + x1) / 2, (y0 + y1) / 2, 3.60, math.hypot(x1 - x0, y1 - y0) + .22, .46, .36, math.atan2(y1 - y0, x1 - x0), SL, 20, .04, i); P.box((x0 + x1) / 2, (y0 + y1) / 2, math.atan2(y1 - y0, x1 - x0), math.hypot(x1 - x0, y1 - y0) / 2 + .1, .23, 3.42, 3.78)
+        x0, y0, x1, y1 = 2.45 * math.cos(a0), 2.45 * math.sin(a0), 2.45 * math.cos(a1), 2.45 * math.sin(a1); arcstone(P, 0, 0, 2.21, 2.69, a0, a1, 3.42, 3.78, SL, .035, sd=i); P.box((x0 + x1) / 2, (y0 + y1) / 2, math.atan2(y1 - y0, x1 - x0), math.hypot(x1 - x0, y1 - y0) / 2 + .1, .23, 3.42, 3.78)
     for r, z in ((.95, .5), (.65, .72)): P.add(lathe([(0, z), (r - .04, z), (r, z - .04), (r, .2)], 8), 20, SL, 'box', 25); P.cyl(0, 0, r * .96, .1, z)
-    P.add(lathe([(.50, .725), (.56, .725), (.56, .74), (.50, .74)], P.seg(32, 10)), 10, (.10, .62, .95), 'box', 20); crystal(P, 0, 0, 1.15, 1.35, .30, (.20, .95, .85)); P.L.append([0, 1.7, 0]); rubble(P, -2.2, 2.6, 1.0, 9, .18, .4, z=.05)
+    P.add(lathe([(.49, .70), (.57, .70), (.57, .765), (.49, .765), (.49, .70)], P.seg(32, 10)), 10, (.10, .62, .95), 'box', 20); crystal(P, 0, 0, 1.15, 1.35, .30, (.20, .95, .85)); P.L.append([0, 1.7, 0]); rubble(P, -2.2, 2.6, 1.0, 9, .18, .4, z=.05)
     for i, (a, q) in enumerate(((.4, 4.9), (1.5, 5.1), (2.9, 4.8), (4.0, 5.0), (5.2, 4.7))): tuft(P, q * math.cos(a), q * math.sin(a), .1, P.rr(.35, .6), i)
     for i in range(5): a = i * 1.3; crystal_(P, 2.2 * math.cos(a), 2.2 * math.sin(a), -4.3 - .4 * (i % 3), 1.5, .3)
     P.T.append([4, 4.3 * math.cos(3.6), -.02, 4.3 * math.sin(3.6), .62, 1.0]); P.T.append([5, 4.4 * math.cos(.95), -.02, 4.4 * math.sin(.95), .5, 2.0])

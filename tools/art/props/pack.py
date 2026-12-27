@@ -16,7 +16,12 @@ def geo(V, I, S):
 for nm, lods in (('props.bin', 'hl'), ('props_s.bin', 'l')):
     H = []; B = b''
     for k in K:
+        E = []
         Z = np.load(f'o/{k}.npz'); J = json.loads(str(Z['J'])); S = float(np.abs(Z['Vh'][:, :3]).max()); G = []
-        for l in lods: g, b = geo(Z['V' + l], Z['I' + l], S); G.append([*g, len(B)]); B += b
+        for l in lods:
+            g, b = geo(Z['V' + l], Z['I' + l], S); G.append([*g, len(B)]); B += b
+            if 'E' + l in Z:      # ถ่านคุอยู่ท้ายสุด → [จุดแรก, จำนวนจุด]
+                n, w = g[1], g[2]; a = np.frombuffer(b[-n * w:], np.uint8); c = sum(a[j * n:(j + 1) * n].astype(np.int64) << 8 * j for j in range(w)); x = np.where(c == 0, np.concatenate([[0], np.cumsum(c == 0)[:-1]]), np.concatenate([[0], np.cumsum(c == 0)[:-1]]) - c); cut = n - int(Z['E' + l]) * 3; s = int(x[:cut].max()) + 1; assert x[cut:].min() >= s; E.append([s, g[0] - s])
         A = Z['Vh'][:, :3]; H.append(dict(n=k, s=round(S, 5), G=G, a=A.min(0).round(3).tolist(), b=A.max(0).round(3).tolist(), S=J['S'], L=[[round(x, 3) for x in l] for l in J['L']], T=[[round(x, 3) for x in t] for t in J['T']]))
+        if E: H[-1].update(ember=E[0], emberG=E)
     J = json.dumps(H, separators=(',', ':')).encode(); J += b' ' * (-len(J) % 4); R = struct.pack('<4sI', b'PRP1', len(J)) + J + B; z = gzip.compress(R, 9, mtime=0); open(f'{O}/{nm}', 'wb').write(z); print(nm, 'raw', len(R) // 1024, 'kB gz', len(z) // 1024, 'kB · json', len(J) // 1024, 'kB', 'v', sum(g[0] for h in H for g in h['G']), 't', sum(g[1] // 3 for h in H for g in h['G']))

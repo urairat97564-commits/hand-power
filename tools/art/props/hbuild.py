@@ -1,11 +1,13 @@
 # บ้าน: python hbuild.py ชื่อ… → h/<ชื่อ>.npz (h, l + ใบไม้) + blend/<ชื่อ>.blend
 import sys, os, json, time; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from kit import *; import m_house, m_more
+from kit import *; import m_house, m_more, zfix
 os.makedirs('h', exist_ok=True); os.makedirs('blend', exist_ok=True)
 def run(k):
     fn = m_more.MODELS[k]; t = time.time(); D = {}
     for hi in (True, False):
-        reset(); P = Prop(k, hi); P.aoq = 20; H = fn(P); V, I = bake(P, 0.0); l = 'lh'[hi]; D['V' + l] = V; D['I' + l] = I
+        reset(); P = Prop(k, hi); P.aoq = 20; H = fn(P); V, I = bake(P, 0.0); l = 'lh'[hi]; V, I = zfix.fix(V, I, .0147 if hi else .04)
+        if not hi: V, I = zfix.cull(V, I)
+        D['V' + l] = V; D['I' + l] = I
         D['B' + l] = np.array(H.bl, np.float64).reshape(-1, 12); D['BI' + l] = np.array(H.bli, np.int64).reshape(-1, 3)
         D['F' + l] = np.array(H.fo, np.float64).reshape(-1, 12); D['G' + l] = np.array(H.foi, np.int64).reshape(-1, 3)
         if hi:

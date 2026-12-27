@@ -47,13 +47,13 @@ def awning(H, x0, x1, z0, z1, y0, y1, A, B):
 
 def brickwork(H, F, a0, a1, y0, y1, holes, top=None, col=BRICK):
     wall(H, F, a0, a1, y0, top or y1, holes, 2, vm(col, .92) if not H.hi else (.74, .62, .50), .16)
-    if H.hi: courses(H, F, a0, a1, y0 + .02, y1, holes, .028, col, .235, .50, top=top, pad=.11)
+    if H.hi: courses(H, F, a0, a1, y0 + .02, y1, holes, .024, col, .235, .50, top=top, pad=.09, gap=.006, bev=.018)
 
 def house6(P):
     H = House(P, 61); hi = H.hi; X, zf, zb = 2.05, -1.9, 1.95
     dr = dict(x=0, y=.24, w=1.0, h=2.02); wl = dict(x=-1.32, y=1.06, w=.70, h=1.10, k=.35); bo = dict(x=1.32, y=.90, w=1.14, h=1.34, k=.01)
     ga = dict(x=0, y=3.42, w=.80, h=1.10); wr = dict(x=-1.05, y=1.06, w=.70, h=1.10, k=.35); b1 = dict(x=-.95, y=1.06, w=.72, h=1.10, k=.35); b2 = dict(b1, x=.95); gb = dict(x=0, y=3.70, r=.30); oc = dict(x=0, y=5.12, r=.21)
-    R = Roof(zf + .50, zb, -X, X, 2.78, 2.78, .46, sg=.18, fl=.20, wob=.04, T=lambda a, b, c: (c, b, a))
+    R = Roof(zf + .73, zb, -X, X, 2.78, 2.78, .46, sg=.18, fl=.20, wob=.04, T=lambda a, b, c: (c, b, a)); R.sg0 = 0
     front, right, back, left = Fz(zf), Fx(X, 1), Fz(zb, 0, 1), Fx(-X, -1)
     ux = lambda x, z: R.RY(z, min(1, abs(x) / R.hw)) - .12
     brickwork(H, front, -X, X, .40, 2.86, [dr, wl, bo])
@@ -88,13 +88,14 @@ def house6(P):
             H.box(ID, *sorted((s * (x1_ + .005), s * (x1_ - .06 if x1_ else .0))), y0_ + .12, y1_, zf + .0, zf + .28, 0, 2, BRICK, ('y-', 'y+'))
     H.box(ID, -.46, .46, 6.17, 6.32, zf - .10, zf + .36, .045, 20, SLAB)
     H.lathe((0, 6.32, zf + .13), [(.10, 0), (.12, .08), (.04, .14), (.10, .24), (1e-5, .46)], 8 if hi else 5, GOLD, 13)
-    H.box(ID, -2.18, -X + .02, 2.80, 3.42, zf - .04, zf + .30, .03, 2, BRICK); H.box(ID, X - .02, 2.18, 2.80, 3.42, zf - .04, zf + .30, .03, 2, BRICK)
+    for s in (-1, 1):      # บ่าหน้าจั่ว บังหัวหลังคา
+        a, b = sorted((s * (X - .02), s * 2.56)); H.box(ID, a, b, 2.80, 3.42, zf - .04, zf + .30, .03, 2, BRICK); H.box(ID, *sorted((s * 2.12, s * 2.62)), 3.41, 3.53, zf - .09, zf + .34, .035, 20, vm(SLAB, .95))
     H.sweep([(-X - .1, 2.92, zf - .06), (0, 2.90, zf - .06), (X + .1, 2.92, zf - .06)], .20, .12, WOOD, 8, (0, 0, -1))
     window(H, front, ga, sh=GREEN, box=1, trim=TRIM, arch=False); window(H, front, oc, trim=TRIM)
     plinth(H, Fz(zf - .10), -X - .1, X + .1, 0, .46); plinth(H, Fz(zb + .10, 0, 1), -X - .1, X + .1, None, .46); plinth(H, Fx(X + .10, 1), zf - .1, zb + .1, None, .46)
     for x in (-1, 1):
         for z in (zf, zb): quoins(H, X * x, z, x, 1 if z > 0 else -1, .48, 2.80, 7)
-    roof(H, R, BROWN, 'main', fin=2, gut=(-1,), barge=True, under=True, moss=1)
+    roof(H, R, BROWN, 'main', fin=0, gut=(-1,), barge='back', under=True, moss=1)
     # ประตู หน้าต่าง
     arch_stones(H, front, dr, .21, .17); door(H, front, dr, GREEN, wreath=False)
     steps(H, P, [(-.80, .80, .235, -2.58, -1.80, 3), (-1.02, 1.02, .115, -3.02, -2.53, 4)])
@@ -194,9 +195,9 @@ def house6(P):
     arch_stones(H, Fm, dict(x=0, y=.72, w=.52, h=.48), .13, .05)
     H.W.append((ox + .16, .95, oz - 1.02)); H.L.append((ox + .16, .9, oz - 1.06, 0, 0))
     P.box((X + ox + .80) / 2, oz - .03, 0, (ox + .80 - X) / 2, .95, -.3, .71); P.box(ox, oz, 0, r * .72, r * .72, .6, 1.40); P.box(ox, oz, 0, r * .42, r * .42, 1.3, 1.62); P.box(ox + .16, oz - .66, 0, .36, .26, .6, 1.40)
-    H.warp = lambda p: (p[0] + max(0, p[1] - 3.4) * .06, p[1], p[2])
-    chimney(H, X + .32, oz + .10, .28, .30, 1.2, 5.55, 'main'); H.warp = None; H.M[-1] = (X + .46, 6.3, oz + .10)
-    P.box(X + .34, oz + .10, 0, .34, .36, 1.0, 5.75)
+    H.warp = lambda p: (p[0] + max(0, p[1] - 3.4) * .012, p[1], p[2])
+    chimney(H, X + .76, oz + .70, .29, .31, -.4, 5.55, 'main'); H.warp = None; H.M[-1] = (X + .79, 6.3, oz + .70)
+    P.box(X + .77, oz + .70, 0, .34, .36, -.3, 5.75)
     signboard(H, -.90, 2.62, front, .55, .66, .56, (.93, .88, .76), icon=lambda G, n: pretzel(G, n, H))
     pot(H, .98, -2.86, .80, 0, 4); P.cyl(.98, -2.86, .16, -.05, .45)
     for x, z, s in ((-1.66, -2.28, 1), (-1.36, -2.42, .85)): sack(H, x, z, s); P.cyl(x, z, .22 * s, -.1, .58 * s)
