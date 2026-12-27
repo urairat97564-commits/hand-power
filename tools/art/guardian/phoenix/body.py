@@ -57,7 +57,7 @@ def head_clay(h=.0036):
     C.bone((0, .315, 1.775), (0, .245, 1.715), .050, .046, .03)      # ต้นคอ
     C.bone((.030, .355, 1.740), (.014, .420, 1.742), .020, .012, .016)      # แก้มใต้ตาถึงมุมปาก
     C.ell(EYE + A(.011, 0, -.001), (.022, .044, .027), .006, op='-')      # เบ้าตา
-    C.bone((.014, .448, 1.817), (.052, .398, 1.819), .010, .016, .010); C.bone((.052, .398, 1.819), (.060, .335, 1.815), .016, .012, .012); C.bone((.060, .335, 1.815), (.050, .275, 1.822), .012, .003, .012)      # สันคิ้วดุ
+    C.bone((.014, .448, 1.818), (.050, .398, 1.826), .010, .012, .010); C.bone((.050, .398, 1.826), (.060, .335, 1.821), .012, .010, .012); C.bone((.060, .335, 1.815), (.050, .275, 1.822), .012, .003, .012)      # สันคิ้วดุ
     return C
 def _loft(R, close=True):      # หน้าตัดเป็นวงหลายสถานี → ผิวเหลี่ยม
     n, m = len(R), len(R[0]); V = np.concatenate(R); F = []
@@ -79,8 +79,11 @@ def jaw():
     R = []
     for y, t, b, w in S: h = t - b; R.append(np.array([(0, y, t - h * .25), (w * .9, y, t), (w, y, t - h * .45), (w * .5, y, b + h * .10), (0, y, b), (-w * .5, y, b + h * .10), (-w, y, t - h * .45), (-w * .9, y, t)]))
     v, f = _loft(R); o = A(0, .352, 1.740); return hs(jawpose(o + (v - o) * A(1.08, 1.14, 1.12))), f
-def tongue():
-    P = bez([(0, .362, 1.736), (0, .405, 1.732), (0, .440, 1.742)], np.linspace(0, 1, 8)); v, f, _ = tube(P, [.012, .012, .011, .010, .008, .006, .004, .0008], 6, sec=lambda w, a: 1 - .55 * np.abs(np.cos(w))); return hs(jawpose(v, GAPE * .72)), f
+def tongue(n=8):      # ลิ้นเรียว มีร่องกลาง
+    P = bez([(0, .362, 1.735), (0, .405, 1.731), (0, .444, 1.743)], np.linspace(0, 1, n)); R = []
+    for (x, y, z), w in zip(P, np.interp(np.linspace(0, 1, n), [0, .5, .85, 1], [.0125, .0105, .0062, .0006])):
+        h = w * .55; R.append(np.array([(-w, y, z), (-w * .5, y, z + h), (0, y, z + h * .1), (w * .5, y, z + h), (w, y, z), (0, y, z - h * .6)]))
+    v, f = _loft(R); return hs(jawpose(v, GAPE * .72)), f
 def almond(c, ra, rb, dome, tilt=.30, n=14, side=1):      # แผ่นทรงเมล็ดอัลมอนด์ หันออกข้าง (+x)
     a = A(0, math.cos(tilt), -math.sin(tilt)); b = A(0, math.sin(tilt), math.cos(tilt)); t = np.linspace(0, TAU, n, endpoint=False)
     V = [c + a * ra * math.cos(q) + b * rb * math.sin(q) * abs(math.sin(q)) ** .25 - A(.55 * (ra * math.cos(q)) ** 2 / .05, 0, 0) for q in t] + [c + A(dome, 0, 0)]
@@ -90,7 +93,8 @@ def almond(c, ra, rb, dome, tilt=.30, n=14, side=1):      # แผ่นทร�
 def eyes():      # (ขอบน้ำเงินเข้ม, ม่านตาเรือง, รูม่านตา) ข้างขวา
     k = 1.15
     q = [almond(EYE + A(.0015, -.008, .0015), .045 * k, .0150 * k, .004), almond(EYE + A(.0052, .003, -.0008), .0222 * k, .0095 * k, .008), almond(EYE + A(.0125, .006, -.0008), .0036 * k, .0070 * k, .0012, tilt=.05, n=8)]
-    return [(hs(v), f) for v, f in q]
+    a = math.radians(17); Rz = np.array([(math.cos(a), -math.sin(a), 0), (math.sin(a), math.cos(a), 0), (0, 0, 1)])      # หันตาเฉียงมาข้างหน้า
+    return [(hs(EYE + (v - EYE) @ Rz.T + A(.0065, 0, -.001)), f) for v, f in q]
 def claws():
     out = []
     for i in range(4):

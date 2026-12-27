@@ -57,8 +57,8 @@ CREST = [  # โคน, คุม1, คุม2, ปลาย, กว้าง ·
     ((.040, .295, 1.752), (.070, .200, 1.730), (.085, .090, 1.635), (.105, -.020, 1.700), .042)]
 CP = ((0, .15, .34, .55, .74, .89, 1), (.42, .82, 1., .74, .46, .24, 0.))
 def crest(bag):
-    brow = bez([(.022, .456, 1.812), (.082, .408, 1.815), (.088, .330, 1.817), (.094, .248, 1.866)], np.linspace(0, 1, 8))
-    blade(bag, 'headf', B.hs(brow), (1, .05, .55), .034, ('white',), th=.28, prof=((0, .2, .45, .75, 1), (.4, .95, 1., .62, 0)), tex='covW', g=('head',))
+    brow = bez([(.022, .452, 1.824), (.060, .408, 1.832), (.082, .332, 1.828), (.094, .248, 1.874)], np.linspace(0, 1, 8))
+    blade(bag, 'headf', B.hs(brow), (1, .05, .80), .026, ('white',), th=.24, prof=((0, .2, .45, .75, 1), (.4, .95, 1., .62, 0)), tex='covW', g=('head',))
     blade(bag, 'headf', B.hs(arc(A(.040, .365, 1.756), A(.064, .320, 1.750), A(.082, .235, 1.750))), (1, 0, 0), .022, ('frost',), th=.18, g=('head',))
     for i, (a, b, c, e, w) in enumerate(CREST):
         C = bez([a, b, c, e], np.linspace(0, 1, 11)); d = B.hs(a) - A(*a); C = C + d * (1 - np.linspace(0, 1, 11) ** .5)[:, None]
@@ -66,7 +66,13 @@ def crest(bag):
         blade(bag, 'crest', C, n, w, ('white',), th=.11 if a[0] else .17, prof=CP, tex='crest', g=('crest',))
 def headfeathers(bag, hs):
     eye = B.EYE
-    for r, (y, L, W, p0, p1) in enumerate(((.428, .040, .022, 0, 1.0), (.405, .045, .026, 0, 1.0), (.352, .055, .032, .0, 1.15), (.318, .065, .040, 1.5, 2.95), (.290, .085, .046, .0, 3.14), (.265, .105, .050, .4, 3.14))):
+    for y, ph, L, W in ((.412, 0., .085, .034), (.402, .52, .075, .030), (.366, .26, .095, .036)):      # ขนหน้าผากเหนือโคนจะงอย 5 ใบเรียบร้อย
+        c = A(0, y, 1.775); h = hs.out(c, A(math.sin(ph), 0, math.cos(ph)), .25)
+        if h is None: continue
+        p, nn = h; f = A(0, -1, .12); f = nrm(f - nn * (f @ nn)); C = arc(p + nn * .002, p + f * L * .5 + nn * L * .16, p + f * L + nn * L * .14)
+        blade(bag, 'headf', B.hs(C), nn * A(0 if ph == 0 else 1, 1, 1), W, ('white',), th=.14, g=('head',))
+    for r, (y, L, W, p0, p1) in enumerate(((.352, .055, .032, .0, 1.15), (.318, .065, .040, 1.5, 2.95), (.290, .085, .046, .0, 3.14), (.265, .105, .050, .4, 3.14))):
+        r += 2
         n = max(3, int((p1 - p0) * .06 / (W * .66)))
         for j in range(n + 1):
             ph = p0 + (p1 - p0) * (j + (.5 if r % 2 else 0)) / n
@@ -93,6 +99,13 @@ def bodyfeathers(bag, surf):
         else: c = 'pale' if v > .80 else 'sky' if v > .6 else 'blue'
         return (c,)
     tile(bag, 'bodyf', surf, C, T, d, rows, colf)
+    for k, s_ in enumerate(np.arange(.035, S, .046)):      # แนวกลางคอหน้า: ใบขาวซ้อนต่อเนื่องจากคางถึงอก
+        i = int(np.searchsorted(d, s_)); c, t = C[i], T[i]
+        if c[2] < 1.30 and k > 4: break
+        u = nrm(A(0, -1, 0) - t * (-t[1])); h = surf.out(c, -u)
+        if h is None: continue
+        p, nn = h; f = nrm(t - nn * (t @ nn)); L = .11 + .006 * k; W = .058 + .0035 * k; a = p + nn * .010
+        blade(bag, 'bodyf', arc(a, a + f * L * .5 + nn * .020, a + f * L + nn * .014), nn * A(0, 1, 1), W, ('white',), th=.10)
     # ขนแผงต้นคอชี้ออก (เงาหยักแบบแผ่นแบบ)
     for s_, L, lf, ph in ((.05, .19, .15, .20), (.15, .23, .14, .34), (.28, .26, .15, .24), (.40, .27, .18, .45)):
         i = int(np.searchsorted(d, s_)); c, t = C[i], T[i]; back = A(0, -1, 0); u = nrm(back - t * (back @ t)); x = nrm(np.cross(u, t)); x = x if x[0] > 0 else -x
@@ -167,6 +180,11 @@ def wing(bag):
         for side in (1, -1):
             n = normal(u, d) * side; a = p + fw * R * .55 + n * R * .45 + tg * (.012 if side < 0 else 0)
             blade(bag, 'wing', arc(a, a + dd * k * .5 + n * R * .65, a + dd * k + n * R * (.50 + .5 * (j % 3 == 0)) - d * .01), n * .9 + fw * .45, .100 + R * .50, ('white',), th=.12, tex='covW', g=('cov', u, .15))
+    for j in range(24):      # ขนเล็กหุ้มท้องแขน (เฉพาะตัวละเอียด)
+        u = .01 + .95 * j / 24; d, L = dirlen(u); p = arm(u); R = float(np.interp(u, [0, .3, .7, 1], [.040, .032, .022, .008])); n = normal(u, d); fw = nrm(-d - n * (-d @ n))
+        for q, ang in enumerate((-.9, 0., .9, 2.3)):
+            ov = -n * math.cos(ang) + fw * math.sin(ang); a = p + ov * R * 1.08 - d * .02 + nrm(arm(min(u + .04, 1)) - arm(max(u - .04, 0))) * .018 * (q % 2)
+            blade(bag, 'wing', arc(a, a + d * .06 + ov * .012, a + d * .125 + ov * .006), ov, .070 - .02 * u, ('frost',), th=.08, tex='covW' if ang > 0 else 'covP', g=('cov', u, .12, 'hi'))
     for u, L, lf in ((.14, .26, .12), (.27, .30, .13), (.40, .26, .10), (.52, .32, .12), (.63, .30, .11), (.75, .28, .09), (.87, .24, .07)):      # ใบยกตามขอบหน้า
         d, _ = dirlen(u); tg = nrm(arm(min(u + .04, 1)) - arm(max(u - .04, 0))); p = arm(u) - d * .045; e = nrm(tg * .85 - d * .25)
         blade(bag, 'wing', arc(p, p + e * L * .5 - d * lf * .5, p + e * L - d * lf * .5 + d * .06), normal(u, d), .068, ('white',), th=.12, tex='covW', g=('cov', u, .15))
@@ -188,21 +206,21 @@ def tail(bag):
         for i in range(1, 34):
             if n[i] @ n[i - 1] < 0: n[i] = -n[i]
         N = nrm(A(1, 0, 0) * math.sin(roll) + n * math.cos(roll)); N = nrm(N - T * (N * T).sum(1)[:, None]); S = np.cross(N, T); w = np.interp(np.linspace(0, 1, 34), *(PPC if curl else PPL)) * W
-        bag.L.append(dict(kind='ribbon', part='tail', tex=f'ribbon{pi % 2}', g=G, C=C, N=N, S=S, w=w))
+        bag.L.append(dict(kind='ribbon', part='tail', tex=f'ribbon{pi % 2}', g=G + (0., 1.), C=C, N=N, S=S, w=w))
         LEAF = ((0, .2, .46, .70, .87, 1), (.45, .95, 1., .66, .30, 0))
         for j, t in enumerate(np.linspace(.04, .66, 8)):      # ใบเปลวซ้อนสองข้างก้าน
             i = int(t * 33); side = 1 if j % 2 else -1; L = float(np.interp(t, [0, .3, .7], [.46, .55, .36])) * (1 + .15 * math.sin(j * 2.1 + pi)); p = C[i] + S[i] * side * w[i] * .22 + N[i] * .012 * (1 + j % 3)
             i2 = min(33, int((t + L * .55 / 2.3) * 33)); i3 = min(33, int((t + L / 2.3) * 33)); out = S[i] * side
             p1 = C[i2] + out * (w[i] * .42 + L * .10) + N[i2] * .030; p2 = C[i3] + out * (w[i] * .28 + L * .18) + N[i3] * .050 + A(0, 0, .03)
-            blade(bag, 'tail', arc(p, p1, p2, 6), N[i], .130 * (1 - .32 * t), ('sky',), th=.08, prof=LEAF, ridge=.06, tex='tailA' if (j + pi) % 2 else 'tailB', g=G)
+            blade(bag, 'tail', arc(p, p1, p2, 6), N[i], .130 * (1 - .32 * t), ('sky',), th=.08, prof=LEAF, ridge=.06, tex='tailA' if (j + pi) % 2 else 'tailB', g=G + (t, min(1., t + L / 2.3)))
         if curl:
             for j, t in enumerate((.58, .76)):
                 i = int(t * 33); side = 1 if (j + pi) % 2 else -1; p = C[i]; i3 = min(33, i + 6); out = S[i] * side
-                blade(bag, 'tail', arc(p, C[i + 3] + out * .09, C[i3] + out * .15 + A(0, 0, .09), 6), N[i], .065, ('white',), th=.1, prof=LEAF, tex='tailA', g=G)
+                blade(bag, 'tail', arc(p, C[i + 3] + out * .09, C[i3] + out * .15 + A(0, 0, .09), 6), N[i], .065, ('white',), th=.1, prof=LEAF, tex='tailA', g=G + (t, i3 / 33))
         for j, (dx, dz, stop, wd) in enumerate(((.055, .055, .76, .070), (-.015, -.060, .62, .080))):
             m = 14; i = np.linspace(2, stop * 33, m).astype(int); g = np.linspace(0, 1, m)
             C2 = C[i] + A(dx, 0, dz) * (g ** .8)[:, None] + A(0, 0, 1) * (.045 * np.sin(g * 7 + pi + j * 2) * g)[:, None]
-            blade(bag, 'tail', C2, (1, 0, .2), wd, ('white',), th=.10, prof=((0, .2, .52, .76, .9, 1), (.5, .85, 1., .82, .50, 0)), tex='tailB' if j else 'tailA', g=G)
+            blade(bag, 'tail', C2, (1, 0, .2), wd, ('white',), th=.10, prof=((0, .2, .52, .76, .9, 1), (.5, .85, 1., .82, .50, 0)), tex='tailB' if j else 'tailA', g=G + (2 / 33, stop))
     for j, (x, z, dx, dy, dz, L) in enumerate(((.02, .945, .03, -1, .06, .34), (.07, .925, .16, -1, -.05, .40), (.11, .885, .28, -1, -.22, .42), (.125, .835, .34, -1, -.45, .42), (.11, .785, .28, -1, -.75, .46),
                                               (.07, .755, .18, -.8, -1, .50), (.02, .745, .03, -.65, -1, .46), (.02, .920, .03, -1, -.30, .55), (.06, .870, .14, -1, -.55, .60), (.04, .815, .08, -1, -.95, .62),
                                               (.09, .905, .25, -1, .12, .36), (.05, .960, .10, -1, .22, .28))):

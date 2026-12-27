@@ -18,6 +18,9 @@ def shot(label, act, f, az, el, scale, tg, W, H, low=False):
     for k, lo in enumerate(suns): lo.rotation_euler = ((.85, 1.2)[k], 0, z + math.pi / 2 + (-.65, 2.6)[k])
     S.render.resolution_x, S.render.resolution_y = W, H; S.render.filepath = T + '/a.png'; bpy.ops.render.render(write_still=True)
     bg = Image.new('RGBA', (W, H), (*BG, 255)); bg.alpha_composite(Image.open(S.render.filepath).convert('RGBA')); bg = bg.convert('RGB'); ImageDraw.Draw(bg).text((4, 3), label, fill=(255, 200, 40)); return bg
+def head(label, act, f, az, el, sc, W, H, dz=0.):      # กล้องตามหัว
+    ac = bpy.data.actions[act]; rg.animation_data.action = ac; rg.animation_data.action_slot = ac.slots[0]; S.frame_set(f); p = rg.matrix_world @ rg.pose.bones['head'].head
+    return shot(label, act, f, az, el, sc, (p.x, p.y + .07, p.z + dz), W, H)
 def sheet(rows, name):
     W = max(sum(i.width for i in r) for r in rows); R = Image.new('RGB', (W, sum(r[0].height for r in rows)), BG); y = 0
     for r in rows:
@@ -32,7 +35,8 @@ for a in args:
         r1 = [shot('idle front', 'idle', 1, 90, 2, 3.6, (0, 0, 1.2), 300, 420), shot('idle side', 'idle', 1, 180, 2, 3.4, ctr, 440, 420), shot('idle 3/4', 'idle', 1, 48, 10, 3.9, (0, -.7, 1.2), 440, 420), shot('head', 'idle', 1, 165, 5, 1.1, (0, .36, 1.8), 220, 420)]
         r2 = [shot('spread front', 'spread', 55, 90, 3, 5.6, (0, 0, 1.45), 700, 520), shot('spread 3/4', 'spread', 55, 48, 8, 5.2, (0, -.5, 1.4), 700, 520)]
         r3 = [shot('spread gather', 'spread', 21, 75, 6, 4.2, (0, -.3, 1.45), 420, 460), shot('cast throw', 'cast', 23, 130, 8, 5.0, (0, -.5, 1.3), 520, 460), shot('neck', 'spread', 55, 120, 6, 1.3, (0, .25, 1.6), 460, 460)]
-        sheet([r1, r2, r3], 'final_look')
+        r4 = [head('head front', 'cast', 24, 90, 0, .75, 420, 420), head('head 3/4, beak open', 'cast', 24, 122, -8, .55, 420, 420, -.02), shot('under wing', 'cast', 24, 75, -22, 2.2, (.6, .1, 1.5), 560, 420)]
+        sheet([r1, r2, r3, r4], 'final_look')
     elif a == 'low':
         sheet([[shot('LOW idle', 'idle', 1, 130, 12, 3.6, (0, -.7, 1.2), 460, 420, True), shot('LOW spread', 'spread', 55, 70, 6, 5.6, (0, -.2, 1.45), 700, 420, True), shot('far W=220', 'spread', 55, 90, 6, 9.0, (0, -.3, 1.4), 220, 420, True)]], 'final_low')
     else:

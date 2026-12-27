@@ -56,14 +56,16 @@ def skin(D):      # ลำตัว: ขาวบน → ฟ้า → น้ำ
     P, ao = D['P'], D['ao']; z, y = P[:, 2], P[:, 1]; ed, cid, h = facets(P * A(1, .8, .65), 24, 3); v = fbm(P, 5, 2) - .5
     c = grad(z + v * .05, [(.50, DEEP), (.80, DEEP), (.95, MID), (1.10, SKY), (1.22, PALE), (1.34, ICE), (2.0, ICE)])
     fr = ss(.0, .25, y) * ss(1.0, 1.2, z); c = mix(c, WHITE, fr * .7); hi = ss(1.20, 1.36, z); c = c * (1 - (1 - (.90 + .16 * cid) * (.72 + .28 * ao)) * (1 - hi))[:, None]; c = mix(c, SHADE, hi * np.clip((1 - ao) * .8 + (.5 - cid) * .3, 0, .7)); e = ss(.10, .02, ed); c = mix(c, PALE, e * .4)
+    nk = ss(1.28, 1.40, z); c = mix(c, WHITE, nk * .9)      # คอขาว ร่องไหนก็ไม่เห็นเทา
     leg = ss(.62, .54, z); c = mix(c, grad(z, [(.10, ICE), (.30, PALE), (.45, ICE), (.60, PALE)]) * (.88 + .16 * cid)[:, None], leg); c = mix(c, SKY, leg * e * .45)      # แข้งน้ำแข็งซีด
-    return dict(c=c, h=.006 * h, g=e * .25 * ss(1.3, 1.0, z) + .04 + .04 * ss(1.2, 1.36, z), r=np.full(len(z), .2))
+    return dict(c=c, h=.006 * h, g=e * .25 * ss(1.3, 1.0, z) * (1 - nk) + .04 + .04 * ss(1.2, 1.36, z) + .05 * nk, r=np.full(len(z), .2))
 def head(D):
     P, ao = D['P'], D['ao']; q = P.copy(); q = B.HP + (q - B.HP) / B.HK; x, y, z = np.abs(q[:, 0]), q[:, 1], q[:, 2]; ed, cid, h = facets(P * A(1, .6, 1), 46, 5)
     c = grad(z, [(1.66, SHADE), (1.74, A(.80, .94, 1.)), (1.78, WHITE), (1.90, A(.96, 1., 1.))]); c = mix(c, SHADE, np.clip((1 - ao) * .9 + (.5 - cid) * .25, 0, .75)); e = ss(.09, .02, ed); c = mix(c, SHADE, e * .45)
     d = np.linalg.norm((np.stack([x, y, z], 1) - B.EYE) * A(1, .62, 1.5), axis=1); k = ss(.042, .028, d); c = mix(c, NAVY, k)
     st = np.abs(z - (1.789 + (B.EYE[1] - y) * .12)) ; tail = ss(.0055, .0015, st) * ss(.352, .335, y) * ss(.27, .31, y); c = mix(c, NAVY * 1.6, tail)      # หางตาเข้มลากหลัง
     mouth = ss(.010, .003, np.abs(z - 1.741)) * ss(.375, .40, y); c = mix(c, NAVY, mouth * .8)
+    throat = ss(.362, .388, y) * ss(1.750, 1.742, z) * ss(1.742 - (y - .35) * .55 - .022, 1.742 - (y - .35) * .55 - .008, z) * ss(.040, .030, x); c = mix(c, A(.012, .035, .16), throat); k = np.maximum(k, throat)      # ในปาก
     return dict(c=c, h=.0030 * h * (1 - k), g=np.maximum(e * .10, .07) * (1 - k), r=np.full(len(z), .18))
 def feet(D):
     P, ao = D['P'], D['ao']; z = P[:, 2]; ed, cid, h = facets(P * A(1, 1, .8), 55, 9)
@@ -80,3 +82,11 @@ def iris(D):
 def gem(D):
     u, v = D['uv'][:, 0], D['uv'][:, 1]; k = (u * 8).astype(int) % 8; c = grad(v, [(0, A(.95, 1., 1.)), (.45, CYAN), (1, A(.08, .50, 1.))]); c = c * (.8 + .3 * hsh(k, 3))[:, None]
     return dict(c=np.clip(c, 0, 1), g=np.ones(len(u)), r=np.full(len(u), .12))
+def mouth(D):      # ด้านในจะงอย: น้ำเงินเข้ม ลึกเข้าไปเป็นน้ำเงินเกือบดำ · uv u: โคน → ปลาย
+    u = D['uv'][:, 0]; c = grad(u, [(0, A(.006, .016, .08)), (.3, A(.02, .06, .24)), (.65, A(.05, .14, .45)), (1, A(.10, .30, .70))]); return dict(c=c, g=.03 * u, r=np.full(len(u), .3))
+def tongue(D):      # ลิ้นฟ้าเรือง ร่องกลางเข้ม
+    u, v = D['uv'][:, 0], D['uv'][:, 1]; gr = ss(.10, .0, np.abs(v - .4)); c = grad(u, [(0, A(.03, .18, .55)), (.4, A(.10, .62, .95)), (1, A(.55, 1., 1.))]); c = mix(c, A(.02, .16, .50), gr * .8); return dict(c=c, g=np.clip(.25 + .4 * u - .2 * gr, 0, 1), r=np.full(len(u), .2))
+def arm(D):      # ท่อนแขนปีก: ลายขนเกล็ดซ้อน · uv u: ตามแขน, v รอบแขน
+    u, v = D['uv'][:, 0], D['uv'][:, 1]; y = v * 7; j = np.floor(y); fy = y - j - .5; x = u * 22 - 1.6 * fy ** 2 + .5 * (j % 2); f = x - np.floor(x)
+    c = grad(f, [(0, A(.10, .30, .80)), (.35, A(.34, .66, 1.)), (.8, A(.70, .90, 1.)), (1, A(.94, .99, 1.))]); ln = ss(.07, .0, np.abs(fy)); c = mix(c, A(.90, .97, 1.), ln * .5); e = ss(.40, .5, np.abs(fy)); c = mix(c, A(.12, .36, .84), e * .5)
+    return dict(c=c, h=.004 * f + .001 * ln, g=.05 + .2 * ss(.85, 1., f), r=np.full(len(u), .18))

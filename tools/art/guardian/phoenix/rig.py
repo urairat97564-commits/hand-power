@@ -39,7 +39,11 @@ RAD = dict(hips=.13, spine1=.15, spine2=.17, chest=.17, neck1=.11, neck2=.078, n
 def bydist(P, names, soft=.030):      # ระยะจากผิวโดยประมาณของแต่ละกระดูก → น้ำหนักนุ่ม
     D = np.stack([np.maximum(segdist(P, H[n], T[n]) - RAD.get(n, .03), 0) for n in names], 1); C = np.stack([segdist(P, H[n], T[n]) / RAD.get(n, .03) for n in names], 1); D = D + .015 * np.minimum(C, 3); w = np.exp(-((D - D.min(1, keepdims=True)) / soft) ** 2); w /= w.sum(1, keepdims=True); return {n: w[:, i] for i, n in enumerate(names) if w[:, i].max() > .01}
 BODY = SPN[:-1] + ['head']; LEGS = ['thigh.R', 'shin.R', 'tarsus.R', 'foot.R', 'toe.R']
-def W_body(P): return bydist(P, BODY + ['thigh.R', 'shin.R', 'tarsus.R'])
+def W_body(P):      # ต้นขาจางหายที่แนวกลางตัว (รอยต่อซ้ายขวาไม่ฉีก)
+    w = bydist(P, BODY + ['thigh.R', 'shin.R', 'tarsus.R']); k = ss(.0, .11, np.abs(P[:, 0]))
+    for n in ('thigh.R', 'shin.R', 'tarsus.R'):
+        if n in w: w[n] = w[n] * k
+    t = sum(w.values()); w['hips'] = w.get('hips', 0) + np.where(t < 1e-6, 1., 0.); t = sum(w.values()); return {n: v / t for n, v in w.items()}
 def W_leg(P): return bydist(P, ['hips'] + LEGS, .015)
 def W_one(n, m): return {n: np.ones(m)}
 def mixw(*parts):      # [(น้ำหนักรวม n, {กระดูก: ...})]
@@ -55,8 +59,9 @@ def W_arm(u): return lin(u, [0, .20, .32, .52, .64, 1.], ['wing1.R', 'wing1.R', 
 def W_remex(i):      # กลุ่มของใบ + ผสมกับกลุ่มข้างเคียง
     G = [(k, g) for k, g in zip(['pri1', 'pri2', 'pri3', 'pri4'], PG)] + [(k, g) for k, g in zip(['sec3', 'sec2', 'sec1'], SG[::-1])]
     c = [np.mean(g) for _, g in G]; w = lin(np.array([float(i)]), c, [k + '.R' for k, _ in G]); return {k: float(v[0]) for k, v in w.items() if v[0] > 0}
-def W_tail(P, c):
-    d = np.linalg.norm(P[:, None] - TP[c][None], axis=2); s = TD[c][d.argmin(1)]; mid = (TK[:-1] + TK[1:]) / 2
+def W_tail(P, c, s=None):      # s = ระยะบนพู่ (0..1) ถ้ารู้ ใช้แทนระยะใกล้สุด (ปลายม้วนไม่กระโดด)
+    if s is None: s = TD[c][np.linalg.norm(P[:, None] - TP[c][None], axis=2).argmin(1)]
+    mid = (TK[:-1] + TK[1:]) / 2
     return lin(s, np.r_[TK[0] - .05, mid], ['tail'] + [f'tail{c}{i + 1}.R' for i in range(6)])
 def weights(g, C, P, u):
     """g = กลุ่มของใบ · C = เส้นแกน · P = จุดผิว · u = ตำแหน่งตามใบของแต่ละจุด"""
@@ -70,11 +75,11 @@ def weights(g, C, P, u):
     if k == 'rem':
         a = ss(.02, .28, u); arm = W_arm(np.full(n, QW[g[1]][0])); return mixw((1 - a, arm), (a, {b: np.full(n, v) for b, v in W_remex(g[1]).items()}))
     if k == 'cov':
-        uu, frac = g[1], g[2]; near = int(np.argmin([abs(q[0] - uu) for q in QW])); a = ss(0, 1, u) * min(1, frac * 1.5)
+        uu, frac = g[1], g[2]; near = int(np.argmin([abs(q[0] - uu) for q in QW])); a = ss(0, 1, u) * min(1, frac * 1.5) * float(ss(.02, .34, uu))
         return mixw((1 - a, W_arm(np.full(n, uu))), (a, {b: np.full(n, v) for b, v in W_remex(near).items()}))
     if k == 'arm': d = [segdist(P, WB[i], WB[i + 1]) for i in range(3)]; D = np.stack(d, 1); w = np.exp(-((D - D.min(1, keepdims=True)) / .025) ** 2); w /= w.sum(1, keepdims=True); return {f'wing{i + 1}.R': w[:, i] for i in range(3)}
     if k == 'scap': a = ss(0, .6, u); return {'wing1.R': .35 - .25 * a, 'chest': .65 + .25 * a}
-    if k == 'tail': return W_tail(P, g[1])
+    if k == 'tail': return W_tail(P, g[1], g[2] + (g[3] - g[2]) * u if len(g) > 2 else None)
     return W_body(root)
 # ---------- ฐานทิศของกระดูก (anim.py ใช้ตั้งท่า) ----------
 def frame(d, n): d = nrm(np.asarray(d, float)); n = np.asarray(n, float); n = nrm(n - d * (n @ d)); return np.stack([d, n, np.cross(d, n)], 1)
