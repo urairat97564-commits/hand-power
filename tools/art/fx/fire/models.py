@@ -51,11 +51,11 @@ def flame_slab(base, up, normal, h, wd, th, cls='iron', trim=0, n=5, mirror=Fals
 # ================= 1 ลูกแกนอาทิตย์ =================
 def suncore():
     from scipy.spatial import SphericalVoronoi
-    md = Model('suncore', (6000, 1500), boost=2.3); R0, R1 = .247, .200
+    md = Model('suncore', (6000, 1500), boost=2.3); R0, R1 = .252, .188
     core = md.piece('core')
     for lod, sub in ((0, 4), (1, 3)):
         b = bmesh.new(); bmesh.ops.create_icosphere(b, subdivisions=sub, radius=1); V = np.array([v.co[:] for v in b.verts]); F = np.array([[v.index for v in f.verts] for f in b.faces]); b.free()
-        e, _ = cells(V * .19, 14, 2); V = V * (.176 + .016 * ss(0, .5, e) + .008 * (ns(V, 3.0, 1) - .5))[:, None]
+        e, _ = cells(V * .19, 14, 2); V = V * (.166 + .016 * ss(0, .5, e) + .008 * (ns(V, 3.0, 1) - .5))[:, None]
         if lod == 0: p = Part(V, F, 'magma', sharp=60)
         else: p.lo = (V, F)
     core.add(p)
@@ -65,19 +65,47 @@ def suncore():
     vd = sv.vertices; cnt = np.array([sum(i in r for r in sv.regions) for i in range(len(vd))]); tri_ = np.nonzero(cnt == 3)[0]
     S0 = vd[tri_[np.argmax(vd[tri_] @ nrm(A(.35, .75, .55)))]]      # กลางตราอาทิตย์ = จุดที่ 3 แผ่นมาชนกัน
     su = nrm(np.cross(Z, S0)); sv_ = np.cross(S0, su)
-    def emblem(o):
+    def emblem(o, pi):
         P = o.D['P']; r = np.linalg.norm(P, axis=1); d = P / r[:, None]; out = ss(.1, .45, (nrm(o.D['N']) * d).sum(1)); inn = ss(-.1, -.45, (o.D['N'] * d).sum(1))
         c = d @ S0; ang = np.arccos(np.clip(c, -1, 1)); a = np.arctan2(d @ sv_, d @ su); uv = np.stack([np.cos(a), np.sin(a)], 1) * (ang * R0)[:, None]
         q = np.linalg.norm(uv, axis=1); th = np.arctan2(uv[:, 1], uv[:, 0]); crisp = lambda dist, half: ss(half + .0007, half - .0007, dist)      # เส้นคม
         ray = (q - .112) / .058; side_ = np.abs(((th / TAU * 14) % 1) - .5) * TAU / 14 * q; rays = crisp(side_, .0085 * np.clip(1 - ray, 0, 1)) * (ray > 0) * (ray < 1)
         k = np.maximum(np.maximum(crisp(np.abs(q - .100), .0032), crisp(np.abs(q - .074), .0018)), rays)
-        o.h = o.h * (1 - .8 * out); t = np.sort(np.maximum(d @ FN.T, .2) / FC, axis=1); ridge = ss(.0028 * 4, .0008 * 4, t[:, -1] - t[:, -2]); o.put(ridge * out, c=BASALT * 3.2, r=.62)
+        FN, FC = FNs[pi], FCs[pi]; o.h = o.h * (1 - .65 * out); t = np.sort(np.maximum(d @ FN.T, .2) / FC, axis=1); ridge = ss(.012, .003, t[:, -1] - t[:, -2]); o.put(ridge * out, c=BASALT * 3.4, r=.6)
+        for i_, line, fork in cracks:
+            if i_ != pi: continue
+            for ln_, wd, t0 in ((line, .0058, 0.), (fork, .0038, .45)):
+                dist, at = crack_dist(d, ln_); w_ = wd * (1 - .75 * at) * (1 - t0 * .4); o.groove(ss(w_ * 2.1, w_ * .9, dist) * out, .004); o.glow(ss(w_, w_ * .45, dist) * out, .62 - .3 * at - .2 * t0)
         o.gold(k * out * ss(.21, .23, r), .0015)
         # ด้านในแผ่น: หินหลอมแตกเรือง · ผนังรอยแยก: ไล่ความร้อนจากในออกนอก
-        e, _ = cells(P, 17, 8); vein = ss(.22, .03, e); o.put(inn * (r < .235), c=heat(.16 + .55 * vein), g=.30 + .6 * vein, r=.6, m=0)
-        side = (1 - inn) * (1 - out) * ss(.238, .205, r); o.put(side, c=heat(.25 + .5 * ss(.232, .2, r)), g=np.clip(.25 + .75 * ss(.235, .2, r), 0, 1), m=0)
-    gr = np.random.default_rng(3); k_ = np.arange(34) + .5; zz = 1 - 2 * k_ / 34; aa = k_ * 2.39996
-    FN = nrm(np.stack([np.sqrt(1 - zz * zz) * np.cos(aa), np.sqrt(1 - zz * zz) * np.sin(aa), zz], 1) + gr.normal(0, .13, (34, 3))); FC = R0 - .016 + .012 * gr.random(34)      # ระนาบหินใหญ่
+        e, _ = cells(P, 17, 8); vein = ss(.22, .03, e); o.put(inn * (r < .225), c=heat(.16 + .55 * vein), g=.30 + .6 * vein, r=.6, m=0)
+        side = (1 - inn) * (1 - out) * ss(.236, .196, r); o.put(side, c=heat(.2 + .55 * ss(.225, .19, r)), g=np.clip(.2 + .8 * ss(.228, .19, r), 0, 1), m=0)
+    gr = np.random.default_rng(3); cens = nrm(np.array([vd[g].mean(0) for g in sv.regions]))
+    # ระดับความสูงของแต่ละแผ่น: แผ่นติดกันต่างกัน 1.7 ซม. ขึ้นไป
+    adj = [[j for j, h in enumerate(sv.regions) if j != i and len(set(g) & set(h)) >= 2] for i, g in enumerate(sv.regions)]; level = [None] * 8
+    for i in sorted(range(8), key=lambda i: -len(adj[i])):
+        used = [level[j] for j in adj[i] if level[j] is not None]; free = [l for l in (0, 1, 2) if l not in used]; level[i] = free[0] if free else min((0, 1, 2), key=used.count)
+    top = [R0 - .018 * l for l in level]
+    FNs, FCs = [], []      # ระนาบสกัด 6-7 หน้าต่อแผ่น
+    for i in range(8):
+        cen = cens[i]; u = nrm(np.cross(cen, A(.3, .5, .8))); v = np.cross(cen, u); n = [cen]; c = [top[i] - .004]; a0 = gr.random() * TAU; m = 5 + i % 2
+        for k in range(m):
+            a = a0 + TAU * (k + .35 * (gr.random() - .5)) / m; d = nrm(cen + (u * math.cos(a) + v * math.sin(a)) * .46); nn = nrm(d + gr.normal(0, .13, 3)); n.append(nn); c.append((top[i] - .008 - .008 * gr.random()) * (d @ nn))
+        FNs.append(np.array(n)); FCs.append(np.array(c))
+    # รอยแตกแขนง: เส้นหยักจากขอบแผ่นเข้าหากลาง (วาดเรือง)
+    cracks = []
+    for i, reg in enumerate(sv.regions):
+        cen = cens[i]
+        for k in gr.choice(len(reg), 2, replace=False):
+            p0 = nrm(vd[reg[k]] * .5 + vd[reg[(k + 1) % len(reg)]] * .5); side = nrm(np.cross(cen, p0)); line = [p0]
+            for t in (.14, .28, .41, .52, .62): line.append(nrm(p0 * (1 - t) + cen * t + side * .07 * (gr.random() - .5) * 2))
+            fork = [line[2], nrm(line[3] + side * .13), nrm(line[4] + side * .2)]
+            cracks.append((i, np.array(line), np.array(fork)))
+    def crack_dist(d, line):      # ระยะ (ม.) ถึงเส้นบนทรงกลม และตำแหน่งตามเส้น 0..1
+        best = np.full(len(d), 9.); at = np.zeros(len(d))
+        for k, (a_, b_) in enumerate(zip(line[:-1], line[1:])):
+            ab = b_ - a_; t = np.clip((d - a_) @ ab / (ab @ ab), 0, 1); q = np.linalg.norm(d - a_ - t[:, None] * ab, axis=1) * R0; m = q < best; best[m] = q[m]; at[m] = (k + t[m]) / (len(line) - 1)
+        return best, at
     plates = []
     for i, reg in enumerate(sv.regions):
         cen = nrm(vd[reg].mean(0))
@@ -87,21 +115,21 @@ def suncore():
                 a, b = reg[j], reg[(j + 1) % len(reg)]; lo_, hi_ = min(a, b), max(a, b); va, vb = vd[lo_], vd[hi_]; side = nrm(np.cross(va, vb)); L = np.arccos(np.clip(va @ vb, -1, 1)); m = max(1, int(round(L / k)))
                 seg = [nrm(va + (vb - va) * t + side * (0 if t == 0 else .075 * (hsh(lo_, hi_, int(t * 97)) - .5) * min(1, 4 * t * (1 - t) + .4))) for t in np.arange(m + 1) / m]
                 seg = seg if a == lo_ else seg[::-1]; pts += seg[:-1]
-            pts = np.array(pts); gap = .0085 / R0      # ร่นเข้าเพื่อเกิดร่อง
+            pts = np.array(pts); gap = (.0075 + .009 * ns(pts * .25, 34, 9))[:, None] / R0      # ครึ่งความกว้างร่อง
             tang = nrm(cen - pts * (pts @ cen)[:, None]); return nrm(pts + tang * gap)
         def shell(k, detail):
             B = boundary(k); m = len(B)
             def ring(t, rad):
                 d = nrm(cen[None] * (1 - t) + B * t); rr = rad(d) if callable(rad) else rad; return d * np.broadcast_to(rr, (m,))[:, None]
-            ro = lambda d: np.minimum(R0 + .002, (FC / np.maximum(d @ FN.T, .2)).min(-1))
-            chip = .008 + .009 * np.array([hsh(*np.round(q * 40)) for q in B])
+            ro = lambda d: np.minimum(top[i], (FCs[i] / np.maximum(d @ FNs[i].T, .2)).min(-1))
+            chip = .006 + .012 * np.array([hsh(*np.round(q * 40)) for q in B])
             if detail:
                 rings = [cen[None] * ro(cen[None])[0], ring(.2, ro), ring(.4, ro), ring(.6, ro), ring(.77, ro), ring(.91, ro), ring(1., ro(B) - chip), ring(1., R1 + .008), ring(.92, R1), ring(.5, R1), cen[None] * R1]
                 W = [0, 0, 0, 0, 0, .5, 1, .6, .2, 0, 0]
             else:
                 rings = [cen[None] * ro(cen[None])[0], ring(.6, ro), ring(1., ro(B) - .008), ring(1., R1), ring(.6, R1), cen[None] * R1]; W = [0, 0, .8, .2, 0, 0]
             return rings, W
-        rings, W = shell(.155, True); p = loft(rings, 'basalt', w=[A(v) for v in W], lo=None, deco=emblem, sharp=20)
+        rings, W = shell(.155, True); p = loft(rings, 'basalt', w=[A(v) for v in W], lo=None, deco=lambda o, pi=i: emblem(o, pi), sharp=24)
         lr, _ = shell(.5, False); lv, lf = _loft(lr, True); p.lo = (lv, outward(lv, lf))
         origin = p.V.mean(0); plates.append((cen, origin, p))
     plates.sort(key=lambda q: (-q[0][2], math.atan2(q[0][1], q[0][0])))
@@ -400,27 +428,37 @@ def _seg(a, b, up, w0, h0, w1, h1, cls='iron', n=10, deco=None, bulge=.06, cap=.
     r = rings(n, [(0, .72), (c * 1.2, .99), (.5, 1.0), (1 - c * 2.6, 1.03), (1 - c, 1.12), (1, .74)])
     p = loft(r, cls, w=[A(v) for v in (0, 1, 0, .2, 1, 0)], lo=None, deco=deco, sharp=42)
     lv, lf = _loft(rings(5, [(0, .9), (.5, 1.04), (1, .95)]), True); p.lo = (lv, outward(lv, lf)); return p
+def _lame(p0, p1, out, w, h=.030, t=.012, lift=.008, low=True):      # แผ่นเกราะปลายแหลม มีสันนูน ขอบทองบาง
+    p0, p1 = A(*p0), A(*p1); d = nrm(p1 - p0); L = np.linalg.norm(p1 - p0); o_ = A(*out); o_ = nrm(o_ - d * (o_ @ d)); side = np.cross(d, o_)
+    sec = [(-.50, -.004), (-.30, h * .62), (0, h), (.30, h * .62), (.50, -.004), (0, -t)]; rings, st = [], []
+    for u, k in ((0, .90), (.56, 1.0), (.80, .70)):
+        rings.append(np.array([p0 + d * L * u + side * a * w * k + o_ * (b + lift * u) for a, b in sec])); st += [(u, a) for a, _ in sec]
+    rings.append((p0 + d * L + o_ * (h * .75 + lift))[None]); st.append((1., 0.))
+    def deco(q):
+        u, v = q.D['st'][:, 0], q.D['st'][:, 1]; rim = np.maximum(ss(.385, .425, np.abs(v)), ss(.45, .49, np.abs(v) + np.clip(u - .56, 0, 1) * 1.05)); q.gold(rim, .002); q.groove(ss(.345, .36, np.abs(v)) * ss(.385, .37, np.abs(v)), .002)
+    p = loft(rings, 'iron', w=[A(0, .15, 1, .15, 0, 0)] * 3 + [A(.6)], st=np.array(st, float), lo=(2, (0, 2, 4, 5)) if low else None, deco=deco, sharp=34); return p
 def emperorfist():      # หมัดกำ: หลังมือ +X นิ้วโป้งอยู่บน พับพาดหน้านิ้วชี้+กลาง
     md = Model('emperorfist', (6000, 1500), boost=1.2); b = md.piece('')
     zs = [.222, .074, -.074, -.214]; hs = [.146, .148, .142, .128]; reach = [.445, .475, .455, .405]
     for i, (z, hh, yk) in enumerate(zip(zs, hs, reach)):
-        def band(o, z=z):
-            P = o.D['P']; f = ss(.55, .85, np.abs(o.D['N'][:, 0]) + np.abs(o.D['N'][:, 1])); o.gold(ss(.0055, .0035, np.abs(np.abs(P[:, 2] - z) - hh * .30)) * f * .0, .002)
-        def front(o, z=z):
-            P = o.D['P']; f = ss(.55, .85, o.D['N'][:, 1]); uv = np.stack([P[:, 0], P[:, 2] - z], 1); o.gold(ss(.0055, .0035, np.abs(np.hypot(uv[:, 0] - .10, uv[:, 1]) - .085)) * f, .003)
         def top(o, z=z, yk=yk):
-            P = o.D['P']; f = ss(.55, .85, o.D['N'][:, 0]); o.gold(flames(np.stack([P[:, 2] - z, P[:, 1] - (yk - .175)], 1), .13, .0058) * f, .003)
-        k_, pip_ = A(.165, yk - .215, z), A(.140, yk - .020, z)
-        b.add(_seg((.115, -.14, z * .72), (.165, yk - .235, z), (0, 0, 1), hh * .84, .115, hh * .98, .130, bulge=.0))      # กระดูกฝ่ามือ
-        b.add(_seg(k_ - Y * .070, k_ + Y * .052, (0, 0, 1), hh * 1.04, .170, hh, .150, bulge=.16))      # สันหมัด (ข้อโคน)
-        b.add(_seg(k_ + Y * .030, pip_ + Y * .012, (0, 0, 1), hh * .96, .132, hh * .97, .130, deco=top))      # ปล้องต้น: ชี้หน้า
-        b.add(_seg(k_ + A(.020, .025, 0), k_ + A(.006, .125, 0), (0, 0, 1), hh * 1.01, .128, hh * .99, .120, bulge=.0, cap=.016, n=8))      # แผ่นซ้อนชั้น
-        b.add(_seg((.190, yk - .058, z), (-.125, yk - .040, z), (0, 0, 1), hh * .98, .122, hh * .92, .112, deco=front, bulge=.10))      # ปล้องกลาง: พับลงตรง
-        b.add(_seg((-.110, yk - .020, z), (-.085, yk - .200, z * .94), (0, 0, 1), hh * .90, .100, hh * .80, .082, bulge=.0, n=8))      # ปลายนิ้วซุกในอุ้งมือ
-        fo = flame_outline(.125, .175, 5); up = nrm(A(.62, .78, 0)); Rf = np.stack([Z, up, np.cross(Z, up)], 1)
+            P = o.D['P']; f = ss(.55, .85, o.D['N'][:, 0]); o.gold(flames(np.stack([P[:, 2] - z, P[:, 1] - (yk - .175)], 1), .10, .0050) * f, .003)
+        k_, pip_ = A(.165, yk - .215, z), A(.140, yk - .020, z); wz = hh * .90
+        b.add(_seg((.115, -.14, z * .72), (.165, yk - .235, z), (0, 0, 1), hh * .80, .115, wz, .128, bulge=.0, n=8, deco=top))      # กระดูกฝ่ามือ
+        b.add(_seg(k_ - Y * .060, k_ + Y * .045, (0, 0, 1), wz * 1.04, .160, wz, .140, bulge=.16, n=8))      # สันหมัด (ข้อโคน)
+        b.add(_seg(k_ + Y * .040, pip_ + Y * .005, (0, 0, 1), wz * .92, .118, wz * .92, .116, bulge=.0, n=8))      # ปล้องต้น: ชี้หน้า
+        b.add(_seg((.168, yk - .062, z), (-.110, yk - .048, z), (0, 0, 1), wz * .94, .108, wz * .90, .100, bulge=.0, n=8))      # ปล้องกลาง: พับลงตรง
+        b.add(_seg((-.108, yk - .045, z), (-.030, yk - .175, z * .94), (0, 0, 1), wz * .84, .090, wz * .66, .060, bulge=.0, n=8))      # ปลายนิ้วม้วนเข้าอุ้งมือ
+        # เกล็ดซ้อน: ปล้องต้น (หันข้าง +X) ปล้องกลาง (หันหน้า +Y) ปลายนิ้ว (หันเข้า)
+        b.add(_lame((.214, yk - .170, z), (.206, yk - .075, z), X, wz * .98, lift=.004))
+        b.add(_lame((.202, yk - .098, z), (.178, yk + .022, z), (1, .25, 0), wz * .94, lift=.012, low=False))
+        b.add(_lame((.162, yk - .000, z), (.022, yk + .006, z), Y, wz * .98, lift=.004))
+        b.add(_lame((.050, yk + .006, z), (-.135, yk - .022, z), Y, wz * .92, lift=.012))
+        b.add(_lame((-.150, yk - .030, z), (-.085, yk - .150, z * .95), (-1, -.4, 0), wz * .74, h=.022, lift=.0, low=False))
+        fo = flame_outline(.105, .150, 4); up = nrm(A(.66, .75, 0)); Rf = np.stack([Z, up, np.cross(Z, up)], 1)
         def spk(o, z=z, yk=yk, up=up):
-            P = o.D['P']; h = (P - A(.165, yk - .215, z)) @ up; t = ss(.105, .185, h); o.put(t, c=heat(.1 + .65 * t), g=t * .9, m=1 - t); o.gold(ss(.0055, .0035, np.abs(h - .095)), .003)
-        b.add(slab(fo - (.03, 0), .058, .012, 'iron', (Rf, k_ + up * .066), lostep=3, deco=spk, wear=.5))
+            P = o.D['P']; h = (P - A(.165, yk - .215, z)) @ up; o.gold(ss(.125, .145, h), .002); o.gold(ss(.0055, .0035, np.abs(h - .092)), .002)
+        b.add(slab(fo - (.03, 0), .052, .012, 'iron', (Rf, k_ + up * .070), lostep=3, deco=spk, wear=.5))
     # แกนหลอมข้างใน (แสงลอดตามร่องเกราะ)
     def inner(o): P = o.D['P']; e, _ = cells(P, 13, 4); o.put(np.ones(o.n), c=heat(.28 + .5 * ss(.3, .03, e)), g=np.clip(.4 + .55 * ss(.3, .03, e), 0, 1), m=0, r=.6)
     def core(c, r, cls='magma'):
@@ -445,17 +483,14 @@ def emperorfist():      # หมัดกำ: หลังมือ +X นิ้
     c = A(.268, -.015, 0); Rf = facing((1, 0, 0), (0, 1, 0))
     b.add(gold_star(c, 0, Rf, 12, .100, .185, .022, .0055)); b.add(revolve([(0, -.004), (.108, 0), (.104, .026), (.080, .034), (0, .034)], 20, 'iron', (Rf, c), lo=8, w=[0, 1, 1, 0, 0]))
     b.add(revolve([(.062, .030), (.072, .056), (.092, .052), (.100, .028)], 20, 'gold', (Rf, c), lo=8, sharp=45)); b.add(gem(c + X * .044, X, .066, .050))
-    # นิ้วหัวแม่มือ: โคนบนสันบน → พาดลงหน้านิ้วชี้และกลาง
-    T0, T1, T2, T3 = A(-.020, -.115, .222), A(-.125, .250, .300), A(-.085, .545, .232), A(.045, .560, .075)
-    def ring_(a, b_):
-        def deco(o):
-            P = o.D['P']; u = (P - a) @ nrm(b_ - a); L = np.linalg.norm(b_ - a); o.gold(ss(.0065, .0045, np.abs(u - L + .065)), .003)
-        return deco
-    b.add(_seg(T0, T1 + (T1 - T0) * .05, (0, 0, 1), .170, .190, .148, .158, bulge=.14, deco=ring_(T0, T1)))
-    b.add(_seg(T1, T2, (0, 0, 1), .145, .150, .128, .128, bulge=.10, deco=ring_(T1, T2)))
-    def nail(o):
-        P = o.D['P']; f = ss(.55, .85, o.D['N'][:, 1]); u = (P - T2) @ nrm(T3 - T2); o.gold(ss(.0055, .0035, np.abs(u - .055)) * f, .003)
-    b.add(_seg(T2 + (T3 - T2) * .02, T3, (0, 0, 1), .130, .120, .085, .082, deco=nail, bulge=.06))
+    # นิ้วหัวแม่มือ: สั้น หนา แนบพาดบนปล้องนิ้วชี้และกลาง
+    T0, T1, T2, T3 = A(-.030, -.105, .215), A(-.158, .275, .255), A(-.085, .528, .208), A(.075, .540, .130)
+    b.add(_seg(T0, T1 + (T1 - T0) * .05, (0, 0, 1), .170, .185, .150, .160, bulge=.14))
+    b.add(_seg(T1, T2, (0, 0, 1), .158, .155, .146, .135, bulge=.06))
+    b.add(_seg(T2 + (T3 - T2) * .02, T3, (0, 0, 1), .146, .118, .104, .086, bulge=.04))
+    b.add(_lame(T1 + A(-.070, .015, .012), T2 + A(-.040, .030, .006), (-1, .45, .15), .135, h=.030))
+    b.add(_lame(T2 + A(-.020, .060, .004), T3 + A(.012, .040, .0), (0, 1, .1), .130, h=.030))
+    b.add(_lame(T0 + A(-.02, .05, .085), T1 + A(.0, -.01, .080), (-.25, 0, 1), .130, h=.028, low=False))
     # ข้อมือ + ปลอกแขนบาน
     def cuff(o):
         P = o.D['P']; y = P[:, 1]; a = np.arctan2(P[:, 2], P[:, 0] * 1.28); r = np.hypot(P[:, 0] * 1.28, P[:, 2]); out = ss(.3, .6, (o.D['N'] * nrm(P * (1, 0, 1))).sum(1))
@@ -466,7 +501,7 @@ def emperorfist():      # หมัดกำ: หลังมือ +X นิ้
     ov = np.diag([.78, 1., 1.]) @ facing((0, 1, 0))
     b.add(revolve(prof, 17, 'iron', (ov, A(0, 0, 0)), lo=10, w=[0, 0, 1, 1, 1, 1, .2, 0, 0, .2, 1, 1, .2, 0, 0], deco=cuff, sharp=40))
     for yy, r, t in ((-.522, .328, .016), (-.180, .262, .019), (-.462, .286, .010)):
-        b.add(revolve([(r - t, -t), (r + t * .6, -t * .5), (r + t * .6, t * .5), (r - t, t)], 18, 'gold', (ov, A(0, yy, 0)), lo=0 if t < .012 else 8, sharp=45))
+        b.add(revolve([(r - t, -t), (r + t * .6, -t * .5), (r + t * .6, t * .5), (r - t, t)], 18, 'gold', (ov, A(0, yy, 0)), lo=0 if t < .018 else 8, sharp=45))
     for i, a in enumerate(np.arange(7) * TAU / 7 + TAU / 4 - TAU * 3 / 7):
         d = A(math.cos(a) * .78, 0, math.sin(a)); ln = .20 if math.sin(a) > -.2 else .17
         b.add(flame_slab(A(0, -.385, 0) + d * .268, -Y * .9 + nrm(d) * .46, nrm(d) * .9 + Y * .46, ln, ln * .58, .026, 'iron', trim=0, mirror=i % 2 == 1, n=4, lostep=4))

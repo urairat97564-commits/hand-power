@@ -252,26 +252,93 @@ class Set:
         assert a.atlas_count == 1, ('atlases', a.atlas_count); print('atlas', a.width, a.height, 'fill', np.round(a.utilization, 2) if hasattr(a, 'utilization') else '?')
         for i, (m, pc, p) in enumerate(P):
             vm, f, uv = a[i]; p.uf = f.astype(int); p.uvc = np.asarray(uv)[p.uf]
-    def lows(s):      # uv ของตัวเบา: ฉายลงช่องภาพของผิวละเอียดชิ้นเดียวกัน
-        for m, pc, p in s.parts():
-            p.L = None
-            if p.lo is None: continue
-            lv, lf = p.lo; fi, lf = clean(lv, lf); lv = lv[fi]; lf = lf[np.linalg.norm(np.cross(lv[lf[:, 1]] - lv[lf[:, 0]], lv[lf[:, 2]] - lv[lf[:, 0]]), axis=1) > 1e-10]
-            V, F = p.V, p.F; ch = charts(p.uf, p.uf.max() + 1); cen = V[F].mean(1); fn = nrm(np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])); ln = nrm(np.cross(lv[lf[:, 1]] - lv[lf[:, 0]], lv[lf[:, 2]] - lv[lf[:, 0]])); sub = {}; U = np.zeros((len(lf), 3, 2)); diag = np.linalg.norm(np.ptp(V, axis=0))
-            def tree_of(k):
-                if k not in sub: j = np.nonzero(ch == k)[0]; sub[k] = (BVHTree.FromPolygons(V.tolist(), F[j].tolist()), j)
-                return sub[k]
-            for i, f in enumerate(lf):      # เลือกชิ้นคลี่ที่คลุมทั้งสามเหลี่ยม (มุม + กลางขอบ + กลางหน้า) ไม่ใช่แค่ใกล้จุดกลาง
-                c = lv[f].mean(0); S3 = [lv[f[0]], lv[f[1]], lv[f[2]]]; S3 += [(S3[a] + S3[(a + 1) % 3]) / 2 for a in range(3)] + [c]; cand = set()
-                for q in S3: d = np.linalg.norm(cen - q, axis=1) + diag * .25 * (1 - fn @ ln[i]); cand.update(ch[np.argsort(d)[:3]].tolist())
-                best = None
-                for k in sorted(cand):
-                    t, j = tree_of(k); hit = [t.find_nearest(Vector(q)) for q in S3]; cost = sum(h[3] for h in hit) + diag * .02 * sum(1 - fn[j[h[2]]] @ ln[i] for h in hit)
-                    if best is None or cost < best[0]: best = (cost, j, hit)
-                _, j, hit = best
-                for q in range(3):
-                    r = hit[q]; tt = j[r[2]]; a, b, cc = V[F[tt]]; v0, v1, v2 = b - a, cc - a, np.array(r[0]) - a; d00, d01, d11, d20, d21 = v0 @ v0, v0 @ v1, v1 @ v1, v2 @ v0, v2 @ v1; den = d00 * d11 - d01 * d01 + 1e-18; bv = (d11 * d20 - d01 * d21) / den; bw = (d00 * d21 - d01 * d20) / den; U[i, q] = (1 - bv - bw) * p.uvc[tt, 0] + bv * p.uvc[tt, 1] + bw * p.uvc[tt, 2]
-            p.L = (lv, lf, np.clip(U, 0, 1), corner_normals(lv, lf, p.sharp))
+    def lows(s, R=2048):
+        """ตัวเบา = ยุบขอบจากผิวละเอียดเอง (จุดเดิมคง uv เดิม) → สามเหลี่ยมไม่มีทางคร่อมสองชิ้นคลี่
+        ชิ้นที่ lo=None ถูกตัดทิ้ง · จำนวนหน้าเป้าหมาย = ผลรวมหน้าของ lo ในโมเดล (ไม่เกินงบ)"""
+        import heapq
+        from scipy import ndimage as nd
+        P = s.parts(); CH, o = [], 0
+        for _, _, p in P: ch = charts(p.uf, p.uf.max() + 1); CH.append(np.unique(ch, return_inverse=True)[1].ravel() + o); o = int(CH[-1].max()) + 1
+        ID, _ = raster(np.concatenate([p.uvc for _, _, p in P]), R); chm = np.where(ID >= 0, np.concatenate(CH)[np.maximum(ID, 0)], -1)
+        dd, ix = nd.distance_transform_edt(ID < 0, return_indices=True); chm = np.where(dd <= 3.5, chm[ix[0], ix[1]], -1)
+        SB = np.array([(a, b, 6 - a - b) for a in range(7) for b in range(7 - a)]) / 6. * .92 + .08 / 3
+        def cross(a, b, c): return np.array(((b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])))
+        def area2(t): return (t[1][0] - t[0][0]) * (t[2][1] - t[0][1]) - (t[2][0] - t[0][0]) * (t[1][1] - t[0][1])
+        total = 0
+        for md in s.models:
+            Ws, heap = [], []; want = sum(len(p.lo[1]) for m, _, p in P if m is md and p.lo is not None); scale = max(1., min(md.budget[1], 260) / max(want, 1))
+            for i, (m, pc, p) in enumerate(P):
+                if m is not md: continue
+                p.L = None
+                if p.lo is None: continue
+                V = p.V; F = p.F.tolist(); W = dict(p=p, V=V, F=F, ch=CH[i], uv=[[tuple(x) for x in t] for t in np.round(p.uvc, 6).tolist()], alive=[True] * len(F), vf=[set() for _ in V], Q=[np.zeros((4, 4)) for _ in V], ver=[0] * len(V))
+                edge = {}
+                for k, f in enumerate(F):
+                    n = cross(V[f[0]], V[f[1]], V[f[2]]); ln = np.linalg.norm(n); n = n / max(ln, 1e-12); pl = np.r_[n, -n @ V[f[0]]]
+                    for c, v in enumerate(f): W['vf'][v].add(k); W['Q'][v] += np.outer(pl, pl) * ln / 2; edge.setdefault(frozenset((v, f[(c + 1) % 3])), []).append((k, n))
+                for E, l in edge.items():      # ขอบรอยคลี่/สันคม: กันไม่ให้เส้นเบี้ยว
+                    a, b = tuple(E)
+                    if len(l) != 2: continue
+                    (k1, n1), (k2, n2) = l; seam = W['uv'][k1][F[k1].index(a)] != W['uv'][k2][F[k2].index(a)]
+                    if not seam and n1 @ n2 > .75: continue
+                    d = V[b] - V[a]; L2 = d @ d
+                    for n in (n1, n2):
+                        q = np.cross(n, d); q = q / max(np.linalg.norm(q), 1e-12); pl = np.r_[q, -q @ V[a]]; K = np.outer(pl, pl) * L2; W['Q'][a] += K; W['Q'][b] += K
+                W['n'] = len(F); W['goal'] = int(len(p.lo[1]) * scale); Ws.append(W)      # แต่ละชิ้นยุบลงถึงจำนวนหน้าของ lo ของตัวเอง
+            def push(j, u, v):
+                W = Ws[j]; h = np.r_[W['V'][v], 1.]; d = W['V'][v] - W['V'][u]
+                heapq.heappush(heap, (float(h @ (W['Q'][u] + W['Q'][v]) @ h) + 1e-6 * float(d @ d), j, u, v, W['ver'][u], W['ver'][v]))
+            def around(W, v): return {x for k in W['vf'][v] for x in W['F'][k]} - {v}
+            for _round in range(8):      # ถ้ายังเกินงบ (บางชิ้นติดขอบรอยคลี่) ให้ชิ้นอื่นยุบเพิ่ม
+                if _round:
+                    if sum(W['n'] for W in Ws) <= md.budget[1]: break
+                    for W in Ws: W['goal'] = max(4, int(min(W['goal'], W['n']) * .86))
+                for j, W in enumerate(Ws):
+                    for u in range(len(W['V'])):
+                        for v in around(W, u): push(j, u, v)
+                while heap:
+                    _, j, u, v, a, b = heapq.heappop(heap); W = Ws[j]
+                    if W['ver'][u] != a or W['ver'][v] != b or not W['vf'][u] or W['n'] <= W['goal']: continue
+                    F, V, UV = W['F'], W['V'], W['uv']; shared = W['vf'][u] & W['vf'][v]
+                    if len(shared) != 2 or len(around(W, u) & around(W, v)) != 2: continue
+                    wmap, ok = {}, True      # uv ของ u (แต่ละฝั่งรอยคลี่) → uv ของ v ฝั่งเดียวกัน
+                    for k in shared:
+                        wu = UV[k][F[k].index(u)]; wv = UV[k][F[k].index(v)]; ok &= wmap.setdefault(wu, wv) == wv
+                    new = []
+                    for k in W['vf'][u] - shared:
+                        f = F[k]; c = f.index(u); wu = UV[k][c]
+                        if not ok or wu not in wmap: ok = False; break
+                        g = f.copy(); g[c] = v; t = list(UV[k]); t[c] = wmap[wu]; n0 = cross(V[f[0]], V[f[1]], V[f[2]]); n1 = cross(V[g[0]], V[g[1]], V[g[2]]); l1 = np.linalg.norm(n1)
+                        if l1 < 1e-9 or n0 @ n1 < .25 * np.linalg.norm(n0) * l1: ok = False; break
+                        A0, A1 = area2(UV[k]), area2(t)
+                        if abs(A0) > 1e-9 and A0 * A1 <= 0: ok = False; break
+                        px = np.clip((SB @ np.array(t) * R).astype(int), 0, R - 1)
+                        if (chm[px[:, 1], px[:, 0]] != W['ch'][k]).mean() > .03: ok = False; break      # ห้ามข้ามชิ้นคลี่
+                        new.append((k, g, t))
+                    if not ok: continue
+                    for k in shared:
+                        W['alive'][k] = False
+                        for x in F[k]: W['vf'][x].discard(k)
+                    for k, g, t in new: F[k] = g; UV[k] = t; W['vf'][v].add(k)
+                    W['vf'][u] = set(); W['Q'][v] = W['Q'][v] + W['Q'][u]; W['n'] -= 2
+                    ring = around(W, v); W['ver'][u] += 1; W['ver'][v] += 1
+                    for x in ring: W['ver'][x] += 1
+                    for x in ring | {v}:
+                        for y in around(W, x): push(j, x, y); push(j, y, x)
+            for W in Ws:
+                p = W['p']; keep = [k for k, al in enumerate(W['alive']) if al]; F = np.array([W['F'][k] for k in keep]); U = np.array([W['uv'][k] for k in keep]); used, inv = np.unique(F, return_inverse=True); lv = W['V'][used]; lf = inv.reshape(-1, 3)
+                hn = [[] for _ in W['V']]
+                for f, n in zip(p.F, p.cn):
+                    for c in range(3): hn[f[c]].append(n[c])
+                ch = charts(lf, len(lv)); flat_ = [k for k in np.unique(ch) if volume(lv - lv[lf[ch == k][0, 0]], lf[ch == k]) <= 1e-12]      # เปลือกจิ๋วที่ยุบจนแบน: ตัดทิ้ง
+                if flat_:
+                    good = ~np.isin(ch, flat_); F, U = F[good], U[good]; used, inv = np.unique(F, return_inverse=True); lv = W['V'][used]; lf = inv.reshape(-1, 3)
+                fn = nrm(np.cross(lv[lf[:, 1]] - lv[lf[:, 0]], lv[lf[:, 2]] - lv[lf[:, 0]])); N = np.zeros((len(lf), 3, 3))      # แนวผิวยืมจากผิวละเอียด
+                for i, f in enumerate(F):
+                    for c in range(3):
+                        q = np.array(hn[f[c]]); d = q @ fn[i]; b = int(d.argmax()); N[i, c] = q[b] if d[b] > .5 else fn[i]
+                p.L = (lv, lf, U, N); total += len(lf)
+        print('low tris', total)
     def bake(s, rays=20, step=4):
         from scipy import ndimage as nd
         t0 = time.time(); s.unwrap(); T = s.T; P = s.parts(); print('unwrap', round(time.time() - t0))

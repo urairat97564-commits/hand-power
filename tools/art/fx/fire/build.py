@@ -20,10 +20,10 @@ else:
         return n
     # ลดภาพที่ตาไม่จับก่อน (ด้าน โลหะ เรือง แนว) ภาพสีแตะน้อยสุดเพื่อให้เส้นลายคม
     n = half()
-    steps = [('rough', 2., 32), ('metal', .8, 48), ('glow', .5, 12), ('normal', .5, 7), ('rough', 4., 40), ('metal', 1.4, 64), ('color', .3, 8), ('normal', .9, 8), ('color', .5, 9), ('glow', 1., 16), ('color', .7, 10)]
+    steps = [('rough', 2., 32), ('metal', .8, 48), ('glow', .5, 12), ('normal', .5, 7), ('rough', 4., 40), ('metal', 1.4, 64), ('color', .3, 8), ('normal', .9, 8), ('color', .5, 9), ('glow', 1., 16), ('color', .7, 10), ('rough', 6., 48), ('metal', 2.2, 80), ('glow', 1.3, 20)]
     orig = {k: a.astype(np.float32) for k, a in S.tex.items()}; used = []
     for k, sg, q in steps:
-        if n <= 396000: break
+        if n <= 380000: break
         ax = (sg, sg, 0)[:orig[k].ndim]; S.tex[k] = np.clip((nd.gaussian_filter(orig[k], ax) + q / 2) // q * q, 0, 255).astype(np.uint8); used.append(k); n = half()
     print('half images', n, 'reduced', used)
     S.save(HD + '/fire.blend')
