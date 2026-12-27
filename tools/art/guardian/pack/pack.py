@@ -263,6 +263,7 @@ def sizes(name, out):
 def attach(S, rig):
     """--attach: a mesh parented to one bone (a held weapon) joins the body mesh of the same LOD, 100 % on that bone"""
     held = [o for o in S.objects if o.type == 'MESH' and o.parent is rig and o.parent_type == 'BONE']
+    for o in held: o.hide_set(False); o.hide_viewport = False      # a hidden object keeps a stale world matrix
     rig.data.pose_position = 'REST'; bpy.context.view_layer.update()
     for o in held:
         low = o.name.endswith('_l'); bone = o.parent_bone
