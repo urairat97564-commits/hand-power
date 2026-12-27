@@ -83,8 +83,8 @@ def bodyfeathers(bag, surf):
     zs = lambda z: float(d[np.argmin(np.abs(C[:, 2] - z) + (C[:, 2] < .0) * 9)])
     rows = []; s = .055
     while s < S - .01:
-        L = float(np.interp(s, [0, .15, .32, .44, .60, .80, .95, S], [.080, .105, .135, .220, .260, .255, .250, .24])); W = L * float(np.interp(s, [0, .3, .5, S], [.46, .48, .52, .44]))
-        lift = float(np.interp(s, [0, .3, .5, S], [.07, .025, .030, .07])); rows.append((s, L, W, lift, 0., math.pi)); s += L * (.44 if s < .62 else .37)
+        L = float(np.interp(s, [0, .15, .32, .44, .60, .80, .95, S], [.135, .160, .180, .225, .260, .255, .250, .24])); W = L * float(np.interp(s, [0, .3, .5, S], [.54, .54, .52, .44]))
+        lift = float(np.interp(s, [0, .3, .5, S], [.020, .018, .030, .07])); rows.append((s, L, W, lift, 0., math.pi)); s += L * (.40 if s < .62 else .37)
     def colf(p, ph, r, j):
         z = p[2]; v = ph / math.pi      # v: 0 = หลัง, 1 = หน้าท้อง
         if z > 1.36: c = 'white' if v > .3 else 'frost'
@@ -94,7 +94,7 @@ def bodyfeathers(bag, surf):
         return (c,)
     tile(bag, 'bodyf', surf, C, T, d, rows, colf)
     # ขนแผงต้นคอชี้ออก (เงาหยักแบบแผ่นแบบ)
-    for s_, L, lf, ph in ((.05, .16, .32, .20), (.13, .19, .30, .40), (.24, .22, .28, .22), (.38, .25, .26, .45)):
+    for s_, L, lf, ph in ((.05, .19, .15, .20), (.15, .23, .14, .34), (.28, .26, .15, .24), (.40, .27, .18, .45)):
         i = int(np.searchsorted(d, s_)); c, t = C[i], T[i]; back = A(0, -1, 0); u = nrm(back - t * (back @ t)); x = nrm(np.cross(u, t)); x = x if x[0] > 0 else -x
         h = surf.out(c, u * math.cos(ph) + x * math.sin(ph))
         if h is None: continue
@@ -154,7 +154,7 @@ def wing(bag):
         C = arc(r - d * .05 + n_, r + d * L * .36 + n_ + A(0, 0, -.045 * L), r + d * L * .72 + n_ + A(0, 0, -.050 * L), 8, t)
         blade(bag, 'wing', C, n, w * 1.25, ('sky',), th=.05, prof=LENS, ridge=.08, tex='covP' if i < 2 else f'rem{(i % 3)}', g=('rem', i))
     for side, frac, num, off, wd, pal in ((1, .64, 17, .026, .135, ('blue', 'deep', 'sky', 'deep')), (1, .43, 18, .046, .112, ('sky', 'blue', 'pale', 'sky')), (1, .24, 20, .064, .090, ('pale', 'sky', 'frost', 'pale')),
-                                          (-1, .54, 17, .026, .130, ('sky', 'blue', 'pale', 'blue')), (-1, .27, 19, .048, .095, ('frost', 'pale', 'white', 'frost'))):
+                                          (-1, .54, 17, .026, .130, ('sky', 'blue', 'pale', 'blue')), (-1, .27, 19, .048, .095, ('frost', 'pale', 'white', 'frost')), (-1, .17, 22, .066, .080, ('white',) * 4)):
         for j in range(num):
             u = .02 + .96 * (j + (.5 if frac in (.43, .27) else 0)) / num; d, L = dirlen(u); n = normal(u, d) * side; r = arm(u) + n * off - d * .03; k = L * frac * (1 + .20 * math.sin(j * 2.3 + frac * 9))
             C = arc(r, r + d * k * .5 + n * .012, r + d * k - n * off * .35 + A(0, 0, -.02 * k), 5); p = list(pal)
@@ -172,7 +172,7 @@ def wing(bag):
         blade(bag, 'wing', arc(p, p + e * L * .5 - d * lf * .5, p + e * L - d * lf * .5 + d * .06), normal(u, d), .068, ('white',), th=.12, tex='covW', g=('cov', u, .15))
     bag.L.append(dict(kind='arm', part='wing', tex='arm', g=('arm',)))
     for i, (u, tip, w) in enumerate((( .05, (.20, -.26, 1.29), .10), (.11, (.33, -.36, 1.36), .11), (.17, (.44, -.52, 1.40), .10), (.02, (.11, -.22, 1.22), .08))):      # ขนสะบักคลุมโคนปีก
-        r = arm(u) + A(.02, -.02, 0); t = A(*tip); blade(bag, 'wing', arc(r, (r + t) / 2 + A(.06, 0, .04), t, 6), A(.7, .5, .4), w * 1.2, ('pale',), th=.09, tex='covP', g=('scap',))
+        r = arm(u) + A(.02, -.02, 0); t = A(*tip); t = r + (t - r) * 1.18; blade(bag, 'wing', arc(r, (r + t) / 2 + A(.06, 0, .04), t, 6), A(.7, .5, .4), w * 1.45, ('pale',), th=.09, tex='covP', g=('scap',))
 # ---------- หาง ----------
 PLUMES = [  # จุดผ่าน, กว้างสูงสุด, ปลายม้วน
     ([(.030, -.130, .880), (.070, -.420, .900), (.116, -.740, .815), (.160, -1.020, .725), (.223, -1.215, .775), (.230, -1.265, .905), (.216, -1.185, .980), (.208, -1.110, .930)], .200, True),
@@ -180,7 +180,7 @@ PLUMES = [  # จุดผ่าน, กว้างสูงสุด, ปล�
     ([(.055, -.135, .835), (.158, -.420, .640), (.404, -.800, .350), (.716, -1.230, .165), (.932, -1.690, .145), (1.046, -2.040, .280), (1.040, -2.170, .470), (.999, -2.090, .560)], .255, True),
     ([(.030, -.120, .810), (.066, -.250, .545), (.130, -.430, .270), (.216, -.720, .110), (.324, -1.200, .085), (.419, -1.750, .095), (.510, -2.240, .200)], .270, False)]
 PPC = ((0, .08, .25, .45, .65, .82, .93, 1), (.30, .55, .90, 1.0, .82, .62, .40, 0.))
-PPL = ((0, .10, .28, .48, .64, .74, .85, .93, 1), (.30, .62, .98, .92, .64, .58, .72, .46, 0.))
+PPL = ((0, .10, .28, .48, .64, .74, .85, .93, 1), (.30, .62, .98, .90, .66, .48, .30, .15, 0.))
 def tail(bag):
     for pi, (P, W, curl) in enumerate(PLUMES):
         C = spline(P, 34); roll = 1.0 - .08 * pi; ch = 'A' if pi < 2 else 'B'; G = ('tail', ch)
@@ -189,7 +189,7 @@ def tail(bag):
             if n[i] @ n[i - 1] < 0: n[i] = -n[i]
         N = nrm(A(1, 0, 0) * math.sin(roll) + n * math.cos(roll)); N = nrm(N - T * (N * T).sum(1)[:, None]); S = np.cross(N, T); w = np.interp(np.linspace(0, 1, 34), *(PPC if curl else PPL)) * W
         bag.L.append(dict(kind='ribbon', part='tail', tex=f'ribbon{pi % 2}', g=G, C=C, N=N, S=S, w=w))
-        LEAF = ((0, .2, .46, .70, .87, 1), (.45, .95, 1., .74, .42, 0))
+        LEAF = ((0, .2, .46, .70, .87, 1), (.45, .95, 1., .66, .30, 0))
         for j, t in enumerate(np.linspace(.04, .66, 8)):      # ใบเปลวซ้อนสองข้างก้าน
             i = int(t * 33); side = 1 if j % 2 else -1; L = float(np.interp(t, [0, .3, .7], [.46, .55, .36])) * (1 + .15 * math.sin(j * 2.1 + pi)); p = C[i] + S[i] * side * w[i] * .22 + N[i] * .012 * (1 + j % 3)
             i2 = min(33, int((t + L * .55 / 2.3) * 33)); i3 = min(33, int((t + L / 2.3) * 33)); out = S[i] * side

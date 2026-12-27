@@ -1,7 +1,7 @@
 # ประกอบฟีนิกซ์ → phoenix.blend : ผิวปั้น + ใบขน + ภาพผิวอบ + กระดูก · python build.py
 import sys, os, math, time; HD = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HD, HD + '/..']
 from kit import *
-import body as B, feathers as FE, rig as R, paint as PT
+import body as B, feathers as FE, rig as R, paint as PT, anim as AN
 from mathutils import Vector
 t0 = time.time(); M = Model('phoenix', R.BONES); RX = np.diag([1., 1, 1])
 def half(clay, n, keep=None): V, Q = clay.mesh(2); return reduce(V, Q, n, keep=keep)
@@ -96,7 +96,7 @@ M.rect('arm', 64, 48, PT.solid((.62, .82, 1.), .05, .18))
 cnt = dict(bodyf=0, headf=0, thighf=0, cov=0)
 for i, r in enumerate(bag.L):
     if r['kind'] == 'arm':
-        us = np.linspace(0, .97, 14); C = FE.arm(us); rad = np.interp(us, [0, .3, .6, 1], [.068, .045, .032, .006])
+        us = np.linspace(0, .97, 14); C = FE.arm(us); rad = np.interp(us, [0, .3, .6, 1], [.038, .030, .022, .005])
         for lod, st, seg in (('h', 1, 7), ('l', 3, 4)):
             V, F, uv = tube(C[::st] if st == 1 else C[[0, 3, 6, 9, 13]], rad if st == 1 else rad[[0, 3, 6, 9, 13]], seg); M.add(Part(V, F, uv, 'arm', R.weights(r['g'], None if False else C, V, uv[:, 0]), tag='feather', own=lod == 'h'), lod)
         continue
@@ -124,4 +124,5 @@ def alpha(ob):
     for k, a in (('thin_feather', .82), ('thin_tail', .74)):
         m = bpy.data.materials.get(k); m.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value = a; m.surface_render_method = 'DITHERED'
 M.bake(aorays=16, aomin=1.0); print('bake', int(time.time() - t0))
-M.save(os.path.join(HD, 'phoenix.blend'), actions=alpha); print('done', int(time.time() - t0))
+bpy.context.preferences.filepaths.save_version = 0
+M.save(os.path.join(HD, 'phoenix.blend'), actions=lambda ob: (alpha(ob), AN.build(ob))); print('done', int(time.time() - t0))

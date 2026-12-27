@@ -1,4 +1,4 @@
-# กระดูกของฟีนิกซ์ + น้ำหนักผิว + ท่าทดสอบ (กางปีก / หุบปีก / ย่อขา) ใช้ต่อใน anim.py
+# กระดูกของฟีนิกซ์ + น้ำหนักผิว · ใช้ต่อใน anim.py
 import sys, os, math, numpy as np; HD = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HD, HD + '/..']
 from kit import A, nrm, ss
 import body as B, feathers as FE
@@ -35,7 +35,7 @@ assert len(BONES) <= 90, len(BONES)
 # ---------- น้ำหนัก ----------
 H = {b[0]: A(*b[2]) for b in BONES}; T = {b[0]: A(*b[3]) for b in BONES}
 def segdist(P, a, b): ab = b - a; t = np.clip((P - a) @ ab / max(ab @ ab, 1e-12), 0, 1); return np.linalg.norm(P - a - t[:, None] * ab, axis=1)
-RAD = dict(hips=.13, spine1=.15, spine2=.17, chest=.17, neck1=.11, neck2=.065, neck3=.052, neck4=.050, head=.085, jaw=.02, **{'thigh.R': .085, 'shin.R': .048, 'tarsus.R': .033, 'foot.R': .030, 'toe.R': .030})
+RAD = dict(hips=.13, spine1=.15, spine2=.17, chest=.17, neck1=.11, neck2=.078, neck3=.067, neck4=.062, head=.085, jaw=.02, **{'thigh.R': .085, 'shin.R': .048, 'tarsus.R': .033, 'foot.R': .030, 'toe.R': .030})
 def bydist(P, names, soft=.030):      # ระยะจากผิวโดยประมาณของแต่ละกระดูก → น้ำหนักนุ่ม
     D = np.stack([np.maximum(segdist(P, H[n], T[n]) - RAD.get(n, .03), 0) for n in names], 1); C = np.stack([segdist(P, H[n], T[n]) / RAD.get(n, .03) for n in names], 1); D = D + .015 * np.minimum(C, 3); w = np.exp(-((D - D.min(1, keepdims=True)) / soft) ** 2); w /= w.sum(1, keepdims=True); return {n: w[:, i] for i, n in enumerate(names) if w[:, i].max() > .01}
 BODY = SPN[:-1] + ['head']; LEGS = ['thigh.R', 'shin.R', 'tarsus.R', 'foot.R', 'toe.R']
@@ -76,31 +76,6 @@ def weights(g, C, P, u):
     if k == 'scap': a = ss(0, .6, u); return {'wing1.R': .35 - .25 * a, 'chest': .65 + .25 * a}
     if k == 'tail': return W_tail(P, g[1])
     return W_body(root)
-# ---------- ท่า: เล็งกระดูกไปตามทิศในแกนตัวละคร ----------
+# ---------- ฐานทิศของกระดูก (anim.py ใช้ตั้งท่า) ----------
 def frame(d, n): d = nrm(np.asarray(d, float)); n = np.asarray(n, float); n = nrm(n - d * (n @ d)); return np.stack([d, n, np.cross(d, n)], 1)
-def pose(rig, aims, drop=0.):
-    """aims = {กระดูก: (ทิศใหม่, แนวหน้าใหม่, แนวหน้าเดิม)} หรือเมทริกซ์หมุนเทียบแม่ · .L กลับด้านจาก .R เอง → (L, ตำแหน่ง root)"""
-    mir = lambda v: np.asarray(v, float) * A(-1, 1, 1)
-    full = dict(aims)
-    for k, v in aims.items():
-        if k.endswith('.R') and k[:-1] + 'L' not in aims: full[k[:-1] + 'L'] = tuple(mir(q) for q in v) if isinstance(v, tuple) else np.diag([-1, 1, 1]) @ v @ np.diag([-1, 1, 1])
-    L_, G = {}, {}
-    for n in rig.N:
-        p = rig.P[n]; Gp = G[p] if p else np.eye(3); v = full.get(n)
-        if v is None: G[n] = Gp; continue
-        if isinstance(v, tuple): d, nn, n0 = v; G[n] = frame(d, nn) @ frame(rig.T[n] - rig.H[n], n0).T
-        else: G[n] = Gp @ v
-        L_[n] = Gp.T @ G[n]
-    return L_, (0, 0, -drop)
 N0 = (.55, .80, .05)      # แนวหน้าปีกในท่าพัก (ขวา)
-def wingpose(arm, pri, sec, nn):
-    d = {f'wing{i + 1}.R': (arm[i], nn, N0) for i in range(3)}
-    for i in range(4): d[f'pri{i + 1}.R'] = (pri[i], nn, N0)
-    for i in range(3): d[f'sec{i + 1}.R'] = (sec[i], nn, N0)
-    return d
-OPEN = wingpose([(1, -.10, .28), (1, .12, .12), (1, -.16, .05)], [(1, -.22, .06), (.94, -.50, 0), (.78, -.72, -.02), (.58, -.90, -.04)], [(.04, -1, -.08), (.15, -1, -.04), (.34, -1, 0)], (0, .05, 1))
-FOLD = wingpose([(.34, -.88, -.20), (.10, .88, .40), (0, -1, -.16)], [(.05, -1, -.12), (.03, -1, -.20), (.0, -1, -.29), (-.02, -1, -.37)], [(-.10, -1, -.40), (-.02, -1, -.40), (.02, -1, -.36)], (1, .02, .22))
-def crouch(rig):
-    d = pose(rig, {'thigh.R': ((.12, .92, -.38), (1, 0, 0), (1, 0, 0)), 'shin.R': ((.02, -.88, -.48), (1, 0, 0), (1, 0, 0)), 'tarsus.R': ((0, .80, -.60), (1, 0, 0), (1, 0, 0)), 'foot.R': ((0, .77, -.63), (1, 0, 0), (1, 0, 0)), 'toe.R': ((0, .99, -.16), (1, 0, 0), (1, 0, 0))})[0]
-    G, X = rig.fk(d); return d, (0, 0, float(rig.H['foot.R'][2] - X['foot.R'][2]))
-def tests(rig): return dict(rest=({}, (0, 0, 0)), open=pose(rig, OPEN), fold=pose(rig, FOLD), crouch=crouch(rig))
