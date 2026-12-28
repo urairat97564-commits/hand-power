@@ -108,7 +108,7 @@ def _ss(a, b, x):
 
 TIPS = {1: [(-1, 1, 1.0, 0, 0)],
         2: [(-1, .15, 1.0, -.10, 0), (.15, 1, .86, .45, .25)]}
-TURN = dict(h=10.0, l=22.0)                             # degrees a lock may turn per segment (limits asked: 12 / 25)
+TURN = dict(h=10.0, l=22.3)                             # degrees a lock may turn per segment (limits asked: 12 / 25)
 
 
 def turning(C):
@@ -180,7 +180,7 @@ def clump(P, w, th, col, tips=2, out=None, wave=0.0, freq=1.6, phase=0.0, root=.
         Pc = centre(td)
         ang = np.r_[0, turning(Pc), 0]
         ds = np.r_[0, np.linalg.norm(np.diff(Pc, axis=0), axis=1)]
-        cost = np.cumsum(ang / math.radians(TURN[lod]) + ds / (seg * (2.2 if low else 1)))
+        cost = np.cumsum(ang / math.radians(TURN[lod]) + ds / (seg * (3.2 if low else 1)))
         nseg = max(4, int(math.ceil(cost[-1])))
         while True:
             t = np.interp(np.linspace(0, cost[-1], nseg + 1), cost, td)
@@ -462,33 +462,31 @@ def beard_base(lod='h'):
 
 
 def tuft(pts, width, col, offset, lod='h'):
-    """A soft flat tuft lying on the cheek: pts = (x, z) from inside the beard to the point; fades to skin."""
-    n = 6 if lod == 'h' else 3
-    C = spline([(x, 0, z) for x, z in pts], n)
-    t = np.linspace(0, 1, n)
-    T = np.gradient(C, axis=0)
-    side = np.stack([-T[:, 2], 0 * t, T[:, 0]], 1)
-    side /= np.linalg.norm(side, axis=1, keepdims=True)
-    rows, uv, tt = [], [], []
-    for i in range(n - 1):
-        hw = width * (1 - t[i] ** 1.6)
-        for k in (-1, 0, 1):
-            q = C[i] + side[i] * hw * k
-            rows.append(head.surf_xz(np.array([[q[0], q[2]]]))[0] - A(0, offset * (1 - .6 * t[i]) + (.0006 if k == 0 else 0), 0))
-            uv.append(((col + .5 + .42 * k) / NCOL, 1 - .995 * t[i])); tt.append(t[i])
-    rows.append(head.surf_xz(np.array([[C[-1][0], C[-1][2]]]))[0] - A(0, offset * .4, 0))
-    uv.append(((col + .5) / NCOL, .005)); tt.append(1)
-    V, tt = np.array(rows), np.array(tt)
-    F = grid_faces(n - 1, 3).tolist()
-    last = (n - 2) * 3
-    F += [(last, last + 1, len(V) - 1), (last + 1, last + 2, len(V) - 1)]
+    """A soft curved pointed tuft lying on the face: pts = (x, z) base inside the beard, bend, point."""
+    n = 7 if lod == 'h' else 4
+    m = 3
+    t = np.linspace(0, 1, n)[:, None]
+    a, b, c = np.array(pts, float)
+    b = 2 * b - (a + c) / 2                                # the curve goes through the middle point
+    C = (1 - t) ** 2 * a + 2 * t * (1 - t) * b + t ** 2 * c
+    T = 2 * (1 - t) * (b - a) + 2 * t * (c - b)
+    T /= np.linalg.norm(T, axis=1, keepdims=True)
+    side = np.stack([-T[:, 1], T[:, 0]], 1)
+    hw = width * np.cos(t * math.pi / 2) ** .8
+    XZ = np.concatenate([np.stack([C - side * hw, C, C + side * hw], 1)[:-1].reshape(-1, 2), C[-1:]])
+    tt = np.r_[np.repeat(t[:-1, 0], m), 1]
+    V = head.surf_xz(XZ)
+    V[:, 1] -= offset * (1 - .6 * tt)
+    uv = np.stack([(col + .5 + np.r_[np.tile((-.4, 0, .4), n - 1), 0]) / NCOL, 1 - .995 * tt], 1)
+    last = (n - 2) * m
+    F = grid_faces(n - 1, m).tolist() + [(last, last + 1, len(V) - 1), (last + 1, last + 2, len(V) - 1)]
     F = np.array(F)
-    if np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])[:, 1].sum() > 0: F = F[:, ::-1]
-    N = head.smooth_normals(V, F)
+    nn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
+    F = np.where(nn[:, 1:2] > 0, F[:, ::-1], F)
     color = np.tile((0, 0, 1, 0), (len(V), 1)).astype(float)
-    color[:, 2] = 1 - _ss(.70, .98, tt)                  # hair tint fades out with the painted skin colour
-    p = Piece(V, F, np.array(uv), 'hair', color, 'Head', N)
-    p.col_id = col
+    color[:, 2] = 1 - .6 * _ss(.72, 1.0, tt)              # the hair tint fades with the painted tip
+    p = Piece(V, F, uv, 'hair', color, 'Head', head.smooth_normals(V, F))
+    p.col_id, p.tag = col, 'beard'
     CLUMPS[col] = dict(under=False, skin=True)
     return [p, p.mirrored()]
 
@@ -507,24 +505,27 @@ def beard_pieces(lod='h'):
         p = clump(P, w, th, col, side=s, lod=lod, seg=.028, **k)
         L(p); locks.append(p)
     # seven main locks: centre and three pairs, alternately in front and behind; their tips make three points
-    C(P_(1, ('f', 0, 1.5265, .003), (0, -.112, 1.470), (.008, -.134, 1.400), (-.008, -.138, 1.310), (.006, -.142, 1.240), (-.002, -.138, 1.165)),
-      .0225, .019, 14, out=fr, root=.3, peak=.42, line=.7)
+    C(P_(1, ('f', 0, 1.5205, .002), (0, -.112, 1.470), (.008, -.134, 1.400), (-.008, -.138, 1.310), (.006, -.142, 1.240), (-.002, -.138, 1.165)),
+      .0225, .019, 14, out=fr, root=.06, peak=.42, line=.7)
     for s in (1, -1):
-        C(P_(s, ('f', .014, 1.5275, .0015), (.022, -.104, 1.470), (.033, -.120, 1.390), (.018, -.122, 1.300), (.018, -.132, 1.232), (.004, -.136, 1.182)),
-          .021, .015, 15, s, out=fr, root=.25, peak=.45, line=.45)
-        C(P_(s, ('f', .030, 1.5340, .0015), (.047, -.104, 1.468), (.059, -.128, 1.385), (.041, -.130, 1.315), (.044, -.133, 1.270), (.062, -.130, 1.225)),
-          .021, .017, 16, s, out=(.3 * s, -1, .1), root=.2, peak=.45, line=.7)
-        C(P_(s, ('f', .052, 1.5500, .0012), (.064, -.072, 1.478), (.074, -.090, 1.398), (.058, -.104, 1.335), (.050, -.114, 1.280), (.057, -.122, 1.236)),
-          .019, .014, 17, s, out=(.65 * s, -.8, .05), root=.15, peak=.45, line=.9)
+        C(P_(s, ('f', .014, 1.5215, .001), (.022, -.104, 1.470), (.033, -.120, 1.390), (.018, -.122, 1.300), (.018, -.132, 1.232), (.004, -.136, 1.182)),
+          .021, .015, 15, s, out=fr, root=.06, peak=.45, line=.45)
+        C(P_(s, ('f', .030, 1.5270, .001), (.047, -.104, 1.468), (.059, -.128, 1.385), (.041, -.130, 1.315), (.044, -.133, 1.270), (.062, -.130, 1.225)),
+          .021, .017, 16, s, out=(.3 * s, -1, .1), root=.06, peak=.45, line=.7)
+        C(P_(s, ('f', .052, 1.5420, .0008), (.064, -.072, 1.478), (.074, -.090, 1.398), (.058, -.104, 1.335), (.050, -.114, 1.280), (.057, -.122, 1.236)),
+          .019, .014, 17, s, out=(.65 * s, -.8, .05), root=.06, peak=.45, line=.9)
         # sideburn lock along the jaw
         C(P_(s, ('f', .0765, 1.6060, .0004), ('f', .0745, 1.5720, .0035), ('f', .069, 1.5470, .007), (.068, -.068, 1.492), (.071, -.076, 1.435), (.058, -.090, 1.385)),
           .014, .009, 18, s, out=(1 * s, -.55, 0), root=.1, peak=.4, line=.6)
     soften_lines(locks)
-    # soft tufts where the beard meets the cheek
-    for k, (pts, wd) in enumerate((((( .031, 1.532), (.040, 1.547), (.043, 1.560)), .0075), (((.046, 1.540), (.056, 1.557), (.060, 1.573)), .0080),
-                                   (((.059, 1.550), (.068, 1.570), (.070, 1.589)), .0075), (((.069, 1.570), (.0745, 1.595), (.0745, 1.617)), .0055),
-                                   (((.017, 1.527), (.024, 1.537), (.029, 1.545)), .0055))):
-        out += tuft(pts, wd, 22, .0028 + .00015 * k, lod)
+    # five curved tufts a side make the whole border, from under the lip to the sideburn
+    for k, (pts, wd) in enumerate((
+            (((.0030, 1.5235), (.0085, 1.5300), (.0150, 1.5338)), .0068),
+            (((.0170, 1.5250), (.0265, 1.5365), (.0290, 1.5470)), .0090),
+            (((.0340, 1.5320), (.0445, 1.5480), (.0462, 1.5625)), .0105),
+            (((.0500, 1.5420), (.0605, 1.5620), (.0610, 1.5795)), .0100),
+            (((.0635, 1.5560), (.0725, 1.5780), (.0715, 1.6000)), .0080))):
+        out += tuft(pts, wd, 22, .0032 + .0002 * (k % 2), lod)
     n_tp = []
     for s in (1, -1):                                   # moustache: two separate locks a side, tips turned up in one curve
         C2 = out.append
@@ -544,12 +545,12 @@ CHAINS_OF = {8: 'Hair1', 9: 'Hair2', 3: ('Hair3', 'Hair4'), 4: ('Hair3', 'Hair4'
              5: ('Hair5', 'Hair6'), 7: ('Hair5', 'Hair6'), 11: ('Hair5', 'Hair6'), 12: ('Hair5', 'Hair6')}
 
 
-def _along(z, joints):
+def _along(z, joints, soft=.030):
     """Head / bone 1..3 weights for heights z of a chain whose joints are at `joints` (top to tip)."""
     w = [_ss(joints[0] - .045, joints[0] + .015, z)]
     rest = 1 - w[0]
     for zj in joints[1:3]:
-        k = 1 - _ss(zj - .030, zj + .030, z)
+        k = 1 - _ss(zj - soft, zj + soft, z)
         w.append(rest * (1 - k))
         rest = rest * k
     w.append(rest)
@@ -561,10 +562,14 @@ def chain_weights(pieces, chains):
     for p in pieces:
         col = getattr(p, 'col_id', None)
         x, z = p.V[:, 0], p.V[:, 2]
+        if hasattr(p, 'spine'):
+            i = np.clip((p.along * (len(p.spine) - 1)).round().astype(int), 0, len(p.spine) - 1)
+            z = p.spine[i, 2]
+            if p.tag == 'beard': x = np.full(len(z), np.median(p.spine[:, 0]))
         if p.tag == 'beard':
             names, pts = chains['Beard'][0], chains['Beard'][2]
-            w = _along(z, [q[2] for q in pts])
-            side = _ss(.048, .075, np.abs(x))           # sideburns stay with the head
+            w = _along(z, [q[2] for q in pts], .045)
+            side = _ss(.050, .085, np.abs(x))           # sideburns stay with the head
             p.W = {'Head': w[0] + (1 - w[0]) * side}
             for n, q in zip(names, w[1:]): p.W[n] = q * (1 - side)
         elif p.tag == 'hair' and col in CHAINS_OF:

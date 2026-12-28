@@ -9,7 +9,7 @@ import rig, body, anim, fit0test
 
 A = rig.A
 CHAINS = ('Sleeve', 'Skirt', 'Cape', 'Hair', 'Beard', 'Hat', 'Eye')
-FLARE = dict(walk=7, run=20, back=-3, strafeL=4, strafeR=4, dash=34, fall=14, jump=8, land=12, hit=-7)     # cape trailing, deg
+FLARE = dict(walk=7, run=38, back=-3, strafeL=4, strafeR=4, dash=48, fall=14, jump=8, land=12, hit=-7)     # cape trailing, deg
 
 
 def flare(name, f):
@@ -68,13 +68,17 @@ def dress(r, G, hips, flare=(0.0, 0.0)):
     rg = r.ob
     fit0test.follow_skirt(rg, G, hips=hips)
     for i in range(8):
+        back = max(0.0, -math.cos(math.radians(22.5 + 45 * i)) + .4)           # back and side panels stream behind when moving fast
+        for j, part in ((2, 1.1), (3, 2.0)):
+            a = max(0.0, flare[0] - 18) * part * min(1.0, back)
+            G[f'Skirt{i + 1}_{j}'] = rig.rot((1, 0, 0), math.radians(a)) @ G[f'Skirt{i + 1}_{j}']
         drape(r, G, hips, [f'Skirt{i + 1}_{j}' for j in (1, 2, 3)])
     qc = Matrix(G['UpperChest'].tolist()).to_quaternion()
     for c in (1, 2, 3):
         for j in (1, 2, 3, 4):
-            w = (.45, .7, .85, .95)[j - 1]                       # the cape hangs: further down it follows the chest less
+            w = (.15, .60, .90, 1.0)[j - 1]                      # the cape hangs: further down it follows the chest less
             base = np.array(qc.slerp(Matrix.Identity(3).to_quaternion(), w).to_matrix())
-            a = flare[0] * ((.55, .85, 1.05, .9)[j - 1] + .22 * math.sin(flare[1] - 1.1 * j - .6 * c))
+            a = flare[0] * (.12, .60, 1.05, 1.5)[j - 1] + flare[0] * .2 * (j - 1) / 3 * math.sin(flare[1] - 1.2 * j - .6 * c)
             G[f'Cape{c}_{j}'] = rig.rot((1, 0, 0), math.radians(a)) @ base
         drape(r, G, hips, [f'Cape{c}_{j}' for j in (1, 2, 3, 4)])
     fit0test.hang_sleeves(rg, G, hips=hips)

@@ -600,6 +600,9 @@ def fit0_chains(J, F, C=None):
         if c == 1: pts = [p * A(0, 1, 1) for p in pts]
         k = f'Cape{c + 1}'
         C[k] = C[k][:2] + (pts, C[k][3])
+    for i in range(8):
+        k = f'Skirt{i + 1}'
+        C[k] = C[k][:2] + (list(straighten_front(np.array(C[k][2]))), C[k][3])
     for s, m in (('L', 1), ('R', -1)):
         S = J['UpperArm'] * A(m, 1, 1)
         p0 = S + rig.ARM_DIR[s] * .385
@@ -609,11 +612,25 @@ def fit0_chains(J, F, C=None):
     return C
 
 
+def straighten_front(P):
+    """Keep the front of the skirts within 3 cm of the straight line belt -> shin (no belly over the knees)."""
+    P = np.array(P, float)
+    x, y, z = P[..., 0], P[..., 1], P[..., 2]
+    line = -.060 - .106 * np.clip((z - .30) / .70, 0, 1)
+    lim = line - .030
+    k = smooth((.96 - z) / .08) * smooth((.24 - np.abs(x)) / .08)
+    over = np.where(y < lim, lim - y, 0)
+    P[..., 1] = y + over * .88 * k                          # a remainder keeps the layer order
+    return P
+
+
 def build_parts(F, lo=False):
     out = []
     for name, fn in GARMENTS:
         part = Part(lo)
         fn(F, part)
+        if name in ('inner', 'coat', 'waist'):
+            part.V = [straighten_front(V) for V in part.V]
         out.append((name, part))
     return out
 
@@ -670,6 +687,22 @@ def make_maps(name, hi, lo, size):
         im.save()
         im.pack()
         imgs.append(im)
+    if name == 'fit0':                                     # phone maps: colour half, ilm quarter, id half, bolder emblem
+        fitpaint.BOLD = 1.5
+        c2, i2, _ = fitpaint.paint(charts, px, size)
+        fitpaint.BOLD = 1.0
+        metal = half((np.abs(i2[..., 3] - .5) < .125).astype('f4'))
+        pid = id_plane(i2[0::2, 0::2, 3], gem[0::2, 0::2])
+        pid[..., :3] = np.where((metal >= .5)[..., None], 192 / 255, pid[..., :3])
+        small = half(half(i2)); small[..., 3] = 1
+        for tag, a, data in (('color', half(c2), False), ('ilm', small, True), ('id', pid, True)):
+            n = a.shape[0]
+            im = bpy.data.images.new(f'{name}_{tag}_l', n, n, alpha=True, is_data=data)
+            im.alpha_mode = 'CHANNEL_PACKED'
+            im.pixels.foreach_set(np.asarray(a, 'f4').ravel())
+            im.filepath_raw = f'{HERE}/{name}_{tag}_l.png'
+            im.file_format = 'PNG'
+            im.save(); im.pack(); im.use_fake_user = True
     print(name, 'atlas', size, 'px/m', round(ppm), 'charts', len(charts))
     return atlas, imgs
 

@@ -192,7 +192,7 @@ def hair_maps(clumps, pieces, n=1024, ncol=32):
         info = clumps.get(k) or {}
         col = c[sl]
         if info.get('skin'):                              # cheek tufts: hair at the base, melting into the skin
-            col = mix(col, SKIN, np.clip((t - .70) / .28, 0, 1))
+            col = mix(col, SKIN, .6 * np.clip((t - .72) / .28, 0, 1))
             c[sl] = col
             continue
         col = mix(col, (186, 186, 216), np.clip((.20 - t) / .20, 0, 1) * .8)      # root

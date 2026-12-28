@@ -183,11 +183,14 @@ def p_cape(cv, f, c):
     emblem(cv, P[..., 0], P[..., 2] - .90)
 
 
+BOLD = 1.0      # line width of the emblem (the phone map is painted with 1.5)
+
+
 def emblem(cv, x, y):
     """Large fine-line orbit / constellation figure on the back of the cape (mirror symmetric: the halves share a chart)."""
     x = np.abs(x)
     r = np.hypot(x, y)
-    lw = max(.0022, cv.px * 1.3)
+    lw = max(.0022, cv.px * 1.3) * BOLD
     cv.line(np.where(np.abs(x) < .2, r - .150, 1.0), lw)
     cv.line(np.where(np.abs(x) < .2, r - .139, 1.0), lw * .6)
     cv.line(np.where(np.abs(x) < .2, r - .062, 1.0), lw * .8)

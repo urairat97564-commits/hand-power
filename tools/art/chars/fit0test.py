@@ -39,18 +39,31 @@ def hang_sleeves(rg, G, roll_max=ROLL_MAX, swing_max=SWING_MAX, hips=(0, 0, 0)):
 
 
 def follow_skirt(rg, G, k=SKIRT_FOLLOW, hips=(0, 0, 0)):
-    """Stand-in for the leg colliders: every Skirt chain takes k of the thigh rotation (seen from the hips) it faces."""
+    """Stand-in for the game's skirt physics. Segment 1 follows the thigh it faces (else hangs, half with the belt);
+    segments 2-3 hang towards vertical (keeping only a part of segment 1's swing); no segment curls inward."""
+    Q = lambda M: Matrix(M.tolist()).to_quaternion()
     H = G.get('Hips', np.eye(3))
-    qh = Matrix(H.tolist()).to_quaternion()
+    fwd = H @ np.array((0, -1.0, 0))
+    yaw = math.atan2(fwd[0], -fwd[1])
+    Yw = np.array(Matrix.Rotation(yaw, 3, 'Z'))
     for i in range(8):
         a = math.radians(22.5 + 45 * i)
         side = 'L' if math.sin(a) > 0 else 'R'
         T = G['UpperLeg_' + side]
-        q = Matrix(T.tolist()).to_quaternion()
         flex = (H.T @ T @ np.array((0, 0, -1.0)))[1]                 # < 0: thigh swung to the front
         face = max(0.0, math.cos(a) if flex < 0 else -math.cos(a))
-        R = np.array(qh.slerp(q, k * min(1.0, face * 1.25)).to_matrix())
-        for j in (1, 2, 3):
+        w = min(1.0, face * 1.25)
+        out = Yw @ np.array((math.sin(a), -math.cos(a), 0))
+        belt = np.array(Q(Yw).slerp(Q(H), .4).to_matrix())
+        R1 = np.array(Q(belt).slerp(Q(T), (k + .15) * w).to_matrix())
+        trail = flex > 0 and w > 0                                   # a leg swung back pushes the whole back panel out
+        for j, part in ((1, 1.0), (2, .85 if trail else .45), (3, .65 if trail else .22)):
+            R = R1 if j == 1 else np.array(Q(Yw).slerp(Q(R1), part).to_matrix())
+            b = rg.data.bones[f'Skirt{i + 1}_{j}']
+            d = R @ np.array(b.tail_local - b.head_local)
+            if d @ out < 0:                                         # would curl under: hang straight instead
+                v = d - out * (d @ out)
+                R = rig.arc(d, v) @ R
             G[f'Skirt{i + 1}_{j}'] = R
     rig.apply(rg, G, hips)
 

@@ -21,7 +21,7 @@ LADY = dict(stoop=0.0, bounce=.8, stride=.92, sway=1.25, arm=.7, chin=-3.0, widt
 LOOPS = dict(idle=120, walk=32, run=20, back=32, strafeL=28, strafeR=28, fall=24)
 ONCE = dict(jump=14, land=18, dash=16, hit=18, win=75, lose=75)
 NAMES = ['idle', 'walk', 'run', 'back', 'strafeL', 'strafeR', 'jump', 'fall', 'land', 'dash', 'hit', 'win', 'lose']
-SPEED = dict(walk=1.05, run=3.0, back=.75, strafeL=.6, strafeR=.6)
+SPEED = dict(walk=1.05, run=3.8, back=.75, strafeL=.6, strafeR=.6)
 
 J = rig.joints()
 HEEL, BALL = A(0, .045, -.09), A(0, -.14, -.083)          # sole contact points seen from the ankle
@@ -141,8 +141,8 @@ def smooth_curve(pts):
 GAIT = dict(
     walk=dict(dir=(0, -1), duty=.62, lift=.085, width=.085, centre=(0, 0), yaw=7,
               pitch=[(0, -15), (.11, 0), (.34, 0), (.50, 11), (.62, 36), (.74, 24), (.88, -8)]),
-    run=dict(dir=(0, -1), duty=.36, lift=.20, width=.075, centre=(0, .045), yaw=5,
-             pitch=[(0, -5), (.08, 0), (.18, 6), (.36, 42), (.52, 52), (.76, 14), (.90, -8)]),
+    run=dict(dir=(0, -1), duty=.30, lift=.40, width=.075, centre=(0, .035), yaw=5,
+             pitch=[(0, -4), (.07, 0), (.16, 10), (.30, 55), (.45, 72), (.66, 28), (.86, -6)]),
     back=dict(dir=(0, 1), duty=.62, lift=.065, width=.10, centre=(0, .015), yaw=10,
               pitch=[(0, 18), (.13, 0), (.42, 0), (.55, -6), (.62, -12), (.78, 2), (.9, 16)]),
     strafeL=dict(dir=(1, 0), duty=.60, lift=.070, width=.175, centre=(0, 0), yaw=8,
@@ -161,21 +161,32 @@ def foot_track(name, side, f, style):
     v = SPEED[name] * style['stride']
     duty, travel = g['duty'], v * T
     s0 = travel * duty / 2
+    pivot = 1.0
     if p <= duty:
         s, lift = s0 - travel * p, 0.0
+    elif name == 'run':                                       # flight: heel up to knee height behind, knee drives, foot paws back
+        q = (p - duty) / (1 - duty)
+        s1, slope = s0 - travel * duty, -travel * (1 - duty)
+        qs = [0, .20, .43, .66, .84, 1]
+        ss_ = [s1, s1 - .10, -.16, .17, .35, s0]
+        d_ = PchipInterpolator(qs, ss_).derivative()(qs)
+        d_[0] = d_[-1] = slope
+        s = float(CubicHermiteSpline(qs, ss_, d_)(q))
+        lift = max(0.0, float(PchipInterpolator([0, .20, .40, .66, .86, 1], [0, .30, .40, .22, .06, 0])(q)))
+        pivot = max(0.0, 1 - q / .22) + max(0.0, (q - .80) / .20)        # in the air the foot turns about the ankle
     else:
         q = (p - duty) / (1 - duty)
         s1, slope = s0 - travel * duty, -travel * (1 - duty)     # leaves and lands at ground speed
         h00, h10, h01, h11 = 2 * q**3 - 3 * q**2 + 1, q**3 - 2 * q**2 + q, -2 * q**3 + 3 * q**2, q**3 - q**2
-        s = h00 * s1 + h10 * slope * .75 + h01 * s0 + h11 * slope * .75 if name == 'run' else h00 * s1 + h10 * slope + h01 * s0 + h11 * slope
-        lift = g['lift'] * math.sin(math.pi * q ** (.75 if name == 'run' else 1.0)) ** 2
+        s = h00 * s1 + h10 * slope + h01 * s0 + h11 * slope
+        lift = g['lift'] * math.sin(math.pi * q) ** 2
     d = A(*g['dir'], 0)
     pos = A(m * g['width'], g['centre'][1], 0) + d * s
     if name.startswith('strafe'):
         trail = side != lead                              # the trailing foot passes a little behind: feet never collide
         pos += A(0, .055 if trail else -.050, 0)
     pitch = smooth_curve(g['pitch'])(p)
-    return [pos[0], pos[1], lift, pitch, g['yaw'], 1.0]
+    return [pos[0], pos[1], lift, pitch, g['yaw'], pivot]
 
 
 def loco(name, f, style):
@@ -203,11 +214,11 @@ def loco(name, f, style):
         P['head'] = A(1.0 + 1.3 * bob(.46), -1.0 * math.cos(w - .7), .4 * s)
         arms(.17, .27)
     elif name == 'run':
-        P['hips'] = A(.012 * sw * math.sin(w - .1), 0, -.062 - .032 * b * bob(.17))
-        P['hr'] = A(7, -9.0 * c, -3.0 * sw * s)
-        P['ch'] = A(11 + 2.0 * bob(.24), 9.0 * math.cos(w - .3), 1.5 * s)
-        P['head'] = A(3 + 2.2 * bob(.30), 0, 0)
-        arms(.42, .50, A(.30, .10, -.95), A(.12, -.80, -.55))
+        P['hips'] = A(.012 * sw * math.sin(w - .1), -.055, -.070 - .029 * b * bob(.15))     # low on contact, high in flight
+        P['hr'] = A(9, -9.0 * c, -3.0 * sw * s)                                             # the lean: the body is ahead of the feet
+        P['ch'] = A(5 + 1.5 * bob(.22), 17.0 * math.cos(w - .25), 1.5 * s)
+        P['head'] = A(3 + 2.0 * bob(.30), 0, 0)
+        arms(.55, .50, A(.30, .14, -.95), A(.12, -.72, -.62))
     elif name == 'back':
         P['hips'] = A(.022 * sw * math.sin(w - .1), 0, -.042 + .012 * b * bob(.31))
         P['hr'] = A(0, 4.0 * c, -2.5 * sw * s)
@@ -286,12 +297,12 @@ def one_shot(name, style):
         up = with_(I, hips=(0, .008, -.06), ch=(6, 0, 0), head=(-1, 0, 0))
         return key_poses([(0, F), (3, touch), (7, deep), (12, up), (17, I), (18, I)])
     if name == 'dash':
-        glide = with_(I, hips=(0, -.07, -.17), hr=(15, -10, 0), ch=(19, 6, 0), head=(3, 2, 0),
-                      footL=dict(x=.10, y=-.30, lift=.035, pitch=-8, yaw=4, pivot=0), footR=dict(x=-.10, y=.33, lift=.088, pitch=44, yaw=16, pivot=0),
+        glide = with_(I, hips=(0, -.06, -.345), hr=(27, -8, 0), ch=(18, 5, 0), head=(6, 2, 0),
+                      footL=dict(x=.10, y=-.45, lift=.035, pitch=-6, yaw=4, pivot=0), footR=dict(x=-.10, y=.66, lift=.125, pitch=62, yaw=10, pivot=0),
                       armL=dict(u=(.42, .55, -.72), f=(.34, .62, -.70), shrug=2), armR=dict(u=(.34, .66, -.67), f=(.26, .70, -.66), shrug=2))
-        late = with_(glide, hips=(0, -.075, -.185), ch=(21, 6, 0), head=(1, 2, 0), footL=dict(y=-.31), footR=dict(y=.35, lift=.098))
+        late = with_(glide, hips=(0, -.07, -.36), ch=(20, 5, 0), head=(4, 2, 0), footL=dict(y=-.46), footR=dict(y=.68))
         out = with_(I, hips=(0, .012, -.055), ch=(-2, 0, 0), head=(3, 0, 0))
-        return key_poses([(0, I), (4, glide), (10, late), (14, out), (16, I)])
+        return key_poses([(0, I), (4, glide), (9, late), (13, out), (16, I)])
     if name == 'hit':
         jolt = with_(I, hips=(0, .045, -.03), hr=(-4, 6, 0), ch=(-15, 10, -3), head=(-19, -6, 4), footR=dict(x=-.12, y=.12, lift=.055, pitch=18),
                      armL=dict(u=(.52, -.26, -.82), f=(.45, -.70, -.55), shrug=9), armR=dict(u=(.48, .10, -.87), f=(.55, -.35, -.76), shrug=9))

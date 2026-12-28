@@ -43,7 +43,8 @@ class Skin:
         Lmax = .34 + .42 * ss(-.35, .75, front)
         leg = k * Lmax * ss(1.04, .66, z)                       # eases in from the hip down to the knee
         sl = ss(-.085, .085, x)
-        shin = ss(.55, .30, z) * .75
+        leg = leg * (1 - .75 * ss(.60, .34, z))                 # below the knee the cloth hangs from the chains, not the shin
+        shin = ss(.55, .30, z) * .25
         for side, w in (('L', sl), ('R', 1 - sl)):
             put('UpperLeg_' + side, leg * w * (1 - shin))
             put('LowerLeg_' + side, leg * w * shin)

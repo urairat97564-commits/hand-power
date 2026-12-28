@@ -3,7 +3,7 @@ python build_head.py [save | heads | faces | hat | low | hair | pass1 ...]   (se
 import os, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import numpy as np, bpy
-import rig, body, toon, mesh, head, hair, paint, keys
+import rig, body, toon, mesh, head, hair, paint, keys, cull
 
 OUT = os.environ.get('O', '.') + '/chars/head'
 t0 = time.time()
@@ -35,7 +35,7 @@ def flat(name, rgb):
 # ilm RGB at half size: R gloss, G shadow bias, B highlight sharpness. Material id: a map (`_id`) or the property mat_id.
 eilm = flat('eyes3_ilm', (.6, .5, .9))
 mats = dict(face=toon.material('face', 'face', color=face, sdf=sdf),
-            skin=toon.material('skin', 'skin', color=skin_img),
+            skin=toon.material('skin', 'skin', color=skin_img, rim_k=0),
             eye=toon.material('eye', 'eye', color=eyes),
             brow=toon.material('brow', 'hair', color=hmap, rim_k=.25),
             hair=toon.material('hair', 'hair', color=hmap, hairmask=ring, ilm=hilm, rim_k=.18),
@@ -85,6 +85,8 @@ def outline_normals(o):
     me.uv_layers['UVMap'].active_render = True
 
 
+for lod in 'hl':
+    cull.cull_set(sets[lod], rg, CH, keys.KEYS)
 KEYF = {k: keys.field(k) for k in keys.KEYS}
 OBJ = {}
 for lod in 'hl':
@@ -164,12 +166,11 @@ for what in words:
         b = [toon.shot(az, el, (0, 0, z), sz, 700, 700) for az, el, z, sz in ((0, 0, 1.62, .27), (40, 0, 1.58, .30), (145, 12, 1.62, .34))]
         toon.sheet(b, 3, OUT + '/hairc.png')
     elif what == 'zoom':
-        out = []
-        for k in ('mouth_A', 'mouth_teeth', 'mouth_smile', 'surprise'):
-            setkey(k)
-            out.append(toon.shot(0, 0, (0, 0, 1.54), .060, 520, 380))
+        out = [toon.shot(a, 0, (x, 0, z), sz, 600, 600) for a, x, z, sz in ((0, 0, 1.56, .17), (35, .03, 1.57, .12), (70, .05, 1.57, .12), (0, 0, 1.53, .07))]
+        setkey('mouth_A')
+        out.append(toon.shot(0, 0, (0, 0, 1.53), .09, 600, 600))
         setkey()
-        toon.sheet(out, 4, OUT + '/zoom.png')
+        toon.sheet(out, 5, OUT + '/zoom.png')
     elif what == 'heads':
         toon.sheet(views((0, 35, 90, 180)), 4, OUT + '/heads4.png', ['front', '3/4', 'side', 'back'])
         toon.sheet([toon.shot(a, 0, (0, -.03, 1.585), .27, 900, 850) for a in (0, 32)], 2, OUT + '/face.png')
@@ -205,6 +206,8 @@ for what in words:
         toon.sheet(worn + bare, 4, OUT + '/hat_hair.png')
         for o in hats: bpy.data.objects.remove(o)
         show(*SET_H)
+    elif what == 'ear':
+        toon.sheet([toon.shot(a, e, (.05, 0, 1.56), .20, 600, 600) for a, e in ((32, 0), (70, 0), (100, 0), (135, 5))], 4, OUT + '/ear.png')
     elif what == 'key4':
         out = []
         for k in (None, 'mouth_smile', 'surprise', 'mouth_teeth'):

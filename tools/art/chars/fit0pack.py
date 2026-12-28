@@ -70,7 +70,7 @@ for lod, label in (('h', 'PC'), ('l', 'phone')):
         plan = dict(color=(col, 80 if lod == 'h' else 72), ilm=(col // 2, 82 if lod == 'h' else 75), id=(col, None))
         if lod == 'h': plan['normal'] = (col // 2, 78)
         nv, nt, raw, gz = mesh_bytes(bpy.data.objects[f'{piece}_{lod}'])
-        tex = {m: webp(f'{piece}_{m}', *p) for m, p in plan.items()}
+        tex = {m: webp(f'{piece}_{m}_l' if lod == 'l' and f'{piece}_{m}_l' in bpy.data.images else f'{piece}_{m}', *p) for m, p in plan.items()}
         total += gz + sum(tex.values()); raw_total += raw + sum(tex.values())
         print(f'{piece}_{lod}: {nt} tris {nv} verts, mesh {raw / 1024:.0f} KB (deflated {gz / 1024:.0f}); ' +
               ', '.join(f'{m}@{plan[m][0]} {v / 1024:.0f}' for m, v in tex.items()) + ' KB')
