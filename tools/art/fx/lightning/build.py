@@ -17,7 +17,7 @@ else:
     from mathutils.bvhtree import BVHTree
     from mathutils import Vector
     for _, _, p in S.parts():
-        if not getattr(p, 'exact', False): continue
+        if not getattr(p, 'exact', False) or p.lo is None: continue
         lv, lf = p.lo; tri = p.V[p.F]; ch = charts(p.uf, p.uf.max() + 1); whole = BVHTree.FromPolygons(p.V.tolist(), p.F.tolist()); sub = {}; U = np.zeros((len(lf), 3, 2))
         for i, f in enumerate(lf):
             c = ch[whole.find_nearest(Vector(lv[f].mean(0)))[2]]

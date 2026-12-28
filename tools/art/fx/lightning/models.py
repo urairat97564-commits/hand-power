@@ -374,10 +374,10 @@ def torii():
                 P = o.D['P']; th = np.arctan2(P[:, 1], P[:, 0] - s * px(z)); engrave(o, zz(th * .17, P[:, 2] - z, TAU * .17 / 10, .022, .0090))
             m.add(torus((s * px(z), 0, z), Z, r, .028, .058, 'lgold', 12, 8, up=Y, deco=bd))
         m.add(rev([(0, 0), (.345, 0), (.345, .10), (.300, .14), (.288, .26), (.238, .34), (0, .34)], 8, 'stone', Z, (s * 1.22, 0, 0), lo=8, up=Y, sharp=25))
-        m.add(torus((s * 1.215, 0, .335), Z, .264, .030, .032, 'lgold', 12, 8, up=Y))
+        m.add(torus((s * 1.215, 0, .335), Z, .272, .030, .032, 'lgold', 12, 8, up=Y))
         for i in range(5):      # กลีบบัวทองหุ้มโคนเสา
             a = TAU * i / 5 + TAU / 12; d = A(math.cos(a), math.sin(a), 0); c = A(s * 1.215, 0, 0)
-            m.add(taper(curve([c + d * .222 + Z * .33, c + d * .285 + Z * .40, c + d * .228 + Z * .50], 4), [(0, .050), (.4, .058), (1, 0)], 'lgold', 4, .3, d, lo=None))
+            m.add(taper(curve([c + d * .2245 + Z * .33, c + d * .286 + Z * .40, c + d * .228 + Z * .50], 4), [(0, .050), (.4, .058), (1, 0)], 'lgold', 4, .3, d, lo=None))
         for j, (dx, dy, h, r, lean) in enumerate(((.27, .16, .46, .085, .10), (.24, -.17, .34, .072, .12))):
             b = A(s * (1.22 + dx), dy, .0); m.add(crystal(b, b + A(s * lean, dy * .25, h), r, 6, mid=.68, seed=60 + j))
     # คานบน (คาซางิ) โค้งปลายงอน
@@ -411,7 +411,8 @@ def torii():
     m.add(plate(oct_(.31, .255, .10), oct_(.275, .225, .09), .165, 'steel', plane((0, 0, 2.765), X, Z), rim=.85, deco=plq))
     for s in (1, -1):
         fr = [(.0, -.235), (.30, -.235), (.326, 0), (.30, .235), (-.30, .235), (-.326, 0), (-.30, -.235), (.03, -.235)]      # กรอบเส้นเดียว ไม่มีรอยต่อ
-        m.add(bar([A(x, s * .172, 2.765 + z) for x, z in mitre(fr, .03)], .030, .022, 'lgold', up=(0, s, 0), ch=.5, lo=1))
+        C = [A(x, s * .172, 2.765 + z) for x, z in mitre(fr, .03)]; k_ = np.ones(len(C)); k_[-1] = .86
+        m.add(bar(C, .030 * k_, .022 * k_, 'lgold', up=(0, s, 0), ch=.5, lo=1))
         for x in (-.30, .30):
             for z in (-.235, .235): m.add(gem((x, s * .200, 2.765 + z), (0, s, 0), .033, .028, 'vgem', 6))
     # เชือกใหญ่ + สายสายฟ้าโลหะ
@@ -458,8 +459,8 @@ def railgun():
                 engrave(o, zz(P[:, 2] + P[:, 0], P[:, 1] - y, .16, .020, .009) * (1 - f))
             r.add(ex(bar(path, .058, .062, 'lgold', up=Y, ch=.42, lo=1, deco=fr_)))
             q = bar([A(s * (X0 + .06), y, 0), A(s * (W_ - .01), y, 0)], .050, .070, 'steel', up=Z, lo=1); q.lo = None; r.add(q)
-            r.add(crystal((s * (W_ + .02), y, 0), (s * (W_ + .17), y - .09, 0), .060, 6, mid=.55, seed=90 + j))
-        r.add(ex(rev([(0, -.06), (.17, -.06), (.20, -.025), (.20, .025), (.15, .07), (0, .08)], 8, 'lgold', Y, (s * .245, -.222, 0), lo=0, up=Z, sharp=25)))
+            q = crystal((s * (W_ + .02), y, 0), (s * (W_ + .17), y - .09, 0), .060, 6, mid=.55, seed=90 + j); q.lo = None; r.add(q)
+        r.add(ex(rev([(0, -.06), (.17, -.06), (.20, -.025), (.20, .025), (.15, .07), (0, .08)], 8, 'lgold', Y, (s * .245, -.208, 0), lo=0, up=Z, sharp=25)))
     # เตาปฏิกรณ์: ฝาหน้า-หลัง + กรงทอง เห็นแกนผลึก
     def cap(o):
         P = o.D['P']; th = np.arctan2(P[:, 2], P[:, 0]); rr = np.hypot(P[:, 0], P[:, 2]); vline(o, zz(th * .50, rr - .50, TAU * .50 / 16, .030, .011) * ss(.6, .85, np.abs(o.D['N'][:, 1])), .8)
@@ -473,7 +474,7 @@ def railgun():
     for i in range(8):
         a = TAU * i / 8 + TAU / 16; d = A(math.cos(a), 0, math.sin(a))
         m.add(ex(bar([d * .52 + Y * -1.02, d * .60 + Y * -.90, d * .62 + Y * -.74, d * .60 + Y * -.58, d * .52 + Y * -.46], [.030, .036, .050, .036, .030], .026, 'lgold', up=d, ch=.45, lo=4)))
-        if i % 2 == 0: m.add(gem(d * .645 + Y * -.74, d, .042, .040, 'vgem', 6))
+        if i % 2 == 0: q = gem(d * .645 + Y * -.74, d, .042, .040, 'vgem', 6); q.lo = None; m.add(q)
     m.add(torus((0, -.335, 0), Y, .185, .036, .034, 'lgold', 16, 8)); m.add(crystal((0, -.34, 0), (0, -.02, 0), .085, 6, mid=.55, seed=5, lo=False))
     m.add(torus((0, -1.22, 0), Y, .33, .055, .045, 'lgold', 24, 10))
     m.add(crystal((0, -1.16, 0), (0, -1.66, 0), .25, 8, mid=.55, seed=6))
@@ -498,7 +499,7 @@ def railgun():
                 vline(o, crisp(seg_dist(np.c_[uu, vv], [(.05, 0), (Ln * .34, -w * .22), (Ln * .36, w * .14), (Ln * .66, -w * .05), (Ln * .92, w * .26)]), .018), .9)
                 engrave(o, crisp(seg_dist(np.c_[uu, vv], [(Ln * .08, w * .30), (Ln * .55, w * .22), (Ln * .88, w * .34)]), .012))
             m.add(plate([(a_ * Ln, b_ * w) for a_, b_ in O_], [(a_ * Ln, b_ * w) for a_, b_ in I_], .045, 'lgold', fr, rim=.3, deco=fe))
-            m.add(bar([b + u * .012, b + u * Ln * .5, b + u * Ln * .80 + fr[0][:, 1] * w * .02], [.050, .038, .004], [.065, .050, .006], 'steel', up=fr[0][:, 1], lo=1))
+            q = bar([b + u * .012, b + u * Ln * .5, b + u * Ln * .80 + fr[0][:, 1] * w * .02], [.050, .038, .004], [.065, .050, .006], 'steel', up=fr[0][:, 1], lo=1); q.lo = None; m.add(q)
         m.add(rev([(0, -.05), (.20, -.04), (.23, .02), (.15, .09), (0, .10)], 8, 'lgold', (s, 0, 0), (s * .595, -.74, 0), lo=4, up=Z, sharp=25))
         m.add(gem((s * .715, -.74, 0), (s, 0, 0), .11, .08, 'vgem', 8))
     return rescale(shift(md, (0, -.22, 0)), 1.005)
