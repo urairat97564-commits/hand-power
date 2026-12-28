@@ -23914,7 +23914,7 @@ $('#tMenu').addEventListener('click', gInf); setInterval(() => { if (!$('#pause'
 // โหลด art/fx_<ธาตุ> เมื่อเรา/คู่ต่อสู้ใช้ธาตุนั้น · PFX.put ทุกเฟรมที่จะวาด (วาดรวมแบบ instancing) · ยังไม่พร้อม = ผู้เรียกวาดแบบเดิม
 // พิกัดโมเดล = Blender: หน้า +Y ขึ้น +Z · ax = [ทิศ X, ทิศ Y, ทิศ Z] ของโมเดลในพิกัดเกม
 const PFX = R3.ok ? (() => {
-  const gl = R3.gl, SETS = { ice: 5, fire: 1 }, G_ = {}, Q = new Map(), MAXI = 192, F_ = 20;
+  const gl = R3.gl, SETS = { thunder: 6, ice: 5, fire: 1 }, G_ = {}, Q = new Map(), MAXI = 192, F_ = 20;
   let P = null, PS = null, ib = null, seen = 0, total = 0;
   const HEAD = `#version 300 es
 precision highp float; precision highp int;
@@ -23960,7 +23960,28 @@ void iceFrag(){
   if (vE.y > 0.001) { float m = 0.65*vn(vR*9.0) + 0.35*vn(vR*23.0), k = vE.y*1.15 - 0.08; if (m < k) discard; C += vec3(0.55, 0.95, 1.25)*(1.0 - smoothstep(k, k + 0.11, m)); }
   vec3 q = C*(1.0 + 0.22*C)/(1.0 + 0.55*C)*1.12; o = vec4(pow(q, vec3(0.4545)), 1.0);
 }
+void thunFrag(){
+  vec4 A = texture(uC, vU), T = texture(uNm, vU); vec3 V = normalize(-vW); vec2 ab = T.xy*2.0 - 1.0;
+  vec3 n = normalize(normalize(vT)*ab.x + normalize(vB)*ab.y + normalize(vN)*sqrt(max(1.0 - dot(ab, ab), 0.02))); if (!gl_FrontFacing) n = -n; float nv = dot(n, V); if (nv < 0.05) n = normalize(n + V*(0.05 - nv)); nv = max(dot(n, V), 0.05);
+  vec2 g = texture(uG, vU).rg; float mt = smoothstep(0.25, 0.75, g.y), ro = clamp(T.z, 0.12, 0.95), dk = clamp(dot(uKc, vec3(0.333)), 0.0, 1.0);
+  vec3 c = A.rgb*A.rgb*min(vC.rgb, vec3(1.0)), K = vec3(2.1, 2.0, 1.85)*lin(uKc)*0.85, M = lin(uAmb)*1.25; float nl = max(dot(n, uL), 0.0), up = 0.5 - 0.5*n.y;
+  vec3 D = mix(M*vec3(0.55, 0.50, 0.66), M, up) + K*nl, H = normalize(uL + V), S = vec3(0.0); float ex = clamp(2.0/(ro*ro*ro*ro) - 2.0, 6.0, 160.0); S += K*pow(max(dot(n, H), 0.0), ex)*(ex + 8.0)/60.0*0.13*nl;
+  for (int i = 0; i < 4; i++) { if (i >= uNL) break; vec3 q = uLP[i].xyz - vW; float d = max(length(q), 1e-4), at = 1.0/(1.0 + d*d/(uLP[i].w*uLP[i].w)); q /= d; D += uLC[i]*at*0.22*max(dot(n, q), 0.0); }
+  vec3 C = c*D*0.85 + S*0.55;
+  if (mt > 0.001) { vec3 R = reflect(-V, n); float u2 = -R.y; vec3 en = mix(vec3(0.075, 0.045, 0.11), vec3(0.55, 0.45, 0.44), smoothstep(-0.55, 0.05, u2)); en = mix(en, vec3(0.62, 0.62, 0.80), smoothstep(0.12, 0.80, u2)); en += vec3(1.45, 1.22, 0.85)*pow(max(1.0 - abs(u2 - 0.22)*2.6, 0.0), 3.0);
+    vec3 m2 = c*(en*(0.45 + 0.6*dk) + D*0.22 + K*pow(max(dot(n, H), 0.0), 44.0)*1.3) + c*vec3(0.45, 0.20, 1.0)*(1.0 - smoothstep(-0.75, 0.15, u2))*0.75; C = mix(C, m2, mt); }
+  float pu = 0.80 + 0.20*sin(uTm*31.0 + vR.y*17.0 + vR.x*13.0 + vR.z*5.0), flow = smoothstep(0.55, 0.95, vn(vR*11.0 + vec3(0.0, uTm*7.0, uTm*3.0)));
+  float heat = vE.x, hot = clamp(heat - 1.0, 0.0, 1.0)*0.4, cold = clamp(heat, 0.0, 1.0);
+  vec3 em = (A.rgb*A.rgb*1.25 + vec3(0.10, 0.02, 0.28))*g.x*min(vC.a, 2.2)*pu*cold + vec3(0.75, 0.55, 1.0)*g.x*flow*0.9*cold*min(vC.a, 1.5) + vec3(1.0, 0.85, 1.0)*g.x*g.x*hot*1.4;
+  C = C*(1.0 - 0.45*g.x*(1.0 - mt)) + em;
+  float fr = 1.0 - nv; fr *= fr;
+  C += vec3(0.50, 0.20, 1.20)*(fr*0.30 + fr*fr*0.85)*vE.z + mix(c, vec3(0.80, 0.62, 1.20), 0.7)*hot*0.85;
+  if (vE.y > 0.001) { float m = 0.65*vn(vR*9.0) + 0.35*vn(vR*23.0), k = vE.y*1.15 - 0.08; if (m < k) discard; C += vec3(0.75, 0.3, 1.7)*(1.0 - smoothstep(k, k + 0.11, m)); }
+  C *= min(1.0, 1.05/max(max(C.r, max(C.g, C.b)), 0.001));      // สว่างเกินย่อลงทั้งสีพร้อมกัน: ทองยังเป็นทอง ม่วงยังเป็นม่วง ไม่ซีดขาว
+  vec3 q = C*(1.0 + 0.18*C)/(1.0 + 0.72*C)*1.16; o = vec4(pow(q, vec3(0.4545)), 1.0);
+}
 void main(){
+  if (uMat > 1.5) { thunFrag(); return; }
   if (uMat > 0.5) { iceFrag(); return; }
   vec3 em = vec3(0.0);
   if (vE.y > 0.001) { float n = 0.65*vn(vR*9.0) + 0.35*vn(vR*23.0), k = vE.y*1.15 - 0.08; if (n < k) discard; em += vec3(2.6, 0.9, 0.12)*(1.0 - smoothstep(k, k + 0.10, n)); }
@@ -25118,6 +25139,629 @@ if (typeof ROOM === 'object' && ROOM.quiet) { const o = ROOM.quiet; ROOM.quiet =
   for (let i = 0; i < list.length; i++) { const p = list[i]; if (p.k <= 0.01) continue; const base = V(p.x, p.y0 ?? FLOOR, p.z), H = p.h * p.k, lean = norm(V(p.lean?.x || 0, -1, p.lean?.z || 0));
     if (i % 3 === 0) cluster(base, H, Math.max(p.r * 1.6, H * 0.3), i * 2.4, lean, { glow: 1.1 }); else needle(add(base, mul(lean, H * 0.44)), lean, H * 1.12, { roll: i, glow: 1.1, sc: [1.6, 1, 1.6] }); }
 }; }
+
+// ================= ธาตุสายฟ้า: ท่าทั้งหมดด้วยของจริง (PFX) · จังหวะ: เกร็ง → เงียบ → ฟาดฉับ → ไฟคลานหลังชน =================
+const TK1 = () => !!(PFX && PFX.ready('thunder'));
+const THY = EK.thunder, TKE = [], TUP = V(0, -1, 0);
+const TK_RIM = [20, 2, 62], TK_VI = [126, 46, 255], TK_LV = [182, 128, 255], TK_W = [244, 234, 255], TK_GD = [255, 204, 104], TK_DK = [14, 6, 40], TK_SM = [96, 80, 134];
+const tput = (part, p, ax, s, o) => PFX.put('thunder', part, p, ax, s, o);
+const tkW = (ax, v) => add(add(mul(ax[0], v[0]), mul(ax[1], v[1])), mul(ax[2], v[2]));
+const tkRnd = (sd, k = 1) => V((hash(sd) - 0.5) * 2 * k, (hash(sd + 7.3) - 0.5) * 2 * k, (hash(sd + 13.1) - 0.5) * 2 * k);
+
+// ---------- สายฟ้า: ขอบม่วงดำ → ตัวม่วง → แกนขาวร้อน · ตีใหม่ทุก 3 เฟรม (ตามเวลา) · แตกกิ่ง · หนาบางไม่เท่ากัน ----------
+function tkPath(a, b, jag, dep, sd) {
+  let P = [a, b]; const d = sub(b, a), L = len(d); if (L < 1e-5) return P; const [u, v] = R3.frame(mul(d, 1 / L)); let off = L * jag;
+  for (let k = 0; k < dep; k++) { const Q = [P[0]]; for (let i = 1; i < P.length; i++) { const h = sd + k * 31.7 + i * 5.3; Q.push(add(lerp3(P[i - 1], P[i], 0.38 + 0.24 * hash(h + 2)), add(mul(u, (hash(h) - 0.5) * 2 * off), mul(v, (hash(h + 1) - 0.5) * 2 * off))), P[i]); } P = Q; off *= 0.52; }
+  return P;
+}
+function tkStroke(P, w, al, sd, taper, king) {
+  const n = P.length - 1, W_ = Array.from({ length: n }, (_, i) => w * (1 - taper * i / n) * (0.66 + 0.68 * hash(sd + i * 3.1)));
+  const pass = (k, col, a, mode) => { for (let i = 0; i < n; i++) { const h = mul(sub(P[i + 1], P[i]), 0.34); R3.streak(sub(P[i], h), add(P[i + 1], h), W_[i] * k, 6, col, a, mode); } };
+  if (LO) { pass(2.3, TK_RIM, al * 0.82, 'alpha'); if (!king) { pass(1.0, TK_LV, al, 'alpha'); return; } pass(1.4, TK_VI, al, 'alpha'); pass(0.55, TK_W, al, 'add'); return; }      // ลำใหญ่ (ฟ้าผ่า/หอก): มือถือก็มีแกนขาว
+  pass(2.5, TK_RIM, al * 0.82, 'alpha'); pass(1.3, TK_VI, al, 'alpha'); pass(0.52, TK_W, al, 'add');
+}
+// w = ครึ่งความกว้างของเส้นหลัก · o: jag, dep, forks, taper, rate
+// ระดับมือถือ/ต่ำ: งบสไปรต์ของสายฟ้าต่อเฟรม (เส้นเล็กหยาบลงก่อน แล้วข้าม · เส้นใหญ่ได้วาดเสมอ)
+let TK_BT = -1, TK_BN = 0;
+const tkUsed = () => { if (TK_BT !== S.time) { TK_BT = S.time; TK_BN = 0; } return TK_BN; };
+function tkBolt(a, b, w, al, sd, o = {}) {
+  if (al <= 0.03 || !(w > 0.0004)) return null;
+  let dep = o.dep ?? (LO ? 2 : 3), forks = o.forks ?? 2;
+  if (LO) { const u = tkUsed(), main = o.main || w >= 0.06; dep = Math.min(dep, u > 32 && !main ? 1 : 2); forks = u > 32 ? 0 : Math.min(1, forks); if (!o.king && (u > 40 && !main || u > 56)) return null; TK_BN += 2 * (1 << dep) + (forks ? 4 : 0); }
+  w *= 1.45; const fl = Math.floor(S.time * (o.rate || 20)), s0 = sd * 17.31 + fl * 5.77, P = tkPath(a, b, o.jag ?? 0.12, dep, s0), n = P.length - 1;
+  tkStroke(P, w, al, s0, o.taper ?? 0.35, o.king);
+  const nf = Math.min(forks, LO ? 1 : 4), L = len(sub(b, a));
+  for (let f = 0; f < nf && n > 2; f++) { const i = 1 + (hash(s0 + f * 9.7) * (n - 2) | 0), d = norm(add(norm(sub(P[i + 1], P[i])), tkRnd(s0 + f * 3, 1.3))), e = add(P[i], mul(d, L * (o.flen || 1) * (0.12 + 0.2 * hash(s0 + f * 2.2))));
+    tkStroke(tkPath(P[i], e, 0.2, LO ? 1 : 2, s0 + f * 41), w * 0.5, al * 0.9, s0 + f, 0.75); }
+  return P;
+}
+function tkFlash(p, r, al, rot = 0) { if (al > 0.02) { R3.spr(p, r * 1.15, 0, TK_VI, al * 0.75, 0, 'alpha'); R3.spr(p, r, 4, TK_W, al, rot); R3.spr(p, r * 0.55, 1, TK_W, al); } }
+function tkHalo(p, r, al) { if (al > 0.02) { R3.spr(p, r, 0, TK_DK, al * 0.55, 0, 'alpha'); R3.spr(p, r * 0.78, 0, TK_VI, al * 0.6); } }
+function tkSmoke(p, r, al, i = 0) { if (al > 0.02) R3.spr(p, r, 16 + (i & 3), TK_SM, al, i * 1.9 + S.time * (i & 1 ? 0.5 : -0.4), 'alpha'); }
+// ประกายกระเด้งพื้น
+function tkSparks(o, gy, age, n, spd, life, size, sd, up = 1) {
+  if (age < 0 || age >= life) return; n = fxN(n); if (LO) { n = Math.min(n, Math.max(0, 56 - tkUsed()) >> 2); TK_BN += n; }
+  for (let i = 0; i < n; i++) { const a = hash(sd + i * 1.7) * TAU, h = hash(sd + i * 3.9), sp = spd * (0.35 + 0.65 * hash(sd + i * 7.3)), v = V(Math.cos(a) * sp * (1 - 0.6 * h), -spd * up * (0.25 + 0.95 * h), Math.sin(a) * sp * (1 - 0.6 * h)), l = life * (0.55 + 0.45 * hash(sd + i * 2.2)), q = age / l; if (q >= 1) continue;
+    const p = pfxBounce(o, v, age, gy)[0], p0 = pfxBounce(o, v, Math.max(0, age - 0.045), gy)[0];
+    R3.streak(add(p0, V(0, size * 0.4, 0)), p, size * (1.1 - 0.6 * q), 2, q < 0.25 ? TK_W : i % 4 ? TK_LV : TK_GD, 1 - q * q, q < 0.4 ? 'add' : 'alpha'); }
+}
+// กระแสไฟคลานบนพื้น: เส้นสั้นกระโดดเป็นจังหวะรอบจุด G
+function tkCrawl(G, R, al, sd, n = 5) {
+  if (al <= 0.03) return; const fl = Math.floor(S.time * 14);
+  for (let i = 0, m = LO ? Math.ceil(n * 0.4) : n; i < m; i++) { const h = sd + i * 7.1 + fl * 1.3, a = hash(h) * TAU, r = R * (0.25 + 0.75 * hash(h + 1)), b = a + (hash(h + 2) - 0.5) * 1.8, r2 = r * (0.5 + 0.8 * hash(h + 3)), y = G.y - 0.14;
+    tkBolt(V(G.x + Math.cos(a) * r, y, G.z + Math.sin(a) * r), V(G.x + Math.cos(b) * r2, y - R * 0.09 * hash(h + 4), G.z + Math.sin(b) * r2), R * 0.055, al, h, { jag: 0.2, dep: 2, forks: 0 }); }
+}
+// รอยไหม้ + ร่องฟัลกูไรต์แตกกิ่ง (อยู่นิ่ง ค่อยๆ มอดจากม่วงเป็นดำ)
+function tkScorch(G, R, age, sd, life = 1.9) {
+  const al = 1 - seg3(age, life * 0.65, life); if (al <= 0.02 || age < 0) return; const g = outB(Math.min(1, age / 0.1)), hot = 1 - seg3(age, 0.1, 1.1);
+  R3.decal(V(G.x, G.y - 0.11, G.z), R * 1.15 * g, 0, [8, 2, 18], 0.93 * al, 0, 'alpha'); if (hot > 0.02) R3.decal(V(G.x, G.y - 0.14, G.z), R * 1.3 * g, 0, TK_VI, 0.7 * hot);
+  for (let j = 0, n = LO ? (tkUsed() > 60 ? 0 : 3) : 7; j < n; j++) { const a = j / n * TAU + sd, L = R * (1.3 + 1.0 * hash(sd + j)) * g; let p = V(G.x, G.y - 0.16, G.z); if (LO) TK_BN += 3;
+    for (let k = 1, m = LO ? 2 : 4; k <= m; k++) { const f = k / m, an = a + (hash(sd + j * 9 + k) - 0.5) * 0.7, q = V(G.x + Math.cos(an) * L * f, G.y - 0.16, G.z + Math.sin(an) * L * f), w = R * 0.11 * (1 - f * 0.7);
+      R3.streak(p, q, w, 2, [10, 2, 26], al * 0.9, 'alpha'); if (hot > 0.02) R3.streak(p, q, w * 0.45, 2, TK_LV, hot); p = q; } }
+}
+// S: ปืน 0.35 · บอล/กงจักร 1 · หอก/ยักษ์/ระเบิดมือ 1.7 · G = พื้นใต้เป้า
+function tkHeavy(G, age, Z, sd, e) {
+  if (age < 0 || age > 3.2) return; const big = Z >= 0.6, H = 1.6, chest = up3(G, 1.0), k = Math.sqrt(Z);
+  if (age < 0.067) { R3.streak(up3(G, -0.05), up3(G, H * (big ? 1.12 : 1)), (big ? 0.5 : 0.3) * k, 6, TK_DK, 0.96, 'alpha'); R3.spr(chest, 1.25 * Z + 0.3, 0, TK_DK, 0.82, 0, 'alpha'); }
+  const h = age - 0.02, on = h >= 0 && (h < 0.07 || h > 0.11 && h < 0.18), al = h < 0 ? 0 : on ? 1 : 0.75 * (1 - seg3(h, 0.18, 0.36));
+  if (al > 0.03) {
+    if (big) { const top = add(G, V((hash(sd) - 0.5) * 1.8, -7.5, (hash(sd + 3) - 0.5) * 1.2)), w = 0.27 * k * (on ? 1 : 0.45); tkBolt(top, chest, w, al, sd + (h > 0.1 ? 5 : 1), { jag: 0.075, dep: 4, forks: 3, taper: 0, main: true }); if (on) { R3.streak(top, chest, w * 4, 6, TK_VI, 0.55); R3.streak(top, chest, w * 0.55, 6, TK_W, 1); tkBolt(chest, up3(G, 0.03), w * 0.6, al, sd + 9, { jag: 0.14, forks: 1, main: true }); } }
+    else tkBolt(add(chest, V((hash(sd) - 0.5) * 0.7, -1.6, -0.3)), chest, 0.06, al, sd + 1, { jag: 0.12, forks: 1, main: true });
+    if (on) tkFlash(chest, (big ? 0.75 : 0.35) * Z, 0.85, sd);
+  }
+  // แขนงคลานบนตัวเป้าและลงพื้น ~0.55 วิ (ย้ายที่ทุก 2 เฟรม)
+  if (age > 0.05 && age < 0.62) { const a = 1 - seg3(age, 0.42, 0.62), fl = Math.floor(S.time * 15), n = !big ? (LO ? 2 : 3) : LO ? 3 : Z > 1.3 ? 7 : 5;
+    for (let i = 0; i < n; i++) { const q = sd + i * 9.1 + fl * 2.3, an = i / n * TAU + hash(q) * 1.4, y = 0.25 + 1.25 * hash(q + 1), body = up3(add(G, V(Math.cos(an) * 0.2, 0, Math.sin(an) * 0.2 - 0.1)), y), r = (0.7 + 1.1 * hash(q + 2)) * k, g = V(G.x + Math.cos(an + 0.5) * r, G.y - 0.05, G.z + Math.sin(an + 0.5) * r);
+      const mid_ = add(lerp3(body, g, 0.5), V(Math.cos(an) * 0.3 * k, -0.1, Math.sin(an) * 0.3 * k)); tkBolt(body, mid_, (big ? 0.065 : 0.035) * k, a, q, { jag: 0.28, dep: 2, forks: 0 }); tkBolt(mid_, g, (big ? 0.055 : 0.03) * k, a, q + 4, { jag: 0.25, dep: 2, forks: LO ? 0 : 1 }); } }
+  tkScorch(G, (big ? 0.85 : 0.4) * k, age, sd + 1, big ? 3.0 : 1.3);
+  if (big) tkCrawl(G, 1.7 * k, seg3(age, 0.08, 0.16) * (1 - seg3(age, 0.9, 1.5)), sd + 6, 6);
+  tkSparks(chest, G.y - 0.02, age - 0.03, big ? (LO ? 6 : Math.round(16 * Z)) : LO ? 2 : 6, 4.2 * k, 1.1, 0.045 * k, sd + 8, 1.3);
+  for (let i = 0, n = !big ? 1 : LO ? 2 : 4; i < n; i++) { const q = seg3(age, 0.18 + i * 0.12, 1.9 + i * 0.12); if (q <= 0 || q >= 1) continue; tkSmoke(add(G, V((hash(sd + i) - 0.5) * 0.7 * k, -(0.5 + 1.8 * q) * (big ? 1 : 0.6), -0.15)), (0.22 + 0.6 * q) * k, 0.6 * Math.sin(Math.PI * q), i); }
+  R3.light(chest, [170, 110, 255], 1.0 * Z * (1 - seg3(age, 0.02, 0.45)), 3 * k);
+  // รอยไหม้ค้างบนสนามของเกม (ครั้งเดียว) ตรงที่ยืนของเป้า
+  if (e && !e.mark && big && AR.on && fightOn()) { e.mark = true; const w = foeWorld(); FIELD.add(w.x, w.z, clamp(1.1 * Z, 1.0, 1.9), THY); }
+}
+// การกระแทกกลาง: วาบ → สายฟ้าแตกรอบ → วงกระแทก → รอยไหม้ → ไฟคลาน ประกายเด้ง ควัน
+function tkImpact(p, G, age, R, sd, o = {}) {
+  if (age < 0) return; const near = o.near !== false, k = o.k || 1;
+  if (o.S) tkHeavy(G, age, o.S, sd, o.e);
+  const fill = o.fill !== false;      // false = มีระเบิดกลาง (NOVAX) อยู่แล้ว: ใส่เฉพาะส่วนของสายฟ้า ไม่ซ้อนวาบ วง ควัน
+  if (age < 0.07 && fill && !o.S) tkFlash(p, R * 3.6, 1 - age / 0.08, sd);
+  if (age < 0.4) { const a = 1 - seg3(age, 0.16, 0.4); for (let i = 0, n = LO ? 3 : (o.n || 6); i < n; i++) { const an = i / n * TAU + sd, r = R * (5 + 4 * hash(sd + i)) * k * (0.5 + 0.5 * outB(age / 0.12)); const e = near && i & 1 ? V(G.x + Math.cos(an) * r, G.y - 0.04, G.z + Math.sin(an) * r) : add(p, V(Math.cos(an) * r * 0.9, Math.sin(an * 1.7 + i) * r * 0.65, Math.sin(an) * r * 0.45)); tkBolt(p, e, R * 0.2 * (i % 3 ? 0.7 : 1), a, sd + i, { forks: i & 1 ? 1 : 0 }); } }
+  if (near) {
+    if (fill) shockRing(G, age, 0.45, R * 8 * k, TK_LV, 1);
+    if (!o.S) tkScorch(G, R * 4.4 * k, age, sd);
+    tkCrawl(G, R * 6 * k, seg3(age, 0.05, 0.12) * (1 - seg3(age, 0.9, 1.6)), sd + 3, 7);
+    for (let i = 0, n = !fill ? 0 : LO ? 2 : 5; i < n; i++) { const q = seg3(age, 0.12 + i * 0.05, 1.5); if (q <= 0 || q >= 1) continue; const an = i * 2.4 + sd; tkSmoke(add(G, V(Math.cos(an) * R * 3 * k, -R * (0.6 + 4.5 * q), Math.sin(an) * R * 2 * k)), R * (1.6 + 2.6 * q) * k, 0.5 * Math.sin(Math.PI * q), i); }
+  }
+  tkSparks(p, G.y - 0.02, age - 0.03, LO ? 8 : 18, R * 26, 1.2, R * 0.13 + 0.006, sd + 5);
+  R3.light(p, [170, 110, 255], 2 * (1 - seg3(age, 0.02, 0.4)) + 0.8 * (1 - seg3(age, 0.4, 1.3)), R * 10);
+}
+// สายฟ้าผ่าจากฟ้า: เส้นนำบาง → เส้นสวนหนา 2 จังหวะ → เรืองค้าง
+function tkSkyBolt(g, age, H1, w, sd) {
+  if (age < -0.08 || age > 0.42) return; const top = add(g, V((hash(sd) - 0.5) * H1 * 0.35, -H1, (hash(sd + 3) - 0.5) * H1 * 0.25));
+  if (age < 0) { tkBolt(top, lerp3(top, g, seg3(age, -0.08, -0.005)), w * 0.22, 0.85, sd, { dep: 3, forks: 1 }); return; }
+  const a = age < 0.09 ? 1 : 1 - seg3(age, 0.09, 0.42), k = age < 0.09 ? 1.5 : 0.75 * (1 - seg3(age, 0.2, 0.42)) + 0.15;
+  tkBolt(top, g, w * k, a, sd + 1, { jag: 0.09, dep: LO ? 3 : 4, forks: 3, taper: 0.1 });
+  if (age < 0.12) { R3.streak(top, g, w * 9, 6, TK_VI, 0.5 * (1 - age / 0.12)); tkFlash(up3(g, w * 2), w * 16, 1 - age / 0.12, sd); }
+}
+
+// ---------- กรงพลาสมา (ลูกบอล): แกนก่อน → วง r1 r2 ล็อกเข้าวงโคจร → กรงนอกปิด ----------
+function tkCage(c, R, o = {}) {      // R = รัศมีกรงนอก
+  const s = R / 0.31, t = o.t ?? S.time, b = o.build ?? 1, sp = 1.2 + 3.2 * b, sd = o.sd || 0, q = { glow: o.glow ?? 1.2, heat: o.heat ?? 1, dis: o.dis || 0, rim: o.rim ?? 0.7 };
+  const pu = 1 + 0.07 * Math.sin(S.time * 23 + sd);
+  tput('plasmacage.core', c, pfxTumble(sd + 1, t * 2.1), s * (0.65 + 0.35 * Math.min(1, b * 3)) * pu * (o.core || 1.15), { ...q, glow: 1.4 + 0.8 * b });
+  const r1 = clamp((b - 0.22) / 0.14, 0, 1), r2 = clamp((b - 0.46) / 0.14, 0, 1), ou = clamp((b - 0.72) / 0.14, 0, 1);
+  if (r1 > 0) tput('plasmacage.r1', c, pfxTumble(sd + 2.7, t * sp * 1.3), s * (2.1 - 1.1 * outB(r1)), { ...q, heat: r1 < 1 ? 2 : q.heat, dis: Math.max(q.dis, 1 - r1 * 2) });
+  if (r2 > 0) tput('plasmacage.r2', c, pfxTumble(sd + 5.1, -t * sp), s * (1.8 - 0.8 * outB(r2)), { ...q, heat: r2 < 1 ? 2 : q.heat, dis: Math.max(q.dis, 1 - r2 * 2) });
+  if (ou > 0 && !o.noCage) tput('plasmacage', c, pfxAx(V(Math.sin(t * 0.7 * sp * 0.4 + sd), 0.15 * Math.sin(t * 1.3), Math.cos(t * 0.7 * sp * 0.4 + sd))), s * (1.55 - 0.55 * outB(ou)) * (o.open || 1), { ...q, heat: ou < 1 ? 2 : q.heat, dis: Math.max(q.dis, 1 - ou * 2) });
+  if (b > 0.8 && b < 0.97 && o.build !== undefined) tkFlash(c, R * 3.2, (1 - Math.abs(b - 0.86) / 0.11) * 0.8, 1);
+}
+// เส้นจากแกนถึงกรง
+function tkCore(c, R, al, sd, n = 3) {
+  if (al <= 0.03) return; const fl = Math.floor(S.time * 18);
+  for (let i = 0, m = LO ? 2 : n; i < m; i++) { const d = norm(tkRnd(sd + i * 3.3 + fl * 1.7)); tkBolt(c, add(c, mul(d, R * (0.9 + 0.35 * hash(fl + i)))), R * 0.05, al, sd + i * 5, { jag: 0.22, dep: 2, forks: 0 }); }
+}
+const tkCLK = new WeakMap();
+function tkHeld(c, R, ch, big) {
+  const t = S.time, r = R * (big ? 1.55 : 3.3) * (0.8 + 0.2 * ch);
+  const st = ch > 0.86 ? 4 : ch > 0.55 ? 3 : ch > 0.3 ? 2 : 1, w = tkCLK.get(c) || { n: 0, t: -9 }; if (t - w.t > 0.25) w.n = 0; if (st > w.n && st > 1 && PL === players[0]) sfx.tick(st / 4); w.n = st; w.t = t; tkCLK.set(c, w);
+  tkHalo(c, r * 2.0, 0.35 + 0.45 * ch);
+  tkCage(c, r, { build: ch, glow: 0.9 + ch * 0.7, sd: 2 });
+  tkCore(c, r * 0.92, 0.4 + 0.6 * ch, 4, big ? 5 : 3);
+  if (ch > 0.35) for (let i = 0, n = big ? (LO ? 2 : 4) : 1; i < n; i++) { const fl = Math.floor(t * 9) + i * 4; if (hash(fl) < (big ? 0.85 : 0.55)) { const d = norm(tkRnd(fl * 3.7)); tkBolt(add(c, mul(d, r)), add(c, mul(norm(add(d, tkRnd(fl, 0.8))), r * (2.1 + 0.6 * ch))), r * 0.035, ch, fl, { dep: 2, forks: 1 }); } }
+  for (let i = 0, n = fxN(LO ? 3 : 7); i < n; i++) { const q = (hash(i * 2.3) + t * 1.4) % 1, a = i * 2.4 + t, w_ = V(Math.cos(a), hash(i * 5.1) * 1.6 - 0.8, Math.sin(a)), d0 = r * (1.2 + 2 * (1 - q)); R3.streak(add(c, mul(w_, d0 + r * 0.4 * (1 - q))), add(c, mul(w_, d0)), r * 0.035, 2, i & 1 ? TK_W : TK_LV, q); }
+  R3.light(c, [170, 110, 255], 0.6 + 1.2 * ch, r * 5);
+}
+function tkFlyCore(c, d, R, age, sd, big, at, al = 1) {
+  const t = S.time, r = R * (big ? 0.95 * (0.6 + 0.4 * seg3(age, 0, 0.35)) : 1.25), st = 1 + 0.5 * Math.max(0, 1 - age / 0.08);
+  tkHalo(c, r * 2.2, 0.75 * al);
+  tkCage(add(c, mul(d, r * (st - 1))), r, { glow: 1.6, sd: sd, t: t * 2.2, heat: age < 0.05 ? 2 : 1 });
+  tkCore(c, r * 0.95, al, sd, 3);
+  if (at) {
+    const pts = [0, 0.3, 0.62, 1].map(at);
+    for (let j = 0; j < (LO ? 1 : 2); j++) for (let i = 0; i < (LO ? 1 : 2); i++) { const o = j ? r * 0.75 : r * 0.25, p0 = add(pts[i], tkRnd(Math.floor(t * 20) + i * 3 + j * 11, o)), p1 = add(pts[i + 1 + (LO ? 1 : 0)], tkRnd(Math.floor(t * 20) + i * 7 + j * 5 + 1, o)); tkBolt(p0, p1, r * (j ? 0.07 : 0.15) * (1 - i * 0.35), al * (1 - i * 0.3), sd + i * 3 + j * 29, { jag: 0.2, forks: j ? 0 : 1 }); }
+    pfxRib(Array.from({ length: LO ? 5 : 9 }, (_, i) => at(i / (LO ? 4 : 8))), f => r * 0.6 * (1 - f) + 0.004, TK_DK, f => al * 0.6 * (1 - f));
+    for (let i = 0, n = fxN(LO ? 4 : 9); i < n; i++) { const q = (hash(i * 1.9 + sd) + t * 1.5) % 1, p = add(at(q), add(tkRnd(i * 3 + sd, r), V(0, r * 3 * q * q, 0))); R3.streak(add(p, V(0, -r * 0.3, 0)), p, r * 0.05 * (1 - q), 2, i & 1 ? TK_W : TK_LV, al * (1 - q)); }
+  }
+  if (big) { const ax = pfxDiscAx(V(0.18, -1, 0.12), t * 2.6); tput('stormring', c, ax, r * 1.15 / 0.35, { glow: 1.2 }); tkSpikes(c, ax, r * 1.15 / 0.35, 0.02, { glow: 1.4 });
+    tput('plasmacage.r1', c, pfxTumble(sd + 3, t * 3.1), r * 1.3 / 0.16, { glow: 1.2 }); tput('plasmacage.r2', c, pfxTumble(sd + 8, -t * 2.6), r * 1.4 / 0.19, { glow: 1.2 });
+    // เศษเมฆพายุดำหมุนรอบ
+    for (let i = 0, n = LO ? 5 : 11; i < n; i++) { const a = i / n * TAU + t * 2.2, q = add(c, V(Math.cos(a) * r * 1.55, Math.sin(a * 2 + t) * r * 0.5, Math.sin(a) * r * 1.55)); R3.spr(q, r * (0.6 + 0.3 * hash(i)), 16 + (i & 3), TK_DK, 0.8 * al, a * 1.5, 'alpha'); if (hash(Math.floor(t * 12) + i * 3) > 0.6) tkBolt(c, q, r * 0.05, al, i + 40, { forks: 1 }); } }
+  R3.light(c, [170, 110, 255], 2.6 * al, r * 5);
+}
+
+// ---------- กงจักรพายุ: ชิ้นหนาม p1-p6 ----------
+const tkPiv = () => Array.from({ length: 6 }, (_, i) => PFX.pivot('thunder', 'stormring.p' + (i + 1)));
+function tkSpikes(c, ax, s, out, o) { const P = tkPiv(); if (!P[0]) return; for (let i = 0; i < 6; i++) { const p = P[i], l = Math.hypot(p[0], p[1], p[2]) || 1; tput('stormring.p' + (i + 1), c, ax, s, { ...o, off: [p[0] / l * out, p[1] / l * out, p[2] / l * out] }); } }
+// หนามเดี่ยว: จุดกลางอยู่ p ปลายชี้ w
+function tkSpikeAt(i, p, w, s, o) {
+  const P = tkPiv(), pv = P[i]; if (!pv) return; const l = Math.hypot(pv[0], pv[1], pv[2]) || 1, cs = pv[0] / l, sn = pv[1] / l, [, v] = R3.frame(norm(w)), W_ = norm(w), Z = v, Y_ = cross(Z, W_);
+  const X = sub(mul(W_, cs), mul(Y_, sn)), Y = add(mul(W_, sn), mul(Y_, cs));
+  tput('stormring.p' + (i + 1), p, [X, Y, Z], s, { ...o, off: [-pv[0] - pv[0] / l * 0.08, -pv[1] - pv[1] / l * 0.08, -pv[2]] });
+}
+const tkFace = n => { const q = norm(n); return q.z > 0 ? mul(q, -1) : q; };
+function tkHaloHeld(c, n, R, spin, ch) {
+  const t = S.time, nn = tkFace(n), r = R * 2.0, s = r / 0.4, show = seg3(ch, 0.02, 0.35), ax = pfxDiscAx(nn, spin * 0.35 + t * (2 + 6 * ch));
+  tkHalo(c, r * 1.7, 0.2 + 0.35 * ch);
+  tput('stormring', c, ax, s * (0.7 + 0.3 * outB(show)), { dis: 1 - show, glow: 0.9 + ch, heat: 1 + (1 - show) });
+  const P = tkPiv(); if (!P[0]) return;
+  for (let i = 0; i < 6; i++) { const q = clamp(ch * 8 - 1 - i, 0, 1); if (q <= 0) continue; const p = P[i], l = Math.hypot(...p) || 1, d = [p[0] / l, p[1] / l, p[2] / l], off = (1 - outB(q)) * 0.45 - 0.07 * (1 - seg3(ch, 0.85, 1));
+    tput('stormring.p' + (i + 1), c, ax, s, { off: [d[0] * off, d[1] * off, d[2] * off], glow: 1.3, heat: q < 1 ? 2 : 1 });
+    if (q < 1) tkFlash(add(c, mul(tkW(ax, d), r * 0.85)), r * 0.6, 1 - q, i); }
+  if (ch > 0.3) for (let i = 0, m = LO ? 1 : 3; i < m; i++) { const a = Math.floor(t * 12) * 2.4 + i * 2.1, w = k => add(c, mul(add(mul(ax[0], Math.cos(k)), mul(ax[1], Math.sin(k))), r * 1.05)); tkBolt(w(a), w(a + 1.1), r * 0.045, ch, i + 3, { jag: 0.2, dep: 2, forks: 0 }); }
+  R3.light(c, [170, 110, 255], 0.4 + ch, r * 4);
+}
+
+// ---------- ของที่เหลือหลังชน (อยู่กับที่ในโลก) ----------
+function tkSpawn(kind, o) { if (TKE.length > 27) TKE.shift(); const e = { kind, t0: S.time, sd: Math.random() * 40, ar: AR.on, ...o }; TKE.push(e); return e; }
+const tkGy = (F, p) => F ? ultGround(F, p.x, p.z) : FLOOR;
+const TKL = { orb: 3.1, disc: 3.1, gun: 1.3, strike: 1.3, nova: 3.1, shbreak: 1.2, beam: 1.6, muzzle: 0.3 };
+const tkNear = (p, gy, R) => gy - p.y < Math.max(2.4, R * 14);
+function tkFoeAt(F, h = 1.05) { const f = foeWorld(), q = toFrame(F, f.x, f.z), gy = F.gy - gnd(f) - (f.j || 0); return V(q.x, gy - h, q.z); }
+const TKD = {
+  // ลูกกรง: ค้างวาบ → กรงอ้าแตก แกนคายสายฟ้า → รอยไหม้ ไฟคลาน
+  orb(e, age, gy) {
+    if (!e.snd) { e.snd = true; sfx.thunder(e.big ? 1.1 : 0.55); sfx.zap(); }
+    const { p, R, sd, big } = e, G = V(p.x, gy, p.z), near = tkNear(p, gy, R), hold = 0.07, a = age - hold, r = R * (big ? 1.5 : 2.6);
+    if (a < 0) { tkHalo(p, r * 3, 1); tkCage(p, r * 1.12, { heat: 1.15, glow: 1.4, sd, t: e.t0 * 2.2 }); tkFlash(p, r * 2, 0.7, sd); }
+    else {
+      if (a < 0.4) { const k = a / 0.4; tput('plasmacage', p, pfxTumble(sd, a * 6), r / 0.31 * (1 + 0.7 * outB(Math.min(1, a / 0.16))), { heat: 1, dis: seg3(k, 0, 0.7), glow: 1.2, rim: 0.4 }); }
+      for (let i = 0; i < 2; i++) { const w = norm(V(Math.cos(sd + i * 3), -0.7, Math.sin(sd + i * 3))), [pos, b] = pfxBounce(p, mul(w, R * (big ? 9 : 20)), a, gy - r * 0.4, 9, 0.35); tput('plasmacage.r' + (i + 1), pos, pfxTumble(i + sd, Math.min(a, 0.9) * 11), r / 0.31 * 1.25, { dis: seg3(a, 0.6, 1.2), heat: Math.max(0.4, 1.8 - a * 2) }); }
+      if (a < 0.14) tput('plasmacage.core', p, pfxTumble(sd, age * 4), r / 0.31 * (1.6 + a * 14), { heat: 2, glow: 2.4, dis: seg3(a, 0.02, 0.14) });
+    }
+        tkImpact(p, G, a < 0 ? age * 0.4 : a, R * (big ? 0.8 : 1), sd, { near, n: big ? 9 : 6, k: big ? 1.4 : 1, fill: !(big && e.ar), S: e.foe || big && near ? (big ? 1.7 : 1) : 0, e });
+  },
+  // กงจักร: บดคา → หนามหกอันพุ่งออกปักพื้น + วงแหวนสลาย
+  disc(e, age, gy) {
+    if (!e.snd) { e.snd = true; sfx.zap(); sfx.crack(); }
+    const { p, d, R, sd } = e, n = tkFace(mul(d, -1)), r = R * 2.0, s = r / 0.4, grind = 0.14, a = age - grind, G = V(p.x, gy, p.z), near = tkNear(p, gy, R);
+    if (a < 0) { const ax = pfxDiscAx(n, age * 46); tkHalo(p, r * 2, 0.9); tput('stormring', p, ax, s * 1.05, { heat: 1, glow: 1.2 }); tkSpikes(p, ax, s, 0.02, { heat: 1, glow: 1.2 }); tkFlash(add(p, mul(d, R)), r * 0.9, 0.7, age * 25);
+      for (let i = 0, m = LO ? 2 : 5; i < m; i++) { const an = i * 2.4 + Math.floor(age * 40), w = add(mul(ax[0], Math.cos(an)), mul(ax[1], Math.sin(an))); tkBolt(p, add(p, mul(w, r * (1.5 + hash(an)))), R * 0.2, 1, i + sd, { dep: 2, forks: 1 }); } }
+    else {
+      if (a < 0.7) tput('stormring', add(p, V(0, a * a * 1.2, 0)), pfxDiscAx(add(n, V(a * 0.8, -a, 0)), 6.4 + a * 9), s, { heat: 1, dis: seg3(a, 0, 0.45), glow: 1.2 });
+      const [u, v] = R3.frame(n);
+      for (let i = 0; i < 6; i++) {
+        const an = sd + i * TAU / 6, w = add(mul(u, Math.cos(an)), mul(v, Math.sin(an))), q = hash(sd + i), T = 0.2 + 0.1 * q, k = Math.min(1, a / T), end = V(p.x + Math.cos(an) * R * (8 + 5 * q), gy - R * 0.5, p.z + Math.sin(an) * R * (4 + 3 * q) - R * 2 * Math.cos(an)), m_ = add(add(p, mul(w, R * 9)), V(0, -R * 3, 0));
+        const at = f => bezQ(p, m_, end, f), pos = at(k), dir = k < 1 ? norm(sub(at(Math.min(1, k + 0.05)), at(Math.max(0, k - 0.05)))) : norm(add(norm(sub(end, m_)), V(0, 0.5, 0)));
+        tkSpikeAt(i, pos, dir, s * 1.25, { heat: a < 0.1 ? 2 : 1, glow: 1.5, dis: seg3(a, 1.1 + q * 0.3, 1.7 + q * 0.2) });
+        if (k < 1) tkBolt(pos, at(Math.max(0, k - 0.3)), R * 0.14, 1, i + sd, { dep: 2, forks: 0 });
+        else if (a < 1.1) { if (a - T < 0.1) tkFlash(end, R * 4, 1 - (a - T) / 0.1, i); if (hash(Math.floor(S.time * 11) + i * 5) > 0.55) tkBolt(end, p.y < gy - R ? V(G.x, gy - 0.04, G.z) : p, R * 0.1, 1 - seg3(a, 0.6, 1.1), i + 9, { jag: 0.18, forks: 0 }); }
+      }
+    }
+    if (e.foe) tkHeavy(G, age, 1, sd, e);
+    tkImpact(p, G, a < 0 ? age * 0.3 : a, R * 0.85, sd, { near, n: 4 });
+  },
+  // กระสุนประกายปักเป้า: สายฟ้าแตกสั้น แล้วสลาย
+  gun(e, age, gy) {
+    const { p, d, sd } = e, s = 2.4; if (e.foe) tkHeavy(V(p.x, gy, p.z + 0.18), age, 0.35, sd, e);
+    tput('spark', sub(p, mul(d, 0.06)), pfxAx(d, TUP, 1.57 + Math.floor(age * 0) + sd), s * (age < 0.05 ? 1.35 : 1), { heat: age < 0.08 ? 2 : 1, glow: 1.6, dis: seg3(age, 0.55, 0.95) });
+    if (age < 0.09) tkFlash(p, 1.0, 1 - age / 0.09, sd);
+    if (age < 0.24) for (let i = 0, n = LO ? 2 : 4; i < n; i++) { const an = i / n * TAU + sd; tkBolt(p, add(p, V(Math.cos(an) * 0.75, Math.sin(an) * 0.75, -0.1)), 0.03, 1 - age / 0.24, sd + i, { dep: LO ? 1 : 2, forks: 0 }); }
+    else if (!LO && age < 0.9 && hash(Math.floor(S.time * 12) + sd) > 0.5) tkBolt(add(p, tkRnd(Math.floor(S.time * 12), 0.22)), add(p, tkRnd(Math.floor(S.time * 12) + 3, 0.22)), 0.012, 1 - age / 0.9, sd, { dep: 2, forks: 0 });
+    tkSparks(p, gy, age, LO ? 2 : 7, 2.6, 0.7, 0.018, sd);
+    R3.light(p, [170, 110, 255], 2 * (1 - seg3(age, 0, 0.3)), 1.2);
+  },
+  // ฟ้าผ่าจุดต่อจุด (ชูมือเดียว / ไฟกระโดดเป้า): เส้นนำ → เส้นสวนหนา → เรืองค้าง · ลงพื้น = รอยไหม้
+  strike(e, age) {
+    const { a, b, w, sd } = e, L = len(sub(b, a)); if (L < 0.01) return;
+    const sky = b.y - a.y > 1.2 && w >= 1.2 && Math.hypot(b.x - a.x, b.z - a.z) < (b.y - a.y) * 0.6, top = sky && b.y - a.y < 6 ? add(b, mul(sub(a, b), 6.5 / (b.y - a.y))) : a;
+    const lead = 0.033, h = age - lead, wd = sky ? 0.31 * Math.min(1.15, 0.65 + w * 0.22) : Math.min(L * 0.05, 0.02 * (0.7 + w));
+    if (h < 0) { tkBolt(top, lerp3(top, b, 0.35 + 0.6 * age / lead), wd * 0.25, 0.95, sd, { forks: 2, king: sky }); return; }
+    // ตีซ้ำ 3 ครั้ง: ทางเดิมเปลี่ยนรูป สว่างวาบ คั่นด้วยเส้นเรืองบาง
+    const n = h < 0.065 ? 0 : h > 0.1 && h < 0.16 ? 1 : h > 0.2 && h < 0.26 ? 2 : -1, on = n >= 0, al = on ? 1 : 0.9 * (1 - seg3(h, 0.26, 0.5));
+    if (al > 0.03) {
+      const P = tkBolt(top, b, wd * (on ? 1 - n * 0.12 : 0.65), al, sd + 2 + Math.max(0, n) * 3, { forks: on ? 2 : 1, flen: sky ? 0.4 : 1, jag: sky ? 0.11 : 0.13, dep: LO ? 2 : 4, taper: sky ? 0 : 0.25, rate: 9, main: true, king: sky });
+      if (sky && on && P) { R3.streak(top, b, wd * 4, 6, TK_VI, 0.55); for (let i = 1; i < P.length; i++) { const hh = mul(sub(P[i], P[i - 1]), 0.3); R3.streak(sub(P[i - 1], hh), add(P[i], hh), wd * 0.6, 6, TK_W, 1); }
+        for (let i = 0, m = LO ? 1 : 3; i < m; i++) { const j = 1 + Math.floor((0.2 + 0.24 * i) * (P.length - 2)), s0 = P[j], an = i * 2.4 + sd, l = 0.55 + 0.65 * hash(sd + i), e2 = add(s0, V(Math.cos(an) * l, l * (0.35 + 0.5 * hash(i + sd)), Math.sin(an) * l * 0.5)); tkBolt(s0, e2, wd * 0.28, al, sd + i * 13 + n, { jag: 0.26, forks: 1, taper: 0.7, rate: 9 }); } }
+    }
+    if (on && h < 0.27) tkFlash(b, sky ? wd * 4 : wd * 13, 0.95 - n * 0.2, sd + n);
+    tkSparks(b, Math.max(b.y + 0.35, Math.min(FLOOR, b.y + 1.3)), h, sky ? (LO ? 5 : 14) : LO ? 2 : 6, sky ? 3.6 : 1.6, sky ? 0.8 : 0.55, sky ? 0.04 : wd * 0.5, sd);
+    if ((sky || e.floor) && FLOOR - b.y < 1.5) { const G = V(b.x, FLOOR, b.z), k = sky ? 1 : 0.4;
+      tkScorch(G, 0.34 * k, h, sd, 1.25); shockRing(G, h, 0.4, 2.2 * k, TK_LV, 1);
+      if (sky) { tkCrawl(G, 1.1, 1 - seg3(h, 0.4, 0.8), sd + 4, 6); for (let i = 0, m = LO ? 4 : 9; i < m; i++) { const q = seg3(h, 0, 0.85); if (q >= 1) break; const an = i / m * TAU + sd, r = 0.25 + 1.3 * eOC(q); R3.spr(V(G.x + Math.cos(an) * r, G.y - 0.1 - 0.35 * q, G.z + Math.sin(an) * r), 0.22 + 0.4 * q, 16 + (i & 3), [120, 104, 116], 0.8 * (1 - q), i + q, 'alpha'); } } }
+    R3.light(b, [170, 110, 255], 1.1 * al, sky ? 2.5 : 1);
+  },
+  // ระเบิดรวบมือ: กรงแตกใหญ่ + ฟ้าผ่าลงซ้ำ
+  nova(e, age, gy) {
+    const { p, R, sd } = e, G = V(p.x, gy, p.z), a = age - 0.07;
+    if (a < 0) { tkCage(p, R * 2.2, { heat: 2, glow: 2, sd }); if (!e.ar) tkFlash(p, R * 8, 0.9, sd); }
+    else { if (a < 0.5) tput('plasmacage', p, pfxTumble(sd, a * 5), R * 2.2 / 0.31 * (1 + 1.2 * outB(Math.min(1, a / 0.2))), { heat: 1, dis: seg3(a, 0, 0.36), glow: 1.2, rim: 0.4 });
+      for (let i = 0; i < 6; i++) { const an = i / 6 * TAU + sd, w = V(Math.cos(an), -0.55 - 0.3 * (i & 1), Math.sin(an)), [pos, b] = pfxBounce(p, mul(w, R * 14), a, gy - R * 0.2, 9, 0.3); tkSpikeAt(i, pos, b >= 1 ? V(w.x, 1.2, w.z) : w, R * 8, { heat: a < 0.1 ? 2 : 1, glow: 1.5, dis: seg3(a, 1.1, 1.7) }); }
+      tkSkyBolt(G, a - 0.04, 9, R * 0.32, sd); tkSkyBolt(V(G.x + R * 3, gy, G.z + R), a - 0.2, 9, R * 0.18, sd + 7); }
+    tkImpact(p, G, a < 0 ? age * 0.4 : a, R * 1.1, sd, { near: tkNear(p, gy, R), n: 9, k: 1.3, fill: !e.ar, S: e.foe ? 1.7 : 0, e });
+  },
+  shbreak(e, age) {
+    const { c, X, Y, N, R } = e, raw = AR.raw, tf = AR.tf; AR.raw = e.raw; AR.tf = e.tf;
+    for (let i = 0; i < 6; i++) { const a = i * TAU / 6, w = add(mul(X, Math.sin(a)), mul(Y, Math.cos(a))), p = add(c, add(mul(w, R * (1.02 + eOC(age * 1.3) * (0.4 + hash(i) * 0.5))), mul(N, R * age * (hash(i * 3) - 0.3) * 2))); tput('vajra', add(p, V(0, age * age * 3 * R, 0)), pfxTumble(i, age * 8 * (0.5 + hash(i))), R * 0.55, { dis: seg3(age, 0.45, 1.05), heat: 2 - age * 2, glow: 1.5 }); }
+    if (age < 0.3) for (let i = 0, n = LO ? 4 : 8; i < n; i++) { const a = i / n * TAU, rr = R * (1.05 + eOC(age * 3) * 0.5), at = k => add(c, mul(add(mul(X, Math.sin(k)), mul(Y, Math.cos(k))), rr)); tkBolt(at(a), at(a + 0.45), R * 0.022, 1 - age / 0.3, i, { forks: 0, jag: 0.18, dep: 2 }); }
+    if (age < 0.09) for (let i = 0; i < 6; i++) { const a = i * TAU / 6; tkFlash(add(c, mul(add(mul(X, Math.sin(a)), mul(Y, Math.cos(a))), R)), R * 0.35, 1 - age / 0.09, i); }
+    AR.raw = raw; AR.tf = tf;
+  },
+  // ลำรังสีจบ: สายฟ้าทิ้งรอยคลานตามแนว + ที่ปลาย
+  beam(e, age) {
+    const { A, B, gyA, gyB, R, sd } = e;
+    if (age < 0.18) tkBolt(A, B, R * 0.5, 1 - age / 0.18, sd, { jag: 0.06, dep: LO ? 3 : 4, forks: 3 });
+    for (let i = 0, n = LO ? 3 : 5; i < n; i++) { const f = 0.35 + 0.65 * (i + 0.5) / n, G = V(lerp1(A.x, B.x, f), lerp1(gyA, gyB, f), lerp1(A.z, B.z, f)); tkScorch(G, R * (2.5 + 3 * f), age, sd + i, 1.55); tkCrawl(G, R * (4 + 4 * f), 1 - seg3(age, 0.5, 1.2), sd + i * 3, 3);
+      const q = seg3(age, 0.1 + i * 0.04, 1.4); if (q > 0 && q < 1) tkSmoke(V(G.x, G.y - R * (1 + 7 * q), G.z), R * (2 + 4 * q), 0.45 * Math.sin(Math.PI * q), i); }
+    tkSparks(B, gyB, age, LO ? 8 : 16, R * 22, 1.0, R * 0.12, sd);
+  },
+  muzzle(e, age) { const k = age / 0.3; tkFlash(e.p, e.R * 2.5 * (1 - k), 1 - k, k); },
+};
+function tkDraw() {
+  if (!TKE.length) return; if (!TK1()) { TKE.length = 0; return; }
+  const raw = AR.raw, tf = AR.tf; useE(THY);
+  for (let i = TKE.length - 1; i >= 0; i--) {
+    const e = TKE[i], age = S.time - e.t0; if (age > TKL[e.kind] || age < -0.05 || e.ar !== AR.on) { TKE.splice(i, 1); continue; }
+    frUse(e.fr || null); if (e.F) { AR.raw = true; AR.tf = frameTf(e.F); }
+    const gy = e.F && e.p ? tkGy(e.F, e.p) : FLOOR; if (e.p && e.kind !== 'gun' && e.kind !== 'muzzle' && e.p.y > gy - (e.R || 0.1) * 1.5) e.p.y = gy - (e.R || 0.1) * 1.5;
+    TKD[e.kind](e, age, gy);
+    AR.raw = raw; AR.tf = tf;
+  }
+  frUse(null); use(players[0]);
+}
+{ const o = drawSpecials; drawSpecials = function () { o(); if (PFX) { tkRayCheck(); tkDraw(); } }; }
+
+// ---------- ฟ้าผ่าของเกม (ชูมือเดียว · ไฟกระโดดเป้า): อันติมือเปล่าใช้ของเดิม (ใส่ strikes เองไม่ผ่านตรงนี้) ----------
+{ const o = strike; strike = function (a, b, w) {
+  if (CUR_E !== THY && T().k !== 'thunder' || !TK1()) return o(a, b, w);
+  tkSpawn('strike', { a: xyz(a), b: xyz(b), w, floor: b.y > FLOOR - 0.3 });
+}; }
+
+// ---------- โดนจริง = เกมส่งถึง dumHit / duelHit / เป้าลอย ----------
+let TK_SCN = 0, TK_CUR = null;
+{ const o = dumHit; dumHit = function (g) { TK_SCN++; return o(g); }; }
+{ const o = duelHit; duelHit = function (g) { TK_SCN++; return o(g); }; }
+{ const o = bulletHit; bulletHit = function (b, k, g) { if (b.fl) b.fl.scored = true; return o(b, k, g); }; }
+{ const o = foeHit; foeHit = function (p, gun) { const q = TK_CUR || p || HITP, n = TK_SCN; o(p, gun); if (TK_SCN > n && q && q.fl) q.fl.scored = true; }; }
+
+// ---------- ต่อเข้าท่าพื้นฐาน ----------
+{ const o = flyTick; flyTick = function (p, kind, e, R) { o(p, kind, e, R); if (p.fl && e === THY && (meteors.includes(p) || p.k === 'giant')) p.fl.big = true; }; }
+const tkDir = s => { const P = s.tr; let d = P.length ? sub(s.p, P[Math.max(0, P.length - 4)].p) : V(0, 0, 1); return len(d) > 0.01 ? norm(d) : V(0, 0, 1); };
+function tkHit(s) {
+  const R = s.R * s.nn, d = tkDir(s), p = V(s.p.x, s.p.y, s.p.z), F = s.F;
+  if (s.kind === 'gun') { if (!s.scored) return; const q = fightOn() ? tkFoeAt(F) : p, sd = Math.random() * 40; tkSpawn('gun', { F, foe: fightOn(), p: V(q.x + (hash(sd) - 0.5) * 0.14, q.y + (hash(sd + 1) - 0.5) * 0.6, q.z - 0.18), d: norm(V((hash(sd + 2) - 0.5) * 0.5, (hash(sd + 3) - 0.5) * 0.4, 1)) }); return; }
+  const foe = !!s.scored && fightOn(); if (foe) { const q = tkFoeAt(F); p.x = q.x; p.z = q.z - 0.12; p.y = s.big ? q.y : clamp(p.y, q.y - 0.45, q.y + 0.35); }
+  if (s.kind === 'disc') tkSpawn('disc', { F, p, d, foe, R: foe ? clamp(R * 2.2, 0.2, 0.24) : R * 1.4 });
+  else tkSpawn('orb', { F, p, d, R: s.big ? 0.44 : foe ? clamp(R * 3.5, 0.2, 0.25) : R * 1.4, big: s.big, foe });
+}
+{ const o = flyDraw; flyDraw = function () {
+  if (TK1()) for (const s of FLY) if (s.e === THY && !s.gone && S.time - s.live > 1e-3 && S.time - s.live < 0.2) { s.gone = true; tkHit(s); }
+  o(); }; }
+const tkTrail = (s, c) => q => { const P = s.tr, f = (1 - q) * (P.length - 1), i = Math.max(0, f | 0), j = Math.min(P.length - 1, i + 1); return P.length ? lerp3(P[i].p, j === P.length - 1 ? c : P[j].p, clamp(f - i, 0, 1)) : c; };
+{ const o = flyOrb; flyOrb = function (s, c, d, R) {
+  if (s.e !== THY || !TK1()) return o(s, c, d, R);
+  const at = tkTrail(s, c), L = Math.min(1, (S.time - s.t0) / 0.18);
+  tkFlyCore(c, d, R, S.time - s.t0, s.sd, s.big, q => add(at(q * 0.9), mul(d, -R * (0.4 + q * 5) * L)));
+}; }
+{ const o = flyWake; flyWake = function (s, at, d, R, a, dn) {
+  if (s.e !== THY || !TK1() || !s.tr) return o(s, at, d, R, a, dn);
+  if (s.kind === 'orb') { if (S.time - s.live > 1e-3) tkBolt(at(1), at(0), R * 0.28, a, s.sd, { jag: 0.16, forks: 1 }); return; }
+  if (s.kind === 'gun') { if (!LO) tkBolt(at(0.45), at(0), R * 0.35, a, s.sd + 3, { jag: 0.14, dep: 2, forks: 0 }); return; }
+}; }
+{ const o = flyGun; flyGun = function (s, c, d, R) {
+  if (s.e !== THY || !TK1()) return o(s, c, d, R);
+  // ประกายวิ่งซิกแซก (ภาพเท่านั้น: เส้นทางเฉลี่ยเดิม)
+  const [u, v] = R3.frame(d), k = Math.floor(S.time * 17 + s.sd), zz = i => add(mul(u, ((i & 1) * 2 - 1) * R * 2.2), mul(v, (hash(i * 3.1 + s.sd) - 0.5) * R * 3)), ramp = Math.min(1, (S.time - s.t0) * 8), p = add(c, mul(zz(k), ramp));
+  tput('spark', p, pfxAx(add(d, mul(zz(k), 2)), TUP, 1.57), Math.min(2.8, R * 62), { glow: 1.7, rim: 1, heat: 1.2 });
+  if (!LO) tkBolt(add(sub(c, mul(d, R * 26)), mul(zz(k - 2), ramp)), add(sub(c, mul(d, R * 12)), mul(zz(k - 1), ramp)), R * 0.55, 0.9, s.sd, { dep: 1, forks: 0 });
+  tkBolt(add(sub(c, mul(d, R * 12)), mul(zz(k - 1), ramp)), p, R * 0.75, 1, s.sd + 7, { dep: LO ? 1 : 2, forks: 0 });
+  R3.spr(p, R * 3.4, 0, TK_VI, 0.45); R3.light(c, [170, 110, 255], 1.2, 1);
+}; }
+{ const o = flyMuzzle; flyMuzzle = function (p, d, e, R, m) {
+  if (e !== THY || !TK1()) return o(p, d, e, R, m);
+  const a = 1 - m, big = R > 0.25, [u, v] = R3.frame(d); tkHalo(p, R * (1.4 + 1.5 * m), 0.6 * a); tkFlash(p, R * (big ? 1.8 : 2.6) * (0.5 + 0.5 * a), a * a, m * 2);
+  if (a > 0.05 && !(LO && R < 0.05)) for (let i = 0, n = big ? (LO ? 4 : 6) : LO ? 3 : 5; i < n; i++) { const an = i / n * TAU + 0.4, w = add(mul(u, Math.cos(an)), mul(v, Math.sin(an))), q = norm(add(w, mul(d, 0.6))); tkBolt(p, add(p, mul(q, R * (1.2 + 2.2 * eOC(m)))), R * 0.16, a, i + 11, { dep: 2, forks: 0 }); }
+  R3.light(p, [170, 110, 255], 2.4 * a, 1.2);
+}; }
+{ const o = flyDisc; flyDisc = function (s, c, d, R) {
+  if (s.e !== THY || !TK1()) return o(s, c, d, R);
+  const t = S.time, age = t - s.t0, P = s.tr, n = norm(add(V(Math.sin(s.sd) * 0.2 + 0.1 * Math.sin(t * 5 + s.sd), -0.62, 0), mul(d, -0.8))), r = R * 1.35 * (1 + 0.3 * Math.max(0, 1 - age / 0.12)), sc = r / 0.4, ax = pfxDiscAx(n, t * 17 + s.sd);
+  tkHalo(c, r * 1.9, 0.7); tput('stormring', c, ax, sc, { glow: 1.6, rim: 0.9, heat: age < 0.06 ? 2 : 1 }); tkSpikes(c, ax, sc, -0.07 + 0.09 * outB(seg3(age, 0, 0.12)), { glow: 1.8, heat: 1.2 });
+  for (let i = 0, m = LO ? 2 : 3; i < m; i++) { const a = i / m * TAU + t * 17 + s.sd, w = k => add(c, mul(add(mul(ax[0], Math.cos(k)), mul(ax[1], Math.sin(k))), r * 1.06)); tkBolt(w(a), w(a + 1.5), r * 0.07, 1, i + s.sd, { jag: 0.2, dep: 2, forks: 0 }); }
+  if (P.length > 1) { const Q = [c]; for (let i = P.length - 1; i >= 0; i--) Q.push(P[i].p); const a = Q[Math.min(Q.length - 1, Q.length >> 1)], b = Q[Q.length - 1]; tkBolt(a, c, r * 0.14, 0.95, s.sd, { jag: 0.14, forks: 1 }); tkBolt(b, a, r * 0.08, 0.7, s.sd + 5, { jag: 0.14, dep: 2, forks: 0 }); }
+  R3.light(c, [170, 110, 255], 2.2, 1.6);
+}; }
+const tkCharge = c => { for (const h of hands.values()) if (h.disc === c) return h.disc.charge; return null; };
+{ const o = orb3; orb3 = function (c, R, ch = 1, vel = null, e = CUR_E) {
+  if (e !== THY || !TK1()) return o(c, R, ch, vel, e);
+  if (vel) { const d = len(vel) > 0.001 ? norm(vel) : V(0, 0, 1); return tkFlyCore(c, d, R, 1, 3, R > 0.12, q => sub(c, mul(d, R * 10 * q))); }
+  tkHeld(c, R, clamp(ch, 0, 1), c === giant);
+}; }
+{ const o = disc3; disc3 = function (c, n, R, spin, a = 1, e = CUR_E) {
+  if (e !== THY || !TK1()) return o(c, n, R, spin, a, e);
+  tkHaloHeld(c, n, R, spin, tkCharge(c) ?? a);
+}; }
+{ const o = bullet3; bullet3 = function (b) { if (b.e !== THY || !TK1()) return o(b); const d = norm(b.v); tput('spark', b, pfxAx(d, TUP, 1.57), 0.55, { glow: 1.7 }); tkBolt(sub(b, mul(d, 0.22)), b, 0.009, 1, b.x * 9, { dep: LO ? 1 : 2, forks: 0 }); }; }
+{ const o = comp3; comp3 = function () {
+  if (CUR_E !== THY || !TK1() || comp.charge < 0.01) return o();
+  const hs = comp.src === 'body' ? (body.p3 && body.seen ? [body.p3[15], body.p3[16]] : null) : PL.pair; if (hs && comp.charging) for (const h of hs) if (h && len(sub(h, comp)) > 0.03) { tkBolt(h, comp, 0.006 + 0.007 * comp.charge, 0.5 + 0.5 * comp.charge, h.x * 7, { forks: 1 }); R3.spr(h, 0.05, 0, TK_VI, 0.7); }
+  tkHeld(comp, 0.022 + 0.03 * comp.charge, comp.charge, false);
+}; }
+// ระเบิดแบบเดิมของลูกสายฟ้า: แทนด้วยของจริงแล้ว (เสียง/ดาเมจ/ไฟกระโดดเป้าเหมือนเดิม)
+{ const o = blast3; blast3 = function (b) { if (!b.tpfx) o(b); }; }
+const tkOldFx = (n, nb, np) => { rings.length = Math.min(rings.length, n); parts.length = Math.min(parts.length, np); for (let i = nb; i < blasts.length; i++) blasts[i].pfx = blasts[i].tpfx = true; };
+{ const o = ballImpact; ballImpact = function (b, g, screen) {
+  if (b.e !== THY || !TK1()) { TK_CUR = b; o(b, g, screen); TK_CUR = null; return; }
+  const n = rings.length, nb = blasts.length, np = parts.length; TK_CUR = b; o(b, g, screen); TK_CUR = null; if (g && b.fl) b.fl.scored = true; tkOldFx(n, nb, np);
+  if (!AR.on) tkSpawn('orb', { p: xyz(b), d: norm(b.v), R: b.R * 1.2 });
+}; }
+// ระเบิดกลางเนื้อแน่น (NOVAX) ของหน้าเกมมีให้ทุกธาตุอยู่แล้ว: ของสายฟ้าวางทับด้านบนเท่านั้น
+{ const o = arenaImpact; arenaImpact = function (p) {
+  if (players[0].el !== THY || !TK1() || !AR.on) return o(p);
+  const n = rings.length, np = parts.length; o(p); rings.length = n; parts.length = Math.min(parts.length, np);
+  if (fightOn() && !TKE.some(q => q.kind === 'muzzle' && S.time - q.t0 < 0.15)) { const F = frameNow(); tkSpawn('muzzle', { F, p: tkFoeAt(F), R: 0.2 }); }
+}; }
+const tkAimed = o => AR.on && fightOn() && (o.pl == null || o.pl === players[0]) && ((o.fr ? o.fr.lk : WK.lk) || foeInAim());
+{ const o = nova; nova = function (c, p) {
+  const e = c.e ?? CUR_E; if (e !== THY || !TK1()) return o(c, p);
+  const n = rings.length, nb = blasts.length, np = parts.length, meteor = !!c.dur, hit = AR.on && tkAimed(c);
+  if (meteor && hit && c.fl) c.fl.p = tkFoeAt(c.fl.F, 0.9);
+  TK_CUR = c; o(c, p); TK_CUR = null; tkOldFx(n, nb, np);
+  if (meteor) return;      // ลูกยักษ์ระเบิดตอนถึง (tkHit)
+  if (!AR.on) { tkSpawn('nova', { p: xyz(c), R: 0.07 }); return; }
+  const F = frameNow(); let at; if (hit) at = tkFoeAt(F, 0.9); else { frUse(c.fr); const w = flyW(c); frUse(null); at = toF(F, w); }
+  tkSpawn('nova', { F, foe: hit && fightOn(), p: xyz(at), R: 0.17 + 0.08 * clamp(p, 0, 1) });
+}; }
+
+// ---------- ลำรังสีอสนีดำ: สามเส้นหลักม่วงดำแกนขาว ตีใหม่เป็นจังหวะ เลียพื้นทิ้งรอยไหม้ ----------
+const TKRAYS = new Map();
+function tkRay(b, P, R0, fade, reach) {
+  const n = P.length - 1, A = P[0], B = P[n], t = S.time, L = len(sub(B, A)), d = L > 0.01 ? norm(sub(B, A)) : V(0, 0, 1), [u, v] = R3.frame(d), at = f => { const q = clamp(f, 0, 1) * n, j = Math.min(n - 1, q | 0); return lerp3(P[j], P[j + 1], q - j); };
+  const age = b.t ?? 1, grow = outB(Math.min(1, age / 0.09)), sd = b.rsd ?? (b.rsd = Math.random() * 30), R = f => R0 * (1.0 + 0.9 * f) * flyN(at(f)) * grow, ln = Array.from({ length: LO ? 8 : 14 }, (_, i) => at(i / (LO ? 7 : 13)));
+  pfxRib(ln, f => R(f) * 3.3, TK_DK, f => 0.62 * fade * Math.min(1, f * 8 + 0.3)); pfxRib(ln, f => R(f) * 1.5, [78, 22, 190], f => 0.6 * fade);
+  // สามเส้นหลัก
+  for (let j = 0; j < 3; j++) { const ph = t * 7 + j * TAU / 3, fl = Math.floor(t * 20) + j * 17, m = LO ? 2 : 3; let p0 = A;
+    for (let i = 1; i <= m; i++) { const f = i / m, a = ph + f * 5 + hash(fl + i) * 2, r = i === m ? R(1) * 0.3 : R(f) * (j ? 1.7 : 0.7), p1 = add(at(f), add(mul(u, Math.cos(a) * r), mul(v, Math.sin(a) * r))); tkBolt(p0, p1, R(f - 0.5 / m) * (j ? 0.42 : 0.85), fade, sd + j * 9 + i, { jag: 0.13, dep: LO ? 2 : 3, forks: j === 0 ? 1 : 0, taper: 0 }); p0 = p1; } }
+  // ประกายซิกแซกไหลไปตามลำ
+  for (let i = 0, k = LO ? 3 : 7; i < k; i++) { const f = (i / k + t * 1.9) % 1, a = i * 2.4 + t * 5, o = add(mul(u, Math.cos(a)), mul(v, Math.sin(a))); tput('spark', add(at(f), mul(o, R(f) * 2.1)), pfxAx(d, o, 1.57), R(f) * 9 * Math.min(1, f * 5) * (1 - seg3(f, 0.8, 1)), { glow: 1.7, rim: 1, dis: 1 - fade }); }
+  // แลบลงพื้นเป็นจุดไหม้
+  if (AR.on) for (let i = 0; i < (LO ? 1 : 2); i++) { const fl = Math.floor(t * 8) + i * 31, f = 0.35 + 0.6 * hash(fl), p = at(f), g = V(p.x + (hash(fl + 1) - 0.5) * 0.9, FLOOR, p.z + (hash(fl + 2) - 0.5) * 0.9); tkBolt(p, g, R(f) * 0.25, fade, fl, { jag: 0.14, forks: 1 }); tkScorch(g, R(f) * 2.2, 0.15, fl); }
+  // ปาก: วงหนามหมุนที่ฝ่ามือ
+  const nA = flyN(A), m0 = add(A, mul(d, R0 * 1.2)), ax = pfxDiscAx(mul(d, -1), t * 9), rs = R0 * 2.1 * grow * nA / 0.4; tput('stormring', m0, ax, rs, { glow: 1.6, dis: 1 - fade }); tkSpikes(m0, ax, rs, 0.03, { glow: 1.8, dis: 1 - fade });
+  tkFlash(at(0.02), R0 * 3.2 * grow * nA, 0.85 * fade, t * 3);
+  if (reach) { tkHalo(B, R(1) * 6, 0.8 * fade); tkFlash(B, R(1) * 4.5, 0.8 * fade * (0.6 + 0.4 * hash(Math.floor(t * 20))), t * 5); for (let i = 0, k = LO ? 3 : 6; i < k; i++) { const fl = Math.floor(t * 20) + i * 7, q = norm(add(add(mul(u, Math.cos(fl * 2.4)), mul(v, Math.sin(fl * 2.4))), mul(d, -0.4))); tkBolt(B, add(B, mul(q, R(1) * (4 + 3 * hash(fl)))), R(1) * 0.3, fade, fl, { dep: 2, forks: 0 }); } }
+  let tip = B; if (fightOn() && AR.on) { const f = foeWorld(), q = toLocal(f.x, f.z), span = clamp((q.z - A.z) / Math.max(0.1, B.z - A.z), 0.25, 1); tip = at(span); if (Math.abs(tip.x - q.x) < 0.9) tip = V(q.x, tip.y, q.z); }      // ลำโดนเป้า: รอยไหม้ปลายลำอยู่ที่ตัวเป้า
+  TKRAYS.set(b, { live: S.time, age, e: { A: V(A.x, A.y, A.z), B: V(tip.x, tip.y, tip.z), R: (b.rR = Math.max(b.rR || 0, R0 * 1.1)), sd, F: AR.on ? frameNow() : null } });
+  R3.light(at(0.08), [190, 140, 255], 2.4 * fade, 1.2); R3.light(at(0.92), [160, 100, 255], 2.8 * fade, 2.2);
+}
+function tkRayCheck() {
+  for (const [b, r] of TKRAYS) {
+    if (S.time - r.live < 0.08 && S.time >= r.live) continue; TKRAYS.delete(b);
+    if (r.age > 0.15 && S.time - r.live < 0.3 && TK1()) { const e = r.e; tkSpawn('beam', { A: e.A, B: e.B, R: e.R, sd: e.sd, F: e.F, gyA: tkGy(e.F, e.A), gyB: tkGy(e.F, e.B) }); }
+  }
+}
+{ const o = flyRay; flyRay = function (b, P, e, R0, fade, reach, rings) { if (e !== THY || !TK1()) return o(b, P, e, R0, fade, reach, rings); const raw = AR.raw; AR.raw = true; tkRay(b, P, R0 * 1.15, fade, reach); AR.raw = raw; }; }
+{ const o = beam3; beam3 = function (b) {
+  if (b.e !== THY || !TK1()) return o(b);
+  let L = b.len; if (b.d.z < -0.05) L = Math.min(L, Math.max(0, (b.z - 0.32) / -b.d.z)); if (L < 0.01) return;
+  tkRay(b, Array.from({ length: 11 }, (_, i) => add(b, mul(b.d, L * i / 10))), b.cw * 0.75, Math.min(1, (b.dur - b.t) / 0.25), false);
+}; }
+
+// ---------- ท่าพิเศษ ----------
+// หอกราชันพายุ: วัชระขว้าง หมุนรอบแกน ปักเป้า แล้วฟ้าลูกที่สองผ่าลงที่วัชระ
+function tkVajra(p, d, L, o = {}) { tput('vajra', p, pfxAx(d, Math.abs(norm(d).y) > 0.95 ? V(0, 0, 1) : TUP, o.roll || 0), L, o); }
+// รูปหอก: ด้ามวัชระเรียว + ใบหอกใหญ่ที่หัว (กลุ่มหนามซ้อนเป็นใบ) + ครีบท้าย
+function tkSpearModel(p, d, L, so) {
+  tkVajra(sub(p, mul(d, L * 0.14)), d, L * 0.72, { ...so, sc: [0.85, 1, 0.85] });
+  const [fu, fv] = R3.frame(d), head = add(p, mul(d, L * 0.34)); tkSpikeAt(0, head, d, L * 2.8, so);
+  for (let i = 0; i < 4; i++) { const a2 = i * Math.PI / 2 + (so.roll || 0) * 0.2, rd = add(mul(fu, Math.cos(a2)), mul(fv, Math.sin(a2)));
+    tkSpikeAt(i + 1, add(head, mul(rd, L * 0.06)), norm(add(mul(d, 1), mul(rd, 0.4))), L * 1.6, so); tkSpikeAt(i + 1, add(p, add(mul(d, -L * 0.42), mul(rd, L * 0.06))), norm(add(mul(d, -0.8), rd)), L * 1.2, so); }
+}
+{ const A = SGA.spear; if (A) { const o = A.draw; A.draw = function (s, t) {
+  if (!TK1()) return o.call(this, s, t); useE(THY);
+  const k = seg3(t, 0, 0.55), g = gTgt(s), M = V(s.hand.x * 0.35 + s.tgt.x * 0.65 + s.X.x * 2.2, Math.min(s.hand.y, s.tgt.y) - 3.6, s.hand.z * 0.35 + s.tgt.z * 0.65 + s.X.z * 2.2), at = q => bezQ(s.hand, M, s.tgt, q), h = t - 0.55, h2 = t - 0.85, L = Math.max(2.7, 3.2 * s.K) * (0.6 + 0.4 * outB(seg3(t, 0, 0.14))), dis = seg3(t, 1.5, 1.78);
+  const df = norm(sub(at(Math.min(1, k + 0.02)), at(Math.min(0.98, k)))), ds = norm(add(add(mul(s.X, -0.6), V(0, 1, 0)), mul(s.dir, 0.2))), q = seg3(h, 0, 0.04), d = q > 0 ? norm(lerp3(df, ds, q)) : df, shake_ = h > 0 ? Math.sin(h * 70) * 0.04 * Math.exp(-h * 7) : 0;
+  const p = q > 0 ? add(lerp3(s.tgt, sub(s.tgt, mul(ds, L * 0.42)), q), mul(s.X, shake_)) : at(k), butt = sub(p, mul(d, L * 0.5));
+  if (dis < 1) { tkHalo(p, L * 0.4, 0.7 * (1 - dis));
+    // ด้ามพลังงานยาวตลอดเล่ม: อ่านเป็นหอกเล่มเดียวแม้มองเฉียง
+    { const e0 = sub(p, mul(d, L * 0.56)), e1 = add(p, mul(d, L * 0.56)), al = 1 - dis; R3.streak(e0, e1, 0.2, 6, TK_RIM, 0.9 * al, 'alpha'); R3.streak(e0, e1, 0.11, 6, TK_VI, al, 'alpha'); R3.streak(e0, e1, 0.045, 6, TK_W, al); }
+    tkSpearModel(p, d, L, { roll: h < 0 ? t * 24 : 0.55 * 24, glow: 1.1, heat: h2 >= 0 && h2 < 0.1 ? 1.15 : 1, dis, rim: 0.8 });
+    const b = add(p, mul(d, L * 0.5)); for (let i = 0; i < (LO ? 2 : 3); i++) { const fl = Math.floor(S.time * 18) + i * 9; tkBolt(add(lerp3(butt, b, hash(fl)), tkRnd(fl, L * 0.1)), add(lerp3(butt, b, hash(fl + 4)), tkRnd(fl + 2, L * 0.18)), L * 0.011, 1 - dis, fl, { dep: 2, forks: 1 }); } R3.light(p, [180, 120, 255], 1.6 * (1 - dis), 2.4); }
+  if (h < 0.1) { const tl = at(Math.max(0, k - 0.4)); tkBolt(tl, sub(p, mul(d, L * 0.45)), 0.075 * s.K, 1 - seg3(h, 0, 0.1), s.sd, { jag: 0.13, forks: 2 }); if (k > 0.2) tkBolt(at(Math.max(0, k - 0.7)), tl, 0.035 * s.K, 0.8 * (1 - seg3(h, 0, 0.1)), s.sd + 3, { jag: 0.16, forks: 0 }); }
+  if (h > 0) tkImpact(s.tgt, g, h, 0.17 * s.K, s.sd, { n: 7, S: 1.3 });
+  // ฟ้าลูกที่สอง: ผ่าลงหัวหอกแล้ววิ่งตามด้ามเข้าเป้า
+  tkSkyBolt(butt, h2, 7.5, 0.26 * s.K, s.sd + 7);
+  if (h2 > 0) { if (h2 < 0.3) tkBolt(butt, s.tgt, 0.2 * s.K, 1 - seg3(h2, 0.1, 0.3), s.sd + 11, { jag: 0.08, forks: 2, main: true }); tkImpact(up3(g, 0.9), g, h2, 0.19 * s.K, s.sd + 4, { n: 8, k: 1.2, S: 1.7, e: s }); }
+}; } }
+// เหรียญทลายดารา: เหรียญเดิม → ลอดวงหนามเร่งความเร็วสามวง → ลำสายฟ้าทะลุสนาม
+{ const A = SGA.rail; if (A) { const o = A.draw; A.draw = function (s, t) {
+  if (!TK1()) return o.call(this, s, t); useE(THY);
+  const a = s.o && s.o.side ? liveAt(s, palmAt(s.o), s.hand) : s.hand, d = norm(sub(s.tgt, a)), [u, v] = R3.frame(d), end = add(s.tgt, mul(d, 7)), k = seg3(t, 0.2, 0.3), f = 1 - seg3(t, 0.45, 0.95), h = t - 0.3, coin = (c, n, R) => { R3.axial('cyl', sub(c, mul(n, 0.1 * R)), add(c, mul(n, 0.1 * R)), R, [246, 196, 84], 0.8, 'cloth'); R3.axial('cyl', sub(c, mul(n, 0.13 * R)), add(c, mul(n, 0.13 * R)), R * 0.72, [214, 150, 50], 0.8, 'cloth'); };
+  for (let i = 0; i < 3; i++) { const g = outB(seg3(t, 0.02 + i * 0.05, 0.14 + i * 0.05)), dis = seg3(t, 0.55 + i * 0.05, 0.95); if (g <= 0 || dis >= 1) continue; const c = add(a, mul(d, 0.45 + i * 0.6)), ax = pfxDiscAx(mul(d, -1), t * (i & 1 ? -9 : 9)), sc = (1.45 - i * 0.24) * g * (1 + 0.25 * Math.max(0, 1 - Math.abs(t - 0.22 - i * 0.025) / 0.05));
+    tput('stormring', c, ax, sc, { glow: 1.6, dis, heat: h > 0 && h < 0.12 ? 2 : 1 }); tkSpikes(c, ax, sc, 0.02 + 0.3 * dis, { glow: 1.6, dis }); if (g > 0.9 && f > 0) tkBolt(add(c, mul(u, sc * 0.3)), add(c, mul(u, -sc * 0.3)), 0.018, 1 - dis, i + 2, { jag: 0.2, dep: 2, forks: 0 }); }
+  if (t < 0.22) { const q = t / 0.22, c = add(a, V(0, -0.65 * Math.sin(q * Math.PI), 0)), sp3 = t * 40; coin(c, norm(V(Math.sin(sp3), Math.cos(sp3), 0.4)), 0.24); tkHalo(c, 0.7, q); for (let i = 0; i < (LO ? 2 : 4); i++) tkBolt(add(a, mul(tkRnd(i + Math.floor(t * 20)), 0.9)), c, 0.018, q, i, { dep: 2, forks: 0 }); R3.light(c, [180, 120, 255], 1.6 * q, 1.6); }
+  if (k > 0 && f > 0) { const q = lerp3(a, end, k), ln = Array.from({ length: 13 }, (_, i) => lerp3(a, q, i / 12));
+    pfxRib(ln, x => 0.8 * f * Math.min(1, x * 6 + 0.25), TK_DK, 0.75 * f); if (!LO) pfxRib(ln, x => 0.42 * f, TK_VI, 0.85 * f); pfxRib(ln, x => 0.13 * f, TK_W, f); if (!LO) pfxRib(ln, x => 0.05 * f, TK_GD, f);
+    for (let j = 0; j < (LO ? 2 : 3); j++) { let p0 = a; for (let i = 1; i <= 3; i++) { const p1 = add(lerp3(a, q, i / 3), tkRnd(Math.floor(t * 20) + i + j * 7, i === 3 ? 0.1 : 0.55)); tkBolt(p0, p1, (j ? 0.035 : 0.075) * f, f, j * 11 + i, { forks: i === 2 ? 1 : 0, taper: 0 }); p0 = p1; } }
+    if (h < 0.12) coin(lerp3(a, s.tgt, clamp(k * 0.96, 0, 1)), d, 0.3 * s.K); tkFlash(a, 1.4 * f, f, t * 7); R3.light(s.tgt, [190, 140, 255], 2 * f, 2.6); }
+  if (h > 0) { for (let i = 0; i < (LO ? 4 : 7); i++) { const p = gP(s, 0.8 + (s.L + 3) * i / 9, 0); tkScorch(p, 0.4, h, i * 2, 1.0); } debris(s.tgt, LO ? 8 : 18, h, 1.0, 4.4 * s.K, s.sd + 3, (q, i, r) => { const n = norm(V(Math.sin(r * 2), Math.cos(r * 1.7), Math.sin(r + i))); R3.axial('cyl', q, add(q, mul(n, 0.03)), 0.06 + 0.05 * hash(i), [250, 200, 90], 0.8, 'cloth'); }); }
+  if (h > 0) tkImpact(s.tgt, gTgt(s), h, 0.19 * s.K, s.sd, { n: 7, S: 1.5, e: s });
+}; } }
+// อัสนีประกบ: ฉาบสายฟ้าสองวงยักษ์ตบเข้าหากันใส่เป้า
+{ const A = SGA.clap; if (A) { const o = A.draw; A.draw = function (s, t) {
+  if (!TK1()) return o.call(this, s, t); useE(THY);
+  const c = gTgt(s), g = outB(seg3(t, 0, 0.26)), dis = seg3(t, 0.78, 1.15), k = seg3(t, 0.36, 0.6) ** 2, h = t - 0.6, S1 = (s.duel || s.foe ? 2.5 : 4.1) * s.K, m = up3(c, 1.2 * s.K);
+  if (dis < 1 && g > 0) for (const q of [-1, 1]) { const x = q * ((2.6 * (1 - k) + 0.22) * s.K + (h > 0 ? 0.5 * s.K * (1 - Math.exp(-h * 7)) : 0)), p = add(m, mul(s.X, x)), nn = mul(s.X, -q), ax = pfxDiscAx(add(nn, mul(s.dir, -0.35)), q * (t * 5 + 9 * k));
+    tkHalo(p, S1 * 0.5, 0.55 * (1 - dis)); tput('stormring', p, ax, S1 * g, { glow: 1.2 + k, heat: h >= 0 && h < 0.1 ? 1.15 : 1, dis: Math.max(dis, h > 0 ? seg3(h, 0.02, 0.45) : 0), rim: 0.7 }); tkSpikes(p, ax, S1 * g, 0.05 * (1 - k) + 0.25 * dis, { glow: 1.6, dis });
+    for (let i = 0; i < (LO ? 2 : 4); i++) { const fl = Math.floor(S.time * 14) + i * 5 + (q > 0 ? 50 : 0), w = a => add(p, mul(add(mul(ax[0], Math.cos(a)), mul(ax[1], Math.sin(a))), S1 * g * 0.36)); tkBolt(w(fl * 2.4), w(fl * 2.4 + 2.6), 0.035 * s.K, 1 - dis, fl, { dep: 2, forks: 0 }); }
+    if (k > 0 && h < 0) { tkBolt(add(p, mul(s.X, q * 2.2 * s.K)), p, 0.07 * s.K, k, q + 4, { forks: 1 }); }
+    R3.light(p, [180, 120, 255], 2 * g * (1 - dis), 2.2); }
+  if (h < 0 && g > 0) for (let i = 0; i < 2; i++) tkBolt(add(m, mul(s.X, -(2.4 * (1 - k)) * s.K)), add(m, mul(s.X, (2.4 * (1 - k)) * s.K)), 0.03 * s.K * (1 + k * 2), g * (0.5 + 0.5 * k), i * 8 + 1, { jag: 0.16, forks: 2 });
+  if (h > 0) { tkImpact(m, c, h, 0.24 * s.K, s.sd, { n: 10, k: 1.3, S: 1.7, e: s }); if (h < 0.3) for (let i = 0; i < 3; i++) tkSkyBolt(V(c.x + (i - 1) * 0.7 * s.K, c.y, c.z), h - i * 0.02, 7, 0.09 * s.K, s.sd + i * 5); const a = 1 - h / 0.3; if (a > 0) R3.streak(add(m, V(0, -3.5 * s.K, 0)), add(m, V(0, 1.2 * s.K, 0)), 0.9 * s.K * a, 6, TK_LV, a); }
+}; } }
+// หอกที่ถือในโหมดมือ: วัชระจริง
+if (typeof spear3 === 'function') { const o = spear3; spear3 = function (tail, tip, pow, a) {
+  if (CUR_E !== THY || !TK1()) return o.apply(this, arguments);
+  const d = sub(tip, tail), L = len(d); if (L < 0.01) return; const m = mid(tail, tip); tkSpearModel(m, norm(d), L * 1.25, { roll: S.time * 5, glow: 1.2 + pow, dis: 1 - clamp(a, 0, 1) });
+  R3.spr(m, L * 0.35, 0, TK_VI, 0.45); for (let i = 0; i < 2; i++) { const fl = Math.floor(S.time * 16) + i * 7; if (hash(fl) < 0.4 + 0.5 * pow) tkBolt(add(lerp3(tail, tip, hash(fl + 1)), tkRnd(fl, L * 0.1)), add(lerp3(tail, tip, hash(fl + 2)), tkRnd(fl + 3, L * 0.2)), L * 0.012, a, fl, { dep: 2, forks: 0 }); }
+}; }
+
+// ---------- โล่: วัชระหกอันล้อมขอบ สายฟ้าวิ่งรอบวง กลางโล่ง ----------
+let TKSH = null;
+function tkShield(c, X, Y, N, R, lv, t, hit) {
+  R *= 0.85; if (!(AR.on && AR.fp)) c = add(c, mul(Y, Y.y < 0 ? -R * 0.24 : R * 0.24));      // มุมบุคคลที่สาม: เลื่อนวงลงให้ยอดอยู่ในภาพ
+  const at = (r, a, z = 0) => add(c, mul(add(add(mul(X, Math.sin(a) * r), mul(Y, Math.cos(a) * r)), mul(N, z)), R)), tn = a => add(mul(X, Math.cos(a)), mul(Y, -Math.sin(a)));
+  if (PL === players[0]) TKSH = { c, X, Y, N, R, raw: AR.raw, tf: AR.tf, t: S.time };
+  const rot = t * 0.35, me = PL === players[0] && AR.on && AR.fp, ks = me ? 0.55 : 1, rr = me ? 1.22 : 1;      // มุมบุคคลที่หนึ่ง: ชิ้นเล็กลง ถอยออกขอบ กลางจอต้องโล่ง
+  for (let i = 0; i < 6; i++) { const g = clamp(lv * 1.8 - i * 0.12, 0, 1); if (g <= 0) continue; const a = i * TAU / 6 + rot, far = 1.04 * rr + 0.55 * (1 - outB(g)) + 0.04 * hit;
+    tput('vajra', at(far, a), pfxAx(tn(a), N), R * 0.98 * ks * (0.6 + 0.4 * g), { glow: 1.1 + hit, heat: 1 + 0.6 * (1 - g) + hit * 0.25 });
+    if (!me) tput('spark', at(far + 0.1, a + TAU / 12), pfxAx(add(mul(X, Math.sin(a + TAU / 12)), mul(Y, Math.cos(a + TAU / 12))), N, 1.57), R * 1.3 * g, { glow: 1.5, heat: 1 + hit * 0.25 }); }
+  const g = clamp(lv * 1.5 - 0.3, 0, 1);
+  if (g > 0) for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + rot; tkBolt(at(1.05 * rr, a + 0.36), at(1.05 * rr, a + TAU / 6 - 0.36), R * 0.042, g, i + 2, { jag: 0.24, dep: 2, forks: 1 }); if (!(LO && i & 1)) R3.spr(at(1.04 * rr, a), R * 0.3 * ks, 0, TK_VI, 0.3 * g); }
+  if (hit > 0.05) {
+    const age = (1 - Math.pow(hit, 1 / 1.5)) * 0.45, sd = Math.floor((S.time - age) * 7), ha = (hash(sd) - 0.5) * 2.2 + (hash(sd + 1) > 0.5 ? 1.7 : -1.7), hp = at(1.02, ha, 0.04);
+    if (age < 0.1) tkFlash(hp, R * 0.5, 1 - age / 0.1, 2);
+    // กระแสวิ่งตามขอบวงจากจุดโดน (ท่อนสั้นเกาะขอบ ไม่พาดผ่านกลางโล่)
+    if (age < 0.32) { const al = 1 - age / 0.32, reach = 0.35 + 1.1 * age / 0.32; for (const q of [-1, 1]) for (let i = 0; i < 3; i++) { const a0 = ha + q * reach * i / 3, a1 = ha + q * reach * (i + 1) / 3; R3.streak(at(1.05, a0, 0.04), at(1.05 + 0.03 * ((i & 1) * 2 - 1), a1, 0.04), R * 0.055 * al * (1 - i * 0.2), 6, TK_LV, al); } }
+    tkSparks(hp, c.y + R * 3, age, LO ? 5 : 10, R * 4, 0.45, R * 0.035, sd);
+  }
+  R3.light(c, [170, 110, 255], 0.35 + hit, R * 1.6);
+}
+if (typeof SHD === 'object' && SHD && SHD.draw) { const o = SHD.draw; SHD.draw = function (e, c, X, Y, N, R, lv, t, hit = 0) {
+  if (e !== THY || !TK1()) return o.apply(this, arguments); if (lv <= 0.02) return; useE(e); tkShield(c, X, Y, N, R, lv, t, hit); }; }
+if (typeof breakShield === 'function') { const o = breakShield; breakShield = function () {
+  const me = T().k === 'thunder' && TK1(), n = rings.length; o(); const h = TKSH; if (me && h && S.time - h.t < 0.3) { rings.length = n; tkSpawn('shbreak', { ...h, F: null }); sfx.zap(); sfx.thud(0.7); } }; }
+// ---------- สายเชื่อมสองมือ: วงหนามสองฝ่ามือ สายฟ้าหนาเชื่อมกลาง ----------
+if (typeof linkFx3 === 'function') { const o = linkFx3; linkFx3 = function (L, G, al) {
+  if (L.k !== 'thunder' || !TK1()) return o.apply(this, arguments);
+  const t = S.time, a = G.a, b = G.b, d = sub(b, a), l = len(d); if (l < 0.02 || al <= 0.02) return; const f = norm(d), g = seg3(L.t, 0, 0.34) ** 2, full = g >= 0.999, W = Math.min(0.09, 0.035 + l * 0.07), dis = 1 - clamp(al, 0, 1), m = mid(a, b), [u, v] = R3.frame(f), Lv = W * 7 * Math.min(1, L.t * 6);
+  for (const [e0, sg] of [[a, 1], [b, -1]]) { tkHalo(e0, W * 3, 0.7 * al); tkVajra(sub(e0, mul(f, sg * Lv * 0.45)), mul(f, sg), Lv, { roll: t * 4 * sg, dis, glow: 1.2, sc: [1.4, 1, 1.4] }); tkFlash(e0, W * 2.2, 0.7 * al, t * 6); }
+  const braid = (from, to, ph, w) => { const n = LO ? 3 : 5; let p0 = from; for (let i = 1; i <= n; i++) { const q = i / n, an = q * TAU * 1.5 + t * 9 + ph, amp = W * 1.7 * Math.sin(Math.PI * q), p1 = add(lerp3(from, to, q), add(mul(u, Math.cos(an) * amp), mul(v, Math.sin(an) * amp))); tkBolt(p0, p1, w, al, ph * 7 + i, { jag: 0.13, dep: 2, forks: i === 2 ? 1 : 0, taper: 0, main: true }); p0 = p1; } };
+  const a1 = a, b1 = b;
+  if (full) { braid(a1, b1, 0, W * 0.8); braid(a1, b1, Math.PI, W * 0.8); tput('plasmacage.core', m, pfxTumble(3, t * 4), W * 6.5 * (1 + 0.15 * Math.sin(t * 23)), { glow: 1.4, dis }); if (L.t < 0.46) tkFlash(m, W * 7, 1 - seg3(L.t, 0.34, 0.46), 1); }
+  else { braid(a1, lerp3(a1, b1, g * 0.5), 0, W * 0.6); braid(b1, lerp3(b1, a1, g * 0.5), Math.PI, W * 0.6); }
+  R3.light(m, [170, 110, 255], 1.8 * al, 1);
+}; }
+if (typeof parts3 === 'function') { const o = parts3; parts3 = function () {
+  if (LO && TK1()) { let n = 0; for (const p of parts) if (p.e === THY) n++; for (let i = 0; n > 14 && i < parts.length; i++) if (parts[i].e === THY) { parts.splice(i--, 1); n--; } }
+  o();
+}; }
+if (typeof ROOM === 'object' && ROOM.quiet) { const o = ROOM.quiet; ROOM.quiet = function () { o.call(this); TKE.length = 0; TKRAYS.clear(); }; }
+// ---------- ท่าคฑา 4 ท่า: จังหวะ/ดาเมจเดิม เปลี่ยนเฉพาะภาพ (อันติ Thunder God ไม่แตะ) ----------
+const tkRad = (c, p, i, w, al, o) => tkBolt(c, p, w, al, i * 7 + 3, o);
+// ฉากจบของทุกท่า: ฟ้าผ่าใหญ่กลางเป้า → สายแตกรอบ → รอยไหม้ ไฟคลาน ประกายเด้ง ควัน
+function tkFin(s, G, K, af, h, R) {
+  if (h <= -0.08 || h > 1.85) return; const up = up3(G, 1.05 * K), f = 1 - seg3(h, 0.75, 1.5);
+  tkSkyBolt(G, h, 9.5 * K, 0.17 * K, s.sd + 2); tkSkyBolt(V(G.x + 1.2 * K, G.y, G.z + 0.5 * K), h - 0.13, 9 * K, 0.09 * K, s.sd + 8); tkSkyBolt(V(G.x - 1.3 * K, G.y, G.z - 0.3 * K), h - 0.24, 9 * K, 0.08 * K, s.sd + 12);
+  if (h < 0) return;
+  R3.spr(up3(G, 1.8 * K), R * 1.2 * K * eOC(h / 0.6), 0, TK_DK, 0.6 * f * af, 0, 'alpha');
+  if (h < 0.09) { tkFlash(up, R * 0.75 * K, 1 - h / 0.1, s.sd); }
+  if (h < 0.42) { const a = 1 - seg3(h, 0.14, 0.42); for (let i = 0, n = LO ? 5 : 11; i < n; i++) { const w = i / n * TAU + s.sd, r = R * K * (0.45 + 0.4 * hash(i + 3)) * (0.5 + 0.5 * outB(h / 0.12)), e = i & 1 ? V(G.x + Math.cos(w) * r, G.y - 0.05, G.z + Math.sin(w) * r) : add(up, V(Math.cos(w) * r * 0.8, -Math.abs(Math.sin(w * 1.7)) * r * 0.8, Math.sin(w) * r * 0.4)); tkRad(up, e, i, 0.07 * K * (i % 3 ? 0.7 : 1), a, { forks: i & 1 ? 2 : 0 }); } }
+  for (let i = 0; i < 3; i++) shockRing(G, h - 0.08 * i, 0.75, (R * 0.8 + 1.4 * i) * K, i & 1 ? TK_W : TK_LV, af);
+  tkScorch(G, R * 0.34 * K, h, s.sd); tkCrawl(G, R * 0.65 * K, seg3(h, 0.05, 0.12) * (1 - seg3(h, 1.0, 1.7)), s.sd + 3, 12);
+  tkSparks(up, G.y - 0.02, h - 0.03, LO ? 14 : 34, 7.5 * K, 1.5, 0.05 * K, s.sd + 5, 1.3);
+  for (let i = 0, n = LO ? 4 : 9; i < n; i++) { const q = seg3(h, 0.12 + i * 0.04, 1.8); if (q <= 0 || q >= 1) continue; const w = i * 2.4 + s.sd; tkSmoke(add(G, V(Math.cos(w) * R * 0.3 * K, -(0.3 + 2.8 * q) * K, Math.sin(w) * R * 0.2 * K)), (0.7 + 1.4 * q) * K, 0.55 * af * Math.sin(Math.PI * q), i); }
+  R3.light(up3(G, 1.8 * K), [186, 130, 255], 2.4 * f, 6.5 * K);
+}
+const tkSky = (s, c, K, oa, r, rot, li) => { R3.spr(add(c, mul(vD(s), 0.8 * K)), r * 1.9, 0, TK_DK, 0.75 * oa, 0, 'alpha'); stormHole(add(c, mul(vD(s), 0.4 * K)), r, 1, 0.95 * oa, rot, li, 0.12); };
+const TKU = [
+  // กลองไรจิน: กลองจริงเรียงโค้งหลังเป้า หน้ากลองยุบตามจังหวะ สายฟ้าพุ่งลงเป้า ทุบพร้อมกันปิดท้าย
+  function (s, t) {
+    const [G, K, af] = smC(s), X = s.X, D = vD(s), F = mul(D, -1), c = t - 1.26, ds = seg3(c, 0.5, 1.3), op = outB(seg3(t, 0, 0.35)), T0 = [0.5, 0.65, 0.8, 0.95], C0 = add(up3(G, 3.3 * K), mul(D, 2.4 * K));
+    let bt = 0; for (const b of T0) if (t > b) bt = Math.max(bt, 1 - (t - b) / 0.2);
+    tkSky(s, add(C0, mul(D, 0.8 * K)), K, af * op * (1 - seg3(c, 0.8, 1.5)), 4.2 * K * op, t * 0.12, 0.35 + 0.6 * bt);
+    // กลางวง: กงจักรพายุใหญ่ + กรงแกน (หัวใจกลอง)
+    if (ds < 1 && op > 0.02) { const ax = pfxDiscAx(add(F, mul(BUP, 0.1)), t * (1.2 + 3 * seg3(t, 0.95, 1.26))), rs = 4.6 * K * op * (1 + 0.06 * bt); tput('stormring', C0, ax, rs, { glow: 1.2 + bt, dis: ds, rim: 1 }); tkSpikes(C0, ax, rs, 0.03 + 0.06 * bt, { glow: 1.4 + bt, dis: ds });
+      tkCage(add(C0, mul(F, 0.2 * K)), 0.72 * K * op * (1 + 0.12 * bt), { glow: 1.3 + bt, dis: ds, sd: 4 }); tkCore(C0, 1.25 * K, (0.4 + 0.6 * bt) * (1 - ds), 9, 4); R3.light(C0, [176, 130, 255], 0.8 * (1 - ds), 4 * K); }
+    const AN = LO ? [0.0, 0.75] : [-0.22, 0.34, 0.9], ORD = LO ? [0, 2, 1, 3] : [1, 4, 2, 5], Q = [], rx = 3.1 * K, ry = 2.5 * K, pd = w => add(C0, add(mul(X, Math.cos(w) * rx * op), mul(BUP, (Math.sin(w) * ry - 0.3 * K) * op)));
+    for (const j of [1, -1]) for (const w of AN) Q.push([pd(j > 0 ? w : Math.PI - w), j]);
+    Q.forEach(([p, j], i) => { let lit = c > 0 ? 1 - seg3(c, 0.05, 0.45) : 0; ORD.forEach((o, b) => { if (o === i && t > T0[b]) lit = Math.max(lit, 1 - (t - T0[b]) / 0.24); });
+      const g = outB(seg3(t, 0.05 + 0.03 * i, 0.3 + 0.03 * i)), sz = 1.3 * K * g * (LO ? 1.12 : 1), N = norm(add(F, mul(X, -0.3 * j))); if (ds >= 1 || sz < 0.03) return;
+      tput('drum', add(p, mul(N, -0.16 * K * lit)), pfxAx(N, BUP), sz, { sc: [1 + 0.16 * lit, 1 - 0.28 * lit, 1 + 0.16 * lit], glow: 0.8 + 1.4 * lit, heat: 1 + 0.6 * lit, dis: ds });
+      const f1 = add(p, mul(N, 0.3 * sz)); if (lit > 0.03) { R3.spr(f1, (0.6 + 1.1 * lit) * K, 0, TK_VI, 0.8 * lit); if (lit > 0.85) tkFlash(f1, 0.6 * K, (lit - 0.85) * 4, i); R3.ring(f1, N, (0.55 + 1.3 * (1 - lit)) * K, 0.07 * K * lit, TK_LV, lit, 'energy', 0, TAU, LO ? 20 : 34); } });
+    if (ds < 0.5) for (let i = 0; i < Q.length; i++) if (flk(i + 2, 14) > 0.6) { const n = (i % AN.length) + 1 < AN.length ? Q[i + 1][0] : C0; tkBolt(Q[i][0], n, 0.022 * K, 1 - ds * 2, i + 5, { jag: 0.18, dep: 2, forks: 0 }); }
+    T0.forEach((b, j) => { const z = t - b, p = Q[ORD[j]][0], a = j * 1.9 + s.sd, g = V(G.x + Math.cos(a) * 0.12 * K, G.y, G.z + Math.sin(a) * 0.12 * K); if (z <= 0 || z > 1.2) return;
+      if (z < 0.24) { const al = 1 - seg3(z, 0.08, 0.24); tkBolt(p, up3(G, 0.9 * K), 0.085 * K, al, j * 9 + 1, { forks: 2 }); tkFlash(up3(G, 0.9 * K), 1.1 * K, al, j); }
+      tkSkyBolt(g, z - 0.02, 8 * K, 0.07 * K, j * 7 + 1); shockRing(g, z, 0.45, 2.6 * K, TK_LV, 1); tkScorch(g, 0.45 * K, z, j + 2, 1.2); tkSparks(up3(g, 0.9 * K), g.y, z, LO ? 4 : 9, 4.5 * K, 0.8, 0.035 * K, j * 5); });
+    if (c > -0.12 && c < 0.4) { const al = 1 - seg3(c, 0.1, 0.4); if (c < 0) { for (const [p] of Q) tkFlash(p, 0.45 * K * (1 + c / 0.12), 1 + c / 0.12, 1); } else Q.forEach(([p], i) => tkBolt(p, up3(G, 1.0 * K), 0.08 * K, al, i * 5 + 2, { forks: 1 })); }
+    tkFin(s, G, K, af, c, 4.0);
+  },
+  // ทางพายุ: ประตูโทริอิจริงหล่นปักทีละบาน สายฟ้าวิ่งลอดไปชนเป้าในประตูใหญ่ แล้วสวรรค์ผ่าลง
+  function (s, t) {
+    const [G, K, af] = smC(s), X = s.X, D = vD(s), c = t - 1.14, h = t - 0.72, n = LO ? 2 : 3, op = outB(seg3(t, 0.02, 0.4)), run = seg3(t, 0.50, 0.72), ds = seg3(c, 0.35, 1.25), Ls = s.foe ? len(sub(G, s.src)) : s.L;
+    const sky = add(up3(G, 6.6 * K), mul(D, 2.6 * K)); tkSky(s, sky, K, af * op * (1 - seg3(c, 0.7, 1.4)), 4.6 * K * op, t * 0.15, 0.4 + 0.5 * seg3(t, 0.6, 1.1));
+    const GT = []; for (let i = 0; i <= n; i++) { const last = i === n, q = n > 1 ? i / (n - 1) : 0, l = lerp1(3.6, Ls - 2.4 * K, q), T0 = 0.08 + 0.09 * i, k = (last ? 1.5 : 0.78 + 0.1 * q) * K, g0 = last ? add(G, mul(D, 0.75 * K)) : gP(s, Math.max(1.2, l)), g = V(g0.x, ultGround(s.F, g0.x, g0.z), g0.z), fa = seg3(t, T0, T0 + 0.13) ** 2, z = t - T0 - 0.13, tp = 0.50 + 0.22 * (last ? 1 : clamp(l / Ls, 0, 1)); GT.push({ g, k, last, m: up3(g, 1.45 * k) });
+      if (fa <= 0 || (!last && s.foe && AR.fp && i > 1) || ds >= 1) continue;
+      const o = up3(g, (1 - fa) * 6 * K + (z > 0 ? 0.12 * K * Math.exp(-z * 9) * Math.abs(Math.sin(z * 26)) : 0)), gl = t > tp ? Math.exp(-(t - tp) * (last ? 1.2 : 3)) : 0.1;
+      tput('torii', o, pfxAx(D, BUP), k, { glow: 0.8 + 1.0 * gl, heat: 1, dis: ds, rim: 0.3 + 0.2 * gl });
+      if (z > 0 && z < 0.6) { shockRing(g, z, 0.45, 2.2 * k, TK_LV, 1); tkScorch(g, 0.55 * k, z, i * 3, 1.6); tkSparks(up3(g, 0.1), g.y, z, LO ? 6 : 14, 3.6 * K, 0.7, 0.035 * K, i * 11); for (let j = 0; j < (LO ? 2 : 4); j++) tkSmoke(add(g, V((hash(i * 5 + j) - 0.5) * 3 * k, -0.2 - z * 0.8, (hash(j * 7 + i) - 0.5) * k)), (0.5 + z) * k, 0.55 * (1 - z / 0.6), j); }
+      if (z > 0 && gl > 0.15 && ds < 0.3) { const at = (x, y) => add(g, add(mul(X, x * k), mul(BUP, y * k))); for (const j of [-1, 1]) tkBolt(at(1.25 * j, 0.1), at(1.15 * j, 2.9), 0.03 * K, gl, i * 2 + j + 3, { jag: 0.18, forks: 1 }); tkBolt(at(-1.3, 2.75), at(1.3, 2.75), 0.028 * K, gl, i + 30, { jag: 0.14, forks: 0 }); R3.light(at(0, 1.6), [180, 130, 255], gl, 2.5 * k); } }
+    if (run > 0) { const P = [add(gP(s, 0.9), mul(BUP, 1.3)), ...GT.slice(0, n).map(o => o.m), up3(G, 1.05 * K)], m = P.length - 1, q = Math.min(m, run * m), i0 = Math.min(m - 1, Math.floor(q)), hd = lerp3(P[i0], P[i0 + 1], q - i0), f = 1 - seg3(h, 0.10, 0.42);
+      if (f > 0) { for (let i = 0; i <= i0; i++) tkBolt(P[i], i === i0 ? hd : P[i + 1], 0.13 * K, f, i + 61, { forks: 2, taper: 0 }); if (h < 0) { tkCage(hd, 0.45 * K, { glow: 2, heat: 1.6, sd: 8, t: t * 3 }); tkFlash(hd, 1.6 * K, 1, t * 9); } } }
+    const Z = GT[n], cg = seg3(h, 0.02, 0.12) * (1 - seg3(c, 0.05, 0.3));
+    if (cg > 0) { const at = (x, y) => add(Z.g, add(mul(X, x * Z.k), mul(BUP, y * Z.k))); for (let i = 0; i < (LO ? 3 : 6); i++) { const y = 0.35 + 2.1 * (i + 0.5) / (LO ? 3 : 6); if (flk(i + 3) > 0.25) tkBolt(at(-1.2, y), at(1.2, y + 0.4 * (flk(i) - 0.5)), 0.04 * K, cg, i + 71, { forks: 0 }); } tkFlash(up3(G, 1.0 * K), 0.9 * K, cg * flk(2), t * 5); }
+    for (const T1 of [0.72, 0.86]) { const z = t - T1; if (z > 0 && z < 0.5) { tkImpact(up3(G, 1.0 * K), G, z, (T1 < 0.8 ? 0.26 : 0.2) * K, T1 * 9, { near: false, n: 7 }); shockRing(G, z, 0.45, 3.4 * K, TK_LV, 1); if (T1 > 0.8) tkSkyBolt(G, z, 8 * K, 0.08 * K, 21); } }
+    const ch = seg3(t, 0.92, 1.14); if (ch > 0 && c < 0) { for (let i = 0; i < (LO ? 5 : 10); i++) { const w = i * 2.4, r = 3.2 * K * (1 - ch); R3.streak(add(sky, add(mul(X, Math.cos(w) * (r + 1.2 * K)), mul(D, Math.sin(w) * (r + 1.2 * K)))), add(sky, add(mul(X, Math.cos(w) * r * 0.3), mul(D, Math.sin(w) * r * 0.3))), 0.2 * K, 2, TK_LV, ch); } tkBolt(sky, up3(G, 1.2 * K), 0.03 * K, ch, 41, { forks: 2 }); }
+    tkFin(s, G, K, af, c, 3.9);
+  },
+  // แกนพายุ: กรงพลาสมายักษ์ในวงหนามลอยเหนือเป้า คายไฟเป็นชุด ยุบตัวตกใส่แล้วแตกกระจาย
+  function (s, t) {
+    const [G, K, af] = smC(s), X = s.X, D = vD(s), c = t - 1.78, g = outB(seg3(t, 0.05, 0.48)), im = seg3(t, 1.44, 1.78), dv = im * im, p = add(lerp3(up3(G, 3.7 * K), up3(G, 1.2 * K), im ** 2.4), mul(D, 0.9 * K * (1 - dv))), R0 = 1.15 * K * g * (1 - 0.35 * dv), TT = [0, 1, 2, 3, 4].map(i => 0.76 + 0.16 * i);
+    let pl = 0; for (const b of TT) if (t > b) pl = Math.max(pl, Math.exp(-(t - b) * 11));
+    tkSky(s, add(up3(G, 3.9 * K), mul(D, 2.6 * K)), K, af * g * (1 - seg3(c, 0, 0.8)), 4.8 * K * g, -t * 0.25 - 2 * dv, 0.3 + 0.6 * pl);
+    if (c < 0 && g > 0.02) { tkHalo(p, R0 * 3, 0.8);
+      tkCage(p, R0 * (1 + 0.08 * pl), { build: seg3(t, 0.08, 0.72), glow: 1.3 + pl + dv, heat: 1 + 0.5 * pl + dv * 0.5, sd: 11, t: t * (1 + dv), open: 1 + 0.18 * pl });
+      tkCore(p, R0 * 0.95, 1, 13, 6);
+      for (let i = 0; i < 2; i++) { const nn = V(Math.sin(t * 1.3 + i * 2.1) * 0.75, -1 + 0.3 * i, -0.5 - 0.3 * i), ax = pfxDiscAx(nn, t * (i ? -2.2 : 3) + 6 * dv), rs = R0 * (i ? 6.3 : 4.8) * (1 - 0.4 * dv); tput('stormring', p, ax, rs, { glow: 1.2 + pl, rim: 1, dis: 1 - seg3(t, 0.2 + 0.15 * i, 0.5 + 0.15 * i) }); tkSpikes(p, ax, rs, 0.04 * pl, { glow: 1.4 + pl, dis: 1 - seg3(t, 0.3 + 0.15 * i, 0.6 + 0.15 * i) }); }
+      if (t > 0.3) tkBolt(p, up3(G, 0.1), 0.035 * K * (1 + pl), 0.9, 17, { forks: 2 });
+      R3.light(p, [176, 130, 255], 1 + pl, 5 * K); }
+    TT.forEach((b, i) => { const z = t - b; if (z <= 0 || z > 1.1 || c > 0.2) return; const f = 1 - seg3(z, 0.08, 0.22);
+      if (f > 0) { tkBolt(p, up3(G, 0.7 * K), 0.11 * K, f, i * 9 + 2, { forks: 2 }); tkFlash(up3(G, 0.7 * K), 1.0 * K, f, i); }
+      for (let j = 0; j < (LO ? 2 : 3); j++) { const w = i * 1.3 + j * TAU / (LO ? 2 : 3), r = (1.3 + 1.3 * hash(i * 5 + j)) * K, x = G.x + Math.cos(w) * r, y = G.z + Math.sin(w) * r, q = V(x, ultGround(s.F, x, y), y); if (f > 0) tkBolt(p, q, 0.055 * K, f, i * 11 + j, { forks: 1 }); tkScorch(q, 0.3 * K, z, i + j * 3, 1.1); if (z < 0.3) tkFlash(up3(q, 0.15), 0.6 * K, 1 - z / 0.3, j); }
+      shockRing(G, z, 0.4, 3.0 * K, TK_LV, 1); });
+    if (im > 0 && c < 0) { for (let i = 0; i < (LO ? 7 : 14); i++) { const w = i * 2.4, d = norm(V(Math.cos(w), Math.sin(w * 1.7) * 0.8, Math.sin(w))); R3.streak(add(p, mul(d, (4.4 - 2.6 * im) * K)), add(p, mul(d, 1.0 * K)), 0.12 * K, 2, i & 1 ? TK_W : TK_LV, im); } tkFlash(p, 2.6 * K * dv, dv, t * 6); }
+    if (c > 0) { const B = up3(G, 1.1 * K);
+      if (c < 0.6) tput('plasmacage', B, pfxTumble(3, c * 5), 3.6 * K * (1 + 1.3 * outB(Math.min(1, c / 0.22))), { heat: 1, dis: seg3(c, 0, 0.36), glow: 1.2, rim: 0.4 });
+      for (let i = 0; i < 6; i++) { const w = i / 6 * TAU + s.sd, v = V(Math.cos(w) * 6.5 * K, -(2.5 + 2.5 * (i & 1)) * K, Math.sin(w) * 4.5 * K), [pos, b] = pfxBounce(B, v, c, G.y - 0.15 * K, 9, 0.25), dir = b >= 1 ? V(Math.cos(w) * 0.6, 1, Math.sin(w) * 0.6) : v; tkSpikeAt(i, pos, dir, 5.2 * K, { heat: c < 0.12 ? 2 : 1, glow: 1.6, dis: seg3(c, 1.1, 1.7) }); if (c < 0.3) tkBolt(B, pos, 0.05 * K, 1 - c / 0.3, i + 50, { forks: 0 }); } }
+    tkFin(s, G, K, af, c, 4.6);
+  },
+  // ปืนใหญ่สวรรค์: ปืนจริงเลื่อนออกจากเมฆ รางอ้า ไฟอาร์กระหว่างราง ยิงลำแล้วกวาดพื้น ถีบ พ่นไอ แล้วแนวระเบิดตาม
+  function (s, t) {
+    const [G, K, af] = smC(s), X = s.X, D = vD(s), F = mul(D, -1), sg = s.side || 1, c = t - 1.2, h = t - 0.62, out = ease3(seg3(t, 0.04, 0.34)), ds = Math.max(1 - seg3(t, 0.03, 0.26), seg3(t, 1.55, 2.3)), W = norm(add(mul(X, -sg), mul(D, 0.42))), gd = p => V(p.x, ultGround(s.F, p.x, p.z), p.z), sw = h < 0.06 ? lerp1(-0.9, 0, seg3(h, 0, 0.06)) : lerp1(0, 3.6, ease3(seg3(h, 0.10, 0.46))), ln = z => gd(add(G, mul(W, z * K))), E = up3(ln(h > 0 ? sw : 0), 0.25 * K);
+    const M0 = add(up3(G, 3.0 * K), add(mul(X, 2.5 * K * sg), mul(D, 1.2 * K))), d = norm(sub(up3(E, 0.3 * K), M0)), kc = 1.15 * K, kick = h > 0 ? 0.45 * K * Math.exp(-h * 6) : 0, mz = add(M0, mul(d, -(1 - out) * 3.0 * K - kick)), o = sub(mz, mul(d, 2.6 * kc)), ax = pfxAx(d, BUP), ch = seg3(t, 0.16, 0.60) * (h > 0 ? Math.max(0, 1 - h * 1.8) : 1), at = (x, y, z = 0) => add(o, add(add(mul(ax[0], x * kc), mul(ax[1], y * kc)), mul(ax[2], z * kc)));
+    tkSky(s, add(o, mul(D, 0.6 * K)), K, af * seg3(t, 0, 0.3) * (1 - seg3(t, 1.7, 2.4)), 3.6 * K, t * 0.25, 0.4 + 0.6 * ch);
+    if (ds < 1) { const open = seg3(t, 0.14, 0.55) * (1 - 0.8 * seg3(h, 0.45, 0.8)), q = { dis: ds, glow: 0.9 + 1.6 * ch, rim: 0.8, heat: h > 0 && h < 0.1 ? 1.35 : 1 };
+      tput('railgun', o, ax, kc, q); tput('railgun.railR', o, ax, kc, { ...q, off: [0.15 * open, 0, 0] }); tput('railgun.railL', o, ax, kc, { ...q, off: [-0.15 * open, 0, 0] });
+      if (ch > 0.1) for (let i = 0; i < (LO ? 3 : 6); i++) { const y = 0.1 + 2.3 * ((i / 6 + t * 1.7) % 1), w = 0.2 + 0.12 * open; tkBolt(at(-w, y, 0.1), at(w, y + 0.25 * (flk(i) - 0.5), 0.1), 0.028 * K, ch * (1 - ds), i + 81, { jag: 0.25, dep: 2, forks: 0 }); }
+      R3.light(at(0, 1.2, 0.8), [180, 130, 255], (0.5 + 0.8 * ch) * (1 - ds), 4 * K);
+      for (let i = 0; i < 4; i++) { const on = seg3(t, 0.20 + 0.09 * i, 0.27 + 0.09 * i) * (1 - seg3(h, 0.3, 0.8)); if (on > 0) { const y = 0.5 + 0.55 * i; R3.spr(at(0.45, y - 0.9), 0.35 * K, 0, TK_VI, on); if (t < 0.36 + 0.09 * i) R3.ring(at(0, y), d, (0.6 + 6 * Math.max(0, t - 0.2 - 0.09 * i)) * kc, 0.05 * kc, TK_LV, 1 - seg3(t, 0.22 + 0.09 * i, 0.36 + 0.09 * i), 'energy', 0, TAU, LO ? 22 : 36); } }
+      const vent = seg3(h, 0.08, 0.2) * (1 - seg3(h, 0.7, 1.2)); if (vent > 0) for (let i = 0; i < (LO ? 4 : 10); i++) { const q = (h * 2.2 + hash(i)) % 1, side = i & 1 ? 1 : -1; tkSmoke(add(at(side * (0.55 + 1.3 * q), -0.6 + 0.3 * hash(i * 3), 0.1), V(0, -1.3 * q * q * K, 0)), (0.35 + 0.8 * q) * K, 0.7 * vent * (1 - q), i); } }
+    if (h < 0 && ch > 0) { tkCage(add(mz, mul(d, 0.25 * K)), 0.5 * K * ch, { glow: 1.6 + ch, sd: 21, t: t * 4 }); tkHalo(mz, 2.2 * K * ch, ch); for (let i = 0; i < (LO ? 5 : 10); i++) { const z = (t * 2.6 + hash(i)) % 1, w = i * 2.4, v = add(mul(ax[0], Math.cos(w)), mul(ax[2], Math.sin(w))); R3.streak(add(mz, mul(v, (2.0 - 1.4 * z) * K)), add(mz, mul(v, (1.5 - 1.4 * z) * K)), 0.08 * K, 2, i & 1 ? TK_W : TK_LV, ch * z); } tkBolt(mz, up3(G, 0.8 * K), 0.016 * K, ch, 91, { jag: 0.05, forks: 0 }); }
+    const lk = seg3(t, 0.10, 0.34) * (1 - seg3(h, 0, 0.12)); if (lk > 0) { const p = up3(G, 0.16); tkCrawl(G, 1.9 * K * (1.5 - 0.5 * lk), lk, 33, 9); for (let i = 0; i < 4; i++) { const w = i * TAU / 4 + 0.6 * (1 - lk), v = V(Math.cos(w), 0, Math.sin(w)); R3.streak(add(p, mul(v, 2.6 * K)), add(p, mul(v, 1.2 * K)), 0.12 * K, 2, TK_LV, lk); } }
+    const f = h > 0 ? 1 - seg3(h, 0.36, 0.56) : 0;
+    if (f > 0) { const w = K * (0.3 + 0.05 * Math.sin(t * 70)) * f * (1 + 0.8 * Math.exp(-h * 14)), L = Array.from({ length: LO ? 9 : 17 }, (_, i) => lerp3(mz, E, i / (LO ? 8 : 16)));
+      if (!LO) pfxRib(L, x => w * 3.4, TK_DK, 0.75 * f); pfxRib(L, x => w * 1.7, TK_VI, 0.85 * f); pfxRib(L, x => w * 0.7, TK_W, f);
+      for (let j = 0; j < (LO ? 2 : 3); j++) { let p0 = mz; for (let i = 1; i <= 3; i++) { const p1 = add(lerp3(mz, E, i / 3), tkRnd(Math.floor(t * 20) + i + j * 7, i === 3 ? 0.15 * K : 0.8 * K)); tkBolt(p0, p1, w * (j ? 0.3 : 0.55), f, j * 11 + i, { forks: i === 2 ? 1 : 0, taper: 0 }); p0 = p1; } }
+      tkFlash(mz, 2.0 * K * f, f, t * 5); tkHalo(E, 3.0 * K, f); tkFlash(E, 1.9 * K * (0.8 + 0.4 * flk(1)) * f, f, t * 8); R3.light(up3(E, 0.6 * K), [190, 140, 255], 2.2 * f, 6 * K);
+      chunks(E, LO ? 5 : 10, h % 0.25, 0.4, 6, K, 3, 0.4); tkSparks(up3(E, 0.1), E.y + 0.25 * K, h % 0.3, LO ? 6 : 14, 6 * K, 0.45, 0.045 * K, 7); }
+    for (const [T1, r] of [[0.68, 0.3], [0.76, 0.22]]) { const z = t - T1; if (z > 0 && z < 0.5) { tkImpact(up3(G, 1.0 * K), G, z, r * K, r * 9, { near: false, n: 7 }); shockRing(G, z, 0.45, r * 13 * K, TK_LV, 1); } }
+    if (h > 0.04 && c < 1.3) { const z1 = Math.max(0, sw), n = LO ? 7 : 14, al = 1 - seg3(c, 0.3, 1.2), pu = seg3(t, 1.05, 1.2); let p0 = up3(ln(-0.6), 0.08); for (let i = 1; i <= n; i++) { const p1 = up3(ln(lerp1(-0.6, z1, i / n)), 0.08); R3.streak(p0, p1, 0.24 * K, 2, [10, 2, 26], 0.9 * al, 'alpha'); R3.streak(p0, p1, (0.09 + 0.1 * pu) * K, 2, c < 0 && pu > 0.5 ? TK_W : TK_LV, al * (1 - 0.6 * seg3(c, 0, 0.6))); if (i % 3 === 1 && flk(i) > 0.4) tkBolt(p0, up3(p1, (0.3 + 0.8 * pu) * K), 0.022 * K, al, i + 95, { forks: 1 }); p0 = p1; } }
+    if (c > 0) { for (let i = 1; i < 5; i++) { const z = c - 0.055 * i, p = ln(0.95 * i); if (z > -0.05 && z < 1.3) { tkSkyBolt(p, z, 7 * K, 0.06 * K, i * 13); if (z > 0) { tkScorch(p, 0.5 * K, z, i * 5, 1.3); tkSparks(up3(p, 0.1), p.y, z, LO ? 3 : 8, 4 * K, 0.6, 0.035 * K, i); if (z < 0.1) tkFlash(up3(p, 0.3 * K), 0.6 * K, 1 - z / 0.1, i); } } } }
+    tkFin(s, G, K, af, c, 4.0);
+  },
+];
+TKU.forEach((fn, i) => { const U = UM_THUN[i].U, o = U.draw; U.draw = function (s, t) { if (!TK1()) return o.call(this, s, t); useE(THY); fn(s, t); }; });
 
 window.__hp = { PFX, PFXE, CAL, CAL_STEP, calFit, calAcc, WK, DUEL, DUM, toLocal, toWorld, jump, AR, MP, IMP, impactFrame, VILLAGE, R3, hands, players, S, ROI, PERF, sfx, ESND, SPI, SIG, specials, targets, EK, LINK_FX, LINK_SND, linkGeo, LOCK, ROGUE, BOT, MUZ, VOL, SKY, GOV };     // ไว้ตรวจดูสถานะเกมจากหน้าต่างนักพัฒนา
 </script>
