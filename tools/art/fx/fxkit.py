@@ -292,7 +292,8 @@ class Set:
             for _round in range(8):      # ถ้ายังเกินงบ (บางชิ้นติดขอบรอยคลี่) ให้ชิ้นอื่นยุบเพิ่ม
                 if _round:
                     if sum(W['n'] for W in Ws) <= md.budget[1]: break
-                    for W in Ws: W['goal'] = max(4, int(min(W['goal'], W['n']) * .86))
+                    for W in Ws:
+                        if not getattr(W['p'], 'keep', False): W['goal'] = max(4, int(min(W['goal'], W['n']) * .86))      # Part.keep (ทางเลือก) = ไม่ยุบเพิ่ม
                 for j, W in enumerate(Ws):
                     for u in range(len(W['V'])):
                         for v in around(W, u): push(j, u, v)
