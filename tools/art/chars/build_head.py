@@ -1,20 +1,27 @@
-"""Build the archmage head set (head3, eyes3, brows3, beard3, hair3, hair3_hat; _h and _l), save head3.blend, render.
-python build_head.py [save | heads | faces | hat | low | hair | pass1 ...]   (several words allowed)"""
+"""Build the head set of character <n> (head, eyes, brows, beard, hair, hair_hat; _h and _l), save its .blend, render.
+python build_head.py [n] [save | pass1 | heads | faces | hat | low | hair ...]   (several words allowed; n from char<n>.py)
+env: LODS=h (only the high set), NOCULL=1 (keep unseen faces, much faster)."""
 import os, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+if sys.argv[1:] and sys.argv[1].isdigit():
+    os.environ['CHAR'] = sys.argv.pop(1)
+LODS = os.environ.get('LODS', 'hl')
 import numpy as np, bpy
 import rig, body, toon, mesh, head, hair, paint, keys, cull
 
 OUT = os.environ.get('O', '.') + '/chars/head'
 t0 = time.time()
+C = head.CF
 bpy.ops.wm.read_factory_settings(use_empty=True)
 toon.setup(samples=int(os.environ.get('SPP', 9)))
-rg = rig.build()
 CH = rig.chains(rig.joints())
+if hasattr(head.CF, 'chains'):
+    CH = head.CF.chains(CH)
+rg = rig.build(chain=CH)
 face, sdf = paint.face_maps()
 eyes = paint.eye_atlas()
 sets = {}
-for lod in 'hl':
+for lod in LODS:
     hp, ep = head.head_pieces(lod)
     for p in ep:                                        # the mirrored iris keeps its highlight on the same side
         if 'Eye_R' in p.W:
@@ -85,11 +92,11 @@ def outline_normals(o):
     me.uv_layers['UVMap'].active_render = True
 
 
-for lod in 'hl':
-    cull.cull_set(sets[lod], rg, CH, keys.KEYS)
+for lod in LODS:
+    if not os.environ.get('NOCULL'): cull.cull_set(sets[lod], rg, CH, [k for k in keys.KEYS if k not in ('blink_L', 'blink_R', 'brow_down')])
 KEYF = {k: keys.field(k) for k in keys.KEYS}
 OBJ = {}
-for lod in 'hl':
+for lod in LODS:
     for name, pieces in sets[lod].items():
         k = KEYF if name in ('head3', 'brows3', 'beard3') else ({'surprise': KEYF['surprise']} if name == 'eyes3' else None)
         o = mesh.build(f'{name}_{lod}', pieces, mats, rg, keys=k)
@@ -115,12 +122,12 @@ if 'save' in words:
     keep = cam.data if cam else None
     if cam: bpy.data.objects.remove(cam)
     bpy.context.preferences.filepaths.save_version = 0
-    bpy.ops.wm.save_as_mainfile(filepath=HERE + '/head3.blend', compress=True)
+    bpy.ops.wm.save_as_mainfile(filepath=HERE + '/' + C.BLEND, compress=True)
     if keep:
         cam = bpy.data.objects.new('toon_cam', keep)
         bpy.context.scene.collection.objects.link(cam)
         bpy.context.scene.camera = cam
-    print('head3.blend', os.path.getsize(HERE + '/head3.blend') // 1024, 'KB; images packed',
+    print(C.BLEND, os.path.getsize(HERE + '/' + C.BLEND) // 1024, 'KB; images packed',
           {i.name: (i.size[0], i.packed_file.size // 1024) for i in bpy.data.images if i.packed_file})
 
 # ---------- pictures ----------
@@ -161,7 +168,33 @@ def views(azs, z=1.52, size=.66, w=600, h=760):
 
 
 for what in words:
-    if what == 'hair':
+    if what == 'pass1':
+        out = views((0, 35, 90, 180), z=1.415, size=.86, w=600, h=800)
+        out += [toon.shot(a, 0, (0, 0, .90), 1.80, 600, 800) for a in (0, 35)]
+        out += [toon.shot(a, 0, (0, -.04, 1.585), .30, 600, 800) for a in (0, 30)]
+        toon.sheet(out, 4, OUT + '/v2_pass1.png', ['front', '3/4', 'side', 'back', 'full', 'full 3/4', 'face', 'face 3/4'])
+    elif what == 'top':
+        toon.sheet([toon.shot(a, e, (0, 0, 1.69), .24, 600, 600) for a, e in ((0, 35), (0, 80), (60, 30), (180, 35))], 4, OUT + '/top.png')
+    elif what == 'keys':
+        def mix(vals):
+            for o in list(OBJ.values()) + list(LINES.values()):
+                sk = o.data.shape_keys
+                if sk:
+                    for b in sk.key_blocks[1:]: b.value = vals.get(b.name, 0)
+        cam = lambda: toon.shot(8, 0, (0, -.04, 1.578), .20, 400, 400)
+        out, lab = [], []
+        for k in [None] + keys.KEYS:
+            mix({k: 1} if k else {}); out.append(cam()); lab.append(k or 'neutral')
+        toon.sheet(out, 4, OUT + '/v2_keys.png', lab)
+        out, lab = [], []
+        for a, b in (('blink', 'smile_eyes'), ('mouth_A', 'mouth_smile'), ('mouth_A', 'mouth_pucker'), ('brow_up', 'mouth_A'), ('angry', 'mouth_teeth'), ('blink_L', 'mouth_frown')):
+            for v in (.5, 1.0):
+                k = .5 if a == 'blink' else 1.0             # the game clamps blink + smile_eyes to 1 in total
+                vals = {a: v * k, b: v * k}
+                mix(vals); out.append(cam()); lab.append(f'{a}+{b} {v}')
+        mix({})
+        toon.sheet(out, 4, OUT + '/v2_mixes.png', lab)
+    elif what == 'hair':
         toon.sheet(views((0, 35, 90, 180)), 4, OUT + '/hair4.png')
         b = [toon.shot(az, el, (0, 0, z), sz, 700, 700) for az, el, z, sz in ((0, 0, 1.62, .27), (40, 0, 1.58, .30), (145, 12, 1.62, .34))]
         toon.sheet(b, 3, OUT + '/hairc.png')
@@ -189,7 +222,7 @@ for what in words:
         rig.apply(rg, {})
         toon.sheet(out, 2, OUT + '/gaze.png', ['eyes to his right', 'eyes to his left', 'down', 'up'])
     elif what == 'hat':
-        with bpy.data.libraries.load(HERE + '/fit0.blend', link=False) as (src, dst):
+        with bpy.data.libraries.load(HERE + '/fit0_v2.blend', link=False) as (src, dst):
             dst.objects = [n for n in src.objects if n == 'hat1' or n.startswith('hat1_h')][:1]
         hats = [o for o in dst.objects if o]
         for o in hats:
@@ -198,12 +231,18 @@ for what in words:
             o.modifiers.clear()
         print('hat', [o.name for o in hats])
         show(*[n for n in SET_H if n != 'hair3_h'], 'hair3_hat_h')
-        bare = [toon.shot(a, 0, (0, 0, 1.56), .60, 600, 700) for a in (0, 90)]
+        bare = [toon.shot(a, 0, (0, 0, 1.40), .92, 600, 700) for a in (0, 90)]
         for o in hats: o.hide_render = True
         bare += [toon.shot(a, e, (0, 0, 1.60), .46, 600, 700) for a, e in ((35, 8), (180, 8))]
         for o in hats: o.hide_render = False
-        worn = [toon.shot(a, e, (0, .02, 1.74), .80, 600, 700) for a, e in ((0, 0), (35, 6), (90, 0), (180, 0))]
+        worn = [toon.shot(a, e, (0, .02, 1.62), 1.10, 600, 700) for a, e in ((0, 0), (35, 6), (90, 0), (180, 0))]
         toon.sheet(worn + bare, 4, OUT + '/hat_hair.png')
+        if os.environ.get('HATONLY'):
+            for o in OBJ.values(): o.hide_render = True
+            for o in LINES.values(): o.hide_render = True
+            mo.hide_render = True
+            toon.shot(180, 0, (0, .02, 1.74), .50, 600, 500).save(OUT + '/hatonly.png')
+            mo.hide_render = False
         for o in hats: bpy.data.objects.remove(o)
         show(*SET_H)
     elif what == 'ear':
@@ -231,7 +270,7 @@ for what in words:
         for axis, deg, per, az, name in (('side', 25, False, 0, 'chains 25 side'), ('back', 25, False, 90, 'chains 25 back'),
                                          ('back', -25, False, 0, 'chains 25 forward'), ('back', -25, False, 90, 'chains 25 forward, side')):
             bend(axis, deg, per)
-            out.append(toon.shot(az, 0, (0, 0, 1.45), .80, 500, 620)); lab.append(name)
+            out.append(toon.shot(az, 0, (0, 0, 1.38), .92, 500, 620)); lab.append(name)
         rig.apply(rg, {})
         for yaw, pitch, name in ((-12, 0, 'gaze right 12'), (12, 0, 'gaze left 12'), (0, 9, 'gaze down 9'), (0, -9, 'gaze up 9')):
             G = rig.rot((0, 0, 1), np.radians(yaw)) @ rig.rot((1, 0, 0), np.radians(pitch))

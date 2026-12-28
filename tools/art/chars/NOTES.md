@@ -34,6 +34,10 @@ Without the hands. Budgets (PC 1.1 MB / 35k, phone 0.25 MB / 8k) hold with defla
   on the floor), and in knee-up the leg comes out through the open front of the robe.
 - FBX has been re-imported in Blender only, not opened in Unity.
 
+## Version 2 of the outfit and hat (in review)
+`python fit0v2.py` (+ `hat1v2.py`) -> `fit0_v2.blend`, maps `fit0v2_*` / `hat1v2_*`; same object names, bones, tools and
+map formats. `fit0.blend` / `char3.blend` still hold version 1. Sized for the slim head (.142 wide, chin 1.512, top 1.747).
+
 ## Files
 | script | makes |
 |---|---|
@@ -80,14 +84,19 @@ The game loads one file per piece (head3, hair3, fit0, hat1 ...), each with its 
   `kneeup+skirt`.
 
 ## Maps
-- `<piece>_color`: clean colour, no baked light. PC outfit 2048, hat 1024; phone half.
+- `<piece>_color`: clean colour, no baked light. PC outfit 2048, hat 1024; phone half. RGB = sRGB colour with gold
+  painted in it (soft 1.5 texel edge). **A = tint weight** (linear, filtered like the colour): 1 takes the player tint,
+  0 none (gold). Stored values are never below 4/255. Load it as data alpha: NOT premultiplied, not used as
+  transparency; WebP with `exact` on and lossless alpha, PNG as is.
 - `<piece>_ilm`: RGB only, half the colour size. R gloss / metal, G shadow bias (.5 neutral), B highlight sharpness. Linear.
 - `<piece>_id`: one channel, lossless, read nearest, full colour size. 0 skin / cloth, 64 leather, 128 hair, 192 metal, 255 gem.
   A piece of one material may carry the property `mat_id` instead of a map.
 - `<piece>_normal`: outfit and hat, half the colour size; not on phones.
 - Phone set of fit0: `fit0_color_l / _ilm_l / _id_l.png` (cape emblem lines 1.5x bolder); packed with the `_l` mesh.
 - Tint: vertex colour `Col` RGB = masks (R main, G second, B hair), black = keep the map colour; A = outline width.
-  `final = colour * lerp(1, playerTint, mask)`, and NO tint where id >= 160 (gold, gem). Masked areas are painted light grey.
+  `final = colour * lerp(1, playerTint, mask * colorMap.a)`. Masked areas are painted light grey.
+- Metal shading: `metal = (id == 192) * (1 - colorMap.a)`. The id map (nearest) is drawn about one texel wider than the
+  gold, so it only says which shading applies; the soft alpha gives the edge. (Head / hair maps: see Head, unchanged.)
 - Outline: smoothed normals in UV2 `outline` (octahedral, tangent space).
   The outline hull must get the same shape key values as the piece, or old brows / moustache stay visible behind it.
 - Preview tints (linear): main (.035,.055,.16), second (.80,.72,.58), hair (.80,.82,.88), gem (.05,.75,.85).
@@ -145,3 +154,28 @@ towards a brighter one (preview: `colour * 1.35 + (.12, .13, .17)`, faded in wit
 Face shadow map (`head3_face_sdf`, face UV): threshold for light from the character's LEFT. With the light's horizontal
 angle from the face's front `a` in 0..180 deg, a texel is lit when `sdf > a / 180` (smoothstep +-.015). For light from the
 right, sample with `u` mirrored (`1 - u`). Do not use N.L on the face material.
+
+## A new head (character = data + own hair function)
+`python build_head.py <n> [save pass1 ...]` sets env `CHAR=<n>`; head.py imports `char<n>.py` as `head.CF`, and
+hair.py / paint.py / build_head.py read everything personal from it. So two people can work on two char files at once.
+`char3.py` is the example (version 2 of the elder, saved as head3_v2.blend until approved). Copy it, then set:
+1. `N`, `BLEND`, `HEAD_C`.
+2. Shape: `POLE`, `CAGE` (7 meridians x 13 rows, left half), `features()` (nose, lips, sockets), `SKIN`.
+3. Eyes: `EYE`, `ER`, `EYE_IN/OUT`, `UPPER_C`, `LOWER_C`, `IRIS`, `LASH`, `paint_iris()`. Keep z of EYE near 1.608
+   (the rig's eye bones are fixed). `MOUTH_Z`, `MOUTH_W`, `EAR`.
+4. Paint: `paint_face()`, `SDF` (face shadow map), `ILM_SHADOWS`, `RING` (hair shine).
+5. Hair: `HAIRLINE`, `hair_pieces(h, lod)`, `beard_pieces(h, lod)` (return [] for none), `brows(h, lod)`, `CROWN`,
+   `CHAINS_OF` (lock column -> Hair chain). `h` is the hair module: `h.clump`, `h.lock`, `h.cap_piece`, `h.sc(az, el, off)`
+   (on the scalp), `h.P_(side, ('s',az,el,off), ('f',x,z,off), (x,y,z))`, `h.root_el`, `h.beard_shell`, `h.soften_lines`.
+   Every lock needs its own atlas column 0..21 (mirrored locks share).
+6. Fast round: `LODS=h NOCULL=1 SPP=4 python build_head.py <n> pass1` (about 40 s). Final: no env vars.
+Not yet per character: the nose point rows in head.tessellate(), the lid and mouth amounts in keys.py.
+
+## Emotes (emotes.py)
+`emotes.bake(rig, style)` (also run by assemble.py) adds 15 actions, 30 fps, body bones only (no chains, no eyes):
+em_wave 72, em_bow 66, em_think 84, em_laugh 75, em_clap 60, em_cheer 66, em_sad 90, em_angry 75, em_point 54,
+em_sit_in 60 / em_sit_loop 90 / em_sit_out 60, em_dance_in 45 / em_dance_loop 72 / em_dance_out 45 (frame count = last frame).
+One-shots, sit_in and dance_in start on idle frame 0; one-shots, sit_out and dance_out end on it. style['beard']=False: em_think holds the chin.
+em_sit: hips 0.145 m above the floor. The action holds only the body; the spread robe and cape on the floor are the game's
+cloth physics (needs a floor collider). The pictures use a stand-in for it.
+`char3.blend` in the repo does not hold the emotes until assemble.py is run again.

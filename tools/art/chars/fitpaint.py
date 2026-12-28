@@ -22,6 +22,9 @@ def srgb(c):
     return np.where(c <= .0031308, c * 12.92, 1.055 * np.maximum(c, 1e-9) ** (1 / 2.4) - .055)
 
 
+SOFT = 1.5      # width of a gold edge in texels of the painted atlas (the phone maps are painted with 2.0)
+
+
 class Canvas:
     def __init__(s, n, m, px):
         s.px = px                                        # metres per texel
@@ -29,6 +32,7 @@ class Canvas:
         s.col = np.zeros((n, m, 3)) + GREY
         s.R = np.full((n, m), .04); s.G = np.full((n, m), .5); s.B = np.full((n, m), .5); s.A = np.full((n, m), .25)
         s.H = np.zeros((n, m))                            # height in metres -> normal map
+        s.T = np.ones((n, m))                             # tint weight (colour alpha): 0 = gold, takes no player tint
 
     def fill(s, cov, col):
         s.col += (col - s.col) * cov[..., None]
@@ -38,11 +42,20 @@ class Canvas:
         return np.clip(.5 - d / s.px, 0, 1)
 
     def gold(s, d, raise_=.0007):
-        c = s.cov(d)
-        if not c.any() and not s.ivory: return
-        if s.ivory: s.fill(s.cov(d - 1.1 * s.px), np.array((.20, .085, .012)))
+        """Gold where d < 0: soft edge SOFT texels wide, painted in the colour map; T falls with it (no player tint);
+        the id map says "metal" a little wider (d < 1 texel), the shader takes the strength from 1 - T."""
+        soft = SOFT * s.px
+        c = np.clip(.5 - d / soft, 0, 1)
+        wide = d < s.px
+        if not wide.any() and not s.ivory: return
+        if s.ivory:
+            e = np.clip(.5 - (d - 1.1 * s.px) / soft, 0, 1)
+            s.fill(e, np.array((.20, .085, .012)))
+            s.T *= 1 - e
         s.fill(c, np.array((.66, .34, .035)) if s.ivory else GOLD)
-        s.R += (.9 - s.R) * c; s.A += (.5 - s.A) * c; s.G += (.55 - s.G) * c
+        s.T *= 1 - c
+        s.A[wide] = .5
+        s.R += (.9 - s.R) * c; s.G += (.55 - s.G) * c
         s.H += raise_ * ss(s.px, -s.px * 1.5, d)
 
     def line(s, dist, width, raise_=.0005):
@@ -377,7 +390,7 @@ def p_dark(cv, f, c):
 
 def p_cuffgold(cv, f, c):
     cv.col[:] = GOLD
-    cv.R[:] = .9; cv.A[:] = .5
+    cv.R[:] = .9; cv.A[:] = .5; cv.T[:] = 0
     for h in (.006, .026):
         cv.fill(cv.cov(np.abs(f['dh'] - h) - .001), GOLD * .45)
         cv.H -= .0006 * np.exp(-((f['dh'] - h) / .0015) ** 2)
@@ -473,7 +486,7 @@ PAINT = {k[2:]: v for k, v in globals().items() if k.startswith('p_')}
 
 def swatch(cv, key):
     cv.col[:] = dict(main=GREY, second=GREY, gold=GOLD, leather=LEATHER, sole=SOLE, dark=GREY * .56, gem=GREY)[key]
-    if key == 'gold': cv.R[:] = .9; cv.A[:] = .5
+    if key == 'gold': cv.R[:] = .9; cv.A[:] = .5; cv.T[:] = 0
     if key in ('leather', 'sole'): cv.A[:] = 1.0; cv.R[:] = .25
 
 
@@ -508,6 +521,7 @@ def paint(charts, px, size, pad=4):
             if c['key'] == 'dark': cv.col[:] = .45
             PAINT[c['style']](cv, f, c)
         col[Y0:Y1, X0:X1, :3] = srgb(np.clip(cv.col, 0, 1))
+        col[Y0:Y1, X0:X1, 3] = np.clip(cv.T, 4 / 255, 1)          # never 0: tools then keep the RGB under it
         ilm[Y0:Y1, X0:X1] = np.stack([cv.R, cv.G, cv.B, cv.A], -1)
         if c['style'] != 'swatch':
             gx = np.gradient(cv.H, axis=1) / (c['W'] / w)

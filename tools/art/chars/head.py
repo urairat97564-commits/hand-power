@@ -1,5 +1,7 @@
-"""Character 3 head: control cage -> smooth surface, face features, designed triangulation, eyes, lids, mouth, ears."""
+"""Heads: the character's data (char<n>.py, chosen by env CHAR) -> control cage -> smooth surface, face features, designed triangulation, eyes, lids, mouth, ears."""
+import importlib
 import math
+import os
 import numpy as np
 from scipy.interpolate import PchipInterpolator, CubicSpline, LinearNDInterpolator
 from scipy.spatial import cKDTree
@@ -8,24 +10,8 @@ from mathutils.geometry import delaunay_2d_cdt
 from mesh import Piece, grid_faces, normals, MIR
 from rig import A, nrm
 
-# ---------- control cage: left half, meridians front midline -> back midline, rows top -> neck (x, y, z) ----------
-POLE = (0, .008, 1.772)
-CAGE = [
-    # front midline (profile)
-    [(0, -.046, 1.756), (0, -.074, 1.723), (0, -.0865, 1.672), (0, -.087, 1.627), (0, -.0795, 1.604), (0, -.0805, 1.583), (0, -.0815, 1.562), (0, -.078, 1.542), (0, -.078, 1.515), (0, -.068, 1.501), (0, -.033, 1.511), (0, -.030, 1.470), (0, -.034, 1.405)],
-    # through the eye
-    [(.031, -.040, 1.755), (.046, -.064, 1.720), (.040, -.080, 1.672), (.037, -.0835, 1.629), (.036, -.0765, 1.605), (.037, -.0785, 1.583), (.030, -.0765, 1.562), (.0235, -.0735, 1.541), (.0165, -.073, 1.516), (.0145, -.064, 1.502), (.019, -.028, 1.513), (.027, -.022, 1.470), (.033, -.025, 1.405)],
-    # outer eye / cheek
-    [(.049, -.026, 1.752), (.068, -.040, 1.713), (.068, -.063, 1.669), (.0655, -.0685, 1.628), (.064, -.065, 1.603), (.0645, -.065, 1.581), (.054, -.063, 1.560), (.042, -.061, 1.539), (.031, -.060, 1.517), (.027, -.053, 1.505), (.030, -.016, 1.519), (.041, -.002, 1.470), (.046, -.005, 1.405)],
-    # face side edge (cheekbone)
-    [(.058, -.004, 1.751), (.078, -.009, 1.711), (.082, -.030, 1.667), (.0795, -.039, 1.628), (.077, -.042, 1.603), (.0785, -.040, 1.580), (.067, -.040, 1.558), (.053, -.041, 1.537), (.042, -.040, 1.521), (.039, -.035, 1.513), (.039, .000, 1.526), (.046, .016, 1.470), (.052, .013, 1.405)],
-    # ear line
-    [(.061, .022, 1.750), (.083, .024, 1.712), (.0865, .013, 1.666), (.0835, .010, 1.628), (.081, .010, 1.603), (.078, .007, 1.580), (.072, .002, 1.560), (.063, -.002, 1.545), (.055, .000, 1.535), (.051, .006, 1.530), (.047, .020, 1.524), (.048, .031, 1.470), (.055, .030, 1.405)],
-    # back side
-    [(.045, .058, 1.749), (.067, .076, 1.712), (.071, .088, 1.664), (.069, .090, 1.627), (.064, .086, 1.601), (.057, .077, 1.581), (.048, .066, 1.562), (.040, .057, 1.548), (.036, .052, 1.538), (.035, .050, 1.531), (.034, .048, 1.524), (.035, .054, 1.470), (.040, .056, 1.405)],
-    # back midline
-    [(0, .072, 1.752), (0, .102, 1.716), (0, .115, 1.666), (0, .114, 1.627), (0, .107, 1.601), (0, .093, 1.581), (0, .076, 1.562), (0, .063, 1.548), (0, .058, 1.538), (0, .056, 1.531), (0, .055, 1.524), (0, .060, 1.470), (0, .063, 1.405)],
-]
+CF = importlib.import_module('char' + os.environ.get('CHAR', '3'))
+POLE, CAGE = CF.POLE, CF.CAGE
 NR = len(CAGE[0]) + 1                                   # rows incl. the pole
 NM = len(CAGE)
 
@@ -61,32 +47,14 @@ def S(m, v):
 
 
 # ---------- face features (displacement in front projection) ----------
-EYE = A(.037, 0, 1.605)
-ER = .045                                               # eyeball (sclera) radius
-MOUTH_Z, MOUTH_W = 1.5425, .0205
+EYE, ER = CF.EYE, CF.ER                                  # eye middle, eyeball (sclera) radius
+MOUTH_Z, MOUTH_W = CF.MOUTH_Z, CF.MOUTH_W
 
 
 def gauss(x, z, cx, cz, sx, sz): return np.exp(-(((x - cx) / sx) ** 2 + ((z - cz) / sz) ** 2))
 
 
-def features(P):
-    x, y, z = np.abs(P[..., 0]), P[..., 1], P[..., 2]
-    front = np.clip((-y - .03) / .03, 0, 1)
-    f = np.zeros_like(x)                                # + = forward (-Y)
-    # nose: straight defined bridge, small tip
-    pz = np.interp(z, [1.5585, 1.5615, 1.5645, 1.568, 1.572, 1.586, 1.601, 1.612, 1.622], [0, .0030, .0100, .0140, .0128, .0078, .0038, .0012, 0])
-    sx = np.interp(z, [1.56, 1.568, 1.58, 1.60], [.0060, .0060, .0042, .0042])
-    f += pz * np.exp(-(x / sx) ** 1.5)
-    f += .0028 * gauss(x, z, .0078, 1.5655, .0042, .0035)                  # alae
-    f += .0016 * gauss(x, z, 0, 1.624, .03, .008) + .0012 * gauss(x, z, .037, 1.627, .022, .006)    # brow ridge
-    f -= .0028 * gauss(x, z, .031, 1.611, .016, .010)                      # sockets
-    f += .0022 * gauss(x, z, .057, 1.584, .016, .010)                      # cheekbones
-    f -= .0018 * gauss(x, z, .050, 1.550, .014, .016)                      # lean cheek
-    lw = np.exp(-(x / .0175) ** 4)
-    f += lw * (.0022 * np.exp(-((z - 1.5473) / .0030) ** 2) + .0024 * np.exp(-((z - 1.5370) / .0032) ** 2) - .0012 * np.exp(-((z - MOUTH_Z) / .0014) ** 2))
-    f -= .0016 * gauss(x, z, 0, 1.528, .014, .005)
-    f += .0015 * gauss(x, z, 0, 1.512, .012, .008)
-    return f * front
+def features(P): return CF.features(P, gauss)
 
 
 def shaped(P):
@@ -103,9 +71,7 @@ def bez(P, t):
 
 
 # local (dx outward, dz) of the left eye
-EYE_IN, EYE_OUT = (-.0208, -.0038), (.0232, .0044)
-UPPER_C = [EYE_IN, (-.0150, .0140), (.0112, .0168), EYE_OUT]
-LOWER_C = [EYE_IN, (-.0095, -.0125), (.0135, -.0135), EYE_OUT]
+EYE_IN, EYE_OUT, UPPER_C, LOWER_C = CF.EYE_IN, CF.EYE_OUT, CF.UPPER_C, CF.LOWER_C
 
 
 def lid(curve, n=19):
@@ -286,7 +252,13 @@ def eye_centre():
     return A(EYE[0], np.median(y) + ER + .0015, EYE[2])
 
 
-C_EYE = eye_centre()
+if hasattr(CF, 'EYE_PIVOT'):
+    C_EYE = A(*CF.EYE_PIVOT)
+    _xz = eye_loop(0) + EYE[[0, 2]]
+    _d = (_xz[:, 0] - C_EYE[0]) ** 2 + (_xz[:, 1] - C_EYE[2]) ** 2
+    ER = float(np.median(np.sqrt((C_EYE[1] - shaped(S(*from_ab(xz_to_ab(_xz))))[:, 1] - .0015) ** 2 + _d)))
+else:
+    C_EYE = eye_centre()
 
 
 def lid_fit(P):
@@ -294,8 +266,8 @@ def lid_fit(P):
     Q = P.copy()
     for s in (1, -1):
         c = C_EYE * A(s, 1, 1)
-        u = (P[:, 0] - c[0]) * s
-        dz = P[:, 2] - c[2]
+        u = (P[:, 0] - EYE[0] * s) * s
+        dz = P[:, 2] - EYE[2]
         loop = eye_loop(0)
         d = np.sqrt(((np.stack([u, dz], 1)[:, None] - loop[None]) ** 2).sum(2)).min(1)
         d = np.where(_inside(np.stack([u, dz], 1), loop), 0, d)
@@ -352,18 +324,18 @@ def smooth_normals(V, F, it=2):
 
 
 # ---------- eyes ----------
-def eye_surface(u, dz, c=None, r=ER):
+def eye_surface(u, dz, c=None, r=None):
     """Point on the left eyeball at local outward u, height dz."""
     c = C_EYE if c is None else c
-    P = np.stack([c[0] + u, np.zeros_like(u), c[2] + dz], -1)
+    r = ER if r is None else r
+    P = np.stack([EYE[0] + u, np.zeros_like(u), EYE[2] + dz], -1)
     P[..., 1] = sphere_front(P.reshape(-1, 3), c, r).reshape(u.shape)
     return P
 
 
 ATLAS = dict(iris=(0, 0, .5, .5), sclera=(.5, 0, 1, .5), lash=(.5, .5, .65, .65), mouth=(.65, .5, .8, .65), teeth=(.8, .5, .95, .65),
              tongue=(.5, .65, .65, .8), brow=(.65, .65, .8, .8), ear=(.8, .65, .95, .8))
-# iris: centre offset in the eye, half width, half height
-IRIS = (-.0004, .0010, .0127, .0140)
+IRIS = CF.IRIS                                           # centre offset in the eye, half width, half height
 
 
 def cell(name, u, v):
@@ -373,7 +345,8 @@ def cell(name, u, v):
 
 def sclera_piece(lod='h'):
     nu, nv = (8, 6) if lod == 'h' else (5, 4)
-    u, dz = np.meshgrid(np.linspace(-.0235, .0240, nu), np.linspace(-.0160, .0172, nv), indexing='ij')
+    lo, hi = eye_loop(0).min(0) - (.0028, .0036), eye_loop(0).max(0) + (.0016, .0044)
+    u, dz = np.meshgrid(np.linspace(lo[0], hi[0], nu), np.linspace(lo[1], hi[1], nv), indexing='ij')
     P = eye_surface(u, dz).reshape(-1, 3)
     loop = eye_loop(.0006)
     q = np.stack([u.ravel(), dz.ravel()], 1)
@@ -381,7 +354,7 @@ def sclera_piece(lod='h'):
     P[out, 1] += .0035                                  # hidden part sits well behind the lids
     F = grid_faces(nu, nv)
     if normals(P, F)[:, 1].mean() > 0: F = F[:, ::-1]
-    uv = cell('sclera', (u.ravel() + .0245) / .0515, (dz.ravel() + .0165) / .035)
+    uv = cell('sclera', (u.ravel() - lo[0]) / (hi[0] - lo[0]), (dz.ravel() - lo[1]) / (hi[1] - lo[1]))
     return Piece(P, F, uv, 'eye', (0, 0, 0, 0), 'Head', tag='eye')
 
 
@@ -445,10 +418,10 @@ def lid_pieces(lod='h'):
     # upper lash: thick, thicker outward with a short flick
     U = lid(UPPER_C, ne)
     t = np.linspace(0, 1, len(U))
-    th = np.interp(t, [0, .12, .5, .82, 1], [.0008, .0022, .0034, .0048, .0030])
+    th = np.interp(t, [0, .12, .5, .82, 1], CF.LASH['th'])
     low = U - np.stack([0 * t, np.interp(t, [0, .5, 1], [.0001, .0008, .0006])], 1)
-    top = U + np.stack([np.interp(t, [0, .8, 1], [0, .0003, .0030]), th], 1)
-    top[-1] += (.0016, -.0012)
+    top = U + np.stack([np.interp(t, [0, .8, 1], [0, .0003, CF.LASH['tail'][0][0]]), th], 1)
+    top[-1] = U[-1] + CF.LASH['tail'][1]
     mid = (low + top) / 2
     Pl, Pm, Pt = (rim_front_free(q) for q in (low, mid, top))
     Pl[:, 1] -= .0016
@@ -466,7 +439,7 @@ def lid_pieces(lod='h'):
     # crease of the hooded lid
     if lod == 'l':
         return out
-    Cr = lid(UPPER_C, 19)[2:18] + (0, .0062)
+    Cr = lid(UPPER_C, 19)[2:18] + (0, CF.LASH['crease'])
     t = np.linspace(0, 1, len(Cr))
     Cr[:, 1] -= .0018 * t ** 3
     w = .00075 * np.sin(np.clip(t * .92 + .04, 0, 1) * math.pi)
@@ -532,7 +505,7 @@ def mouth_pieces(lod='h'):
 
 # ---------- ears ----------
 def ear_piece(n=24, size=.9, lod='h'):
-    """Left ear: outline in (y, z) with a softly pointed lobe, raised rim, hollow bowl."""
+    """Left ear (shifted in by CF.EAR dx): outline in (y, z) with a softly pointed lobe, raised rim, hollow bowl."""
     pts = np.array([(-.010, 1.612), (.000, 1.627), (.014, 1.630), (.024, 1.618), (.0225, 1.600), (.014, 1.584), (.006, 1.567), (.000, 1.556),
                     (-.006, 1.565), (-.010, 1.580), (-.011, 1.596)])
     q = np.concatenate([pts, pts[:1]])
@@ -606,8 +579,10 @@ def head_pieces(lod='h'):
     for p in lids: p.tag = 'lid'
     mouth = mouth_pieces(lod)
     h = lod == 'h'
-    ear = ear_piece(24 if h else 12, lod=lod)
-    fold = ear_fold(14 if h else 7)
+    ear = ear_piece(24 if h else 12, CF.EAR['size'], lod=lod)
+    fold = ear_fold(14 if h else 7, CF.EAR['size'])
+    ear.V[:, 0] += CF.EAR['dx']
+    fold.V[:, 0] += CF.EAR['dx']
     ring = torus((.0815, .0052, 1.5505), .0070, .0016, (1, .25, 0), 16 if h else 8, 6 if h else 3)
     for p in (ear, fold, ring): p.tag = 'static'
     ring.uv = np.tile((.03, .97), (len(ring.V), 1))          # gold cell of the skin atlas
@@ -618,7 +593,7 @@ def head_pieces(lod='h'):
     for p in head:
         if 'face' in p.mat and 'skin' in p.mat:          # one vertex set, two materials
             p.uv = face_uv(p.V)
-    head.append(ring)
+    if CF.EAR['ring']: head.append(ring)
     s, i = sclera_piece(lod), iris_piece(3, 26) if h else iris_piece(1, 12)
     i.tag = 'iris'
     return head, [s, s.mirrored(), i, i.mirrored()]

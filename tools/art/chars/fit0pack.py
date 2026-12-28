@@ -59,7 +59,12 @@ def webp(name, size, q=None):
     if q is None:           # id plane: exact values, hard edges
         Image.fromarray(a[..., 0]).resize((size, size), Image.NEAREST).save(b, 'WEBP', lossless=True, quality=100, method=6)
     else:
-        Image.fromarray(a[..., :3]).resize((size, size), Image.LANCZOS).save(b, 'WEBP', quality=q, method=6)
+        if im.get('tint_alpha'):    # RGB and tint weight resized apart; exact keeps the RGB where the weight is low
+            rgb = Image.fromarray(a[..., :3]).resize((size, size), Image.LANCZOS)
+            rgb.putalpha(Image.fromarray(a[..., 3]).resize((size, size), Image.LANCZOS))
+            rgb.save(b, 'WEBP', quality=q, alpha_quality=100, exact=True, method=6)
+        else:
+            Image.fromarray(a[..., :3]).resize((size, size), Image.LANCZOS).save(b, 'WEBP', quality=q, method=6)
     return b.tell()
 
 

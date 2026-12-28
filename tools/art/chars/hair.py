@@ -1,6 +1,7 @@
-"""Archmage hair, beard, moustache and brows. A clump = a lens-shaped S-curved lock that splits into 2-3 tapered tips
+"""Shared lock / clump tools for hair, beards and brows; the styles themselves are in char<n>.py. A clump = a lens-shaped S-curved lock that splits into 2-3 tapered tips
 (clump()); the brows keep the simpler lock(). Every clump has its own column of the hair atlas (CLUMPS -> paint.hair_maps)."""
 import math
+import sys
 import numpy as np
 from scipy.interpolate import CubicSpline
 from scipy.spatial import cKDTree
@@ -10,7 +11,8 @@ from mesh import Piece, grid_faces, normals, MIR
 from rig import A, nrm
 import head
 
-H = A(0, .008, 1.645)                                   # head centre for directions
+C_ = head.CF
+H = A(*C_.HEAD_C)                                       # head centre for directions
 
 
 def _tree():
@@ -28,7 +30,7 @@ TREE = _tree()
 
 def sc(az, el, off=0.0):
     """Point `off` metres above the scalp in direction az (0 front, + left) / el from the head centre."""
-    a, e = math.radians(az), math.radians(el)
+    a, e = math.radians(az + .07), math.radians(el)      # not along the mirror seam, a ray can slip through it
     d = A(math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e))
     hit = TREE.ray_cast(Vector(H + d * .4), Vector(-d))
     p = np.array(hit[0]) if hit[0] is not None else H + d * .09
@@ -195,7 +197,7 @@ def clump(P, w, th, col, tips=2, out=None, wave=0.0, freq=1.6, phase=0.0, root=.
         k, q, env, W, m, ht = shape(t)
         base = len(V)
         sec = ((-1, 0), (0, 0), (1, 0)) if low else ((-1, 0), (0, 0), (1, 0), (0, 1))
-        if col in (0, 1, 2, 10):                          # crown locks: rounder section, they make the outline
+        if col in C_.CROWN:                          # crown locks: rounder section, they make the outline
             sec = ((-1, 0), (-.5, 0), (0, 0), (.5, 0), (1, 0), (0, 1)) if not low else ((-1, 0), (-.45, 0), (.45, 0), (1, 0))
         nr = len(sec)
         for i in range(rings):
@@ -256,7 +258,7 @@ def soften_lines(pieces):
 
 
 # ---------- scalp cap ----------
-HAIRLINE = ([0, .012, .034, .050, .062, .071, .078], [1.7065, 1.7125, 1.7235, 1.7170, 1.6960, 1.6700, 1.6450])
+HAIRLINE = C_.HAIRLINE
 
 
 def hairline_z(x):
@@ -316,7 +318,9 @@ def P_(s, *pts):
     out = []
     for q in pts:
         if q[0] == 's': out.append(sc(q[1] * s, q[2], q[3]))
-        elif q[0] == 'f': out.append((head.surf_xz(np.array([[q[1], q[2]]]))[0] - A(0, q[3], 0)) * A(s, 1, 1))
+        elif q[0] == 'f':                                # the face is known on his left; negative x mirrors
+            sx = s if q[1] >= 0 else -s
+            out.append((head.surf_xz(np.array([[abs(q[1]), q[2]]]))[0] - A(0, q[3], 0)) * A(sx, 1, 1))
         else: out.append(A(q[0] * s, q[1], q[2]))
     return out
 
@@ -331,115 +335,16 @@ def root_el(az, lift=0.0):
 
 
 def hair_pieces(lod='h'):
-    out = cap_piece() if lod == 'h' else cap_piece(.0128, 19, 10)
-    L = out.append
-    s_ = 's'
-
-    def C(P, w, th, col, s=1, tips=1, **k):
-        if lod == 'l':
-            tips, w = 1, w * 1.04
-        L(clump(P, w, th, col, tips, side=s, lod=lod, **k))
-    for s in (1, -1):
-        r0, r1, r2 = root_el(7), root_el(25), root_el(46)
-        # swept back from the hairline over the crown to the tie
-        C(P_(s, (s_, 6, r0, .0008), (s_, 10, 58, .020), (s_, 24, 78, .026), (s_, 150, 74, .022), (s_, 172, 45, .018), (s_, 179, 14, .013)),
-          .033, .016, 0, s, wave=.003, freq=1.0, root=.03, line=.4)
-        C(P_(s, (s_, 25, r1, .0008), (s_, 38, 56, .019), (s_, 70, 66, .023), (s_, 122, 56, .021), (s_, 156, 34, .019), (s_, 175, 8, .015)),
-          .034, .017, 1, s, wave=.004, freq=1.0, phase=.5, root=.03, line=.4)
-        C(P_(s, (s_, 45, r2, .0008), (s_, 60, 41, .017), (s_, 90, 43, .022), (s_, 126, 32, .022), (s_, 156, 14, .020), (s_, 174, -1, .015)),
-          .030, .015, 2, s, wave=.004, freq=1.0, phase=1.0, root=.03, line=.4)
-        # volume over the ears, falling behind them with a flick
-        C(P_(s, (s_, 50, 44, .002), (s_, 72, 34, .020), (s_, 98, 22, .027), (s_, 118, 4, .022), (.098, .060, 1.50), (.112, .050, 1.435), (.119, .038, 1.395), (.134, .022, 1.370)),
-          .032, .019, 3, s, wave=.005, freq=1.1, phase=.2, line=.9)
-        C(P_(s, (s_, 92, 42, .004), (s_, 114, 24, .022), (s_, 130, 2, .022), (.086, .100, 1.50), (.102, .104, 1.425), (.094, .112, 1.355), (.110, .116, 1.300), (.130, .108, 1.280)),
-          .038, .020, 4, s, wave=.007, freq=1.1, phase=1.1, tips=2, split=.66, line=.9)
-        # under layer of the fall
-        C(P_(s, (s_, 130, 22, .006), (s_, 146, -2, .014), (.052, .112, 1.50), (.072, .128, 1.43), (.052, .132, 1.35), (.074, .138, 1.270)),
-          .040, .014, 5, s, wave=.006, freq=1.0, phase=.3, under=True, line=.6)
-        # broad waves under the clasp
-        C(P_(s, (.010, .128, 1.650), (.030, .154, 1.605), (.054, .166, 1.51), (.040, .163, 1.42), (.058, .160, 1.34), (.082, .148, 1.275)),
-          .036, .020, 7, s, wave=.006, freq=1.0, phase=.4 if s > 0 else 1.2, out=(0, 1, 0), root=.35, tips=2, split=.68, line=.7)
-        # loose strands framing the face, sweeping out and flowing to the collarbone
-        C(P_(s, (s_, 9, root_el(9), .0008), (s_, 24, 47, .019), (s_, 46, 36, .025), (.096, -.046, 1.622), (.095, -.045, 1.552), (.106, -.052, 1.488),
-              (.108, -.066, 1.440), (.100, -.083, 1.400), (.086, -.094, 1.385)),
-          .0175 if s > 0 else .0160, .0105, 8 if s > 0 else 9, s, wave=.002, freq=1.0, bow=.1, root=.03, line=.9)
-    for s in (1, -1):                                   # covers the side of the neck behind the ear
-        C(P_(s, (s_, 92, 16, .001), (.074, .006, 1.548), (.068, .000, 1.492), (.058, .004, 1.443), (.068, .016, 1.395)),
-          .025, .010, 21, s, wave=.002, under=True, root=.1, line=.5)
-    # crown lock off centre, centre of the fall
-    C([sc(-1, root_el(1), .0008), sc(-4, 57, .024), sc(-24, 80, .031), sc(-164, 72, .027), sc(-170, 46, .022), sc(-169, 24, .017)],
-      .026, .015, 10, -1, wave=.002, root=.03, line=.4)
-    C(P_(1, (0, .130, 1.650), (0, .160, 1.600), (.012, .176, 1.51), (-.010, .173, 1.40), (.008, .176, 1.32), (-.006, .168, 1.240)),
-      .040, .023, 11, tips=2, split=.68, wave=.006, freq=1.0, out=(0, 1, 0), root=.3, line=.8)
-    soften_lines(out)
-    # the clasp: a clean four point star in one orbit ring round a small gem, lying flat on the hair
-    out.extend(clasp_star(out, lod))
-    return out
-
-
-def clasp_star(pieces, lod='h'):
-    R = .0225
-    c, n = A(0, .124, 1.642), nrm((0, 1, .30))
-    u = A(1, 0, 0)
-    v = np.cross(n, u)                                  # up, in the plane
-    if v[2] < 0: v = -v
-    near = np.concatenate([p.V for p in pieces])
-    d = near - c
-    inpl = np.hypot(d @ u, d @ v) < R
-    lift = max((d @ n)[inpl & (d @ n < .06)].max(), .012) + .001
-    c = c + n * lift
-    h = lod == 'h'
-
-    def flat(pts, depth, top, mat, inner=0.0):
-        k = len(pts)
-        front = c + u * pts[:, 0:1] + v * pts[:, 1:2] + n * depth
-        V = np.concatenate([front, front - n * (depth + .006), [c + n * top]])
-        F = [(i, (i + 1) % k, 2 * k) for i in range(k)]
-        for i in range(k):
-            j = (i + 1) % k
-            F += [(i, i + k, j + k), (i, j + k, j)]
-        F = np.array(F)
-        mid = c - n * .004
-        if (np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]) * (V[F].mean(1) - mid)).sum() < 0: F = F[:, ::-1]
-        return Piece(V, F, None, mat, (0, 0, 0, .8), 'Head')
-    a = np.arange(8) * math.pi / 4
-    rr = np.where(np.arange(8) % 2 == 0, R, R * .26)
-    star = flat(np.stack([np.sin(a) * rr, np.cos(a) * rr], 1), .002, .006, 'gold')
-    ring = head.torus(c + n * .0015, R * .66, .0017, tuple(n), n=24 if h else 10, k=5 if h else 3)
-    a6 = np.arange(8 if h else 6) * 2 * math.pi / (8 if h else 6)
-    gem = flat(np.stack([np.sin(a6), np.cos(a6)], 1) * .0052, .0062, .0095, 'gem')
-    for q, k in ((star, 23), (ring, 23), (gem, 24)):
-        q.clasp = True
-        q.uv = np.tile(((k + .5) / NCOL, .5), (len(q.V), 1))
-    return [star, ring, gem]
+    return C_.hair_pieces(sys.modules[__name__], lod)
 
 
 def brow_pieces(lod='h'):
-    out = []
-    sf = lambda x, z, off: head.surf_xz(np.array([[x, z]]))[0] - A(0, off, 0)
-    for s in (1, -1):
-        P = [sf(.0095, 1.6305, .0016), sf(.024, 1.6357, .0042), sf(.044, 1.6372, .0046), sf(.060, 1.6375, .0058), A(.0765, -.0725, 1.6425), A(.093, -.062, 1.6595)]
-        a = lock([p * A(s, 1, 1) for p in P], .0054, .0030, n=13, out=(.15 * s, -1, .2), root_w=.45, peak=.35, taper=.8, uv_u=0, mat='brow') if lod == 'h' else lock([p * A(s, 1, 1) for p in P], .0054, .0030, n=7, out=(.15 * s, -1, .2), root_w=.45, peak=.35, mat='brow')
-        P = [sf(.020, 1.6365, .0045), sf(.040, 1.6405, .0058), A(.060, -.080, 1.6405), A(.078, -.076, 1.6370)]
-        b = lock([p * A(s, 1, 1) for p in P], .0034, .0022, n=8, out=(.15 * s, -1, .2), peak=.35, uv_u=.25, mat='brow')
-        a.tag = b.tag = 'brow'
-        out += [a, b] if lod == 'h' else [a]
-    return out
+    return C_.brows(sys.modules[__name__], lod)
 
 
-def beard_base(lod='h'):
-    """Soft volume from sideburns, cheeks and chin under the beard locks; its upper edge is one smooth line."""
-    sf = lambda x, z, off: head.surf_xz(np.array([[x, z]]))[0] - A(0, off, 0)
-    top = [sf(0, 1.5295, .0026), sf(.015, 1.5305, .0026), sf(.028, 1.5385, .0026), sf(.043, 1.5455, .0026), sf(.058, 1.5555, .0026), sf(.067, 1.5690, .0022), sf(.0720, 1.5940, .0010)]
-    low = [
-        [(0, -.098, 1.495), (0, -.118, 1.43), (0, -.122, 1.36), (0, -.122, 1.285)],
-        [(.014, -.097, 1.492), (.022, -.116, 1.43), (.022, -.120, 1.36), (.008, -.122, 1.290)],
-        [(.028, -.090, 1.492), (.040, -.110, 1.43), (.038, -.114, 1.36), (.014, -.120, 1.300)],
-        [(.042, -.078, 1.495), (.056, -.097, 1.437), (.052, -.104, 1.37), (.022, -.116, 1.310)],
-        [(.056, -.060, 1.505), (.066, -.078, 1.450), (.060, -.092, 1.385), (.028, -.108, 1.325)],
-        [(.067, -.042, 1.525), (.070, -.058, 1.47), (.062, -.078, 1.40), (.032, -.098, 1.34)],
-        [(.074, -.022, 1.555), (.072, -.036, 1.50), (.063, -.060, 1.43), (.034, -.088, 1.36)],
-    ]
+def beard_shell(top, low, lod='h'):
+    """Soft volume under the beard locks: `top` = 7 points from the chin midline to the sideburn (its upper edge),
+    `low` = for each of them the control points downwards."""
     C = np.array([spline([t] + [A(*p) for p in c], 9) for t, c in zip(top, low)])   # 7 x 9 x 3
     ext = np.concatenate([C[[2, 1]] * MIR, C])
     s = np.linspace(0, 6, 17 if lod == 'h' else 7)
@@ -492,56 +397,11 @@ def tuft(pts, width, col, offset, lod='h'):
 
 
 def beard_pieces(lod='h'):
-    out = beard_base(lod)
-    for p in out: p.col_id = 31
-    L = out.append
-    locks = []
-    fr = (0, -1, .10)
-
-    def C(P, w, th, col, s=1, **k):
-        if lod == 'l':
-            w = w * 1.06
-        k.setdefault('tips', 1)
-        p = clump(P, w, th, col, side=s, lod=lod, seg=.028, **k)
-        L(p); locks.append(p)
-    # seven main locks: centre and three pairs, alternately in front and behind; their tips make three points
-    C(P_(1, ('f', 0, 1.5205, .002), (0, -.112, 1.470), (.008, -.134, 1.400), (-.008, -.138, 1.310), (.006, -.142, 1.240), (-.002, -.138, 1.165)),
-      .0225, .019, 14, out=fr, root=.06, peak=.42, line=.7)
-    for s in (1, -1):
-        C(P_(s, ('f', .014, 1.5215, .001), (.022, -.104, 1.470), (.033, -.120, 1.390), (.018, -.122, 1.300), (.018, -.132, 1.232), (.004, -.136, 1.182)),
-          .021, .015, 15, s, out=fr, root=.06, peak=.45, line=.45)
-        C(P_(s, ('f', .030, 1.5270, .001), (.047, -.104, 1.468), (.059, -.128, 1.385), (.041, -.130, 1.315), (.044, -.133, 1.270), (.062, -.130, 1.225)),
-          .021, .017, 16, s, out=(.3 * s, -1, .1), root=.06, peak=.45, line=.7)
-        C(P_(s, ('f', .052, 1.5420, .0008), (.064, -.072, 1.478), (.074, -.090, 1.398), (.058, -.104, 1.335), (.050, -.114, 1.280), (.057, -.122, 1.236)),
-          .019, .014, 17, s, out=(.65 * s, -.8, .05), root=.06, peak=.45, line=.9)
-        # sideburn lock along the jaw
-        C(P_(s, ('f', .0765, 1.6060, .0028), ('f', .0750, 1.5720, .0052), ('f', .069, 1.5470, .007), (.068, -.068, 1.492), (.071, -.076, 1.435), (.058, -.090, 1.385)),
-          .014, .009, 18, s, out=(1 * s, -.55, 0), root=.1, peak=.4, line=.6)
-    soften_lines(locks)
-    # five curved tufts a side make the whole border, from under the lip to the sideburn
-    for k, (pts, wd) in enumerate((                         # outwards first, then curling up: flame shapes
-            (((.0020, 1.5235), (.0115, 1.5295), (.0200, 1.5292)), .0062),
-            (((.0170, 1.5275), (.0325, 1.5352), (.0385, 1.5475)), .0100),
-            (((.0350, 1.5340), (.0520, 1.5470), (.0560, 1.5640)), .0115),
-            (((.0520, 1.5470), (.0675, 1.5660), (.0685, 1.5920)), .0100))):
-        out += tuft(pts, wd, 22, .0034 + .00022 * (k % 2), lod)
-    n_tp = []
-    for s in (1, -1):                                   # moustache: two separate locks a side, tips turned up in one curve
-        C2 = out.append
-        C2(clump(P_(s, ('f', .0012, 1.5518, .0030), (.017, -.0945, 1.5490), (.033, -.0928, 1.5360), (.047, -.0932, 1.5100), (.062, -.0968, 1.4915),
-                     (.076, -.0958, 1.4895), (.086, -.0928, 1.4985), (.090, -.0900, 1.5115)),
-                 .0092, .0074, 19, 1, side=s, lod=lod, out=(0, -1, .3), root=.6, peak=.22, bow=.05, line=.9, seg=.022))
-        if lod == 'h':
-            C2(clump(P_(s, ('f', .0045, 1.5478, .0034), (.017, -.0925, 1.5420), (.027, -.0922, 1.5260), (.033, -.0955, 1.5050), (.042, -.0985, 1.4895), (.053, -.0972, 1.4885), (.059, -.0955, 1.4950)),
-                     .0055, .0048, 20, 1, side=s, lod=lod, out=(0, -1, .2), root=.5, peak=.25, bow=.05, line=.9, seg=.022))
-    for p in out:
-        p.tag = 'mous' if getattr(p, 'col_id', 0) in (19, 20) else 'beard'
-    return out
+    return C_.beard_pieces(sys.modules[__name__], lod)
 
 
 # ---------- weights for the physics chains ----------
-CHAINS_OF = {8: 'Hair1', 9: 'Hair2', 3: ('Hair3', 'Hair4'), 4: ('Hair3', 'Hair4'), 6: ('Hair3', 'Hair4'), 21: ('Hair3', 'Hair4'),
-             5: ('Hair5', 'Hair6'), 7: ('Hair5', 'Hair6'), 11: ('Hair5', 'Hair6'), 12: ('Hair5', 'Hair6')}
+CHAINS_OF = C_.CHAINS_OF
 
 
 def _along(z, joints, soft=.030):
@@ -564,8 +424,8 @@ def chain_weights(pieces, chains):
         if hasattr(p, 'spine'):
             i = np.clip((p.along * (len(p.spine) - 1)).round().astype(int), 0, len(p.spine) - 1)
             z = p.spine[i, 2]
-            if p.tag == 'beard': x = np.full(len(z), np.median(p.spine[:, 0]))
-        if p.tag == 'beard':
+            if p.tag in ('beard', 'mous'): x = np.full(len(z), np.median(p.spine[:, 0]))
+        if p.tag in ('beard', 'mous'):
             names, pts = chains['Beard'][0], chains['Beard'][2]
             w = _along(z, [q[2] for q in pts], .045)
             side = _ss(.050, .085, np.abs(x))           # sideburns stay with the head
@@ -589,9 +449,12 @@ def chain_weights(pieces, chains):
 
 
 # ---------- hair under the hat ----------
+HAT = getattr(C_, 'HAT', dict(z=1.700, tilt=8, ax=.1010, ay=.1160))
+
+
 def band_z(y):
     """Height of the hat's inner band (ellipse 21 x 24 cm at z 1.70, tilted back 8 deg)."""
-    return 1.700 - (y - .006) * math.tan(math.radians(8))
+    return HAT['z'] - (y - .008) * math.tan(math.radians(HAT['tilt']))
 
 
 def flatten_for_hat(pieces):
@@ -613,13 +476,14 @@ def flatten_for_hat(pieces):
             if r > target:
                 V[i] = H + d * (r + (target - r) * k[i])
         # stay inside the band's ellipse from just below it upwards
-        e = np.sqrt((V[:, 0] / .1010) ** 2 + ((V[:, 1] - .006) / .1160) ** 2)
-        k2 = _ss(-.022, -.002, V[:, 2] - band_z(V[:, 1]))
+        e = np.sqrt((V[:, 0] / HAT['ax']) ** 2 + ((V[:, 1] - .008) / HAT['ay']) ** 2)
+        k2 = _ss(-.034, -.010, V[:, 2] - band_z(V[:, 1]))
         f = 1 + (1 / np.maximum(e, 1) - 1) * k2
         V[:, 0] *= f
-        V[:, 1] = .006 + (V[:, 1] - .006) * f
+        V[:, 1] = .008 + (V[:, 1] - .008) * f
         p.V = V
     # a narrow strip over the seam of the cap above the clasp, where the pressed-down locks part
+    if not getattr(C_, 'HAT_STRIP', False): return pieces
     az, el = np.linspace(169, 191, 4), np.linspace(-6, 36, 9)
     P = np.array([sc(a, e, .0062) for a in az for e in el])
     F = grid_faces(len(az), len(el))

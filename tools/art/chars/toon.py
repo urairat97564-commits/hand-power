@@ -154,14 +154,23 @@ class _NT:
         s.t.links.new(sh, s.out.inputs[0])
 
 
+def _tint_weight(t, color):
+    """Colour maps marked `tint_alpha`: alpha = how much of the player tint a texel takes (soft, linear filtered)."""
+    if isinstance(color, bpy.types.Image) and color.get('tint_alpha'):
+        return t.tex(color).outputs['Alpha']
+    return None
+
+
 def _base(t, color, tint, gold_from=None):
     """local colour (image or linear rgb) x player tint through vertex colour 'Col' (R main, G second, B hair)."""
     col = t.tex(color).outputs[0] if isinstance(color, bpy.types.Image) else tuple(color)
     at = t.node('ShaderNodeAttribute', attribute_name='Col')
     rgb = t.sep(at.outputs['Color'])
+    weight = _tint_weight(t, color)
     col = t.v('ADD', col, (0, 0, 0))
     for i, k in enumerate(('main', 'second', 'hair')):
-        w = rgb[i] if gold_from is None else t.m('MULTIPLY', rgb[i], t.m('SUBTRACT', 1, gold_from))
+        if weight is not None: w = t.m('MULTIPLY', rgb[i], weight)
+        else: w = rgb[i] if gold_from is None else t.m('MULTIPLY', rgb[i], t.m('SUBTRACT', 1, gold_from))
         col = t.mix(w, col, t.v('MULTIPLY', col, tint[k]))
     return col
 
@@ -208,6 +217,9 @@ def material(name, kind='cloth', color=(.6, .6, .6), ilm=None, sdf=None, normal=
     if idv is not None:                                     # new format: the ilm map is RGB only
         ids = KIND_ID.get(kind, .25)
         metal = t.m('MAXIMUM', t.m('LESS_THAN', t.m('ABSOLUTE', t.m('SUBTRACT', idv, 192 / 255)), .08), t.m('GREATER_THAN', R, .72))
+    weight = _tint_weight(t, color)
+    if idv is not None and weight is not None:              # id only says "metal here"; the soft gold edge gives the amount
+        metal = t.m('MULTIPLY', t.m('LESS_THAN', t.m('ABSOLUTE', t.m('SUBTRACT', idv, 192 / 255)), .08), t.m('SUBTRACT', 1, weight))
     lit = t.step(-.04, .03, t.m('MULTIPLY_ADD', t.m('SUBTRACT', G, .5), 1.6, t.m('SUBTRACT', ndl, .06)))
     if kind == 'face' and sdf is not None:
         uv = t.sep(t.node('ShaderNodeUVMap', uv_map='UVMap').outputs[0])

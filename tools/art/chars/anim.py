@@ -355,7 +355,7 @@ def solved(name, style=ELDER):
 KEYED = None
 
 
-def bake(rg, style=ELDER, names=NAMES):
+def bake(rg, style=ELDER, names=NAMES, solver=None, loops=LOOPS):
     """Write the actions onto `rg` (fake users). Bones: the body only; chains and eyes stay free for the game."""
     rest = {b.name: np.array(b.matrix_local.to_3x3()) for b in rg.data.bones}
     par = {b.name: b.parent.name if b.parent else None for b in rg.data.bones}
@@ -365,7 +365,7 @@ def bake(rg, style=ELDER, names=NAMES):
         pb.rotation_mode = 'QUATERNION'
         pb.rotation_quaternion, pb.location = (1, 0, 0, 0), (0, 0, 0)
     for name in names:
-        frames = solved(name, style)
+        frames = (solver or solved)(name, style)
         old = bpy.data.actions.get(name)
         if old: bpy.data.actions.remove(old)
         act = bpy.data.actions.new(name)
@@ -400,8 +400,8 @@ def bake(rg, style=ELDER, names=NAMES):
         for i in range(3): curve('pose.bones["Hips"].location', i, [v[i] for v in L])
         act.use_frame_range = True
         act.frame_start, act.frame_end = 0, n - 1
-        act.use_cyclic = name in LOOPS
+        act.use_cyclic = name in loops
         if name in SPEED: act['speed_mps'] = round(SPEED[name] * style['stride'], 3)
     for pb in rg.pose.bones:
         pb.rotation_quaternion, pb.location = (1, 0, 0, 0), (0, 0, 0)
-    print('baked', len(names), 'actions', {n: (LOOPS.get(n) or ONCE[n]) for n in names}, 'speeds', SPEED)
+    print('baked', len(names), 'actions', {n: int(bpy.data.actions[n].frame_end) for n in names})

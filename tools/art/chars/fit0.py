@@ -681,6 +681,7 @@ def make_maps(name, hi, lo, size):
         size = a.shape[0]
         im = bpy.data.images.new(f'{name}_{tag}', size, size, alpha=True, is_data=data)
         im.alpha_mode = 'CHANNEL_PACKED'
+        if tag == 'color': im['tint_alpha'] = 1               # alpha = tint weight (toon._base)
         im.pixels.foreach_set(np.asarray(a, 'f4').ravel())
         im.filepath_raw = f'{HERE}/{name}_{tag}.png'
         im.file_format = 'PNG'
@@ -688,17 +689,18 @@ def make_maps(name, hi, lo, size):
         im.pack()
         imgs.append(im)
     if name == 'fit0':                                     # phone maps: colour half, ilm quarter, id half, bolder emblem
-        fitpaint.BOLD = 1.5
+        fitpaint.BOLD, fitpaint.SOFT = 1.5, 2.0
         c2, i2, _ = fitpaint.paint(charts, px, size)
-        fitpaint.BOLD = 1.0
+        fitpaint.BOLD, fitpaint.SOFT = 1.0, 1.5
         metal = half((np.abs(i2[..., 3] - .5) < .125).astype('f4'))
         pid = id_plane(i2[0::2, 0::2, 3], gem[0::2, 0::2])
-        pid[..., :3] = np.where((metal >= .5)[..., None], 192 / 255, pid[..., :3])
+        pid[..., :3] = np.where((metal > 0)[..., None], 192 / 255, pid[..., :3])
         small = half(half(i2)); small[..., 3] = 1
         for tag, a, data in (('color', half(c2), False), ('ilm', small, True), ('id', pid, True)):
             n = a.shape[0]
             im = bpy.data.images.new(f'{name}_{tag}_l', n, n, alpha=True, is_data=data)
             im.alpha_mode = 'CHANNEL_PACKED'
+            if tag == 'color': im['tint_alpha'] = 1
             im.pixels.foreach_set(np.asarray(a, 'f4').ravel())
             im.filepath_raw = f'{HERE}/{name}_{tag}_l.png'
             im.file_format = 'PNG'

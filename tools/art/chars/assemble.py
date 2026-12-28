@@ -156,8 +156,9 @@ if __name__ == '__main__':
     rg = assemble()
     tuck(rg)
     if os.path.exists(HERE + '/anim.py'):
-        import anim
+        import anim, emotes
         anim.bake(rg)
+        emotes.bake(rg)
     save()
     if '--fbx' in sys.argv: fbx_test(sys.argv[sys.argv.index('--fbx') + 1])
     print('done', round(time.time() - t0), 's')
