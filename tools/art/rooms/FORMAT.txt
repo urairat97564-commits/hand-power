@@ -1,0 +1,25 @@
+ART -> CODE notes (read this; small additions to the contract in PLAN.md)
+Files: room<i>.bin (lods: [0]=detailed, [1]=light) and room<i>_s.bin ([0]=light), gzip PRP1, JSON = [one model], same vertex packing as house.bin.
+Room local coords, game axes, floor y=0, room centred on origin. Heading a: forward = (sin a, cos a). Inside door is on the -z side, door:[x,z,0] (walking in = +z), spawn:[x,z].
+The exit niche behind the inside door is 0.5 m deep; trigger exit when the player crosses z < door z - 0.1.
+F (leaf layer) is always empty (nv=0): skip it. M=[] , tip absent. W = windows [x,y,z,nx,nz,area] (inward normal).
+L: [x,y,z,r,g,b,radius,flicker]  (colour scale as uLC of the world shader, radius = uLP.w). amb:[r,g,b] = base light L for every pixel (no sun inside).
+  Vertex colours already contain AO + a soft baked share of the lights; add only amb + up to 4 point lights on top (no sun/sky term).
+fire: [x,y,z,size]  size = flame height in metres (candle ~0.07, fireplace ~0.45).  fx: [kind,x,y,z,s]  s = radius/extent in metres.
+spin: [{c:[x,y,z], ax:[x,y,z], w:rad_per_s, bob:metres, ph:rad, G:[[nv,ni,w,u,offset] per lod]}] extra geometry NOT in the main G:
+  draw with p' = c + rot(ax, w*t + ph0)*(p - c) + (0, bob*sin(1.3*t + ph), 0), where rot angle = w*t (w=0 means bob only). Same s, same blob B.
+MATERIALS: 30 woven carpet (uv metres + vertex colour), 31 glowing breathing pattern (emissive, colour = vertex colour),
+  **29** = glass jar / liquid.  NOT 32: the shader uses (mat & 31) and bit 32 means "far", so 32 would turn into 0.
+M=19 inside rooms = window pane: please draw it as a painted sky by time of day (uv.x = -1..1 across, uv.y = 0..1 up).
+  Vertex colour R > 0.5 -> draw lead lines. R < 0.5 -> NO lead lines (the open exit doorway behind the inside door).
+Mesh indices can exceed 65535 vertices (index planes w = 4) in the detailed lod of some rooms: use 32-bit indices then.
+The tower (room 8) has three floors (y = 0, 3.6, 7.2); ceil lists one entry per floor: take the lowest entry above the player's feet.
+spin parts are decoration only (no solids).
+house.bin: models house0..7, tower, plus doorleaf0..doorleaf8 (same order, 8 = tower). doorleaf: at:[x,y,z] = hinge point in the
+  house's local coords, mesh origin at the hinge; swing it about +y inward. Frame and arch stones stay in the house; behind the
+  leaf is a 0.48 m warm niche. F of a doorleaf is empty (the flower wreaths of 0,1,2 are part of G).
+  Hinge is at the -x jamb for all 9; a positive leaf extends toward +x from the hinge, so inward swing = rotation -1.3 rad about +y.
+  Niche is 0.48 m deep (tower 0.32 m).
+  All 9 front doors have a leaf. House1's upper side door (decoration) stays part of the house.
+doors.json: per house 0..8 [x, z, a, w, h, style, y] (house coords, centre of the doorway on the wall, a = outward heading, style 1 = round).
+M=5 lamp glass (emissive), M=10 pulsing glow, as in houses.

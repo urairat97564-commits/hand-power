@@ -2028,7 +2028,11 @@ uniform int uS;       // ชุด 0 ใช้หลายสไตล์ ชุ
 #endif
 in vec3 vW; in vec3 vN; in vec4 vC; in vec3 vO; in vec2 vE; in float vSz; in vec3 vA;
 uniform vec3 uL; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform int uNL; uniform vec3 uAmb; uniform sampler2D uR; uniform float uTm; uniform float uFq; uniform vec4 uOl; uniform sampler2D uFc; uniform vec3 uHd[2]; uniform vec3 uHu[2]; uniform vec4 uHr[2]; uniform vec3 uHt[2]; uniform vec4 uHf[2]; uniform vec3 uKc; uniform vec3 uTa; uniform vec3 uTk; uniform float uEv; uniform float uRf; uniform highp sampler2DShadow uSw; uniform vec4 uSm[3]; uniform vec2 uSq;
-out vec4 o; float DG = 0.0, SD = 1.0;       // SD = แดดส่องถึงแค่ไหน (อยู่ใต้ร่มไม้/เงาบ้าน = 0)
+out vec4 o; float DG = 0.0, SD = 1.0;
+#if V == 2
+uniform vec2 uCz;
+#endif
+       // SD = แดดส่องถึงแค่ไหน (อยู่ใต้ร่มไม้/เงาบ้าน = 0)
 #define KC (vec3(1.0, 0.96, 0.9)*uKc*SD)
 #define TN mix(uTa, uTk, s)
 vec3 env(vec3 r){ float s = smoothstep(-0.35, 0.75, -r.y);
@@ -2399,7 +2403,7 @@ void main(){
 #endif
   sh(); if (DG > 0.0) o.rgb += vec3(1.35, 0.82, 0.28)*DG*1.6; else if (DG < 0.0) o.rgb -= vec3(0.78, 0.50, 1.55)*DG*1.7;      // ขอบที่กำลังสลายติดไฟทอง
   float vz_ = 1.0/gl_FragCoord.w, nf = uS == 13 ? smoothstep(0.10, 0.18, vz_) : smoothstep(0.14, 0.34, vz_);     // ใกล้เลนส์มาก: ค่อยๆ จางหาย (กันจอขาวทั้งจอ)
-  if (uS == 0 || uS == 10 || uS == 13) { if (nf < 0.999 && nf < fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233)))*43758.5453)) discard; }
+#if V == 2\n  if (uCz.y > 0.0 && fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < uCz.y*(1.0 - smoothstep(uCz.x - 0.2, uCz.x + 0.2, vz_))) discard;\n#endif\n  if (uS == 0 || uS == 10 || uS == 13) { if (nf < 0.999 && nf < fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233)))*43758.5453)) discard; }
   else o *= nf;
   //KL_
 }`;
@@ -2533,7 +2537,7 @@ void main(){ vec2 t = vT; if (uK.w > 0.5) { vec2 n = textureLod(uR, t*5.3 + vec2
   vec2 q = gl_FragCoord.xy/uVp - 0.5; c = mix(c, uVig.rgb, uVig.a*smoothstep(0.3, 1.0, length(q)*1.41)); c = mix(c, vec3(1.0), uK.y); o = vec4(c*al, al); }`;
   const SK = { P: null, C: null, T: null, v: null, bad: false, k: 0, n: 0, a: null };      // n = ภาพที่เสร็จแล้ว (หรือโหลดไม่ได้) จาก 3 แผ่น
   // ภาพที่อบไว้ล่วงหน้า (โฟลเดอร์ art): โหลดไม่ได้ = ยังเล่นได้ แค่ไม่มีก้อนเมฆ
-  const ART = {}, ARTV = { 'house.bin': 2, 'house_s.bin': 2, 'props.bin': 2, 'props_s.bin': 2, 'cloudA.webp': 2, 'cloudB.webp': 2, 'tree.webp': 2, 'treen.webp': 2, 'tree_s.webp': 2, 'treen_s.webp': 2, 'dragon_a.bin': 1, 'tiger_h.bin': 2, 'tiger_l.bin': 2, 'tiger_a.bin': 2, 'tiger_c.webp': 2, 'tiger_c_s.webp': 2, 'tiger_n.webp': 2, 'tiger_n_s.webp': 2, 'tiger_g.webp': 2, 'tiger_g_s.webp': 2 }, artGet = (n, k) => fetch('art/' + n + '?v=' + (ARTV[n] || 1)).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }).catch(e => k ? new Promise(r => setTimeout(r, 2500 * (3 - k))).then(() => artGet(n, k - 1)) : (console.warn('art', n, String(e)), null)), art = n => ART[n] || (ART[n] = artGet(n, 2));      // เน็ตสะดุดลองใหม่ให้อีก 2 ครั้ง
+  const ART = {}, ARTV = { 'house.bin': 3, 'house_s.bin': 3, 'props.bin': 2, 'props_s.bin': 2, 'cloudA.webp': 2, 'cloudB.webp': 2, 'tree.webp': 2, 'treen.webp': 2, 'tree_s.webp': 2, 'treen_s.webp': 2, 'dragon_a.bin': 1, 'tiger_h.bin': 2, 'tiger_l.bin': 2, 'tiger_a.bin': 2, 'tiger_c.webp': 2, 'tiger_c_s.webp': 2, 'tiger_n.webp': 2, 'tiger_n_s.webp': 2, 'tiger_g.webp': 2, 'tiger_g_s.webp': 2 }, artGet = (n, k) => fetch('art/' + n + '?v=' + (ARTV[n] || 1)).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }).catch(e => k ? new Promise(r => setTimeout(r, 2500 * (3 - k))).then(() => artGet(n, k - 1)) : (console.warn('art', n, String(e)), null)), art = n => ART[n] || (ART[n] = artGet(n, 2));      // เน็ตสะดุดลองใหม่ให้อีก 2 ครั้ง
   // ส่งภาพขึ้นการ์ดจอแถบละไม่เกิน ~1 เมกะไบต์ (ภาพภูเขาแผ่นเดียว 32 เมกะไบต์ ส่งรวดเดียวจอค้าง) · ok() = ยังต้องใช้อยู่ไหม · fn(t) = ครบแล้ว · o: r1 ช่องสีเดียว, lv จำนวนขั้นย่อที่ใช้, P ค่าตั้งของภาพ
   // Anisotropic Filtering: จำพื้นผิวที่ใช้ไว้ ปรับได้ทันทีจากเมนู · เรียกตอนพื้นผิวผูกอยู่ · fl = อย่างน้อยเท่านี้เมื่อไม่ได้เลือกเอง
   const AFT = new Map(), afV = ([, , fl, mx], x) => Math.min(mx, gl.getParameter(x.MAX_TEXTURE_MAX_ANISOTROPY_EXT) || 1, GQ.v.af == null ? Math.max(fl, GQ.def('af')) : GQ.v.af);
@@ -3207,12 +3211,12 @@ float coc(float d){ float z = uDp.y/(d*2.0 - 1.0 - uDp.x); return min(uF.z, uF.y
     end() {
       if (lost || gl.isContextLost()) return;       // การ์ดจอหลุด: รอสร้างใหม่ (boot)
       const vm3 = new Float32Array(AR.on ? VW.C : [1, 0, 0, 0, 1, 0, 0, 0, 1]); let w = cvs.width, h = cvs.height, fb = null, fl = null;
-      const SO = R.solo; if (!SO) tqStart(); if (AR.on) SKY.look(); let SC = null; if (AR.on && R.world && !SO) { try { R.preWorld && R.preWorld(); } catch (e) { R.oops('sun shadow', e); R.preWorld = null; } try { SC = castShadow(); } catch (e) { R.oops('shadow', e); CSH.on = () => false; SC = null; } } if (SO) PP.on = false; else fb = ppStart(R.rw, R.rh); if (!fb && (!AA0 || GQ.own()) && (fl = flatMs(SO ? 1 : 0, SO ? SO[0] : R.rw, SO ? SO[1] : R.rh))) fb = fl.ms; if (fb && !SO) { w = R.rw; h = R.rh; } R.vw = w; R.vh = h;
+      const SO = R.solo; if (!SO) tqStart(); if (AR.on) { SKY.look(); ROOM.look(SKY.L); } let SC = null; if (AR.on && R.world && !SO && !ROOM.in) { try { R.preWorld && R.preWorld(); } catch (e) { R.oops('sun shadow', e); R.preWorld = null; } try { SC = castShadow(); } catch (e) { R.oops('shadow', e); CSH.on = () => false; SC = null; } } if (SO) PP.on = false; else fb = ppStart(R.rw, R.rh); if (!fb && (!AA0 || GQ.own()) && (fl = flatMs(SO ? 1 : 0, SO ? SO[0] : R.rw, SO ? SO[1] : R.rh))) fb = fl.ms; if (fb && !SO) { w = R.rw; h = R.rh; } R.vw = w; R.vh = h;
       gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, SO && fl ? SO[1] - h : 0, w, h); if (SO) { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, fl ? 0 : h - SO[1], SO[0], SO[1]); }      // SO = [กว้าง, สูง] พิกเซล: วาดเฉพาะมุมซ้ายบน ไม่มีฉาก ไม่มีแสงฟุ้ง (ภาพโปรไฟล์)
       gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(false);
       // พื้นหลัง
       let dc = 1; const L0 = AR.on && !SO ? SKY.L : null, bgU = U => { gl.uniform2f(U.uWH, W, H); gl.uniform2f(U.uSh, sh[0], sh[1]); gl.uniform1f(U.uDark, clamp(R.dark || 0, 0, 0.92)); gl.uniform1f(U.uHz, H / 2 + AR.shy); gl.uniformMatrix3fv(U.uV, false, vm3); if (L0) { gl.uniform3f(U.uRo, Math.cos(WK.yaw), Math.sin(WK.yaw), AR.F); for (const [n, v] of [['uZn', L0.zn], ['uMi', L0.mi], ['uHo', L0.ho], ['uAw', L0.aw]]) gl.uniform3f(U[n], ...v); gl.uniform4f(U.uSn, L0.sun.x, L0.sun.y, L0.sun.z, L0.sv); } gl.uniform4f(U.uVig, ...R.vig); gl.uniform1f(U.uFl, clamp((R.flash || 0) * 0.7, 0, 0.38)); };
-      let sk = 0; if (L0) try { sk = skyDraw(L0, bgU, vm3); } catch (e) { R.oops('sky', e); SK.bad = true; }
+      let sk = 0; if (ROOM.in && L0) { gl.clearColor(0.06, 0.04, 0.03, 1); gl.clear(gl.COLOR_BUFFER_BIT); sk = 1; } else if (L0) try { sk = skyDraw(L0, bgU, vm3); } catch (e) { R.oops('sky', e); SK.bad = true; }
       if (sk) dc += sk - 1; else {
         gl.useProgram(PB_.p); gl.bindVertexArray(bgVao); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, vtex); gl.uniform1i(PB_.u.uT, 0); gl.uniform4f(PB_.u.uVR, VR.x, VR.y, VR.w, VR.h); gl.uniform1i(PB_.u.uCam, SO ? 0 : AR.on ? 2 : camOn ? 1 : 0); bgU(PB_.u); const tc = R.tint || [70, 215, 255]; gl.uniform3f(PB_.u.uTint, tc[0] / 255, tc[1] / 255, tc[2] / 255); gl.drawArrays(gl.TRIANGLES, 0, 3); }
       // ไฟส่อง
@@ -3223,8 +3227,8 @@ float coc(float d){ float z = uDp.y/(d*2.0 - 1.0 - uDp.x); return min(uF.z, uF.y
       gl.useProgram(PS_.p); gl.uniformMatrix3fv(PS_.u.uV, false, vm3); gl.uniform4f(PS_.u.uProj, ...proj4); gl.uniform2f(PS_.u.uDep, ...dep); gl.uniform1i(PS_.u.uA, 1); { const k = DL ? DL.ch.map((x, i) => Math.max(0.5, (x + DL.kh[i]) / 2)) : ONE; gl.uniform3f(PS_.u.uSt, ...k); }
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, atex); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, rtH || rtex); gl.activeTexture(gl.TEXTURE0);
       // ค่าประจำเฟรมของชุดเชดเดอร์: ใส่ครั้งเดียวต่อเฟรม เฉพาะชุดที่ได้วาดจริง
-      const SR = AR.on && !SO && R.shadeRows ? R.shadeRows() : null, tm = (performance.now() / 1000) % 600; if (!SR) { noShade(); gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, shNo); gl.activeTexture(gl.TEXTURE0); } fr = (fr + 1) & 0xffff; let cur = null;
-      const setP = P => { const U = P.u; gl.uniformMatrix3fv(U.uV, false, vm3); gl.uniform4f(U.uProj, ...proj4); gl.uniform2f(U.uDep, ...dep); gl.uniform3f(U.uL, Lk.x, Lk.y, Lk.z); if (DL) gl.uniform3f(U.uAmb, 0.55 * DL.am[0], 0.58 * DL.am[1], 0.66 * DL.am[2]); else gl.uniform3f(U.uAmb, 0.42, 0.45, 0.55); gl.uniform3f(U.uKc, ...(DL ? DL.ky : ONE)); gl.uniform3f(U.uTa, ...(DL ? DL.ch : ONE)); gl.uniform3f(U.uTk, ...(DL ? DL.kh : ONE)); gl.uniform1f(U.uEv, DL ? DL.ev : 1); gl.uniform1f(U.uRf, clamp(CFG.rfl / 100, 0, 2)); gl.uniform1i(U.uR, 2); gl.uniform1i(U.uFc, 5); gl.uniform1i(U.uSw, 10); gl.uniform2f(U.uSq, SR ? 1 : 0, SR ? SR[1] : 0); if (SR) gl.uniform4fv(U.uSm, SR[0]); gl.uniform3fv(U.uHd, HDc); gl.uniform3fv(U.uHu, HDu); if (U.uHf) gl.uniform4fv(U.uHf, HFc); if (U.uHr) { gl.uniform4fv(U.uHr, HRc); gl.uniform3fv(U.uHt, HRt); } gl.uniform1f(U.uTm, tm);
+      const SR = AR.on && !SO && !ROOM.in && R.shadeRows ? R.shadeRows() : null, tm = (performance.now() / 1000) % 600; if (!SR) { noShade(); gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, shNo); gl.activeTexture(gl.TEXTURE0); } fr = (fr + 1) & 0xffff; let cur = null;
+      const setP = P => { const U = P.u; if (U.uCz) gl.uniform2f(U.uCz, ROOM.cz[0], ROOM.cz[1]); gl.uniformMatrix3fv(U.uV, false, vm3); gl.uniform4f(U.uProj, ...proj4); gl.uniform2f(U.uDep, ...dep); gl.uniform3f(U.uL, Lk.x, Lk.y, Lk.z); if (DL) gl.uniform3f(U.uAmb, 0.55 * DL.am[0], 0.58 * DL.am[1], 0.66 * DL.am[2]); else gl.uniform3f(U.uAmb, 0.42, 0.45, 0.55); gl.uniform3f(U.uKc, ...(DL ? DL.ky : ONE)); gl.uniform3f(U.uTa, ...(DL ? DL.ch : ONE)); gl.uniform3f(U.uTk, ...(DL ? DL.kh : ONE)); gl.uniform1f(U.uEv, DL ? DL.ev : 1); gl.uniform1f(U.uRf, clamp(CFG.rfl / 100, 0, 2)); gl.uniform1i(U.uR, 2); gl.uniform1i(U.uFc, 5); gl.uniform1i(U.uSw, 10); gl.uniform2f(U.uSq, SR ? 1 : 0, SR ? SR[1] : 0); if (SR) gl.uniform4fv(U.uSm, SR[0]); gl.uniform3fv(U.uHd, HDc); gl.uniform3fv(U.uHu, HDu); if (U.uHf) gl.uniform4fv(U.uHf, HFc); if (U.uHr) { gl.uniform4fv(U.uHr, HRc); gl.uniform3fv(U.uHt, HRt); } gl.uniform1f(U.uTm, tm);
         gl.uniform1i(U.uNL, nl); if (nl) { gl.uniform4fv(U.uLP, LP); gl.uniform3fv(U.uLC, LC); } };
       const use = (v, st, tub) => { let P = vp(v); if (!P) { if ((st !== 9 && st !== 10 && st !== 13) || !(P = vp(0))) return null; st = 0; } if (cur !== P) { gl.useProgram(P.p); cur = P; } if (P.fr !== fr) { P.fr = fr; setP(P); } const U = P.u; if (U.uS) gl.uniform1i(U.uS, st); gl.uniform1f(U.uTb, tub ? 1 : 0); return U; };      // ชุดของหิน/ผิวโมเดลยังแปลไม่เสร็จ: ใช้สีเรียบไปก่อน
       // วาดชุดตัวละครเป็นช่วงๆ (มีคนอื่นหลายคนในโลก) · ไม่มีช่วง = วาดรวดเดียวเหมือนเดิม
@@ -3306,6 +3310,351 @@ const umClamp = v => Number.isFinite(+v) && v != null ? (+v > 300 ? UM_INF : cla
 // h = เวลา 0..24 · w = อากาศ 0 แดดออก 1 เมฆน้อย 2 เมฆมาก 3 ฝนตก · cv เมฆปกคลุม rn ฝน wet พื้นเปียก (ค่อยๆ เปลี่ยนเสมอ)
 // ห้องดวล: เจ้าของห้องเป็นคนคุมเวลาและสุ่มอากาศ อีกเครื่องรับค่าไปใช้ให้ตรงกัน
 // โลกออนไลน์ (WLD): หลายคนในหมู่บ้านเดียวกัน ทำร้ายกันไม่ได้ ใช้ได้แต่พลังเบา · on = อยู่ในโลกนี้ (ต่อติดหรือไม่ก็ตาม) duel = กำลังออกไปสู้จากคำท้า
+// ---------- ในบ้าน: ห้องแยกอยู่ไกลนอกแผนที่ เข้าทางประตู ----------
+// ห้อง i อยู่ที่ x = 600 + 60i, z = 0, พื้น y = 0 · ไฟล์ art/room<i>(_s).bin แบบเดียวกับ house.bin
+const ROOMX = 500, ROOM_DOORS = [[0,-1.9,-0.0,1.0,2.08,0,0.3],[0,-1.85,-0.0,1.08,2.04,0,0.3],[0,-1.85,-0.0,0.98,1.98,0,0.24],[0,-1.9,-0.0,1.02,2.04,0,0.24],[0,-2.19,-0.0,0.98,1.86,0,0.24],[0,-1.93,-0.0,1.0,1.98,0,0.24],[0,-1.9,-0.0,1.0,2.02,0,0.24],[0,-1.95,-0.0,1.9,1.9,1,0.19],[0,-3.34,-0.0,1.46,2.4,0,0.3]];
+const ROOM = {
+  in: false, i: -1, R: null, C: new Map(), job: null, grid: new Map(), leaf: [], swing: new Array(12).fill(0), open: new Array(12).fill(false), cd: -9, tr: null, el: null, sndT: 0, out0: null, tNow: 0, cz: [0, 0], deep: [], V: null, au: null, rm: null, dark: null, STONE: { 3: 1, 6: 1 },
+  X: i => 600 + 60 * i,
+  // ประตูนอกบ้าน i (พิกัดโลก): จุดกลาง ทิศเดินเข้า (มุม a) แกนข้าง
+  door(i) {
+    if (!VILLAGE.HT) return null; const d = ROOM_DOORS[i < 9 ? i : [4, 2, 0][i - 9]], h = i < 9 ? (i < 8 ? ROOM.H[i] : ROOM.TW) : ROOM.HM[i - 9]; if (!h || !d) return null;
+    const [x, z, a, k = 1] = h, c = Math.cos(a), n = Math.sin(a), y = VILLAGE.HT(x, z);
+    return { x: x + (d[0] * c + d[1] * n) * k, z: z + (d[1] * c - d[0] * n) * k, y: y + d[6] * k, a: a + d[2], w: d[3] * k, h: d[4] * k, k, hx: x, hz: z, hy: y, ha: a, d };
+  },
+  can: () => !DUEL.on && !CN.on && !CN.cur && !CHS.on && !TI.on && !TUT.on && !WLD.duel && S.mode !== 'intro' && AR.on && !umOn() && !holdMe(),
+  gen: () => R3.lostN + ':' + (VILLAGE.vk || 0) + ':' + (LO || PHONE ? 1 : 0),
+  // ---------- โหลดห้อง: ทีละก้าว ไม่ทำภาพสะดุด ----------
+  want(i) {
+    let e = this.C.get(i); if (e && e.gen !== this.gen()) { this.drop(i); e = null; }
+    if (e) { e.used = S.time; return e; }
+    let wait = 0; for (const q of this.C.values()) if (q.st === 1 && !q.buf) wait++;
+    if (wait >= 3 || !VILLAGE.roomKit || !R3.art || !window.DecompressionStream) return null;       // โหลดพร้อมกันได้ 3 ไฟล์ (ไฟล์ที่หายไม่ขวางห้องอื่น)
+    e = { i, st: 1, gen: this.gen(), used: S.time, G: [], buf: null, J: null, gn: null }; this.C.set(i, e);
+    const f = 'room' + i + (LO || PHONE ? '_s' : '') + '.bin', bad = err => { e.st = 3; console.warn('room', f, err && err.message); };
+    Promise.resolve(R3.art(f)).then(b => { if (!b) throw new Error('no file'); return new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }).then(buf => { if (this.C.get(i) === e) e.buf = buf; }).catch(bad);
+    return e;
+  },
+  *make(e) {
+    const D = new DataView(e.buf); if (D.getUint32(0, true) !== 0x31505250) throw new Error('PRP1'); const nj = D.getUint32(4, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(e.buf, 8, nj)))[0], B = new Uint8Array(e.buf, 8 + nj), gl = R3.gl, kit = VILLAGE.roomKit, live = () => e.gen === this.gen() && this.C.get(e.i) === e;
+    const fix = m => { gl.bindVertexArray(m.v); gl.disableVertexAttribArray(4); gl.disableVertexAttribArray(5); gl.bindVertexArray(null); return m; };
+    const X = this.X(e.i), L = [];
+    for (const s of kit.solFix(J.S)) if (s.c) { const [a, c, r, y0, y1, ri, nc] = s.c; L.push({ t: 0, x: X + a, z: c, r, y0, y1, ri, nc }); } else if (s.d) { const [a, c, r, f, y0] = s.d; L.push({ t: 4, x: X + a, z: c, y: 0, k: 1, c: 1, n: 0, r, f, y0 }); } else if (s.g) L.push({ t: 5, x: X, y: 0, z: 0, k: 1, c: 1, n: 0, ...s.g }); else { const p = s.p || [0, 0, 0], [x0, x1, z0, z1, y0, y1, f, g, o] = s.b; L.push({ t: 1, x: X + p[0], y: 0, z: p[1], c: Math.cos(p[2]), n: Math.sin(p[2]), k: 1, x0, x1, z0, z1, y0, y1, f, g, ...o }); }
+    const sc = J.s / 32000, H = new Map(); for (const o of L) solAdd(H, o);
+    // ของแขวน (สูงกว่าตัว ไม่ใช่ผนัง/เพดาน ไม่มีของแข็ง) ติดบิต 64 = จางเมื่อชิดเลนส์
+    const solid = (x, z, h) => { for (const o of H.get(solKey(Math.floor(x / 4), Math.floor(z / 4))) || []) if (!o.nc && solTop(o, x, z, 0.22) > h - 0.22 && solTop(o, x, z, 0.22, false) < h + 0.22) return true; return false; };
+    const ceil = (x, z) => { let c = J.b ? J.b[1] - 0.05 : 1e9; for (const [x0, x1, z0, z1, y] of J.ceil || []) if (x >= x0 && x <= x1 && z >= z0 && z <= z1 && y < c) c = y; return c; };
+    const hang = d => { const nv = d[0], o = d[4], q = [0, 1, 2].map(a => { const P = new Float32Array(nv); let s = 0; for (let i = 0, p = o + a * 2 * nv; i < nv; i++) { s = s + (B[p + i] | B[p + nv + i] << 8) << 16 >> 16; P[i] = s * sc; } return P; }), at = o + nv * 12;
+      for (let i = 0; i < nv; i++) { const x = q[0][i], h = q[1][i], z = q[2][i], m = B[at + i]; if (h < 1.35 || m === 15 || (m > 21 && m < 26) || m === 28 || h > ceil(x, z) - 0.12) continue; if (J.a && (x < J.a[0] + 0.3 || x > J.b[0] - 0.3 || z < J.a[2] + 0.3 || z > J.b[2] - 0.3)) continue; if (!solid(X + x, z, h)) B[at + i] = m | 64; } };
+    // สามเหลี่ยมของแขวนย้ายไปท้ายรายการ: วาดแยกด้วยชุดที่มี discard · ส่วนใหญ่ของห้องไม่เสียความเร็ว
+    const split = m => { const U = m.U, I = m.I, A = [], B = []; m.n0 = m.n; if (!U || !I) return; for (let t = 0; t + 2 < I.length; t += 3) (((U[I[t] * 28 + 19] | U[I[t + 1] * 28 + 19] | U[I[t + 2] * 28 + 19]) & 64) ? B : A).push(I[t], I[t + 1], I[t + 2]); if (!B.length) return; I.set(A); I.set(B, A.length); m.n0 = A.length; gl.bindVertexArray(null); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.e); gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, 0, I); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null); };
+    // ที่ปูพรม (วัสดุ 30 ระดับพื้น): จำเป็นช่อง 20 ซม. ไว้ทำเสียงเท้า
+    const rugs = m => { const F = m.F, U = m.U, I = m.I; if (!F || !I) return; for (let t = 0; t + 2 < I.length; t += 3) { const v = [I[t], I[t + 1], I[t + 2]]; if ((U[v[0] * 28 + 19] & 31) !== 30 || v.some(i => Math.abs(F[i * 7 + 1]) > 0.2)) continue; const xs = v.map(i => F[i * 7]), zs = v.map(i => F[i * 7 + 2]); for (let x = Math.floor(Math.min(...xs) * 5); x <= Math.floor(Math.max(...xs) * 5); x++) for (let z = Math.floor(Math.min(...zs) * 5); z <= Math.floor(Math.max(...zs) * 5); z++) rug.add(x + ',' + z); } };
+    // 19 (หน้าต่าง) -> 28 = ฟ้าวาด · เปลี่ยนในข้อมูลก่อนส่งขึ้นการ์ดจอ
+    const rug = new Set(), up = function* (d) { const nv = d[0], at = d[4] + nv * 12; for (let k = at; k < at + nv; k++) if (B[k] === 19) B[k] = 28; hang(d); yield; const m = yield* kit.geoUp(B, J.s, d, live); if (!m) return null; rugs(m); split(m); delete m.F; delete m.U; delete m.I; return fix(m); };
+    const m = yield* up(J.G[0]); if (!m) return; e.G.push({ m }); yield;
+    for (const s of J.spin || []) { const d = (s.G || [])[0]; if (!d || !d[0]) continue; const q = yield* up(d); if (!q) return; const l = Math.hypot(...s.ax) || 1; e.G.push({ m: q, c: [s.c[0], -s.c[1], s.c[2]], ax: [s.ax[0] / l, -s.ax[1] / l, s.ax[2] / l], w: s.w || 0, bob: s.bob || 0, ph: s.ph || 0 }); yield; }
+    e.sol = L; e.J = J; e.rug = rug; e.buf = null; e.st = 2; this.regrid();
+  },
+  regrid() { this.grid.clear(); for (const e of this.C.values()) if (e.st === 2) for (const o of e.sol) solAdd(this.grid, o); },
+  drop(i) {
+    const e = this.C.get(i); if (!e) return; this.C.delete(i); if (this.job === e) this.job = null;
+    const gl = R3.gl; for (const q of e.G) if (e.gen.split(':')[0] === '' + R3.lostN) { gl.deleteVertexArray(q.m.v); gl.deleteBuffer(q.m.b); if (q.m.e) gl.deleteBuffer(q.m.e); } this.regrid();
+  },
+  load() {
+    if (!this.job) for (const q of this.C.values()) if (q.st === 1 && q.buf) { this.job = q; break; }
+    const e = this.job; if (!e || !e.buf) return; const t0 = performance.now();
+    try { if (!e.gn) e.gn = this.make(e); for (;;) { const r = e.gn.next(); if (r.done) { this.job = null; e.gn = null; if (e.st !== 2) this.drop(e.i); return; } if (performance.now() - t0 > (window.__roomSync ? 1e9 : 3)) return; } }
+    catch (err) { console.warn('room make', e.i, err.message); e.st = 3; e.buf = e.gn = null; this.job = null; }
+  },
+  // ---------- ทุกเฟรม ----------
+  tick(dt) {
+    if (!VILLAGE.HT || !VILLAGE.roomKit) { if (this.in) this.leave(); return; }
+    const t = S.time, ok = this.can(); this.tNow = t;
+    this.load(); this.fadeTick();
+    if (this.in && WK.x < ROOMX) this.reset();       // ถูกย้ายออกไปแล้วจากที่อื่น
+    if (this.in) {
+      const e = this.R; if (!ok || e.gen !== this.gen()) { this.leave(); return; }
+      e.used = t; this.sound(t); this.bound(e);
+      if (!this.tr) { const d = e.J.door, a = d[2], X = this.X(this.i), u = (WK.x - X - d[0]) * Math.sin(a) + (WK.z - d[1]) * Math.cos(a), s = (WK.x - X - d[0]) * Math.cos(a) - (WK.z - d[1]) * Math.sin(a), v = this.vel();
+        if (t - this.cd > 0.7 && u < 0.5 && Math.abs(s) < 0.8 && v[0] * Math.sin(a) + v[1] * Math.cos(a) < -0.3) this.go(-1); }
+    } else {
+      for (let i = 0; i < 12; i++) {
+        const d = this.door(i); if (!d) continue; const dx = WK.x - d.x, dz = WK.z - d.z, far = dx * dx + dz * dz; let near = false;
+        if (far < 625 && ok) { const e = this.want(i); if (e && e.st === 2) {
+          const c = Math.sin(d.a), n = Math.cos(d.a), u = -(dx * c + dz * n), s = dx * n - dz * c; near = u > -0.6 && u < 2.3 && Math.abs(s) < d.w / 2 + 0.9 && Math.abs(WK.gy - d.y) < 1.4;
+          const v = this.vel(); if (!this.tr && t - this.cd > 0.7 && u > -0.6 && u < 0.42 && Math.abs(s) < Math.max(0.55, d.w / 2 + 0.05) && Math.abs(WK.gy - d.y) < 1.2 && v[0] * c + v[1] * n > 0.3) this.go(i); } }
+        if (near !== this.open[i]) { this.open[i] = near; if (this.leaf[i]) this.creak(near, far); }
+      }
+    }
+    for (let i = 0; i < 12; i++) { const to = this.open[i] ? 1 : 0; this.swing[i] += clamp(to - this.swing[i], -dt * 2.2, dt * 2.6); }
+    for (const [i, e] of this.C) if (e !== this.R && t - e.used > 90) this.drop(i);
+  },
+  // ความเร็วที่สั่งเดิน (พิกัดโลก)
+  vel() { const c = Math.cos(WK.yaw), n = Math.sin(WK.yaw); return [WK.vx * c + WK.vz * n, WK.vz * c - WK.vx * n]; },
+  // ตาข่ายกันหลุด: ไม่ออกนอกกรอบของห้อง
+  bound(e) {
+    const J = e.J, X = this.X(this.i); if (!J.a || !J.b) return;
+    const x = clamp(WK.x, X + J.a[0] + 0.3, X + J.b[0] - 0.3), z = clamp(WK.z, J.a[2] + 0.3, J.b[2] - 0.3); if (x !== WK.x || z !== WK.z) { WK.x = WK.px = x; WK.z = WK.pz = z; this.origin(); }
+    if (WK.gy + WK.j < -0.4 || !Number.isFinite(WK.x + WK.z + WK.gy)) { this.put(X + J.spawn[0], J.spawn[1], 0); }
+  },
+  origin() { const c = Math.cos(WK.yaw), n = Math.sin(WK.yaw); WK.ox = WK.x - c * AR.AX; WK.oz = WK.z + n * AR.AX; },
+  put(x, z, y) { Object.assign(WK, { x, z, px: x, pz: z, gy: y, j: 0, jv: 0, sy: null, fly: false, jp: false, sm: false, wl: null, wt: 0, c: null, dash: 0 }); this.origin(); const f = foeWorld(), l = toLocal(f.x, f.z); AR.fx = l.x; AR.fz = l.z; AR.fy = WK.gy - gnd(f) - (f.j || 0); },
+  turn(d) { WK.yaw += d; if (WK.mw != null) WK.mw += d; FC.y += d; FC.ty += d; },
+  // เปลี่ยนที่: จางด้วยแสงสีธาตุ 0.35 วิ · สลับตรงกลาง
+  go(i) {
+    if (this.tr) return; this.tr = { i, t: S.time, done: false }; this.cd = S.time;
+    const d = i >= 0 && this.door(i);       // เข้าบ้าน: ก้าวเข้าช่องประตูก่อนค่อยจาง
+    if (d) { this.tr.t += 0.22; this.tr.push = [WK.x, WK.z, d.x - Math.sin(d.a) * 0.05, d.z - Math.cos(d.a) * 0.05]; }
+    this.fadeTick();
+  },
+  fadeTick() {
+    const q = this.tr; if (!q) return; const a = S.time - q.t; if (q.push && !q.done && !this.in) { const [x0, z0, x1, z1] = q.push, k = clamp(1 + a / 0.22, 0, 1); WK.x = WK.px = x0 + (x1 - x0) * k; WK.z = WK.pz = z0 + (z1 - z0) * k; this.origin(); } if (!this.el) { const d = this.el = document.createElement('div'); d.id = 'rmFade'; d.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:3;opacity:0'; document.body.appendChild(d); }
+    if (!q.done && a >= 0.17) { q.done = true; if (q.i >= 0) this.enter(q.i); else this.leave(); this.cd = S.time; }
+    const c = ELEMS[players[0].el].main, o = a < 0.17 ? a / 0.17 : 1 - (a - 0.17) / 0.18; this.el.style.background = `rgb(${c.map(v => Math.round(v * 0.3 + 178)).join(',')})`; this.el.style.opacity = clamp(o, 0, 1).toFixed(3);
+    if (a >= 0.35) { this.tr = null; this.el.style.opacity = '0'; }
+  },
+  quiet() { for (const a of [beams, meteors, strikes, discs, bullets, balls, blasts, specials, storms, FLY]) a.length = 0; WLD.shots.length = 0; LFX.length = 0; players[0].auraT = 0; if (UM.on) umEnd(); if (PET.pa) PET.shut(); },
+  enter(i) {
+    const e = this.C.get(i), d = this.door(i); if (!e || e.st !== 2 || !d || !this.can()) return; const J = e.J, a = J.door[2], X = this.X(i);
+    this.quiet(); this.in = true; this.i = i; this.R = e; this.turn(angDiff(a, d.a)); this.put(X + J.spawn[0], J.spawn[1], 0); this.open.fill(false); this.swing.fill(0); this.sndT = S.time + 1; this.click();
+    // ปลายทาง: ลึกจากประตู 2.3 ม. เท่าที่พื้นยังว่าง
+    const dx = Math.sin(a), dz = Math.cos(a), deep = (J.spawn[0] - J.door[0]) * dx + (J.spawn[1] - J.door[1]) * dz; let s = 0; while (s + 0.1 <= 2.3 - deep + 1e-6) { const x = X + J.spawn[0] + dx * (s + 0.1), z = J.spawn[1] + dz * (s + 0.1); if (solIn(x, z, 0.55, 0.3) || solIn(x, z, 1.2, 0.3)) break; s += 0.1; }
+    this.au = s > 0.25 ? { x: X + J.spawn[0] + dx * s, z: J.spawn[1] + dz * s, a, t: null } : null;
+  },
+  // ป้อนการเดินให้ walkTick · ผู้เล่นขยับเองเมื่อไร = เลิกทันที
+  auto(ix, iz) {
+    const q = this.au; if (!this.in || Math.hypot(ix, iz) > 0.1) { this.au = null; return [ix, iz]; }
+    if (this.tr) return [ix, iz]; q.t ??= S.time;
+    const dx = Math.sin(q.a), dz = Math.cos(q.a), rem = (q.x - WK.x) * dx + (q.z - WK.z) * dz; if (rem < 0.22 || S.time - q.t > 0.9) { this.au = null; return [ix, iz]; }
+    const c = Math.cos(WK.yaw), n = Math.sin(WK.yaw), k = clamp(rem / 0.9, 0.3, 0.75); return [(dx * c - dz * n) * k, (dx * n + dz * c) * k];
+  },
+  // ออกมาหน้าประตูบานเดิม (ทั้งเดินออกเอง และถูกพาออกเพราะดวล/กลับเมนู)
+  leave() {
+    if (!this.in) return; const i = this.i, e = this.R, d = this.door(i); this.quiet(); this.au = null; this.cz = [0, 0]; this.in = false; this.i = -1; this.R = null; this.cd = S.time;
+    if (!d) return; this.turn(angDiff(d.a, e.J ? e.J.door[2] : 0)); let x = 0, z = 0, y = 0; for (const u of [1.0, 1.3, 1.7]) { x = d.x - Math.sin(d.a) * u; z = d.z - Math.cos(d.a) * u; y = supY(x, z, d.y + 0.2); const p = { x, z }; solPush(p, y, 1.55, null); if (Math.hypot(p.x - x, p.z - z) < 0.05) break; x = p.x; z = p.z; } this.put(x, z, y); this.open[i] = true; this.swing[i] = 1; this.click();
+  },
+  reset() { this.au = null; this.cz = [0, 0]; this.tr = null; if (this.el) this.el.style.opacity = '0'; this.in = false; this.i = -1; this.R = null; this.open.fill(false); this.swing.fill(0); },
+  out() { this.tr = null; if (this.el) this.el.style.opacity = '0'; this.leave(); },
+  // ---------- เสียง ----------
+  click() { sfx.noise1?.(0.05, 'bandpass', 1900, 900, 0.22, 4); sfx.tone?.('triangle', 340, 180, 0.07, 0.07); },
+  creak(open, far) { if (VOL.mute || far > 49) return; const v = 1 / (1 + far / 12); if (open) { sfx.tone?.('sawtooth', 180, 310, 0.34, 0.025 * v); sfx.noise1?.(0.4, 'bandpass', 620, 1100, 0.14 * v, 9); } else setTimeout(() => this.click(), 260); },
+  sound(t) {
+    if (t < this.sndT || VOL.mute || !sfx.noise1) return; const k = this.R.J.snd, r = Math.random;
+    if (k === 'clock') { this.sndT = t + 1; this.tk = !this.tk; sfx.noise1(0.03, 'bandpass', this.tk ? 2600 : 1900, 1500, 0.07, 8); }
+    else if (k === 'bubble') { this.sndT = t + 0.12 + 0.5 * r(); const f = 220 + 420 * r(); sfx.tone('sine', f, f * 1.9, 0.08, 0.025); }
+    else if (k === 'forge') { this.sndT = t + 0.1 + 0.35 * r(); if (r() < 0.08) { sfx.tone('triangle', 1250, 1180, 0.6, 0.035); sfx.noise1(0.05, 'highpass', 3000, 2000, 0.1); } else sfx.noise1(0.02 + 0.03 * r(), 'bandpass', 900 + 2600 * r(), 600, 0.04 + 0.1 * r() ** 3, 3); }
+    else if (k === 'mill') { this.sndT = t + 1.5; sfx.noise1(1.3, 'lowpass', 190, 90, 0.11); sfx.tone('sine', 72, 58, 0.5, 0.04); }
+    else if (k === 'wind') { this.sndT = t + 1.6 + r(); sfx.noise1(2.4, 'bandpass', 260 + 200 * r(), 420 + 300 * r(), 0.045, 1.6); }
+    else { this.sndT = t + 0.09 + 0.4 * r(); sfx.noise1(0.015 + 0.03 * r(), 'bandpass', 1500 + 3000 * r(), 700, 0.03 + 0.09 * r() ** 3, 3); }
+  },
+  // เสียงเท้าในบ้าน: พรมนุ่ม / หิน / ไม้ (กลวง)
+  step(x, z, y, O) {
+    const e = this.R; if (!e) return 1;
+    if (y < 0.3 && e.rug?.has(Math.floor((x - this.X(this.i)) * 5) + ',' + Math.floor(z * 5))) { this.floor = 'rug'; O.lp = 650; O.rate *= 0.8; return 0.55; }
+    if (this.STONE[this.i]) { this.floor = 'stone'; O.rate *= 1.06; return 1; }
+    this.floor = 'wood'; O.lp = 1500; O.rate *= 0.72; if (!O.at) sfx.tone?.('sine', 165, 85, 0.07, 0.035); return 0.95;
+  },
+  // ---------- กล้องในห้อง: ใกล้ตัว เหนือไหล่ ไม่ทะลุผนัง/เพดาน ----------
+  ceilAt(x, z, floor = 0) { const e = this.R; if (!e) return 1e9; let c = e.J.b ? e.J.b[1] - 0.2 : 1e9; const X = x - this.X(this.i); for (const [x0, x1, z0, z1, y] of e.J.ceil || []) if (X >= x0 && X <= x1 && z >= z0 && z <= z1 && y < c && y > floor + 1.3) c = y; return c; },
+  free(x, z, y, floor) {
+    const J = this.R.J, X = this.X(this.i); if (J.a && J.b && (x < X + J.a[0] + 0.25 || x > X + J.b[0] - 0.25 || z < J.a[2] + 0.25 || z > J.b[2] - 0.25)) return false;
+    if (J.door && Math.abs(J.door[2]) < 0.1 && z < J.door[1] + 0.12) return false;       // ไม่ถอยเข้าช่องประตู
+    let top = 1e9; for (const [x0, x1, z0, z1, h] of J.ceil || []) if (x - X >= x0 && x - X <= x1 && z >= z0 && z <= z1 && h > floor + 1.3 && h < top) top = h; if (!(J.ceil || []).length && J.b) top = J.b[1] - 0.2;
+    return y < top - 0.17 && !solIn(x, z, y, 0.19);
+  },
+  cam(dt, fresh, T, fp) {
+    this.cz = [0, 0]; const c = WK.c, K = AR.K1, ya = WK.yaw + EYE.y, fx = Math.sin(ya), fz = Math.cos(ya), rx = fz, rz = -fx;
+    if (fresh) { c.cp = null; c.fs = null; c.g = WK.gy; c.d = null; c.sd = 0.45; c.ch = null; c.pt = 0; c.x = WK.x; c.z = WK.z; } else { damp(c, 'x', WK.x, 0.12, dt); damp(c, 'z', WK.z, 0.12, dt); damp(c, 'g', WK.gy, 0.22, dt); }
+    const l = toLocal(WK.x, WK.z), pb = FC.k ? -FC.p : EYE.p;
+    if (fp) {
+      let back = 0.28; while (back > 0.02 && !this.free(WK.x - fx * back, WK.z - fz * back, WK.gy + 1.6 * K, WK.gy)) back -= 0.05;
+      const q = toLocal(WK.x - fx * back, WK.z - fz * back); AR.ex = q.x; AR.ez = q.z; AR.ey = -Math.min(1.6 * K + WK.j, this.ceilAt(WK.x, WK.z, WK.gy) - WK.gy - 0.15) + 0.1 * Math.sin(pb); AR.shy = T.shy; vwSet(EYE.y, pb, EYE.r); return 1;
+    }
+    let px = c.x, pz = c.z; if (!this.free(px, pz, c.g + 1.3 * K, c.g)) { px = WK.x; pz = WK.z; }
+    const head = c.g + 1.45 * K + 0.6 * WK.j, D = FC.k ? clamp(FC.d * 0.7, 1.5, 3.2) : 2.8, base = clamp(c.g + 2.45 - D * Math.sin(pb), c.g + 0.5, c.g + 3.4);
+    const march = (side, h) => { let s = side; while (Math.abs(s) > 0.02 && !this.free(px + rx * s, pz + rz * s, head, c.g)) s *= 0.6; let best = 0; for (let d = 0.08; d <= D + 1e-6; d += 0.08) { const y = head + (h - head) * Math.min(1, d / 1.2); if (!this.free(px + rx * s - fx * d, pz + rz * s - fz * d, y, c.g)) break; best = d; } return [best, s]; };
+    let pick = null; for (const side of [0.45, -0.45, 0.15, 0, 0.7, -0.7]) { const [d] = march(side, base), sc = d - (pick ? 0.2 : 0) + (side === this.ps ? 0.25 : 0); if (!pick || sc > pick.sc) pick = { side, d, sc }; if (d > 2.2) break; }
+    this.ps = pick.side;
+    // ชิดผนัง (ถอยได้ไม่พอ): กล้องลงมาระดับหัว เลื่อนข้ามไหล่ไปฝั่งที่โล่งกว่า
+    const q0 = clamp((2.0 - pick.d) / 0.8, 0, 1), lat = sg => { let s = 0; while (s < 0.69 && this.free(px + rx * sg * (s + 0.1) - fx * 0.2, pz + rz * sg * (s + 0.1) - fz * 0.2, head, c.g)) s += 0.1; return s; };
+    if (q0 > 0) { const l = lat(1), r = lat(-1); c.fs ??= l >= r ? 1 : -1; if (c.fs > 0 ? r > l + 0.2 : l > r + 0.2) c.fs = -c.fs; }
+    const sideT = pick.side + ((c.fs || 1) * 0.7 - pick.side) * q0, hT = base + (head + 0.15 - base) * q0;
+    if (c.ch == null) { c.sd = sideT; c.ch = hT - c.g; c.q = q0; } else { damp(c, 'sd', sideT, 0.22, dt); damp(c, 'ch', hT - c.g, 0.22, dt); damp(c, 'q', q0, 0.22, dt); }
+    let h = c.g + c.ch; const [md, s] = march(c.sd, h);
+    if (c.d == null) c.d = md; else if (md > c.d) c.d += (md - c.d) * (1 - Math.exp(-dt * 4)); else { // เข้าใกล้: ค่อยๆ ถ้าจุดระหว่างทางยังว่าง (ไม่กระโดด)
+      const q = c.d + (md - c.d) * (1 - Math.exp(-dt * 16)); c.d = this.free(px + rx * s - fx * q, pz + rz * s - fz * q, head + (h - head) * Math.min(1, q / 1.2), c.g) ? q : md; }
+    const d = c.d; let x = px + rx * s - fx * d, z = pz + rz * s - fz * d; h = head + (h - head) * Math.min(1, d / 1.2);
+    const cl = this.ceilAt(x, z, c.g); h = Math.min(cl - 0.1, Math.max(head + 0.05, Math.min(h, cl - 0.18)));
+    // ไม่กระโดด: เลื่อนได้ไม่เกิน ~0.27 ม. ต่อเฟรมที่ 60 ภาพ
+    if (c.cp) { const m = Math.hypot(x - c.cp[0], z - c.cp[1], h - c.cp[2]), mx = 16 * Math.max(dt, 1e-3); if (m > mx) { const k = mx / m; x = c.cp[0] + (x - c.cp[0]) * k; z = c.cp[1] + (z - c.cp[1]) * k; h = c.cp[2] + (h - c.cp[2]) * k; } }
+    c.cp = [x, z, h];
+    const l2 = toLocal(x, z); AR.ex = l2.x; AR.ez = l2.z; AR.ey = WK.gy - h; AR.shy = T.shy;
+    const down = clamp(Math.atan2(h - head, Math.max(0.9, d)) - 0.02 - 0.06 * c.q, -0.1, 0.8); if (fresh) c.pt = down; else damp(c, 'pt', down, 0.22, dt);
+    vwSet(EYE.y, pb - c.pt, EYE.r);
+    // ใกล้ตัวกว่า 1.3 ม. = ตัวเราจางแบบจุดๆ ให้ยังเห็นห้อง
+    const near = Math.hypot(x - WK.x, z - WK.z), fade = Math.max(clamp((1.3 - near) / 0.45, 0, 1) * 0.82, clamp((1.1 - near) / 0.45, 0, 1)); this.cz = fade > 0.01 ? [near + 0.75, fade] : [0, 0];       // ชิดมาก = ซ่อนทั้งตัว
+    const zm = 0.70 + 0.22 * clamp((d - 0.9) / 1.8, 0, 1); if (fresh) c.zm = zm; else damp(c, 'zm', zm, 0.3, dt); return c.zm;       // ในห้องมุมกว้างขึ้น ชิดผนังยิ่งกว้าง
+  },
+  // ---------- แสง: ในห้องใช้แสงของห้อง ไม่ใช้แดด/ฝน ----------
+  look(L) {
+    if (!this.in) return; const J = this.R.J, am = J.amb || [0.5, 0.45, 0.42];
+    this.out0 = { fg: L.ho.map(v => v * 0.95), fa: L.zn.slice(), nt: L.nt };
+    Object.assign(L, { dir: norm(V(-0.35, -0.8, -0.5)), am: am.map(v => clamp(v * 1.05, 0.15, 1)), ky: [0.72, 0.6, 0.48], ch: am.map(v => clamp(0.35 + v * 0.75, 0, 1)), kh: [0.9, 0.82, 0.72], ev: 0.6, rn: 0, wet: 0, sv: 0, mv: 0, st: 0, cv: 0, au: 0, rb: 0, g: 0, low: 0, gr: [1.02, 1, 0.97], nt: 0.6 });
+  },
+  // ---------- วาดห้อง (แทนหมู่บ้านทั้งหมด) ----------
+  nt1: null,
+  // ชุดเชดเดอร์ของห้อง = ชุดหมู่บ้าน + จางของแขวนใกล้เลนส์ (แยกชุด: หมู่บ้านไม่เสียความเร็วเพราะ discard)
+  prog(HQ, VP, gl) {
+    let q = this.rm; if (!q || q.n !== R3.lostN || q.hq !== HQ) { const [v, f] = vilSrc(HQ)[0]; q = this.rm = { n: R3.lostN, hq: HQ, P: R3.prog(v, f.replace('void main(){', 'void main(){ if ((vM & 64) != 0 && fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < clamp((0.8 - 1.0/gl_FragCoord.w)/0.35, 0.0, 1.0)) discard;')), x: gl.getExtension('KHR_parallel_shader_compile') }; VP.push(q.P); }
+    return !q.x || gl.getProgramParameter(q.P.p, q.x.COMPLETION_STATUS_KHR) ? q.P : null;
+  },
+  draw(U, bk, get2) {
+    R3.wet = null; if (!U) return 0; const e = this.R, gl = R3.gl;
+    if (!this.nt1 || this.nt1.n !== R3.lostN) { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 255, 0])); this.nt1 = { t, n: R3.lostN }; }
+    let dc = this.pass(U, bk, 0);
+    if (e.G.some(q => q.m.n0 < q.m.n)) { const U2 = get2?.(); dc += this.pass(U2 || U, bk, 1); }
+    gl.bindVertexArray(null); gl.vertexAttrib4f(4, 0, 0, 0, 1); return dc;
+  },
+  pass(U, bk, hang) {
+    const e = this.R, gl = R3.gl, am = e.J.amb || [0.5, 0.45, 0.42], o = this.out0 || { fg: [0.6, 0.7, 0.85], fa: [0.3, 0.45, 0.75], nt: 0 };
+    gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, this.nt1.t); gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D_ARRAY, bk); gl.activeTexture(gl.TEXTURE0);
+    gl.uniform1i(U.uR, 2); gl.uniform1i(U.uF, 4); gl.uniform1i(U.uGm, 8); if (U.uBk) gl.uniform1i(U.uBk, 15); gl.uniform3f(U.uCp, 0, 0, 0); gl.uniform4f(U.uH, 0, 0, 1, 0);
+    gl.uniform4f(U.uRm, am[0], am[1], am[2], 1); gl.uniform4f(U.uWt, 0, 0, o.nt > 0.5 ? 1 : 0.55, 0); gl.uniform3f(U.uFg, ...o.fg); gl.uniform3f(U.uFa, ...o.fa); gl.uniform4f(U.uSz, 0, 1, 1e6, 0); if (U.uSq) gl.uniform4f(U.uSq, 0.0011, 0, 0, 0);
+    if (U.uNt) gl.uniform1f(U.uNt, o.nt);
+    gl.vertexAttrib4f(4, this.X(this.i), 0, 0, 1); gl.vertexAttrib4f(5, 1, 0, 1, 0);
+    let dc = 0; for (const q of e.G) {
+      const at = hang ? q.m.n0 : 0, n = hang ? q.m.n - q.m.n0 : q.m.n0; if (!n) continue;
+      if (q.c) { const a = q.w * S.time % TAU; gl.uniform4f(U.uSpA, q.ax[0], q.ax[1], q.ax[2], -(a + (q.w ? q.ph : 0))); gl.uniform4f(U.uSpC, q.c[0], q.c[1], q.c[2], -q.bob * Math.sin(1.3 * S.time + q.ph)); }
+      gl.bindVertexArray(q.m.v); gl.drawElements(gl.TRIANGLES, n, q.m.it, at * (q.m.it === gl.UNSIGNED_INT ? 4 : 2)); dc++;
+      if (q.c) { gl.uniform4f(U.uSpA, 0, 0, 0, 0); gl.uniform4f(U.uSpC, 0, 0, 0, 0); }
+    }
+    return dc;
+  },
+
+  // ---------- ไฟ ควัน ประกาย และแสง 4 ดวง ----------
+  fx() {
+    if (!this.in) return; const J = this.R.J, X = this.X(this.i), t = S.time, lo = LO || PHONE, tf = AR.tf, raw = AR.raw, P = (x, y, z) => V(X + x, -y, z); AR.tf = frameTf(W0F); AR.raw = true;
+    const px = WK.x - X, py = WK.gy + 1.2, pz = WK.z;
+    const L = (J.L || []).map((l, n) => ({ l, n, s: (l[3] + l[4] + l[5]) * l[6] * l[6] / (l[6] * l[6] + 0.3 * ((l[0] - px) ** 2 + 4 * (l[1] - py - 0.8) ** 2 + (l[2] - pz) ** 2)) })).sort((a, b) => b.s - a.s).slice(0, 4);
+    for (const { l, n } of L) { const [x, y, z, r, g, b, rad, fl] = l, p = P(x, y, z), f = fl ? 0.9 + 0.07 * Math.sin(t * 11.3 + n * 2) * Math.sin(t * 7.1 + n) + 0.04 * Math.sin(t * 23 + n * 5) : 1; R3.light(p, [r * 255, g * 255, b * 255], f, rad / (1.4 * (arV(p).s || 1))); }
+    (J.fire || []).forEach(([x, y, z, s], i) => { const f = 0.88 + 0.12 * Math.sin(t * 13 + i * 3) * Math.sin(t * 7.7 + i);
+      if (s < 0.14) { R3.spr(P(x, y + s * 0.45, z), s * 1.5 * f, 0, [255, 150, 45], 0.8); R3.spr(P(x, y + s * 0.4, z), s * 0.6, 0, [255, 232, 170], 0.95); R3.spr(P(x, y + s * 0.5, z), s * 5, 0, [255, 130, 40], 0.12 * f); }
+      else { R3.spr(P(x, y + s * 0.3, z), s * 0.9 * f, 0, [255, 120, 30], 0.5); flames3(P(x, y, z), s * 1.35, t + i * 2.3, 0.72, 3 + i, lo ? 4 : 7); flames3(P(x, y + s * 0.05, z), s * 0.75, t * 1.23 + i, 0.6, 9 + i, lo ? 3 : 5); R3.spr(P(x, y + s * 0.5, z), s * 3.2, 0, [255, 110, 30], 0.13 * f); } });
+    (J.fx || []).forEach(([kind, x, y, z, s], i) => {
+      const n = lo ? 4 : 9;
+      if (kind === 'smoke') for (let j = 0; j < (lo ? 3 : 5); j++) { const q = (t * 0.16 + j / (lo ? 3 : 5) + i * 0.3) % 1; R3.spr(P(x + s * 0.25 * Math.sin(t * 0.7 + j * 2), y + q * s * 2.4, z), s * (0.35 + 0.8 * q), 16 + (j & 3), [196, 190, 200], 0.22 * Math.sin(Math.PI * q), j + t * 0.1, 'alpha'); }
+      else if (kind === 'sparkle') for (let j = 0; j < n; j++) { const a = j * 2.4 + t * 0.2, q = (t * 0.22 + hash(j + i)) % 1, r = s * (0.3 + 0.7 * hash(j * 3 + i)); R3.spr(P(x + Math.cos(a) * r, y + s * (q - 0.4), z + Math.sin(a) * r), 0.06 + 0.04 * hash(j), 4, [190, 225, 255], Math.sin(Math.PI * q)); }
+      else if (kind === 'bubbles') for (let j = 0; j < n; j++) { const q = (t * (0.45 + 0.3 * hash(j)) + hash(j * 7 + i)) % 1, a = j * 2.4; R3.spr(P(x + Math.cos(a) * s * 0.7 * hash(j + 2), y + q * s * 1.6, z + Math.sin(a) * s * 0.7 * hash(j + 5)), 0.035 + 0.05 * hash(j + i), 5, [190, 255, 190], 0.8 * (1 - q)); }
+      else if (kind === 'dust') for (let j = 0; j < n * 2; j++) { const h = hash(j * 1.9 + i), q = (t * 0.03 + h) % 1; R3.spr(P(x + s * (hash(j) - 0.5) * 2 + 0.1 * Math.sin(t * 0.3 + j), y + s * (q - 0.5), z + s * (hash(j * 5) - 0.5) * 2), 0.018, 0, [255, 230, 180], 0.5 * Math.sin(Math.PI * q)); }
+      else if (kind === 'rune') { const k = 0.6 + 0.4 * Math.sin(t * 1.6 + i); R3.ring(P(x, y, z), V(0, 1, 0), s, s * 0.035, [120, 190, 255], 0.55 * k, 'energy', t * 0.5, t * 0.5 + TAU, 32); R3.ring(P(x, y, z), V(0, 1, 0), s * 0.62, s * 0.025, [190, 140, 255], 0.45 * k, 'energy', -t * 0.8, -t * 0.8 + 4.6, 24); }
+      else if (kind === 'orbit') for (let j = 0; j < 4; j++) { const a = t * 0.9 + j * TAU / 4; R3.spr(P(x + Math.cos(a) * s, y + 0.12 * s * Math.sin(a * 2), z + Math.sin(a) * s), 0.09, 4, [255, 220, 150], 0.9); R3.spr(P(x + Math.cos(a) * s, y + 0.12 * s * Math.sin(a * 2), z + Math.sin(a) * s), 0.2, 0, [255, 170, 90], 0.4); }
+    });
+    AR.tf = tf; AR.raw = raw;
+  },
+  // ---------- ประตูข้างนอก: บาน (เปิดเข้าใน ~75°) · ภาพในบ้านหลังช่องประตู ----------
+  // โพรงหลังบานของโมเดลบ้าน: ลึกออกให้บานเปิดได้ · ทิ้งแผ่นหลังสีครีม (วาดภาพห้องแทน) · ผนังข้างมืดลง
+  niche(name, m) {
+    const i = name === 'tower' ? 8 : +(/^house([0-7])$/.exec(name) || [0, -1])[1]; if (i < 0 || !m.F || !m.U || !m.I) return;
+    const d = ROOM_DOORS[i], F = m.F, U = m.U, I = m.I, gl = R3.gl, V = [], at = v => [F[v * 7], -F[v * 7 + 1], F[v * 7 + 2]], key = p => p.map(q => Math.round(q * 500)).join();
+    const inBox = v => { const [x, h, z] = at(v); return (U[v * 28 + 19] & 31) === 5 && Math.abs(x - d[0]) < d[3] / 2 + 0.07 && h > d[6] - 0.2 && h < d[6] + d[4] + 0.15 && z > d[1] + 0.02 && z < d[1] + 0.9; };
+    const back = new Set(), tri = [];
+    for (let t = 0; t + 2 < I.length; t += 3) { const v = [I[t], I[t + 1], I[t + 2]]; if (!v.every(inBox)) continue; const [p, q, r] = v.map(at), a = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], b = [r[0] - p[0], r[1] - p[1], r[2] - p[2]], n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], l = Math.hypot(...n);
+      V.push(...v); if (l > 1e-9 && Math.abs(n[2]) / l > 0.6) { tri.push(t); for (const w of v) back.add(key(at(w))); } }
+    if (!tri.length) return;
+    const all = [...new Set(V)], zb = Math.min(...all.filter(v => back.has(key(at(v)))).map(v => F[v * 7 + 2])), lw = i === 8 ? d[3] / 2 : d[3], to = d[1] + 0.25 + 0.97 * lw, dz = Math.max(0, to - zb), mv = all.filter(v => back.has(key(at(v))));
+    for (const v of all) { U[v * 28 + 19] = (U[v * 28 + 19] & ~31) | 8; for (let k = 16; k < 19; k++) U[v * 28 + k] = Math.round(U[v * 28 + k] * 0.4); }      // วัสดุ 5 เรืองเอง → เปลี่ยนเป็นไม้ให้มืดได้
+    for (const v of mv) F[v * 7 + 2] += dz;
+    for (const t of tri) I[t + 1] = I[t + 2] = I[t];
+    if (i === 8) for (let t = 0; t + 2 < I.length; t += 3) if ([I[t], I[t + 1], I[t + 2]].every(v => (U[v * 28 + 19] & 31) === 13 && Math.abs(F[v * 7] - d[0]) < 0.05)) I[t + 1] = I[t + 2] = I[t];      // เส้นเหล็กกลางช่องประตูหอ (ติดมากับตัวหอ ไม่ได้อยู่กับบาน)
+    // ของในตัวบ้าน/หอที่ขวางหลังช่องประตู (ผนังหินของหอคอย): ตัดทิ้ง มองจากข้างนอกไม่เห็นอยู่แล้ว
+    const hid = v => { const [x, , z] = at(v); return Math.abs(x - d[0]) < d[3] / 2 + 0.12 && z > d[1] + 0.07 && z < zb + dz + 0.06; }, mine = new Set(all), thru = v => { const h = v.map(w => at(w)[1]); return Math.min(...h) < d[6] + d[4] - 0.02 && Math.max(...h) > d[6] + 0.03; };
+    for (let t = 0; t + 2 < I.length; t += 3) { const a0 = I[t], b0 = I[t + 1], c0 = I[t + 2]; if (mine.has(a0) || !hid(a0) || !hid(b0) || !hid(c0) || !thru([a0, b0, c0])) continue; I[t + 1] = I[t + 2] = a0; }
+    this.deep[i] = zb + dz - d[1];
+    gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, m.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, new Uint8Array(F.buffer)); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.e); gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, 0, I); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null);
+  },
+  // ชุดวาดภาพในบ้าน (interior mapping): เลื่อนภาพตามมุมมองเหมือนลึก 3 ม. · มืดเข้าหาวงกบ · ไม่มีภาพ = แผ่นมืดอุ่น
+  viewMk(gl) {
+    const P = R3.prog(`#version 300 es
+precision highp float;
+layout(location=0) in vec2 aQ; uniform mat3 uV; uniform vec4 uProj; uniform vec2 uDep; uniform vec3 uE, uW; uniform vec2 uCS, uH; uniform vec3 uAt; uniform vec2 uSize; uniform vec4 uM; uniform float uK; out vec3 vV; out vec3 vL;
+void main(){ vec2 s = aQ*uSize; vL = vec3(s, uM.y); vec3 p = uAt + vec3(s.x*uH.x, -s.y, -s.x*uH.y);
+  if (uK > 0.0) { float z = mix(uK, uM.y, aQ.y); vL = vec3(s.x, 0.085, z); p = uAt + vec3(s.x*uH.x - (uM.y - z)*uH.y, -0.085, -s.x*uH.y - (uM.y - z)*uH.x); } vec3 q = p - uW; vec3 w = vec3(q.x*uCS.x - q.z*uCS.y, q.y, q.x*uCS.y + q.z*uCS.x) - uE; vV = w;
+  vec3 v_ = uV*w; gl_Position = vec4(v_.x*uProj.x + uProj.z*v_.z, -v_.y*uProj.y - uProj.w*v_.z, v_.z*uDep.x + uDep.y, v_.z); }`, `#version 300 es
+precision highp float;
+in vec3 vV; in vec3 vL; uniform vec2 uCS, uH; uniform vec2 uSize; uniform vec4 uM; uniform float uK; uniform sampler2D uT; out vec4 o;
+void main(){ vec3 D = vec3(vV.x*uCS.x + vV.z*uCS.y, vV.y, -vV.x*uCS.y + vV.z*uCS.x);
+  vec3 r = vec3(D.x*uH.x - D.z*uH.y, -D.y, D.x*uH.y + D.z*uH.x);      // x = ข้าง y = ขึ้น z = ลึกเข้าบ้าน
+  vec2 vQ = vL.xy; vec2 hit = vQ + r.xy/max(r.z, 0.12*length(r))*(3.0 - vL.z);
+  vec2 uv = clamp(vec2(0.5 + hit.x/3.25, 0.5 - (hit.y - 1.5)/5.4), 0.006, 0.994);
+  float H = uSize.y - 0.08, hw = uSize.x*0.5 - 0.04;
+  float e = uM.z > 0.5 ? length(vec2(vQ.x, vQ.y - H*0.5))/hw : max(abs(vQ.x)/hw, max((vQ.y - H*0.5)/(H*0.5), (H*0.5 - vQ.y)/(H*0.62)));
+  if (uK > 0.0) e = abs(vQ.x)/hw*0.85;
+  float sh = 1.0 - 0.62*smoothstep(0.45, 1.15, e);
+  vec3 c = vec3(0.10, 0.062, 0.034);
+  if (uM.x >= 0.0) c = texture(uT, (vec2(mod(uM.x, 4.0), floor(uM.x/4.0)) + uv)/vec2(4.0, 3.0)).rgb*vec3(1.08, 1.0, 0.90)*uM.w;
+  c *= sh;
+  if (uK > 0.0) { float f = smoothstep(uK, uK + 0.5, vL.z); c = mix(c*0.55 + vec3(0.20, 0.105, 0.040)*uM.w, c, f); }      // แสงอุ่นตกบนธรณี
+  o = vec4(c, 1.0); }`);
+    const v = gl.createVertexArray(), b = gl.createBuffer(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-.5, 0, .5, 0, .5, 1, -.5, 0, .5, 1, -.5, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 8, 0); gl.bindVertexArray(null);
+    return { n: R3.lostN, P, v, t: null, st: 0 };
+  },
+  viewTex(gl, q) {
+    if (q.st) return; q.st = 1;
+    Promise.resolve(R3.art?.('doorview.webp')).then(b => { if (!b) throw new Error('no file'); return createImageBitmap(b); }).then(im => {
+      if (this.V !== q || q.n !== R3.lostN) return; const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE14); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB8, gl.RGB, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.activeTexture(gl.TEXTURE0); q.t = t; im.close?.();
+    }).catch(err => console.warn('doorview', err && err.message));
+  },
+  leafDraw(U, Pw, pj, dep, E, cy, sy) {
+    if (!this.leaf.length || !U) return 0; const gl = R3.gl; let dc = 0; const near = [];
+    for (let i = 0; i < 12; i++) {
+      const m = i < 9 ? i : [4, 2, 0][i - 9], q = this.leaf[m], d = q && this.door(i); if (!d || Math.hypot(d.x - WK.x, d.z - WK.z) > 90) continue;
+      const k = d.k, c = Math.cos(d.ha), n = Math.sin(d.ha), dd = d.d, sw = this.swing[i] * this.swing[i] * (3 - 2 * this.swing[i]);
+      const lx = q.at ? q.at[0] : dd[0] - dd[3] / 2, lz = q.at ? q.at[2] : dd[1] + 0.12, ly = q.at ? q.at[1] : dd[6], W = (a, e) => [d.hx + (a * c + e * n) * k, d.hz + (e * c - a * n) * k];
+      const half = m === 8 ? dd[3] / 2 : 0;       // ประตูหอคอย: แบ่งกลางเป็นสองบาน (บีบจุดอีกฝั่งมาที่รอยแบ่ง)
+      for (let s = 0; s < (half ? 2 : 1); s++) {
+        const a = d.ha + (s ? 1 : -1) * 1.31 * sw; let [x, z] = W(lx, lz);
+        if (s) { const [hx, hz] = W(lx + 2 * half, lz); x = hx - 2 * half * k * Math.cos(a); z = hz + 2 * half * k * Math.sin(a); }
+        gl.vertexAttrib4f(4, x, -(d.hy + ly * k), z, k); gl.vertexAttrib4f(5, Math.cos(a), Math.sin(a), 1, 0);
+        if (half) gl.uniform4f(U.uQs, 0, 0, half, s ? 3 : 2);
+        for (const g of [q.m, q.f]) if (g) { gl.bindVertexArray(g.v); gl.drawElements(gl.TRIANGLES, g.n, g.it, 0); dc++; }
+        if (half) gl.uniform4f(U.uQs, 0, 0, 0, 0);
+      }
+      const D = this.deep[m]; if (D) near.push([i, d, D, W, dd]);
+    }
+    gl.bindVertexArray(null); gl.vertexAttrib4f(4, 0, 0, 0, 1); gl.vertexAttrib4f(5, 1, 0, 1, 0);
+    if (near.length && pj) {
+      if (!this.V || this.V.n !== R3.lostN) this.V = this.viewMk(gl);
+      const q = this.V; this.viewTex(gl, q); let u = null; try { u = q.P.u; } catch (e) { console.warn('doorview shader', e.message); this.V.P = null; return dc; }
+      gl.useProgram(q.P.p); gl.uniformMatrix3fv(u.uV, false, VW.C); gl.uniform4f(u.uProj, ...pj); gl.uniform2f(u.uDep, ...dep); gl.uniform3f(u.uE, ...E); gl.uniform3f(u.uW, WK.ox, -WK.gy, WK.oz); gl.uniform2f(u.uCS, cy, sy);
+      gl.activeTexture(gl.TEXTURE14); gl.bindTexture(gl.TEXTURE_2D, q.t); gl.uniform1i(u.uT, 14); gl.activeTexture(gl.TEXTURE0); gl.bindVertexArray(q.v);
+      for (const [i, d, D, W, dd] of near) { const k = d.k, [x, z] = W(dd[0], dd[1] + D - 0.012), nt = SKY.L?.nt || 0;
+        gl.uniform3f(u.uAt, x, -(d.hy + (dd[6] - 0.03) * k), z); gl.uniform2f(u.uH, Math.cos(d.ha), Math.sin(d.ha)); gl.uniform2f(u.uSize, (dd[3] + 0.08) * k, (dd[4] + 0.1) * k); gl.uniform4f(u.uM, q.t ? i : -1, D * k, dd[5] === 1 ? 1 : 0, 0.98 - 0.1 * nt); gl.uniform1f(u.uK, 0); gl.drawArrays(gl.TRIANGLES, 0, 6); gl.uniform1f(u.uK, 0.14 * k); if (dd[5] === 1) gl.uniform2f(u.uSize, dd[3] * 1.5 * k, dd[4] * k); gl.drawArrays(gl.TRIANGLES, 0, 6); dc += 2; }
+      gl.bindVertexArray(null); gl.useProgram(Pw.p);
+    }
+    return dc;
+  },
+  // แสงอุ่นหกออกมาที่ธรณี/ขั้นหน้าประตูที่เปิดอยู่ (ดวงเดียว บานที่ใกล้สุด)
+  spill() {
+    if (this.in) return; let best = null; for (let i = 0; i < 12; i++) { if (this.swing[i] < 0.05) continue; const d = this.door(i); if (!d) continue; const l = Math.hypot(d.x - WK.x, d.z - WK.z); if (l < 30 && (!best || l < best[0])) best = [l, i, d]; }
+    if (!best) return; const [, i, d] = best, tf = AR.tf, raw = AR.raw; AR.tf = frameTf(W0F); AR.raw = true;
+    const p = V(d.x - Math.sin(d.a) * 0.25, -(d.y + 0.45), d.z - Math.cos(d.a) * 0.25), nt = SKY.L?.nt || 0; R3.light(p, [255, 170, 84], this.swing[i] * (0.55 + 0.6 * nt), 1.25 / (1.4 * (arV(p).s || 1)));
+    AR.tf = tf; AR.raw = raw;
+  },
+  // ---------- โลกออนไลน์ ----------
+  same: r => (r.rm ?? -1) === (ROOM.in ? ROOM.i : -1),
+  // ส่ง: ตำแหน่งจริงอยู่ใน rw · w = ยืนนิ่งบนพื้นหน้าประตู (เครื่องรุ่นเก่าเห็นตรงนั้น ป้ายชื่อไม่จมผนัง)
+  send(o) {
+    if (!this.in || !Array.isArray(o.w)) return o; const d = this.door(this.i); if (!d) return o;
+    const x = d.x - Math.sin(d.a) * 0.6, z = d.z - Math.cos(d.a) * 0.6; o.rm = this.i; o.rw = o.w; o.rh = o.h; o.w = [x, z, d.a, 0].map(v => Math.round(v * 100) / 100); o.h = Math.round(supY(x, z, d.y + 0.2) * 100) / 100; return o;
+  },
+  recv(r, s) {
+    const i = s.rm, ok = Number.isInteger(i) && i >= 0 && i < 12 && Array.isArray(s.rw) && s.rw.length === 4 && s.rw.every(Number.isFinite) && Math.abs(s.rw[0] - this.X(i)) < 15 && Math.abs(s.rw[1]) < 15, rm = ok ? i : null;
+    if ((r.rm ?? null) !== rm) { r.rm = rm; r.snp.L.length = 0; r.snp.off = null; r.d.fw = r.d.ft = null; r.d.fda = null; r.vis = 0; }
+    if (!ok) { if (s.rm === undefined) return s; const c = { ...s }; delete c.rm; return c; }
+    return { ...s, w: s.rw, h: clamp(+s.rh || 0, -0.5, 14) };
+  },
+};
 const WLD = { on: false, want: false, duel: false, st: '', sel: null, hit: null, pf: null, told: -9, R: new Map(), G: new Map(), shots: [], gen: 0 }, WLNO = { special: 1, giant: 1, storm: 1, aura: 1 };
 window.__WLD = WLD;
 function wldTell() { if (S.time - WLD.told < 6) return; WLD.told = S.time; S.notice = 'ในโลกออนไลน์ใช้ได้เฉพาะพลังเบา · ขอท้าสู้เพื่อใช้ท่าใหญ่'; S.noticeT = 3.2; }
@@ -3397,7 +3746,7 @@ const shieldBusy = () => shield.lvl > 0.3 || body.move === 'cross' || (PL === pl
 // มานา: ใช้ตอนสู้ (หุ่น/ดวล) ท่าแรงกินมาก แล้วค่อยๆ ฟื้นเอง · ปรับความเร็วฟื้นหรือตั้งไม่จำกัดได้ในตั้งค่า
 const MP_COST = { beam: 7, disc: 9, gun: 1, fire: 10, comp: 18, giant: 24, storm: 14, special: 35, s0: 14, s1: 14, s2: 14 }, MP = { v: 100, max: 100, lackT: -9 };
 const mpInf = () => CFG.mp > 300, noMana = k => (fightOn() || WLD.on) && PL === players[0] && !mpInf() && MP.v < (k === 'gun' ? 3 : MP_COST[k] || 0);
-const ready = k => !STR.on && !(WLD.on && WLNO[k]) && !isOff(k) && !umOn() && !holdMe() && cdLeft(k) <= 0 && (k === 'shield' || !shieldBusy()) && !noMana(k);
+const ready = k => !STR.on && !((WLD.on || ROOM.in) && WLNO[k]) && !isOff(k) && !umOn() && !holdMe() && cdLeft(k) <= 0 && (k === 'shield' || !shieldBusy()) && !noMana(k);
 const auraOn = () => PL.auraT > 0;
 function startCD(k) { PL.cd[k] = PL.cdMax[k] = Math.max(0.05, cdSec(k, COOLDOWN[k]) * (auraOn() && k !== 'aura' ? AURA_CD : 1)); PL.calm = S.time + ACT_CALM; if (k !== 'gun') foeCast(k); }
 const parts = [], beams = [], rings = [], targets = [], strikes = [], meteors = [], discs = [], bullets = [], balls = [], blasts = [], specials = [];
@@ -4560,7 +4909,7 @@ function updateHands(dt) {
     // ท่า 🤘: ร่ายวงเวทท่าไม้ตายหน้ามือ
     const sc = h.spc;
     h.hnT = h.gesture === 'horns' ? (h.hnT || 0) + dt : 0;
-    if (WLD.on && h.hnT > 0.4) wldTell();
+    if ((WLD.on || ROOM.in) && h.hnT > 0.4) wldTell();
     sc.alive = !h.lost; sc.charging = !h.lost && h.gesture === 'horns' && (h.hnT > 0.15 || sc.charge > 0.05) && ready('special') && !h.cl.includes('s') && actTake('special', [h]);
     if (sc.charging || sc.charge > 0) setP(sc, add(h, mul(h.n, 0.07)));
     tickCharge(sc, dt);
@@ -4946,7 +5295,7 @@ function updateBody(dt) {
   // ท่าทั้งตัวจองผู้เล่นไว้ (ทีละท่า) · กางแขนจองแค่ตอนกำลังปลุกออร่า ปลุกแล้วยังใช้ท่ามือต่อได้
   const bodyAct = ['overhead', 'raise', 'ult', 'cross'].includes(body.move) || (body.move === 'tpose' && ready('aura') && !auraOn());
   // ชูกำปั้นถือหอกตอนเป็นธาตุสายฟ้า = ท่าหอกสายฟ้า (ท่าเฉพาะธาตุ) ไม่ใช่ท่าทั้งตัว "ชูแขน"
-  if (WLD.on && S.mode === 'cam' && ['overhead', 'raise', 'ult', 'tpose'].includes(body.move)) wldTell();
+  if ((WLD.on || ROOM.in) && S.mode === 'cam' && ['overhead', 'raise', 'ult', 'tpose'].includes(body.move)) wldTell();
   const sky = body.move === 'raise' && !(giant.charge > 0) && !!PL.claim && [...PL.claim.values()].includes('spear');      // ชูกำปั้นถือหอกสายฟ้า: ไม่ใช่ท่าทั้งตัว "ชูแขน"
   const on = on0 && !sky && (!bodyAct || actTake('body'));
 
@@ -5191,7 +5540,7 @@ function detTip() {
 // ================= อัปเดตทุกเฟรม =================
 const DEMO_DIRS = [V(-0.35, -0.7, 0.6), V(0.1, -0.05, -1), V(-0.9, -0.3, 0.3), V(0.3, -0.9, 0.35), V(-0.5, 0.25, -0.8)].map(norm);
 function update(dt) {
-  EF = Math.min(1, dt * 60); SKY.step(dt); sfx.sky(S.mode !== 'intro' && AR.on ? SKY.rn : 0, S.mode !== 'intro' && AR.on && SKY.L ? SKY.L.nt : 0, dt);
+  EF = Math.min(1, dt * 60); SKY.step(dt); sfx.sky(S.mode !== 'intro' && AR.on && !ROOM.in ? SKY.rn : 0, S.mode !== 'intro' && AR.on && SKY.L ? SKY.L.nt : 0, dt);
   for (const pl of players) for (const k in pl.cd) if (pl.cd[k] > 0) {
     pl.cd[k] -= dt;
     if (pl.cd[k] <= 0) { pl.cd[k] = 0; if ((SIGK.includes(k) ? pl.cdMax[k] : COOLDOWN[k]) >= 5 && S.mode !== 'intro') sfx.ready(); }   // ท่าใหญ่พร้อมใช้: เสียงติ๊ง
@@ -8658,7 +9007,7 @@ function megaBoom(p, k = 1) {
 // ปล่อยท่าไม้ตาย: c = จุดร่ายเวท (มีพลังที่ชาร์จไว้), dir = ทิศคร่าวๆ
 function castSpecial(c, dir) {
   const ch = c.charge; c.charge = 0;
-  if (!ready('special')) { if (WLD.on) wldTell(); return false; }
+  if (!ready('special')) { if (WLD.on || ROOM.in) wldTell(); return false; }
   if (ch < 0.5) { if (ch > 0.05) { burst3(c, 20, 0.8, 0.015); sfx.puff(); emit('weak', { k: 'special' }); } return false; }
   const e = T(), s = { k: e.k, pl: PL, t: 0, md: SPI[e.k].deep ? 2 : 0, o: xyz(c), d: norm(dir || V(0, 0, -1)), p: (0.75 + 0.25 * ch) * (auraOn() ? 1.5 : 1) };
   setChg(ch); s.dm = castDmg('special'); s.mx = CHF; const cir = AR.on && R3.ok; if (cir) circStart(s); else SPI[e.k].start(s); specials.push(s);
@@ -10424,10 +10773,10 @@ const MUZ = {
   // ฟ้าร้องไกลๆ: ครืนเป็นระลอกแล้วจางหาย
   roll(d, v) { const ac = sfx.ac, t = ac.currentTime + d, s = sfx.nz(), f = ac.createBiquadFilter(), g = ac.createGain(), T = 4.5; f.type = 'lowpass'; f.frequency.setValueAtTime(260, t); f.frequency.exponentialRampToValueAtTime(60, t + T); s.playbackRate.value = 0.5; g.gain.setValueAtTime(0.0001, t); let q = 0; for (let i = 0; i < 7; i++) { q += 0.18 + 0.5 * Math.random(); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, v * 5 * (0.35 + 0.65 * Math.random()) * Math.exp(-q * 0.7)), t + q); } g.gain.exponentialRampToValueAtTime(0.0001, t + T); s.connect(f); f.connect(g); g.connect(this.amb); s.start(t, Math.random()); s.stop(t + T + 0.1); s.onended = () => g.disconnect(); },
   // ฝีเท้า: ดังตรงจังหวะที่เท้าแตะพื้นจริงของตัวละคร เปลี่ยนตามพื้น (หญ้า ทางหิน/สะพาน น้ำ) · พื้นที่โดนพลัง = เสียงเฉพาะของธาตุนั้น (estep: q พลังงาน a เถ้าไฟ p แอ่งน้ำ k ตอหญ้าลมตัด e ดินแตก c หญ้าน้ำแข็ง z ไฟฟ้า)
-  ground(x, z, y) { const L = VILLAGE; if (y - L.HT0(x, z) > 0.13) return 's'; if (y < watH({ x, z }) - 0.03) return 'w'; const e = FIELD.at(x, z); if (e >= 0) return 'qapkecz'[e]; return L.pathD && L.pathD(x, z) < 0.3 ? 's' : 'g'; },
+  ground(x, z, y) { if (x > ROOMX) return 's'; const L = VILLAGE; if (y - L.HT0(x, z) > 0.13) return 's'; if (y < watH({ x, z }) - 0.03) return 'w'; const e = FIELD.at(x, z); if (e >= 0) return 'qapkecz'[e]; return L.pathD && L.pathD(x, z) < 0.3 ? 's' : 'g'; },
   foot(id, x, z, sp, air, v, y) {
     const M = MG[id], o = this.ft[id] || (this.ft[id] = { a: 0, air: 0 }); if (!M || !VILLAGE.ready || !VILLAGE.onBr) return; const a = Math.floor((M.step || 0) * 2), hit = a !== o.a && sp > 0.06, land = o.air && !air; o.a = a; o.air = air; if (air || !(hit || land)) return;
-    const g = this.ground(x, z, y), q = v * (land ? 1.5 : 0.35 + 0.65 * Math.min(1.35, sp)), O = { bus: this.ui, at: id === 'me' ? null : { x, z }, pan: id === 'me' ? (a ? 0.12 : -0.12) : 0, rate: 0.92 + 0.16 * Math.random(), lp: v < 0.1 ? 2600 : 0 }; const F = this.T.estep[g] ? 'estep' : 'steps'; this.clip(F, g, q * ({ s: 0.8, w: 1.1, a: 1.5, c: 1.7, p: 0.8, k: 1.7, e: 1.5, z: 1.6, q: 0.62 }[g] || 1), O); if (g !== 'w' && g !== 'p' && SKY.wet > 0.5) this.clip('steps', 'w', q * 0.3, O); if (land) this.clip(F, g, q * 0.8, { ...O, d: 0.045 });
+    const g = this.ground(x, z, y), q = v * (land ? 1.5 : 0.35 + 0.65 * Math.min(1.35, sp)), O = { bus: this.ui, at: id === 'me' ? null : { x, z }, pan: id === 'me' ? (a ? 0.12 : -0.12) : 0, rate: 0.92 + 0.16 * Math.random(), lp: v < 0.1 ? 2600 : 0 }; const rv = x > ROOMX ? ROOM.step(x, z, y, O) : 1; const F = this.T.estep[g] ? 'estep' : 'steps'; this.clip(F, g, rv * q * ({ s: 0.8, w: 1.1, a: 1.5, c: 1.7, p: 0.8, k: 1.7, e: 1.5, z: 1.6, q: 0.62 }[g] || 1), O); if (g !== 'w' && g !== 'p' && x < ROOMX && SKY.wet > 0.5) this.clip('steps', 'w', q * 0.3, O); if (land) this.clip(F, g, q * 0.8, { ...O, d: 0.045 });
   },
   // ทุกเฟรม: ฝีเท้า · ทุก 0.1 วินาที: เพลง เสียงธรรมชาติ หลบเสียงให้ฉากสำคัญ
   frame(now) {
@@ -10443,7 +10792,7 @@ const MUZ = {
     // หลบเสียง: เมนูหยุดเกม = เพลงอู้ๆ อยู่ข้างหลัง · คัตซีน/ท่าไม้ตาย = เบาลง
     const d = ps ? 0.5 : CN.on && CN.kind !== 'vs' && CN.kind !== 'end' ? 0.5 : t < this.dk ? 0.62 : 1; if (d !== this.d) { this.dg.gain.setTargetAtTime(d, t, d < (this.d ?? 1) ? 0.12 : 0.7); this.d = d; } if (ps !== this.ps) { this.ps = ps; this.lp.frequency.setTargetAtTime(ps ? 700 : 19000, t, 0.12); }
     // ธรรมชาติ
-    for (const o of this.act) o.P.pan.setTargetAtTime(this.side(o.at), t, 0.08); const L = SKY.L, k = !VOL.nat || !L ? 0 : out ? (ps ? 0.45 : 1) : TI.on ? 0.5 : 0, nt = L ? L.nt : 0, h = TI.on ? TI.h : SKY.h, rn = out ? SKY.rn : 0; let dv = 99, rp = 0; if (out && VILLAGE.rivZ) { const z = VILLAGE.rivZ(WK.x); dv = Math.abs(WK.z - z); rp = this.side({ x: WK.x, z }); }
+    for (const o of this.act) o.P.pan.setTargetAtTime(this.side(o.at), t, 0.08); const L = SKY.L, k = !VOL.nat || !L ? 0 : out ? (ROOM.in ? 0.05 : ps ? 0.45 : 1) : TI.on ? 0.5 : 0, nt = L ? L.nt : 0, h = TI.on ? TI.h : SKY.h, rn = out && !ROOM.in ? SKY.rn : 0; let dv = 99, rp = 0; if (out && VILLAGE.rivZ) { const z = VILLAGE.rivZ(WK.x); dv = Math.abs(WK.z - z); rp = this.side({ x: WK.x, z }); }
     let fall = 0; if (out && VILLAGE.FALLS) { const q = STRM.at(WK.x, WK.z); if (q) dv = Math.min(dv, Math.max(0, q.e) + 2.5); for (const f of VILLAGE.FALLS) { const d = Math.hypot(WK.x - f.x, WK.z - f.z); if (d < 70) { const v = 1 / (1 + (Math.max(0, d - 6) / 12) ** 2); if (v > fall) { fall = v; if (v > 0.25) rp = this.side(f); } } } dv = Math.min(dv, 2.5 + (1 - fall) * 14); } const rv = 1 / (1 + (Math.max(0, dv - 2.5) / 6.5) ** 2); this.bed('wind', k * (0.25 + 0.2 * SKY.cv + 0.2 * rn + 0.06 * Math.sin(t * 0.11) + 0.12 * Math.min(1, WK.sp) * (out ? 1 : 0)), 0); this.bed('river', out ? k * (0.02 + 0.95 * rv + 0.75 * fall) : 0, rp); this.bed('cricket', k * clamp((nt - 0.3) * 1.6, 0, 1) * (1 - Math.min(1, rn * 1.6)) * 0.36 * (1 - 0.45 * rv), 0); if (k > 0.4) { this.life(dt, k, nt, h, rn, out); if (out && !this.B.steps) this.load('steps'); if (out && FIELD.L.length && !this.B.estep) this.load('estep'); }
   },
   hit(d) { if (sfx.ac) this.dk = Math.max(this.dk, sfx.ac.currentTime + d); },
@@ -13665,7 +14014,7 @@ function resetBody() {
 }
 const titleOff = () => { if (TI.on) TI.on = AR.on = false; };
 function enter(mode) {
-  const bt = BOT.on; if (document.body.classList.contains('cine')) rxClear(); if (mode === 'intro') { botStop(); wldExit(); WLD.want = false; }
+  ROOM.out(); const bt = BOT.on; if (document.body.classList.contains('cine')) rxClear(); if (mode === 'intro') { botStop(); wldExit(); WLD.want = false; }
   titleOff(); document.body.classList.remove('tsub'); strTog(false, true);
   S.mode = mode; intro.hidden = mode !== 'intro';
   document.body.classList.toggle('intro', mode === 'intro');
@@ -14256,7 +14605,7 @@ function duelLeave() {
 function stApply(m, Q) {
       DUEL.foeEl = clamp(m.el | 0, 0, ELEMS.length - 1); DUEL.foeSh = +m.sh || 0; DUEL.foeIv = !!m.iv; DUEL.foeWk = !!m.wk; DUEL.foeMode = m.mode || ''; DUEL.foeCh = clamp(+m.c || 0, 0, 1); DUEL.foeBw = Array.isArray(m.bw) && m.bw.length === 2 && m.bw.every(Number.isFinite) ? m.bw.map(v => clamp(v, 0, 1)) : null; DUEL.foeHd = Array.isArray(m.hd) && m.hd.length === 3 && m.hd.every(Number.isFinite) ? m.hd.map(v => clamp(v, -1.1, 1.1)) : null; if (Q === SNP) foeUmState(m.um);
       DUEL.foePose = Array.isArray(m.p) && m.p.length === 18 ? m.p : null; DUEL.foePz = Array.isArray(m.q) && m.q.length === 12 && m.q.every(Number.isFinite) ? m.q : null; DUEL.foeFg = Array.isArray(m.fg) && m.fg.length === 2 ? m.fg.map(fingRead) : null;
-      if (Array.isArray(m.w) && m.w.length === 4 && m.w.every(Number.isFinite)) { { const x = clamp(m.w[0], -160, 160), z = clamp(m.w[1], -152, 168); DUEL.ft = { x, z, yaw: m.w[2], j: clamp(m.w[3], 0, 40), g: Number.isFinite(m.h) ? clamp(m.h, -9, 70) : VILLAGE.HT ? VILLAGE.HT(x, z) : 0 }; } if (!BOT.on) { snpAdd(m, DUEL.ft, Q); if (Number.isFinite(m.da)) { if (!DUEL.fda || Math.abs(m.da) > Math.abs(DUEL.fda.v * Math.exp((DUEL.fda.t - S.time) * 5.5)) + 1.5 || m.da * DUEL.fda.v < 0) DUEL.fda = { v: clamp(m.da, -20, 20), t: S.time + (Q.dl || 60) / 1000 }; } else if (!DUEL.fda) DUEL.fda = { v: 0, t: S.time }; } }
+      if (Array.isArray(m.w) && m.w.length === 4 && m.w.every(Number.isFinite)) { { const x = m.rm != null ? m.w[0] : clamp(m.w[0], -160, 160), z = clamp(m.w[1], -152, 168); DUEL.ft = { x, z, yaw: m.w[2], j: clamp(m.w[3], 0, 40), g: Number.isFinite(m.h) ? clamp(m.h, -9, 70) : VILLAGE.HT ? VILLAGE.HT(x, z) : 0 }; } if (!BOT.on) { snpAdd(m, DUEL.ft, Q); if (Number.isFinite(m.da)) { if (!DUEL.fda || Math.abs(m.da) > Math.abs(DUEL.fda.v * Math.exp((DUEL.fda.t - S.time) * 5.5)) + 1.5 || m.da * DUEL.fda.v < 0) DUEL.fda = { v: clamp(m.da, -20, 20), t: S.time + (Q.dl || 60) / 1000 }; } else if (!DUEL.fda) DUEL.fda = { v: 0, t: S.time }; } }
 }
 // ---- ข้อความจากเครื่องเพื่อน ----
 function onNet(m) {
@@ -14325,13 +14674,14 @@ function wldAs(r, fn) {
 }
 function wldState(r, s) {
   if (!s || typeof s !== 'object') return;
+  s = ROOM.recv(r, s);
   wldAs(r, () => { stApply(s, r.snp); if (!DUEL.fw && DUEL.ft) DUEL.fw = { ...DUEL.ft }; }); r.el = r.d.foeEl;
 }
 function wldFrame(dt) { if (WLD.on) for (const r of WLD.R.values()) if (r.d.fw) wldAs(r, () => foeTick(dt, r.snp)); }
 const wldList = [];
 function wldFeet() {
   wldList.length = 0; if (DUM.on) wldList.push(feet(FTA, foeWorld()));
-  for (const r of WLD.R.values()) { const f = r.d.fw; if (f && Math.abs(f.x - WK.x) + Math.abs(f.z - WK.z) < 6) wldList.push(feet(r.ft_, f)); }
+  for (const r of WLD.R.values()) { const f = r.d.fw; if (f && ROOM.same(r) && Math.abs(f.x - WK.x) + Math.abs(f.z - WK.z) < 6) wldList.push(feet(r.ft_, f)); }
   return wldList;
 }
 // ---- วาด ----
@@ -14359,7 +14709,7 @@ const wldT = f => { const r = f.yaw - WK.yaw, L = toLocal(f.x, f.z); return { c:
 function wldDraw() {
   const list = [];
   for (const r of WLD.R.values()) {
-    r.vis = 0; const f = r.d.fw; if (!f) continue; const d = Math.hypot(f.x - WK.x, f.z - WK.z); if (d > 90 || !vwSee(toLocal(f.x, f.z), 1.8, -2, 2.5)) continue;
+    r.vis = 0; const f = r.d.fw; if (!f || !ROOM.same(r)) continue; const d = Math.hypot(f.x - WK.x, f.z - WK.z); if (d > 90 || !vwSee(toLocal(f.x, f.z), 1.8, -2, 2.5)) continue;
     r.vis = 1; r.dist = d; list.push(r);
   }
   list.sort((a, b) => a.dist - b.dist); const n = LO || PHONE ? 2 : 4, full = list.filter((r, i) => i < n && r.dist < 28);
@@ -14379,8 +14729,8 @@ function wldCast(k) {
   wldTx({ t: 'cast', k, e: PL.el, x: +q.x.toFixed(2), z: +q.z.toFixed(2), h: +(Math.max(VILLAGE.HT ? VILLAGE.HT(q.x, q.z) : 0, WK.gy) + 1.1 + up).toFixed(2) });
 }
 function wldShot(r, m) {
-  const f = r.d.fw; if (!f || !WOK[m.k] || !Number.isFinite(m.x) || !Number.isFinite(m.z) || !Number.isFinite(m.h) || wnow() - r.shotT < (m.k === 'gun' ? 120 : 200)) return; r.shotT = wnow();
-  const K = CHR[r.look.ch].k, a = { x: f.x + Math.sin(f.yaw) * 0.5, z: f.z + Math.cos(f.yaw) * 0.5, h: gnd(f) + (f.j || 0) + 1.25 * K }; let b = { x: clamp(m.x, -170, 170), z: clamp(m.z, -160, 176), h: clamp(m.h, -9, 80) };
+  const f = r.d.fw; if (!f || !ROOM.same(r) || !WOK[m.k] || !Number.isFinite(m.x) || !Number.isFinite(m.z) || !Number.isFinite(m.h) || wnow() - r.shotT < (m.k === 'gun' ? 120 : 200)) return; r.shotT = wnow();
+  const K = CHR[r.look.ch].k, a = { x: f.x + Math.sin(f.yaw) * 0.5, z: f.z + Math.cos(f.yaw) * 0.5, h: gnd(f) + (f.j || 0) + 1.25 * K }; let b = { x: a.x > ROOMX ? m.x : clamp(m.x, -170, 170), z: clamp(m.z, -160, 176), h: clamp(m.h, -9, 80) };
   let d = Math.hypot(b.x - a.x, b.z - a.z); if (d > 25) { const u = 25 / d; b = { x: a.x + (b.x - a.x) * u, z: a.z + (b.z - a.z) * u, h: a.h + (b.h - a.h) * u }; d = 25; }
   const e = clamp(m.e | 0, 0, 6), dur = clamp(d / (WSPD[m.k] || 12), 0.2, 1.7); if (WLD.shots.length > 23) WLD.shots.shift(); WLD.shots.push({ k: m.k, e, a, b, t: S.time, dur, hit: false }); CAMP.ray(a.x, a.z, b.x, b.z, e, WSPD[m.k] || 12);
   if (AR.on) ANI.scare(a.x, a.z, 9); wldSnd(e, a, 1);
@@ -14547,6 +14897,7 @@ function wldGuest(p, k, c, hi) {
   wldSpread(WLD.n); wldSay(`เข้าสู่โลกเวทมนตร์ · คุณคือผู้เล่น ${WLD.n}`);
 }
 function wldHostGone() {
+  ROOM.out();
   const i = Math.max(0, (WLD.order || []).indexOf(WLD.id)); const k = WLD.k; wldClose(false); WLD.st = 'join'; WLD.claim = i ? 0 : k; WLD.out = WLD.inc = null; wldCard(); wldRetry(50 + i * 1200);
 }
 function wldFromHost(m) {
@@ -14604,6 +14955,7 @@ function wldStart() {
   if (WLD.on || !R3.ok) return; WLD.on = true; WLD.spread = false; WLD.look = ''; if (UM.on) umEnd(); FUM.on = false; FUM.t1 = -9; for (const pl of players) pl.auraT = 0; WLD.st = 'wait'; wldClock(true); wldUI(); arenaUI();
 }
 function wldExit() {
+  ROOM.out();
   if (WLD.duel) { WLD.duel = false; clearInterval(WLD.watch); send({ t: 'bye' }); setTimeout(() => { if (!WLD.duel) { duelClose(); restoreSolo(); setLobby('idle'); dStatus(''); duelUI(); } }, 120); }
   if (!WLD.on) return; wldClose(true); wldDrop(); wldClock(false); WLD.on = false; wldUI();
 }
@@ -14889,7 +15241,7 @@ function duelUpdate(dt) {
   drawFoe();
 }
 // ท่าทางและสถานะของเราที่ส่งให้คนอื่น (ดวลและโลกออนไลน์ใช้ร่วมกัน)
-function stNow(me = players[0], sh = me.shield) { return { el: me.el, sh: Math.round(sh.lvl * 10) / 10, um: UM.on ? 1 : 0, wk: STR.on ? 1 : undefined, da: Math.abs(WK.dash) > 0.5 ? Math.round(WK.dash * Math.cos(WK.mf || 0) * 10) / 10 : undefined, c: Math.round((AR.cv || 0) * 10) / 10, mode: S.mode, bw: GB.out ? GB.out.map(v => Math.round(v * 20) / 20) : undefined, hd: WK.hd && S.mode === 'cam' ? WK.hd.map(v => Math.round(v * 50) / 50) : undefined, p: posePack(), q: armPack(), fg: fingPack(), w: AR.on ? [WK.x, WK.z, faceYaw() + (WK.mf || 0), airJ(WK)].map(v => Math.round(v * 100) / 100) : 0, h: AR.on ? Math.round((WK.gy + (WK.sm ? WK.j : 0)) * 100) / 100 : undefined }; }
+function stNow(me = players[0], sh = me.shield) { return ROOM.send({ el: me.el, sh: Math.round(sh.lvl * 10) / 10, um: UM.on ? 1 : 0, wk: STR.on ? 1 : undefined, da: Math.abs(WK.dash) > 0.5 ? Math.round(WK.dash * Math.cos(WK.mf || 0) * 10) / 10 : undefined, c: Math.round((AR.cv || 0) * 10) / 10, mode: S.mode, bw: GB.out ? GB.out.map(v => Math.round(v * 20) / 20) : undefined, hd: WK.hd && S.mode === 'cam' ? WK.hd.map(v => Math.round(v * 50) / 50) : undefined, p: posePack(), q: armPack(), fg: fingPack(), w: AR.on ? [WK.x, WK.z, faceYaw() + (WK.mf || 0), airJ(WK)].map(v => Math.round(v * 100) / 100) : 0, h: AR.on ? Math.round((WK.gy + (WK.sm ? WK.j : 0)) * 100) / 100 : undefined }); }
 // โครงร่างตัวส่วนบน 9 จุด เทียบกับกลางไหล่ (หน่วย = ความกว้างไหล่) กลับซ้ายขวาให้เพื่อนเห็นเหมือนยืนหันหน้าเข้าหากัน
 const POSE_SEND = [0, 11, 12, 13, 14, 15, 16, 23, 24];
 function posePack() {
@@ -15026,7 +15378,7 @@ dEl('dFree').addEventListener('click', () => { sfx.init(); goPlay('free'); });
 dEl('dAgain').addEventListener('click', () => { DUEL.meReady = true; send({ t: 'ready', v: true }); duelUI(); });
 dEl('dUm').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || (DUEL.on && !DUEL.host)) return; sfx.init(); CFG.um = umClamp(Math.max(10, umClamp(CFG.um) + +b.dataset.u)); saveCfg(); umSync(); duelUI(); });
 dEl('umB').addEventListener('click', e => { e.stopPropagation(); sfx.init(); if (STR.on) strTell(); else if (!UM.on && UM.g < 100) { S.notice = 'อันติยังไม่เต็ม · ตีโดนหรือโดนตีจะเก็บได้เร็วขึ้น'; S.noticeT = 2; } else umPut() || umGo(); });
-addEventListener('keydown', e => { if (e.code === 'KeyG' && !e.repeat && !e.ctrlKey && !e.metaKey && S.mode !== 'intro' && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) { if (STR.on) strTell(); else if (WLD.on) wldTell(); else umPut() || umGo(); } });
+addEventListener('keydown', e => { if (e.code === 'KeyG' && !e.repeat && !e.ctrlKey && !e.metaKey && S.mode !== 'intro' && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) { if (STR.on) strTell(); else if (WLD.on || ROOM.in) wldTell(); else umPut() || umGo(); } });
 dEl('dQuit').addEventListener('click', () => { dEl('duelEnd').hidden = true; if (WLD.duel) { duelLeave(); return; } if (!BOT.on) duelLeave(); enter('intro'); });
 {
   const g = dEl('dGuard');
@@ -15051,7 +15403,7 @@ window.__DUM = DUM;
 const castName = k => { const e = T(); return k === 'fire' ? e.ball : k === 'comp' ? e.comp : k === 'zap' ? e.link : e.mv[k]; };
 function foeCast(k) {
   if (fightOn() && k !== 'gun' && castName(k) && !(PL.sayK === k && S.time - PL.sayT < 2.5)) { PL.sayK = k; PL.sayT = S.time; const q = AR.on && PL === players[0] ? arScreen(V(AR.AX, -2.05 - WK.j, 0)) : null; callout(castName(k)); if (q) Object.assign(S.co[S.co.length - 1], { x: clamp(q.x, 100, W - 100), y: clamp(q.y - 14, 70, H - 160) }); }
-  if (PL === players[0]) { AR.last = { k, e: PL.el, t: S.time }; if (AR.on) BFLY.scare(WK.x, WK.z, 9); CAMP.cast(k); if ((fightOn() || WLD.on) && !mpInf() && MP_COST[k]) { MP.v = Math.max(0, MP.v - MP_COST[k]); MP.t = S.time; } } if (DUEL.on) duelCast(k); else { if (DUM.on) dumCast(k); if (WLD.on) wldCast(k); } CHV = 1; CHF = false; }
+  if (PL === players[0]) { AR.last = { k, e: PL.el, t: S.time }; if (AR.on) BFLY.scare(WK.x, WK.z, 9); CAMP.cast(k); if ((fightOn() || WLD.on) && !mpInf() && MP_COST[k]) { MP.v = Math.max(0, MP.v - MP_COST[k]); MP.t = S.time; } } if (DUEL.on) duelCast(k); else { if (DUM.on && !ROOM.in) dumCast(k); if (WLD.on) wldCast(k); } CHV = 1; CHF = false; }
 let HITP = null;          // จุดที่พลังชิ้นนี้ผ่านระนาบคู่ต่อสู้ (มีค่าเฉพาะพลังที่ยิงเป็นเส้น)
 const onFoe = p => { if (!AR.on || !fightOn() || (CFR ? CFR.lk : WK.lk)) return true; const w = arWorld(V(p.x, p.y, NEAR)); return Math.abs(w.x - AR.fx) <= 0.8 && AR.fz > -0.3 && AR.fz - AR.DOP <= 1.2 && w.y - AR.fy >= -2.4; };
 function foeHit(p, gun) {
@@ -15554,14 +15906,14 @@ vec3 shn(vec3 p){ vec4 q = vec4(p, 1.0); return vec3(dot(uSn[0], q), dot(uSn[1],
   const V_ = `#version 300 es
 precision highp float;
 layout(location=0) in vec3 aP; layout(location=1) in vec4 aN; layout(location=2) in vec4 aC; layout(location=3) in vec2 aU; layout(location=4) in vec4 iA; layout(location=5) in vec4 iB;      // iA = ที่วาง xyz กับขนาด · iB = cos sin ของมุมหมุน สีคูณ (ของชิ้นเดียวทั้งแผนที่ = ค่าคงที่ 0 0 0 1 / 1 0 1 0)
-uniform mat3 uV; uniform vec4 uProj; uniform vec2 uDep; uniform vec3 uE; uniform float uTm; uniform vec3 uW; uniform vec2 uCS; uniform vec4 uSm[3]; out vec3 vV; out vec3 vN; out vec3 vC; out vec2 vU; out vec3 vG; out vec3 vS; out vec3 vK; flat out int vM;
+uniform mat3 uV; uniform vec4 uProj; uniform vec2 uDep; uniform vec3 uE; uniform float uTm; uniform vec3 uW; uniform vec2 uCS; uniform vec4 uSm[3]; uniform vec4 uSpA, uSpC, uQs; out vec3 vV; out vec3 vN; out vec3 vC; out vec2 vU; out vec3 vG; out vec3 vS; out vec3 vK; flat out int vM;
 vec3 iR(vec3 v){ return vec3(v.x*iB.x + v.z*iB.y, v.y, v.z*iB.x - v.x*iB.y); }
-void main(){ vec3 p = aP, n0 = iR(aN.xyz); int m = int(aC.w*255.0 + 0.5), b = m & 31; vK = n0; if (b == 12) { float t = aU.y; p += aN.xyz*(sin(uTm*1.7 - t*4.5 + aP.x)*0.16*t + 0.10*t); } if (b == 15) { float a = uTm*0.42, c = cos(a), s = sin(a); vec2 r = vec2(aU.x*c - aU.y*s, aU.x*s + aU.y*c); p += normalize(vec3(-aN.z, 0.0, aN.x))*r.x + vec3(0.0, -r.y, 0.0) + aN.xyz*aN.w*0.5; }
+void main(){ vec3 p = aP, na = aN.xyz; if (uQs.w > 2.5) p.x = max(p.x, uQs.z); else if (uQs.w > 1.5) p.x = min(p.x, uQs.z); if (uSpA.w != 0.0 || uSpC.w != 0.0) { float C = cos(uSpA.w), S = sin(uSpA.w); vec3 a = uSpA.xyz, r = p - uSpC.xyz; p = uSpC.xyz + r*C + cross(a, r)*S + a*dot(a, r)*(1.0 - C); p.y += uSpC.w; na = na*C + cross(a, na)*S + a*dot(a, na)*(1.0 - C); } vec3 n0 = iR(na); int m = int(aC.w*255.0 + 0.5), b = m & 31; vK = n0; if (b == 12) { float t = aU.y; p += aN.xyz*(sin(uTm*1.7 - t*4.5 + aP.x)*0.16*t + 0.10*t); } if (b == 15) { float a = uTm*0.42, c = cos(a), s = sin(a); vec2 r = vec2(aU.x*c - aU.y*s, aU.x*s + aU.y*c); p += normalize(vec3(-aN.z, 0.0, aN.x))*r.x + vec3(0.0, -r.y, 0.0) + aN.xyz*aN.w*0.5; }
   p = iR(p)*iA.w + iA.xyz; vG = p; vec3 q = p - uW; vec3 w = vec3(q.x*uCS.x - q.z*uCS.y, q.y, q.x*uCS.y + q.z*uCS.x) - uE; vV = w; vN = vec3(n0.x*uCS.x - n0.z*uCS.y, n0.y, n0.x*uCS.y + n0.z*uCS.x); vC = aC.rgb*(b == 19 ? 1.6 : 1.6*iB.z); vU = aU; vM = m;
   vec4 s = vec4(p + n0*(b == 1 ? 0.03 : 0.07), 1.0); vS = vec3(dot(uSm[0], s), dot(uSm[1], s), dot(uSm[2], s));
   vec3 v_ = uV*w; gl_Position = vec4(v_.x*uProj.x + uProj.z*v_.z, -v_.y*uProj.y - uProj.w*v_.z, v_.z*uDep.x + uDep.y, v_.z); }`;
   const F_ = `#version 300 es
-precision highp float; in vec3 vV; in vec3 vN; in vec3 vC; in vec2 vU; in vec3 vG; in vec3 vS; in vec3 vK; flat in int vM; uniform float uRf; uniform vec3 uL; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform int uNL; uniform sampler2D uR; uniform float uTm; uniform float uK; uniform sampler2D uF; uniform vec4 uH; uniform sampler2D uGm; uniform highp sampler2DArray uBk; uniform vec3 uCp; out vec4 o;
+precision highp float; in vec3 vV; in vec3 vN; in vec3 vC; in vec2 vU; in vec3 vG; in vec3 vS; in vec3 vK; flat in int vM; uniform float uRf; uniform vec3 uL; uniform vec4 uLP[4]; uniform vec3 uLC[4]; uniform int uNL; uniform sampler2D uR; uniform float uTm; uniform float uK; uniform sampler2D uF; uniform vec4 uH; uniform sampler2D uGm; uniform highp sampler2DArray uBk; uniform vec3 uCp; uniform vec4 uRm; uniform float uNt; out vec4 o;
 ${LIGHT_FN}
 ${SHADE_FN}
 ${PUD_FN}
@@ -15608,6 +15960,9 @@ void main(){ int M = vM & 31; bool far = (vM & 32) != 0;
     vec4 t = texture(uR, vec2(vU.x*1.7 + h1(id), vU.y*0.20 + h1(id.yx))); vec3 b = c*(0.64 + 0.62*h1(id))*(0.52 + 0.90*t.b)*(0.70 + 0.30*yy)*(0.48 + 0.52*sh)*(1.0 - 0.62*gp); c = mix(c*0.80, b, dt*0.9 + 0.1*step(d, 60.0)); N = bump(N, yy*0.050 + t.b*0.018 - 0.03*gp, dt*0.8); float ms = smoothstep(0.54, 0.74, texture(uR, vG.xz*0.21).b); c = mix(c, vec3(0.22,0.31,0.13)*(0.6 + 0.8*t.b), ms*0.45); glz = 0.04; }
   else if (M == 18) { float w = texture(uR, vU*vec2(0.33, 0.13)).b, a = texture(uR, vec2(vU.x*2.3, vU.y*0.17 + w*0.10)).b, b = texture(uR, vec2(vU.x*6.1, vU.y*0.46)).b, ly = fract(vU.y/0.66 + 0.16*w + 0.10*a); c *= (0.40 + 0.66*a + 0.52*b)*(0.70 + 0.44*w)*(0.60 + 0.46*ly); c = mix(c, c*vec3(0.62, 0.78, 0.46), smoothstep(0.52, 0.72, texture(uR, vG.xz*0.19 + 0.3).b)*0.6); N = bump(N, (a*0.6 + b*0.4)*0.055 + ly*0.035, dt); wrp = 0.25; }
   else if (M == 19) { em = 1.0; }
+  else if (M == 29) { float n = texture(uR, vU*0.7 + vG.xz*0.3).b; c *= 0.82 + 0.40*n; glz = 0.55; wrp = 0.7; c += vC*0.10*(0.5 + 0.5*sin(uTm*1.3 + vG.x*9.0 + vG.z*7.0)); }
+  else if (M == 30) { vec2 q = vU/0.16, f = abs(fract(q) - 0.5), g = abs(fract(q*0.25) - 0.5); float n = texture(uR, vU*1.7).b; c *= 0.74 + 0.48*n; c = mix(c, c*1.45 + vec3(0.09, 0.06, 0.02), step(f.x + f.y, 0.34)*0.5*dt); c *= 1.0 - 0.32*step(0.40, max(g.x, g.y)); wrp = 0.4; }
+  else if (M == 31) { c = vC*(0.95 + 0.35*sin(uTm*1.7 + vG.x*2.3 + vG.z*1.9 + vG.y*2.0)); em = 2.0; }
   else if (M == 20) { vec4 t = tri(vG*0.36, vK), t2 = tri(vG*1.15, vK); c *= 0.66 + 0.46*t.b + 0.20*t2.b; c *= 1.0 - 0.30*smoothstep(0.35, 0.9, t.a); N = bump(N, t.b*0.030 + t2.b*0.010, dt); float ms = smoothstep(0.45, 0.90, -N.y)*smoothstep(0.44, 0.62, t.b); c = mix(c, vec3(0.25,0.37,0.13)*(0.6 + 0.8*t2.b), ms*0.55); }
   else if (M == 8) { float n = texture(uR, vec2(vU.x*0.13, vU.y*1.15)).b, m = texture(uR, vec2(vU.x*0.55, vU.y*4.5)).b; c *= 0.52 + 0.55*n + 0.42*m; N = bump(N, (n*0.6 + m*0.4)*0.026, dt); }
   else if (M > 21 && M < 26) { vec4 t = texture(uBk, vec3(vU.x/256.0, vU.y/256.0*(M == 24 ? 0.66 : M == 25 ? 0.5 : 0.36), float(M - 22))); c *= mix(vec3(1.0), t.rgb*t.rgb*2.0, M == 22 ? 0.62 : 0.86); N = bump(N, t.a*(M == 22 ? 0.034 : M == 25 ? 0.030 : 0.012), dt); if (M == 23) glz = 0.05; }      // เปลือกไม้: โอ๊ก ซากุระ เบิร์ช สน
@@ -15624,8 +15979,11 @@ void main(){ int M = vM & 31; bool far = (vM & 32) != 0;
   vec3 L = (mix(vec3(0.50,0.47,0.40), vec3(0.55,0.62,0.76), up)*uSa*(0.62 + 0.48*up))*ao + vec3(1.13,1.00,0.80)*uSb*dl*1.08*mix(1.0, ao, 0.35); if (M > 21 && M < 26) L += vec3(0.34,0.36,0.38)*uSa*(0.35 + 0.65*ao)*(1.0 - 0.7*dl);      // เปลือกไม้ด้านเงาไม่ดำสนิท
  
   L += vec3(1.95,1.14,0.52)*G.a*clamp(uWt.z + 0.35*uWt.y, 0.0, 1.0)*(M == 1 ? mix(1.0, ao, 0.5) : (0.45 + 0.55*up)*smoothstep(6.5, 2.4, -vG.y));      // แสงโคมกลางคืน
+  if (uRm.a > 0.5) L = uRm.rgb*(0.90 + 0.18*clamp(-N.y, 0.0, 1.0));
   L *= uK; for (int i = 0; i < 4; i++) { if (i >= uNL) break; vec3 Lv = uLP[i].xyz - vV; float e = max(length(Lv), 1e-4), at = 1.0/(1.0 + (e*e)/(uLP[i].w*uLP[i].w)); L += uLC[i]*(0.25 + 0.75*max(dot(N, Lv/e), 0.0))*at*0.42; } L = min(L, vec3(1.05) + 0.5*L/(1.0 + 0.45*L));
-  c *= L; glz = min(1.0, glz*uRf); vec3 R = reflect(-Vd, N); float ndv = max(dot(N, Vd), 0.0);
+  c *= uRm.a > 0.5 && em > 1.5 ? vec3(1.0) : L; glz = min(1.0, glz*uRf);
+  if (M == 28) { float y = clamp(vU.y, 0.0, 1.0), nt = uNt; vec3 sk = mix(uFg, uFa, smoothstep(0.15, 0.9, y))*1.05; sk += vec3(0.75, 0.8, 0.9)*step(0.985, h1(floor(vec2(vU.x*11.0, vU.y*13.0))))*nt*step(0.45, y); float hl = 0.24 + 0.07*sin(vU.x*3.1 + vG.x + vG.z) + 0.03*sin(vU.x*9.0); sk = mix(sk, vec3(0.13, 0.22, 0.13)*(0.35 + uFg*1.1), 1.0 - smoothstep(hl - 0.02, hl + 0.02, y));
+    vec2 k = vec2(vU.x*0.9 + vU.y*1.5, vU.x*0.9 - vU.y*1.5)*1.7, l = abs(fract(k) - 0.5); float ln = max(smoothstep(0.43, 0.47, max(l.x, l.y)), smoothstep(0.90, 0.94, abs(vU.x))); o = vec4(mix(sk, vec3(0.09, 0.065, 0.05), vC.r > 0.8 ? ln : 0.0), 1.0); return; } vec3 R = reflect(-Vd, N); float ndv = max(dot(N, Vd), 0.0);
   if (glz > 0.01 || met > 0.0 || pdl > 0.0) { float e = -R.y; vec3 sk = mix(mix(uFa, uFg, 0.5)*1.06, uFa*0.72 + vec3(0.02,0.05,0.10), smoothstep(0.05, 0.8, e)); sk *= uK; float fr = pow(1.0 - ndv, 3.0); c = mix(c, sk, glz*(0.10 + 0.62*fr)); c = mix(c, sk, pdl*(1.0 - uWt.w)*(0.26 + 0.62*fr)*min(uRf, 1.3)); if (met > 0.0) c = mix(c, vC*(sk*1.1 + 0.10), met*0.45*min(uRf, 1.4)); vec3 hv = normalize(uL + Vd); float s = pow(max(dot(R, uL), 0.0), 60.0)*1.1*glz + met*0.9*pow(max(dot(N, hv), 0.0), 40.0); c += vec3(1.0,0.96,0.86)*uSb*s*uK*max(sh, 0.0); }
   c += hot; vec3 fv = vV; if (em > 1.5) { o = vec4(fogc(c, fv*0.6), 1.0); return; }
   if (M == 19) {      // กระจก: ห้องจริงข้างหลัง (ผนัง พื้น เพดาน ชั้นวางของ) ม่าน เส้นตะกั่ว และเงาฟ้าบนผิว · vC = (ลายตะกั่ว สีม่าน เลขสุ่ม)
@@ -16579,14 +16937,16 @@ function* villageGen() {
     for (let l = 0; l < h.G.length; l++) {
       const m = yield* geoUp(b8, h.s, h.G[l], live); if (!m) return null; const f = yield* geoUp(b8, h.s, h.F[l], live, true); if (!f) return null;
       if (AU) { P.R.push([m, f].map(g => { const A = new Float32Array(g.n * 12), I8 = new Int8Array(g.U.buffer); for (let i = 0; i < g.n; i++) { const v = g.I[i], e = v * 28; A.set([g.F[v * 7], g.F[v * 7 + 1], g.F[v * 7 + 2], I8[e + 12] / 127, I8[e + 13] / 127, I8[e + 14] / 127, g.U[e + 16] / 159.4, g.U[e + 17] / 159.4, g.U[e + 18] / 159.4, g.U[e + 19], g.F[v * 7 + 5], g.F[v * 7 + 6]], i * 12); } return A; })); P.A.push([]); }
-      for (const g of [m, f]) { delete g.F; delete g.U; delete g.I; } P.G.push([m, f.n ? f : null]); yield;
+      ROOM.niche(h.n, m); for (const g of [m, f]) { delete g.F; delete g.U; delete g.I; } P.G.push([m, f.n ? f : null]); yield;
     }
     P.Q = P.G.map(g => ({ g, a: 0, m: 0, d: 0 })); PRO.push(P); return P;
   }
   houseGet(); { const t = performance.now(); while (!HSF.done && !VILLAGE.sync && performance.now() - t < 2500) yield 'w'; }      // รอไฟล์บ้านสั้นๆ
+  VILLAGE.roomKit = { geoUp, solFix }; ROOM.deep = []; ROOM.H = HOUSES; ROOM.TW = TOW; ROOM.HM = HAM.map(h => h.slice(1)); ROOM.leaf = [];
   const HSM = {}; let HSB = null;
   if (HSF.done && HSF.B) try { const D0 = new DataView(HSF.B); if (D0.getUint32(0, true) !== 0x31505250) throw new Error('house.bin'); const nj = D0.getUint32(4, true); for (const h of JSON.parse(new TextDecoder().decode(new Uint8Array(HSF.B, 8, nj)))) HSM[h.n] = h; HSB = new Uint8Array(HSF.B, 8 + nj); } catch (e) { console.warn('house', e); }
   for (let i = 0; i < 9; i++) { const f = KIT.HB[i], [x, z, a, k] = i < 8 ? HOUSES[i] : TOW, nm = i < 8 ? 'house' + i : 'tower', P = HSM[nm] ? yield* houseMk(HSM[nm], HSB) : yield* KIT.mkPro(nm, 1000 + i * 773, f); if (!P) return; tag(nm); KIT.setPro(P, x, HT(x, z), z, a, k); for (const [x0, x1, z0, z1, h] of [f.o || [-4.75, 2.8, -2.1, 2.1, 5.9], ...(f.q || [])]) OBS.push({ x, z, a, x0: x0 * k, x1: x1 * k, z0: z0 * k, z1: z1 * k, h: h * k }); if (i === 8) VILLAGE.TIP = xf(x, HT(x, z), z, a)(...((HSM[nm] && HSM[nm].tip) || f.tip).map(v => v * k)); yield; }
+  for (let i = 0; i < 9; i++) { const h = HSM['doorleaf' + i]; if (!h) continue; const g0 = R3.lostN, vk0 = VILLAGE.vk, live = () => g0 === R3.lostN && vk0 === VILLAGE.vk, fix = g => { delete g.F; delete g.U; delete g.I; gl.bindVertexArray(g.v); gl.disableVertexAttribArray(4); gl.disableVertexAttribArray(5); gl.bindVertexArray(null); return g; }, m = yield* geoUp(HSB, h.s, h.G[0], live); if (!m) return; const q = { m: fix(m), f: null, at: h.at }; if (h.F && h.F[0] && h.F[0][0]) { const f = yield* geoUp(HSB, h.s, h.F[0], live, true); if (!f) return; q.f = fix(f); } ROOM.leaf[i] = q; }
   for (const [i, x, z, a, k] of HAM) { tag('house' + i); KIT.setPro(PRO[i], x, HT(x, z), z, a, k); OBS.push({ x, z, r: 4.2 * k }); }
   OBS.push({ x: WEL.x, z: WEL.z, r: 1.15, r2: 1.8 }); sd = 7;
   for (const [x, z, k] of TREES) OBS.push({ x, z, r: 0.34 * k }); for (const [x, z, k] of PINES) OBS.push({ x, z, r: 0.3 * k });
@@ -16753,7 +17113,7 @@ function* villageGen() {
     [[-22, 34, 60, 30, 0.16, 7], [34, 46, 96, 46, -0.12, 9], [10, 27, 30, 20, 0.24, 5], [-60, 40, -30, 40, 0.13, 7]].forEach(([x, y, z, R, w, n], i) => { const p0 = rnd(); for (let j = 0; j < n; j++) { const s = j ? (j + 1 >> 1) * (j & 1 ? 1 : -1) : 0, b = Math.abs(s); add(x, y + rr(-0.5, 0.5) - b * 0.25, z, 2, p0 - Math.sign(w) * b * 1.7 / (R * TAU) + rr(-0.3, 0.3) / (R * TAU), rr(0.62, 0.80), R + s * 1.5, w); } });
     gl.bindVertexArray(LFV); gl.bindBuffer(gl.ARRAY_BUFFER, LFB); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(A), gl.STATIC_DRAW); for (const l of [0, 1]) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 4, gl.FLOAT, false, 32, l * 16); gl.vertexAttribDivisor(l, 1); } gl.bindVertexArray(null); }
   GRD = null; FTR.length = ISL.length = 0; FTK.clear();
-  VILLAGE.arcY = z => { const a = (z - (BR.z0 + BR.z1) / 2) / 3.7; return Math.abs(a) < 1 ? -1.6 + 2.15 * Math.sqrt(1 - a * a) : -2.2; }; VILLAGE.BR = BR; Object.assign(VILLAGE, { HT, HT0, HTu: (x, z, h) => onBr(x, z) && h > brY(z) - 1.2 ? Math.max(HT0(x, z), brY(z)) : HT0(x, z), OBS, SLQ, rivZ, onBr, pathD });      // HT = มองจากข้างบน (รวมพื้นสะพาน) · HTu = พื้นของคนที่อยู่สูง h (ใต้สะพาน = ท้องน้ำ)
+  VILLAGE.arcY = z => { const a = (z - (BR.z0 + BR.z1) / 2) / 3.7; return Math.abs(a) < 1 ? -1.6 + 2.15 * Math.sqrt(1 - a * a) : -2.2; }; VILLAGE.BR = BR; Object.assign(VILLAGE, { HT, HT0, HTu: (x, z, h) => onBr(x, z) && h > brY(z) - 1.2 ? Math.max(HT0(x, z), brY(z)) : HT0(x, z), OBS, SLQ, rivZ, onBr, pathD }); { const f0 = VILLAGE.HT0, f1 = VILLAGE.HT, f2 = VILLAGE.HTu; VILLAGE.HT0 = (x, z) => x > ROOMX ? 0 : f0(x, z); VILLAGE.HT = (x, z) => x > ROOMX ? 0 : f1(x, z); VILLAGE.HTu = (x, z, h) => x > ROOMX ? 0 : f2(x, z, h); }      // HT = มองจากข้างบน (รวมพื้นสะพาน) · HTu = พื้นของคนที่อยู่สูง h (ใต้สะพาน = ท้องน้ำ)
   const RV8 = new Float32Array(RIV.length / 6 * 8 + SRV.length); for (let i = 0, o = 0; i < RIV.length; i += 6, o += 8) for (let k = 0; k < 6; k++) RV8[o + k] = RIV[i + k]; RV8.set(SRV, RIV.length / 6 * 8); SRV.length = 0;
   const RVN = RV8.length / 8, RVV = gl.createVertexArray(), RVB = gl.createBuffer(); gl.bindVertexArray(RVV); gl.bindBuffer(gl.ARRAY_BUFFER, RVB); gl.bufferData(gl.ARRAY_BUFFER, RV8, gl.STATIC_DRAW); for (const [l, k, o] of [[0, 4, 0], [1, 2, 16], [2, 2, 24]]) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, k, gl.FLOAT, false, 32, o); } gl.bindVertexArray(null); RIV.length = 0;
   // น้ำตก: aP(3) aQ(4) aN(3)
@@ -16907,13 +17267,14 @@ function* villageGen() {
     const st = SHM.sz() && SHM.t ? 1 : 0, sk = SHK(L); gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, st ? SHM.t : R3.noShade()); gl.activeTexture(gl.TEXTURE11); gl.bindTexture(gl.TEXTURE_2D, SC ? SC.t : R3.noShade()); gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, gmx); gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_2D, ltx); gl.activeTexture(gl.TEXTURE0);
     const set = (P, nl = nw) => { let U; if (P.bad) return null; try { U = P.u; } catch (e) { P.bad = true; R3.oops('world' + VP.indexOf(P), e); return null; } gl.useProgram(P.p); gl.uniformMatrix3fv(U.uV, false, VW.C); gl.uniform4f(U.uProj, ...pj); gl.uniform2f(U.uDep, ...dep); gl.uniform3f(U.uE, ...E); gl.uniform3f(U.uW, WK.ox, -WK.gy, WK.oz); gl.uniform2f(U.uCS, cy, sy); gl.uniform1f(U.uTm, tm); if (U.uRf) gl.uniform1f(U.uRf, clamp(CFG.rfl / 100, 0, 2)); gl.uniform1f(U.uK, K); gl.uniform1i(U.uNL, nl); if (nl) { gl.uniform4fv(U.uLP, LP); gl.uniform3fv(U.uLC, LC); }
       gl.uniform3f(U.uFg, ...fg); gl.uniform3f(U.uFa, ...fa); gl.uniform4f(U.uSz, sx, sz, FZ, 0); gl.uniform4f(U.uWt, L.wet, L.rn, L.nt, 0); gl.uniform3f(U.uSa, ...L.am); gl.uniform3f(U.uSb, ...L.ky);
-      if (U.uSw) gl.uniform1i(U.uSw, 10); if (U.uSc) gl.uniform1i(U.uSc, 11); if (U.uSm && SHM.rows) gl.uniform4fv(U.uSm, SHM.rows); if (U.uSn && SC) gl.uniform4fv(U.uSn, SC.rows); if (U.uSq) gl.uniform4f(U.uSq, 0.0011, st, SC ? 1 : 0, sk); if (U.uL) gl.uniform3f(U.uL, Lk.x, Lk.y, Lk.z); return U; };
+      if (U.uRm) gl.uniform4f(U.uRm, 0, 0, 0, 0); if (U.uSw) gl.uniform1i(U.uSw, 10); if (U.uSc) gl.uniform1i(U.uSc, 11); if (U.uSm && SHM.rows) gl.uniform4fv(U.uSm, SHM.rows); if (U.uSn && SC) gl.uniform4fv(U.uSn, SC.rows); if (U.uSq) gl.uniform4f(U.uSq, 0.0011, st, SC ? 1 : 0, sk); if (U.uL) gl.uniform3f(U.uL, Lk.x, Lk.y, Lk.z); return U; };
+    if (ROOM.in) { let U = set(PW); if (!U) { if (!PW0) VP.push(PW0 = R3.prog(...vilSrc(HQ)[10])); U = set(PW0); } return ROOM.draw(U, bkT, () => { const p = ROOM.prog(HQ, VP, gl); return p && set(p); }); }
     const fo = FIELD.sync(gl, HO, HS) ? 1 : 0; gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, hx); gl.activeTexture(gl.TEXTURE0); let dc = 0;
     const S1 = 13, S2 = 32, c1 = vwAt(S1 * 0.42), c2 = vwAt(S2 * 0.44);      // หญ้าใกล้ก่อน: บังพื้นด้านหลังไว้ ไม่ต้องลงสีซ้ำ
     frus(pj, E, cy, sy); const ew = toWorld(E[0], E[2]), eh = WK.gy - E[1], tx = TR.v && treTx(); proSel(ew); if (ANI.ok) { ANI.progs(vilSrc); ANI.prep(inF, ew.x, eh, ew.z); } if (tx) treSel(ew.x, eh, ew.z, clamp(pj[1] / 1.72, 0.85, 1.9)); const Ug = set(PG); if (R3.stn) gl.stencilFunc(gl.ALWAYS, 2, 255); if (Ug) { const e = toWorld(E[0], E[2]), D1 = GOV.q >= 2 ? 7 : [6, 8, 9, 10][GFX.lv]; GTR.tick(gl); GTR.use(gl, Ug); gl.uniform1i(Ug.uR, 2); gl.uniform1i(Ug.uG, 3); gl.uniform1i(Ug.uF, 4); gl.uniform4f(Ug.uH, HO[0], HO[1], HS, fo); gl.uniform2f(Ug.uMr, D1 - 3.5, D1);
       for (const [g, c, S0, nn] of [[GR, c1, S1, 0], [G2, c2, S2, S1], [FL, c2, S2, 0]]) { gl.uniform4f(Ug.uT, c.x, c.z, S0, g.O ? 1 : 0); gl.uniform3f(Ug.uN, c1.x, c1.z, nn); if (g.O) dc += grassDraw(g, c, S0, c1, nn * 0.42, e.x, e.z, D1); else { gl.bindVertexArray(g.v); gl.drawArraysInstanced(gl.TRIANGLES, 0, g.n, g.m); dc++; } } }
     if (R3.stn) gl.stencilFunc(gl.ALWAYS, 0, 255); let Pw = PW, Uw = set(PW); if (!Uw) { if (!PW0) VP.push(PW0 = R3.prog(...vilSrc(HQ)[10])); Pw = PW0; Uw = set(PW0); }      // ผิวโลกตัวเต็มใช้ไม่ได้: ใช้แบบเรียบ
-    if (Uw) { gl.uniform1i(Uw.uR, 2); gl.uniform1i(Uw.uF, 4); gl.uniform3f(Uw.uCp, CAMP.x, CAMP.z, CAMP.s === 'wet' ? 1 - 0.8 * CAMP.p : 0); gl.uniform1i(Uw.uGm, 8); if (Uw.uBk) { gl.uniform1i(Uw.uBk, 15); gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D_ARRAY, bkT); gl.activeTexture(gl.TEXTURE0); } gl.uniform4f(Uw.uH, HO[0], HO[1], HS, fo); dc += drawP(0); ID0(); dc += drawG(SOL, VIS(SOL, pj, E, cy, sy)); if (tx) dc += drawT(TGW, TR.w); } if (ANI.ok) dc += ANI.draw(set, R3.PP.on && R3.PP.sm > 1); const a2 = R3.PP.on && R3.PP.sm > 1;
+    if (Uw) { gl.uniform1i(Uw.uR, 2); gl.uniform1i(Uw.uF, 4); gl.uniform3f(Uw.uCp, CAMP.x, CAMP.z, CAMP.s === 'wet' ? 1 - 0.8 * CAMP.p : 0); gl.uniform1i(Uw.uGm, 8); if (Uw.uBk) { gl.uniform1i(Uw.uBk, 15); gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D_ARRAY, bkT); gl.activeTexture(gl.TEXTURE0); } gl.uniform4f(Uw.uH, HO[0], HO[1], HS, fo); dc += drawP(0); dc += ROOM.leafDraw(Uw, Pw, pj, dep, E, cy, sy); ID0(); dc += drawG(SOL, VIS(SOL, pj, E, cy, sy)); if (tx) dc += drawT(TGW, TR.w); } if (ANI.ok) dc += ANI.draw(set, R3.PP.on && R3.PP.sm > 1); const a2 = R3.PP.on && R3.PP.sm > 1;
     const Ul = set(PL_, nl); if (Ul) { gl.uniform1i(Ul.uLf, 9); gl.uniform1i(Ul.uG, 3); gl.uniform1i(Ul.uF, 4); GTR.use(gl, Ul); gl.uniform4f(Ul.uH, HO[0], HO[1], HS, fo); gl.uniform3f(Ul.uSd, L.dir.x, L.dir.y, L.dir.z); gl.uniform1f(Ul.uA2, a2 ? 1 : 0); if (a2) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); dc += drawP(1); ID0(); gl.uniform4f(Ul.uH, HO[0], HO[1], HS, 2 + fo); dc += drawG(LEF, VIS(LEF, pj, E, cy, sy)); if (a2) gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); }
     const Ut = tx ? set(PT, nl) : null; if (Ut) { gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_2D, tx); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(Ut.uLf, 9); gl.uniform1i(Ut.uG, 3); gl.uniform1i(Ut.uF, 4); gl.uniform4f(Ut.uH, HO[0], HO[1], HS, fo); gl.uniform3f(Ut.uSd, L.dir.x, L.dir.y, L.dir.z); gl.uniform1f(Ut.uA2, a2 ? 1 : 0); gl.uniform3f(Ut.uEw, ew.x, eh, ew.z); gl.uniform4f(Ut.uFq, TR.D, TR.mn, TR.mx, 0.46); if (a2) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); dc += drawT(TGC, TR.v); if (a2) gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); }
     // แสงแบบเชิงเส้นของภาพอบ: ท้องฟ้า + แดด/จันทร์
@@ -16953,7 +17314,7 @@ const FIELD = {
   add(x, z, r, e) {
     if (Number.isFinite(x + z)) CAMP.land(x, z, e, r);
     if (AR.on && Number.isFinite(x + z)) ANI.scare(x, z, r + 9);
-    if (!AR.on || !R3.ok || CFG.marks === false || !Number.isFinite(x + z)) return; e = clamp(e | 0, 0, 6); const t = S.time, L = this.L;
+    if (!AR.on || !R3.ok || CFG.marks === false || !Number.isFinite(x + z) || x > ROOMX) return; e = clamp(e | 0, 0, 6); const t = S.time, L = this.L;
     const o = L.find(m => m.e === e && !m.fast && Math.hypot(m.x - x, m.z - z) < Math.max(m.r, r) * 0.6); if (o) { const R = Math.min(8, Math.max(o.r, r, Math.min(o.r * 1.12, r * 1.5))); o.r0 = this.rad(o); o.tr = t; o.r = R; o.t = t; o.x += (x - o.x) * 0.25; o.z += (z - o.z) * 0.25; L.splice(L.indexOf(o), 1); L.push(o); return; }
     L.push({ x, z, r, r0: 0, e, t, tr: t, sd: Math.random() * 90 }); const mx = LO ? 10 : 16; let n = 0; for (let i = L.length - 1; i >= 0; i--) if (!L[i].fast && ++n > mx) { L[i].fast = 1; L[i].t = Math.min(L[i].t, t - this.LIFE + 2); }
   },
@@ -17959,7 +18320,7 @@ const PET = {
   a: null, st: 0, t: 0, k: 0, ph: 0, sw: 0, by: '', lt: -9, t0: 0, T: null, H: [], hn: 0, pa: null, pt: -9, p0: 0, w: 0, h: 0, tip: 0, tt: 0, Q: new Map(),
   N: { dog: ['หมาสปิตซ์', 'หมาชิบะ', 'หมาดำแต้มน้ำตาล'], hound: ['หมาโกลเดน', 'หมาคอลลี่', 'หมาแลบราดอร์'], cat: ['แมวส้ม', 'แมวลายเทา', 'แมวทักซิโด้', 'แมววิเชียรมาศ', 'แมวแร็กดอลล์'] },
   can: a => !!ANI.HP[a.k] && !a.fly,
-  ok: () => AR.on && S.mode !== 'intro' && !TI.on && !CHS.on && !TUT.on && !CN.on && !umOn() && !holdMe() && !(DUEL.on && (DUEL.state === 'over' || DUEL.state === 'fight' && !STR.on)),
+  ok: () => AR.on && S.mode !== 'intro' && !TI.on && !CHS.on && !TUT.on && !CN.on && !ROOM.in && !umOn() && !holdMe() && !(DUEL.on && (DUEL.state === 'over' || DUEL.state === 'fight' && !STR.on)),
   dist: a => 0.50 * AR.K1 + { dog: 0.17, hound: 0.24, cat: 0.13 }[a.k] * a.s,
   // กลางกระหม่อมในโลก (h = สูงจากระดับศูนย์)
   head(a) { const o = a.hd, s = a.s, c = Math.cos(a.yaw), n = Math.sin(a.yaw); return o ? { x: a.x + s * (o[0] * c + o[2] * n), z: a.z + s * (o[2] * c - o[0] * n), h: a.y - s * o[1] } : { x: a.x, z: a.z, h: a.y + a.S.ht * s * 1.4 }; },
@@ -18117,7 +18478,7 @@ function drawImpact() {       // ขาวดำ 2 เฟรมแวบเด�
 // t: 0 กระบอก {x z r y0 y1 · ri = มีโพรงตรงกลาง} · 1 กล่องหมุน {x z y k c n x0 x1 z0 z1 · y1 หรือ f(lx, lz) = ผิวบน · y0 หรือ g(lx, lz) = ผิวล่าง · ar = ช่องโค้งลอดได้ · dk = ก้มหัวลอดได้กี่เมตร} · 2 หิน {x y z r sy s} สูตรเดียวกับที่วาด · 3 แนวยาว {x0 z0 x1 z1 w · f g(x, z) = ผิวบน/ล่าง} · 4 โดม/เนิน {x z r y k c n · f(a, b) = ผิวบนเทียบจุดกลาง y0 = ผิวล่าง (หน่วยของต้นแบบ)}
 const STEP = 0.36, FOOT = 0.16, BODY = 0.27, GRAV = 12, JUMPV = 5.3, WATER = -1.05, NOSOL = [], BMP = { x: 0, z: 0 };      // STEP = ก้าวขึ้นได้เองโดยไม่ต้องกระโดด · BODY = รัศมีตัว
 const rkW = (a, b, c, s) => 0.84 + 0.20 * Math.sin(a * 3.1 + s) * Math.sin(b * 3.7 + s * 1.3) + 0.13 * Math.sin(c * 5.3 + a * 4 + s) - 0.10 * Math.max(0, Math.sin(a * 2 + c * 3 + s));      // ผิวหินบุ๋มนูน
-const solKey = (i, j) => (i + 512) * 1024 + j + 512, solAt = (x, z) => VILLAGE.SLQ && VILLAGE.SLQ.get(solKey(Math.floor(x / 4), Math.floor(z / 4))) || NOSOL;
+const solKey = (i, j) => (i + 512) * 1024 + j + 512, solAt = (x, z) => (x > ROOMX ? ROOM.grid : VILLAGE.SLQ)?.get(solKey(Math.floor(x / 4), Math.floor(z / 4))) || NOSOL;
 function solAdd(G, o) {
   let a, b, c, d; if (o.t === 5) { a = c = 1e9; b = d = -1e9; for (const X of [o.x0, o.x0 + o.h * o.nx]) for (const Z of [o.z0, o.z0 + o.h * o.nz]) { const x = o.x + (X * o.c + Z * o.n) * o.k, z = o.z + (Z * o.c - X * o.n) * o.k; a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, z); d = Math.max(d, z); } } else if (o.t === 1) { a = c = 1e9; b = d = -1e9; for (const X of [o.x0, o.x1]) for (const Z of [o.z0, o.z1]) { const x = o.x + (X * o.c + Z * o.n) * o.k, z = o.z + (Z * o.c - X * o.n) * o.k; a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, z); d = Math.max(d, z); } } else if (o.t === 3) { a = Math.min(o.x0, o.x1); b = Math.max(o.x0, o.x1); c = Math.min(o.z0, o.z1); d = Math.max(o.z0, o.z1); } else { const r = o.t === 2 ? o.r * 1.4 : o.r; a = o.x - r; b = o.x + r; c = o.z - r; d = o.z + r; }
   for (let i = Math.floor((a - 0.8) / 4); i <= Math.floor((b + 0.8) / 4); i++) for (let j = Math.floor((c - 0.8) / 4); j <= Math.floor((d + 0.8) / 4); j++) { const k = solKey(i, j), L = G.get(k); if (L) L.push(o); else G.set(k, [o]); }
@@ -18151,7 +18512,7 @@ function solTop(o, x, z, R, up = true) {
 // พื้นที่เท้าเหยียบได้: ผิวที่สูงสุดที่ไม่สูงกว่าเท้า (Y) เกินหนึ่งก้าว · เพดาน: ผิวล่างที่ต่ำสุดเหนือหัว
 const inWell = (x, z) => { const w = VILLAGE.WEL; return !!w && (x - w.x) ** 2 + (z - w.z) ** 2 < w.r2; };
 function supY(x, z, Y, R = FOOT) { let s = inWell(x, z) ? VILLAGE.WEL.y : VILLAGE.HT0 ? VILLAGE.HT0(x, z) : 0; for (const o of solAt(x, z)) { const t = solTop(o, x, z, R); if (t > s && t <= Y + STEP) s = t; } return s; }
-function ceilY(x, z, Y) { let s = 1e9; for (const o of solAt(x, z)) { const b = solTop(o, x, z, 0.1, false) + (o.dk || 0); if (b >= Y - 0.03 && b < s) s = b; } return s; }
+function ceilY(x, z, Y) { let s = x > ROOMX && ROOM.in ? ROOM.ceilAt(x, z, Y - 2.25) : 1e9; for (const o of solAt(x, z)) { const b = solTop(o, x, z, 0.1, false) + (o.dk || 0); if (b >= Y - 0.03 && b < s) s = b; } return s; }
 // จุดที่สูง h อยู่ในของชิ้นใหญ่ไหม (กล้องใช้หลบ): ไม่นับรั้ว ถัง เสาเล็กๆ
 function solIn(x, z, h, m) { for (const o of solAt(x, z)) if (!o.nc && solTop(o, x, z, m) > h - m && solTop(o, x, z, m, false) < h + m) return true; return false; }
 // ดันตัว (วงรัศมี R เท้าสูง Y ตัวสูง H) ออกจากของที่ขวางระหว่างเข่าถึงหัว · oth = อีกคน {x z y} · mx = เลื่อนได้ไกลสุด (ซ้อนอยู่แต่แรก = ค่อยๆ ไถลออก ไม่ดีด)
@@ -18182,7 +18543,7 @@ function solPush(p, Y, H, oth, mx = 9, R = BODY) {
     }
     if (!hit) break;
   }
-  const a = p.x, b = p.z - 8, d = Math.hypot(a, b); if (d > WRLD) { p.x = a / d * WRLD; p.z = 8 + b / d * WRLD; }
+  const a = p.x, b = p.z - 8, d = Math.hypot(a, b); if (d > WRLD && p.x < ROOMX) { p.x = a / d * WRLD; p.z = 8 + b / d * WRLD; }
   const ex = p.x - x0, ez = p.z - z0, l = Math.hypot(ex, ez); if (l > mx) { p.x = x0 + ex / l * mx; p.z = z0 + ez / l * mx; }
 }
 const NEARP = 0.72, WRLD = 152;      // ผู้เล่นเข้าใกล้กันได้ถึงแค่นี้ (เมตร) · รัศมีโลกที่เดินได้
@@ -18207,7 +18568,7 @@ function bodyStep(b, dx, dz, dt, H, oth) {
 function bodyJump(b) { b.top = b.gy + b.j; b.fly = b.jp = true; b.sm = false; b.ft = S.time; b.jv = JUMPV; }
 const gnd = p => p.gy ?? p.g ?? (VILLAGE.HT ? VILLAGE.HT(p.x, p.z) : 0);      // พื้นใต้เท้าของคนนั้นจริงๆ (ยืนบนหิน บนหลังคา หรืออยู่ใต้สะพาน)
 const feet = (o, p) => { o.x = p.x; o.z = p.z; o.y = gnd(p) + (p.j || 0); return o; }, FTA = {}, FTB = {};
-const inLak = (x, z) => { const l = VILLAGE.LAK; return !!l && Math.abs(x - l.x) < 46 && Math.abs(z - l.z) < 46; }, watH = b => inWell(b.x, b.z) ? VILLAGE.WEL.w : VILLAGE.rivZ && Math.abs(b.z - VILLAGE.rivZ(b.x)) < 4.3 || inLak(b.x, b.z) ? Math.max(WATER, STRM.level(b.x, b.z)) : STRM.level(b.x, b.z), watD = b => Math.max(0, watH(b) - gnd(b) - (b.j || 0));      // ระดับผิวน้ำตรงนั้น · เท้าจมน้ำลึกกี่เมตร
+const inLak = (x, z) => { const l = VILLAGE.LAK; return !!l && Math.abs(x - l.x) < 46 && Math.abs(z - l.z) < 46; }, watH = b => b.x > ROOMX ? -9 : inWell(b.x, b.z) ? VILLAGE.WEL.w : VILLAGE.rivZ && Math.abs(b.z - VILLAGE.rivZ(b.x)) < 4.3 || inLak(b.x, b.z) ? Math.max(WATER, STRM.level(b.x, b.z)) : STRM.level(b.x, b.z), watD = b => Math.max(0, watH(b) - gnd(b) - (b.j || 0));      // ระดับผิวน้ำตรงนั้น · เท้าจมน้ำลึกกี่เมตร
 const pushOut = (p, oth) => solPush(p, supY(p.x, p.z, VILLAGE.HT(p.x, p.z)), 1.55, oth);
 const airJ = b => b.sm ? 0 : b.j;      // ความสูงที่ใช้คิดท่าลอยตัว (ก้าวลงขั้นเตี้ยๆ ไม่ต้องหดขา)
 // ตกบ่อ: ลอยคอครู่หนึ่ง แล้วน้ำพุเวทพุ่งพากลับขึ้นมาวางข้างบ่อ (ทางที่หันหน้าอยู่) · คืนความเร็วแนวราบที่ใช้แทนการเดิน หรือ null
@@ -18267,7 +18628,7 @@ const WALK_KEY = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l'
 function jump() { if (AR.on && S.time < HOLD.me) return; if (AR.on && frozen('me')) { frozenTell(); return; } if (AR.on && (!WK.fly || (!WK.jp && S.time - WK.ft < 0.12))) { bodyJump(WK); sfx.fwoosh?.(0.25); } }
 const foeWorld = () => DUEL.on || DUEL.as ? (DUEL.fw || (DUEL.fw = foeStart())) : { x: 0, z: 6.8, yaw: Math.PI, j: 0 };
 const foeStart = () => DUEL.host ? { x: 0, z: 7.6, yaw: Math.PI, j: 0 } : { x: 0, z: 0, yaw: 0, j: 0 };
-function walkReset() { FIELD.clear(); FC.on = false; FC.k = FC.kv = 0; FC.fp = false; for (const k in EYE) if (typeof EYE[k] === 'number') EYE[k] = 0; EYE.dt = -9; EYE.fol = false; WK.mf = WK.mfv = WK.mt = WK.mtv = WK.rn = WK.rnv = 0; WK.mw = null; RUN.tg = false; const g = DUEL.on && !DUEL.host; Object.assign(WK, { x: g ? -AR.AX : AR.AX, z: g ? 7.6 : 0, yaw: g ? Math.PI : 0, vx: 0, vz: 0, j: 0, jv: 0, dash: 0, vxv: 0, vzv: 0, yawa: 0, yawv: 0, gl: 0, glv: 0, tn: 0, tnv: 0, hd: null, c: null, sy: null, fly: false, jp: false, sm: false, wl: null, wt: 0 }); LFX.length = 0; FRZ.me = FRZ.foe = FRZ.dum = null; HOLD.me = HOLD.foe = HOLD.act = SAFE.me = SAFE.foe = -9; WK.gy = VILLAGE.HT ? VILLAGE.HT(WK.x, WK.z) : 0; if (DUEL.on) DUEL.fw = foeStart(); AR.near = true; }
+function walkReset() { ROOM.reset(); FIELD.clear(); FC.on = false; FC.k = FC.kv = 0; FC.fp = false; for (const k in EYE) if (typeof EYE[k] === 'number') EYE[k] = 0; EYE.dt = -9; EYE.fol = false; WK.mf = WK.mfv = WK.mt = WK.mtv = WK.rn = WK.rnv = 0; WK.mw = null; RUN.tg = false; const g = DUEL.on && !DUEL.host; Object.assign(WK, { x: g ? -AR.AX : AR.AX, z: g ? 7.6 : 0, yaw: g ? Math.PI : 0, vx: 0, vz: 0, j: 0, jv: 0, dash: 0, vxv: 0, vzv: 0, yawa: 0, yawv: 0, gl: 0, glv: 0, tn: 0, tnv: 0, hd: null, c: null, sy: null, fly: false, jp: false, sm: false, wl: null, wt: 0 }); LFX.length = 0; FRZ.me = FRZ.foe = FRZ.dum = null; HOLD.me = HOLD.foe = HOLD.act = SAFE.me = SAFE.foe = -9; WK.gy = VILLAGE.HT ? VILLAGE.HT(WK.x, WK.z) : 0; if (DUEL.on) DUEL.fw = foeStart(); AR.near = true; }
 // คะแนนสิ่งบังระหว่างกล้องกับจุดที่มอง (0 = โล่ง): ต้นไม้/เสาไฟ/บ่อน้ำ เป็นวงกลม r2 · บ้านเป็นกล่อง · ยิ่งใกล้กล้องยิ่งบังมาก
 const OBN = { L: null, M: new Map() }, obsN = (x, z) => { const A = VILLAGE.OBS; if (OBN.L !== A || OBN.n !== A.length) { OBN.L = A; OBN.n = A.length; OBN.M.clear(); } const i = Math.floor(x / 12), j = Math.floor(z / 12), k = i * 1000 + j; let q = OBN.M.get(k); if (!q) { const X = i * 12 + 6, Z = j * 12 + 6; q = A.filter(o => o.p ? false : Math.hypot(o.x - X, o.z - Z) < 32 + (o.R || 0)); if (OBN.M.size > 400) OBN.M.clear(); OBN.M.set(k, q); } return q; };
 function camSee(cx, cz, tx, tz) {
@@ -18356,7 +18717,7 @@ function bodyDart(B, C, N, dt) {
 }
 const angDiff = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
 function walkTick(dt) {
-  fcTick(dt); const K = WK.key, pin = pinned('me'), off = paused() || S.mode === 'intro', stop = off || pin; if (pin) WK.dash = 0; if (off && !WK.stp) walkStop(); WK.stp = off; let ix = (K.r ? 1 : 0) - (K.l ? 1 : 0) + WK.sx + WK.bx, iz = (K.u ? 1 : 0) - (K.d ? 1 : 0) + WK.sz + WK.bz; if (stop) ix = iz = 0; const m = Math.hypot(ix, iz); if (m > 1) { ix /= m; iz /= m; }
+  fcTick(dt); const K = WK.key, pin = pinned('me'), off = paused() || S.mode === 'intro', stop = off || pin; if (pin) WK.dash = 0; if (off && !WK.stp) walkStop(); WK.stp = off; let ix = (K.r ? 1 : 0) - (K.l ? 1 : 0) + WK.sx + WK.bx, iz = (K.u ? 1 : 0) - (K.d ? 1 : 0) + WK.sz + WK.bz; if (ROOM.au) [ix, iz] = ROOM.auto(ix, iz); if (stop) ix = iz = 0; const m = Math.hypot(ix, iz); if (m > 1) { ix /= m; iz /= m; }
   if (FC.on) WK.yaw = FC.y; const free = !faceCam(), busy = mouse.down || (AR.cv || 0) > 0.05 || (S.maxCharge || 0) > 0.05 || DUEL.guard || players[0].shield.lvl > 0.2, run = (RUN.key || RUN.tg || RUN.joy) && m > 0.3 && !busy && !stop; damp(WK, 'rn', run ? 1 : 0, run ? 0.3 : 0.18, dt);       // วิ่ง: เร็วขึ้น 60% · กำลังชาร์จหรือตั้งโล่ = เดิน
   const wet = 1 - 0.5 * clamp(watD(WK) / 0.35, 0, 1), sp = 4.6 * wet * (1 + 0.6 * (WK.rn || 0) * (iz < 0 && !free ? 0.45 : 1)), st = WK.fly && !WK.sm ? 0.3 : 0.13; damp(WK, 'vx', ix * sp * (free ? 1 : 0.9), st, dt); damp(WK, 'vz', iz * sp * (iz < 0 && !free ? 0.75 : 1), st, dt); const d0 = WK.dash; WK.dash *= Math.exp(-dt * 5.5); const da = dt > 0 ? (d0 - WK.dash) / (dt * 5.5) : d0; if (Math.abs(WK.dash) < 0.05) WK.dash = 0;
   { // ตัวละครหันไปทางที่เดินเอง (เทียบทิศกล้อง) · ยืนอยู่ = ค้างทิศเดิมในโลก · ต้องหันตามกล้อง = ค่อยๆ กลับมาเป็น 0
@@ -18459,12 +18820,12 @@ function skGuard(v) { v = !!v && skOn() && !paused(); if (v) sfx.init(); if (SK.
 function skSay(t) { S.notice = t; S.noticeT = 1.5; }
 function skUlt() {
   if (STR.on) { strTell(); return; }
-  if (WLD.on) { wldTell(); return; }
+  if (WLD.on || ROOM.in) { wldTell(); return; }
   const m = V(0, 0.05, Z0); if (castSpecial({ x: m.x, y: m.y, z: m.z, charge: 1, id: 'mouse' }, V(0, 0, 1))) return;
   if (isOff('special')) skSay(`${T().sp} ปิดไว้ในหน้าตั้งค่าพลัง`); else if (noMana('special') && cdLeft('special') <= 0) skSay(`มานาไม่พอ · ${T().sp} ใช้ ${MP_COST.special}`); else skSay(`${T().sp} ยังไม่พร้อม · พักอีก ${cdLeft('special').toFixed(1)} วิ`);
 }
 function skFire(n, key) {
-  if (!skOn() || paused()) return; sfx.init(); use(players[0]); if (WLD.on && (n === 6 || n === 4)) { wldTell(); return; } if (n === 6) { if (!UM.on && !umGo()) skSay(UM.g < 100 ? `อันติ ${Math.floor(UM.g)}% · เต็มแล้วเรียกคฑาได้` : 'ยังเรียกคฑาไม่ได้ตอนนี้'); return; } if (PL.shield.lvl > 0.3 || DUEL.guard) { skSay('ลดโล่ก่อน แล้วค่อยใช้ท่า'); return; }
+  if (!skOn() || paused()) return; sfx.init(); use(players[0]); if ((WLD.on || ROOM.in) && (n === 6 || n === 4)) { wldTell(); return; } if (n === 6) { if (!UM.on && !umGo()) skSay(UM.g < 100 ? `อันติ ${Math.floor(UM.g)}% · เต็มแล้วเรียกคฑาได้` : 'ยังเรียกคฑาไม่ได้ตอนนี้'); return; } if (PL.shield.lvl > 0.3 || DUEL.guard) { skSay('ลดโล่ก่อน แล้วค่อยใช้ท่า'); return; }
   if (UM.on) { const i = n < 3 ? n : n === 5 ? 3 : 4, D = UMS[PL.el][i]; if (!umCast(i) && UM.cd[i] > 0) skSay(UM.cd[i] > 60 ? `${D.n} ใช้ได้ครั้งเดียวต่อการชักคฑา` : `${D.n} พักอีก ${Math.ceil(UM.cd[i])} วิ`); return; }
   if (n < 3) sigMouse(n, key && S.mode !== 'cam'); else if (n === 4) skUlt();
 }
@@ -19714,7 +20075,7 @@ for (const k in USND) ULT[k].ev = USND[k].sort((a, b) => a[0] - b[0]);
 const KBD = !PHONE && matchMedia('(any-hover:hover) and (any-pointer:fine)').matches;
 const UMK = ['u0', 'u1', 'u2', 'u3', 'u4'], UM_SEC = 20, UM_GO = 1.5, UM_ONCE = 99;       // UM_ONCE = ไม้ตายคฑา (โดนแน่นอน) ใช้ได้ครั้งเดียวต่อการชักหนึ่งครั้งตอนสู้กับคน/บอท
 const FUM = { on: false, t0: -9, t1: -9, mv: null, dome: 0 };       // ของเพื่อน (โหมดดวล)
-const umCan = () => !WLD.on && AR.on && R3.ok && fightOn() && S.mode !== 'intro' && !is2P();
+const umCan = () => !WLD.on && !ROOM.in && AR.on && R3.ok && fightOn() && S.mode !== 'intro' && !is2P();
 function umGain(v) { if (!UM.on && umCan() && !umInf()) UM.g = Math.min(100, UM.g + v * umRate() / 100); }
 function umGo() {
   if (STR.on || S.time < HOLD.act || UM.on || UM.g < 100 || !umCan() || paused() || S.time - UM.t1 < 0.6) return false; const p = players[0]; use(p); dropCharges(); p.shield.lvl = 0; mouse.down = mouse.charging = false; mouse.charge = 0;
@@ -22923,7 +23284,7 @@ function camCeil(q, c) { if (gnd(WK) > 0 || !VILLAGE.arcY) return 1e9; const B =
 // กล้องตามตัวแบบนุ่ม: จุดตามของกล้อง (WK.c) อยู่ในพิกัดโลก ไล่ตามตัวด้วยสปริงทุกแกน · ชนบ้าน/ต้นไม้แล้วเลื่อนเข้าใกล้ตัวต่อเนื่อง ไม่จมเนิน
 function camFollow(dt, T, fp) {
   // ระดับที่กล้องยึด: กระโดด = พื้นที่กระโดดขึ้นมา (ภาพไม่เด้งตามตัวเต็มๆ) · ตกจากที่สูง = ลงไปพร้อมตัว · ในบ่อ = รออยู่ปากบ่อ
-  const wl = inWell(WK.x, WK.z) && WK.gy + WK.j < VILLAGE.WEL.top - 0.6 && !fp, Yb = WK.gy + WK.j, gy = wl ? VILLAGE.WEL.top - 0.85 : WK.fly ? Math.max(WK.gy, Math.min(WK.top ?? Yb, Yb)) : WK.gy, hj = wl ? 0 : Yb - gy, HT = (x, z) => VILLAGE.HTu(x, z, Yb + 0.6), new_ = dt > 1 || !WK.c || Math.hypot(WK.c.x - WK.x, WK.c.z - WK.z) > 5; if (new_) WK.c = { x: WK.x, z: WK.z, g: gy, j: 0, k: 1, s: 0, h: 0, fx: 0, fz: 0, bx: T.ex, bz: T.ez, e: T.ey, hy: T.shy, clr: 9 }; const c = WK.c, s = new_ ? 0 : dt;
+  const wl = inWell(WK.x, WK.z) && WK.gy + WK.j < VILLAGE.WEL.top - 0.6 && !fp, Yb = WK.gy + WK.j, gy = wl ? VILLAGE.WEL.top - 0.85 : WK.fly ? Math.max(WK.gy, Math.min(WK.top ?? Yb, Yb)) : WK.gy, hj = wl ? 0 : Yb - gy, HT = (x, z) => VILLAGE.HTu(x, z, Yb + 0.6), new_ = dt > 1 || !WK.c || Math.hypot(WK.c.x - WK.x, WK.c.z - WK.z) > 5; if (new_) WK.c = { x: WK.x, z: WK.z, g: gy, j: 0, k: 1, s: 0, h: 0, fx: 0, fz: 0, bx: T.ex, bz: T.ez, e: T.ey, hy: T.shy, clr: 9 }; const c = WK.c, s = new_ ? 0 : dt; if (ROOM.in) return ROOM.cam(s, new_, T, fp);
   if (fp) { c.x = WK.x; c.z = WK.z; c.xv = c.zv = 0; } else { const n = Math.sin(WK.yaw), k = Math.cos(WK.yaw); damp(c, 'fx', WK.vx * k + WK.vz * n, 0.3, s); damp(c, 'fz', WK.vz * k - WK.vx * n, 0.3, s); damp(c, 'x', WK.x + (c.fx || 0) * 0.17, 0.3, s); damp(c, 'z', WK.z + (c.fz || 0) * 0.17, 0.3, s); }      // กล้องลอยตามแบบมีน้ำหนัก: ออกตัวช้ากว่าคน แล้วค่อยๆ ไหลมาหยุด
   damp(c, 'g', gy, fp ? WK.fly ? 0.03 : 0.12 : WK.fly && !WK.jp ? 0.2 : 0.36, s); damp(c, 'j', hj, 0.26, s); damp(c, 's', fp || RM ? 0 : Math.min(1, WK.sp), 0.6, s); damp(c, 'h', RM ? 0 : Math.min(1, S.maxCharge || 0), 0.5, s);
   damp(c, 'tl', fp || RM || FC.k ? 0 : clamp(WK.yawv || 0, -2, 2), 0.45, s); const bs = fp || RM ? 0 : c.s * (1 - Math.min(1, airJ(WK) * 3)), bp = (MG.me?.step || 0) * TAU, tl = 0.24 * (c.tl || 0);       // หันตัว = กล้องเหวี่ยงตามหลังนิดๆ เปิดที่ว่างด้านที่กำลังหันไป · เดิน = ไหวตามจังหวะก้าวเบาๆ
@@ -22944,7 +23305,7 @@ function camFollow(dt, T, fp) {
 // ชักคฑา = เห็นแค่เครื่องคนชัก · ไม้ตายที่จับอีกฝ่ายได้และไม้ตายคฑา = เห็นทั้งคู่ · ใครอยู่ในฉาก พลังอื่นไม่เข้า · แตะจอ/Space = ข้าม · ปิดได้ในตั้งค่ากราฟิก
 const CN = { on: false, li: 1, q: null, s: null, w: null, t0: -9, out: -9, S: null, i: -1, bl: 0.4, slow: 1, cur: null, kind: '', cut: -9, bar: 0 };
 const cineFace = () => CN.on || !!CN.cur;
-const cineOk = () => !WLD.on && CFG.cine !== false && AR.on && R3.ok && S.mode !== 'intro' && !CHS.on && !is2P();
+const cineOk = () => !WLD.on && !ROOM.in && CFG.cine !== false && AR.on && R3.ok && S.mode !== 'intro' && !CHS.on && !is2P();
 function cineGo(kind, S1, o = {}) { if (!cineOk()) return false; Object.assign(CN, { on: true, kind, t0: S.time, S: S1, i: -1, bl: o.bl ?? 0.4, dz: !!o.dz, kc: null, slow: o.slow || 1, cur: null, s: o.s || null, w: foeWorld() }); document.body.classList.add('cine'); return true; }
 function cineEnd(cut) {
   if (!CN.on) return; const s = CN.s; CN.on = false; if (CN.kind === 'go') { const q = Math.max(S.time, UM.t0 + UM_GO); HOLD.me = Math.min(HOLD.me, q); SAFE.me = Math.min(SAFE.me, q); UM.t2 = Math.min(UM.t2, q); UM.lock = Math.min(UM.lock, q); }
@@ -23288,6 +23649,7 @@ function arenaTick() {
   let on = arenaWant(); const b = players[0].body; if (on && !VILLAGE.ready) { if (LD.force || LD.skip) buildVillage(); else { if (!LD.on || LD.q) ldShow(false); if (!VILLAGE.HT) on = false; } }      // เปลี่ยนระดับกราฟิก/การ์ดจอรีเซ็ตกลางเกม: ขึ้นหน้ารอแล้วสร้างใหม่ทีละก้าว
   if (DRG && on) DRG.want(players[0].el === 1 || foeE() === 1); TI.on = on && S.mode === 'intro' && !CHS.on; if (on && !TI.on) R3.sculptAll?.(players[0].el, foeE(), S.mode !== 'intro' && !paused());
   if (on !== AR.on) { AR.on = on; S.ovl.length = 0; AR.t = -1; for (const k in MG) delete MG[k]; if (on) { AR.AX = W < H ? -0.55 : -1.35; walkReset(); } arenaUI(); }
+  if (!on || TI.on) ROOM.out();
   if (!on) { if (CN.on) cineEnd(true); CN.cur = null; if (VW.on) vwSet(0, 0, 0); return; } lookSize(); if (TI.on) { titleCam(); return; } if (CHS.on) { vwSet(0, 0, 0); stageCam(); return; }
   const dt = AR.t < 0 ? 9 : Math.min(0.1, S.time - AR.t), k = 1 - Math.exp(-dt * 3), kc = 1 - Math.exp(-dt * 5), port = W < H, cam = S.mode === 'cam'; AR.t = S.time;
   // จุดยืนของผู้เล่นในพิกัดกล้อง (นุ่มๆ): ไหล่ = จุดอ้างอิง
@@ -23296,7 +23658,7 @@ function arenaTick() {
   AR.PZ += (pz - AR.PZ) * k; AR.D0 = AR.PZ - NEAR;
   { const kw = 1 - Math.exp(-dt * 9); let q = cam ? 1 : 0, A = null; if (cam) for (const h of hands.values()) { if (h.pl !== 0 || h.other || h.lost > 0.25 || !h.p3) continue; if (A) q = seg3(Math.hypot(h.x - A.x, h.y - A.y), 0.09, 0.2); A = h; } AR.WG += (q - AR.WG) * kw; AR.BZ += ((cam && b.seen && b.p3 ? clamp(b.z, 0.45, AR.PZ) : AR.PZ) - AR.BZ) * k; }
   const fp = fpv(), T = fp ? { ex: 0, ey: -1.6 * AR.K1, ez: -0.28, AX: 0, shy: -0.04 * H } : { ex: port ? -0.12 : -0.35, ey: (port ? -2.45 : -2.5) + (1 - AR.K1) * 0.9, ez: port ? -3.6 : -3.2, AX: port ? -0.55 : -1.35, shy: (port || H > 520 ? -0.16 : -0.21) * H };
-  AR.AX += (T.AX - AR.AX) * kc; const wd = dt > 1 ? 0.016 : dt; { const see = cam && b.seen && b.p3 && S.body; cenTick(wd, see); if (cenBusy()) cenHold(wd); else { bodyWalk(wd, gx, gy, gz, see); headTick(wd, cam && S.body); } } walkTick(wd);
+  AR.AX += (T.AX - AR.AX) * kc; const wd = dt > 1 ? 0.016 : dt; { const see = cam && b.seen && b.p3 && S.body; cenTick(wd, see); if (cenBusy()) cenHold(wd); else { bodyWalk(wd, gx, gy, gz, see); headTick(wd, cam && S.body); } } walkTick(wd); ROOM.tick(wd);
   damp(WK, 'cn', !fp && !RM && specials.some(q => q.ar && (q.U && q.U.cine && q.t < q.U.end - 0.8 || q.gate && !isFoe(q) && q.t > 0.4 && q.t < 6.6)) || (UM.on && !fp && !RM && S.time - UM.t0 < 1.5) ? 1 : UM.on && !fp && !RM ? 0.45 : 0, 0.7, Math.min(dt, 0.1)); const zm = camFollow(dt, T, fp); AR.fp = fp && !CN.on; if (PET.k > 0 && AR.fp) AR.ey += 0.50 * AR.K1 * ease3(PET.k); { const cn = WK.cn || 0; if (cn > 0.001) { damp(WK, 'cg', specials.some(q => q.ar && !isFoe(q) && q.U.gb === q.U.hit && q.t < q.U.hit) ? 1 : 0, 0.55, Math.min(dt, 0.1)); AR.shy += (0.27 + 0.1 * (WK.cg || 0)) * H * cn; AR.ey += 0.45 * cn; } } AR.F = H * (port ? 0.74 : 0.86) * zm * (1 - 0.04 * (WK.cn || 0)); if (!RM && CFG.shk !== false) for (const q of specials) if (q.ar && q.U.gb && q.t > q.U.gb && q.t < q.U.gb + 0.9) { const h = q.t - q.U.gb; AR.F *= 1 + 0.085 * Math.exp(-h * 6.5) * Math.cos(h * 17); }      // ท่าไม้ตายใหญ่: กล้องค่อยๆ เปิดมุมกว้าง ลดต่ำ แล้วเงยขึ้น ให้เห็นทั้งฉาก
   foeTick(dt); wldFrame(dt);
   const w = S.time < DODGE.warn; if (dodgeEl.hidden === w) dodgeEl.hidden = !w;
@@ -23345,12 +23707,12 @@ function drawArena() {
   if (UM.on || S.time - UM.t1 < 0.5) umAura(p.el, AR.AX, WK.j > 0.01 ? -WK.j : 0, UM, S.time, LOOK.ch);
   { use(p); const cam = S.mode === 'cam', q = castPose(p, J), cv = UM.on || p.shield.lvl > 0.3 ? 0 : Math.max(cam ? (q.ch > 0.06 ? q.ch : 0) : mouse.charge || 0, giant.charge || 0, comp.charge || 0, p.ult.charge || 0), two = q.cs === 0 || giant.charge > 0.05 || comp.charge > 0.05, H = two ? V((J.wl.x + J.wr.x) / 2, Math.min(J.wl.y, J.wr.y), Math.max(J.wl.z, J.wr.z)) : q.cs < 0 ? J.wl : J.wr, D = WK.lk ? norm(V(AR.fx - AR.AX, 0, AR.fz)) : V(0, 0, 1); AR.cv = cv; castFx('me', p.el, AR.AX, -WK.j, cv, V(H.x, H.y - WK.j, H.z), D, AR.fp); }
   R3.decal(rxShd(X1, null, AR.K1, AR.AX, V(AR.AX + 0.14, -0.015, 0.08)), (0.72 + 0.3 * Math.sin(X1.a)) * (1 - 0.35 * Math.min(1, WK.j)), 0, [0, 0, 0], 0.7 * (1 - 0.5 * Math.min(1, WK.j)), 0, 'alpha');
-  if (MG.me) stepFx(WK, MG.me, WK.sp, WK.yaw + (WK.mf || 0)); if (DUEL.on && MG.foe) { const q = foeWorld(), a = MG.foe.an; stepFx(q, MG.foe, a ? Math.hypot(a.vx || 0, a.vz || 0) : 0, q.yaw); } fallDraw(); FIELD.draw(); landDraw(); nightDraw(); CAMP.draw(); if (BOT.fx.length) botFxDraw(); use(p);
+  if (MG.me) stepFx(WK, MG.me, WK.sp, WK.yaw + (WK.mf || 0)); if (DUEL.on && MG.foe) { const q = foeWorld(), a = MG.foe.an; stepFx(q, MG.foe, a ? Math.hypot(a.vx || 0, a.vz || 0) : 0, q.yaw); } if (!ROOM.in) { fallDraw(); FIELD.draw(); } landDraw(); if (!ROOM.in) { nightDraw(); CAMP.draw(); ROOM.spill(); } else ROOM.fx(); if (BOT.fx.length) botFxDraw(); use(p);
   if (FRZ.me) legIce(FRZ.me, AR.AX + 0.02, -WK.j, 1.3);
   { const st = S.mode === 'cam' && p.el === 5 && !UM.on && p.sg.bow || null, o = st && (st.dr || st.pre), dt = clamp(S.time - (GB.t ?? S.time), 0, 0.1); GB.t = S.time; GB.dt = dt; GB.out = o ? [st.dr ? 1 : Math.min(1, st.pre.t / 0.25) * 0.5, st.dr ? Math.min(1, st.dr.ten) : 0] : null; if (!AR.fp && (o || GB.me.g > 0.01)) bowDraw('me', AR.AX, -WK.j, WK.lk ? norm(V(AR.fx - AR.AX, 0, AR.fz)) : V(0, 0, 1), dt, GB.out ? GB.out[0] : 0, GB.out ? GB.out[1] : 0, !!(st && st.dr && st.dr.lost), J, o); }
   const f = foeWorld(), r = (DUEL.on ? f.yaw : 0) - WK.yaw, T = { c: Math.cos(r), s: Math.sin(r), x: AR.fx, y: AR.fy, z: AR.fz };
   if (DUEL.on) drawFoe3(f, T);
-  else if (DUM.on) { AR.tf = T; drawDummy3(); if (FRZ.dum) legIce(FRZ.dum, 0, 0, 2.6, 0.8); AR.tf = null; }
+  else if (DUM.on && !ROOM.in) { AR.tf = T; drawDummy3(); if (FRZ.dum) legIce(FRZ.dum, 0, 0, 2.6, 0.8); AR.tf = null; }
   if (DUEL.on) drawFoeExt(f, T);
   if (WLD.on) wldDraw();
   if (WK.lk) { const c = fPt(0, AR_OP * AR.K2, -0.45), a = S.time * 0.9, e = ELEMS[p.el].main; for (let i = 0; i < 3; i++) R3.ring(c, V(0, 0, 1), 0.72, 0.012, e, 0.55, 'energy', a + i * TAU / 3, a + i * TAU / 3 + 1.1, 40); }       // วงล็อกเป้า
