@@ -20909,18 +20909,18 @@ const EG = [255, 196, 92], EL = [255, 236, 176];
 // ฉากดินของท่าย่อย: แผ่นทวีปมีป่า เทวรูปผู้พิทักษ์ ลูกโลกรูน ฉากปิดธาตุดิน
 const STN = [152, 134, 116], STD = [122, 106, 94];
 const cliff3 = (o, Xo, U, Z, k, q = 0, gl = 1.5, tr = 0, lo = '') => {      // o = โคนผาด้านใน Xo = ทิศออกนอก
-  if (q >= 1) return; const A = [mul(Xo, k), mul(U, k), mul(Z, k)]; R3.ell(o, A[0], A[1], A[2], dsv(STN, q), gl, 'rock', lo ? 'eCs' : 'eCf'); R3.ell(o, A[0], A[1], A[2], dsv([74, 128, 42], q), 0.62, 'cloth', lo ? 'eCh' : 'eCg');
+  if (q >= 1) return; if (EARTHX.cliff(o, Xo, U, Z, k, q)) return; const A = [mul(Xo, k), mul(U, k), mul(Z, k)]; R3.ell(o, A[0], A[1], A[2], dsv(STN, q), gl, 'rock', lo ? 'eCs' : 'eCf'); R3.ell(o, A[0], A[1], A[2], dsv([74, 128, 42], q), 0.62, 'cloth', lo ? 'eCh' : 'eCg');
   if (q < 0.15) for (let i = 0; i < tr; i++) { const x = 0.34 + 0.42 * hash(i * 3 + 1), z = -0.75 + 1.5 * (i + 0.5) / tr, p = add(o, add(add(mul(A[0], x), mul(A[2], z)), mul(A[1], 2.14 + 0.2 * Math.sin(z * 2.3 + 0.8)))), h = (0.62 + 0.4 * hash(i * 7)) * k, B = bOri(U, Z); mdl(lo ? 'wTs' : 'wTr', add(p, mul(U, 0.18 * h)), B, h, i % 3 ? [58, 122, 74] : [92, 138, 60], 1); mdl('wTt', add(p, mul(U, 0.18 * h)), B, h, [112, 80, 54], 1); }
 };
 const idol3 = (p, A, k, q = 0, ey = 0.5, gl = 2.35) => {      // A = [ข้าง, ขึ้น, หน้า]
-  if (k <= 0.02 || q >= 1) return; mdl('eId', p, A, k, dsv(STN, q), gl, 'rock'); mdl('eIg', p, A, k, dsv(GOLD, q), 3.34); if (ey > 0 && q < 0.4) for (const j of [-1, 1]) { const e = add(p, add(add(mul(A[0], 0.225 * k * j), mul(A[1], 2.12 * k)), mul(A[2], 0.40 * k))); R3.ell(e, mul(A[0], 0.10 * k), mul(A[1], 0.048 * k), mul(A[2], 0.05 * k), EL, 1, 'energy', 'sph'); R3.spr(add(e, mul(A[2], 0.1 * k)), (0.35 + 0.55 * ey) * k, 0, EG, ey); if (ey > 0.6) R3.spr(add(e, mul(A[2], 0.12 * k)), 0.8 * ey * k, 4, EL, ey, S.time * 2); }
+  if (k <= 0.02 || q >= 1) return; if (EARTHX.idol(p, A, k, q, ey)) return; mdl('eId', p, A, k, dsv(STN, q), gl, 'rock'); mdl('eIg', p, A, k, dsv(GOLD, q), 3.34); if (ey > 0 && q < 0.4) for (const j of [-1, 1]) { const e = add(p, add(add(mul(A[0], 0.225 * k * j), mul(A[1], 2.12 * k)), mul(A[2], 0.40 * k))); R3.ell(e, mul(A[0], 0.10 * k), mul(A[1], 0.048 * k), mul(A[2], 0.05 * k), EL, 1, 'energy', 'sph'); R3.spr(add(e, mul(A[2], 0.1 * k)), (0.35 + 0.55 * ey) * k, 0, EG, ey); if (ey > 0.6) R3.spr(add(e, mul(A[2], 0.12 * k)), 0.8 * ey * k, 4, EL, ey, S.time * 2); }
 };
-const idolEye = (p, A, k) => add(p, add(mul(A[1], 2.12 * k), mul(A[2], 0.45 * k)));
+const idolEye = (p, A, k) => add(p, add(mul(A[1], (EA1() ? 2.22 : 2.12) * k), mul(A[2], (EA1() ? 0.5 : 0.45) * k)));
 const chunks = (G, n, h, life, v, K, sd, z = 1) => debris(G, n, h, life, v, sd, (p, i, r) => R3.rock(p, (0.13 + 0.24 * hash(i * 7 + sd)) * K * z * (1 - seg3(h, life * 0.7, life)), i % 3 ? STN : STD, i, r, 1, 'rock', i % 3 ? 0.15 : 1));
 function finEarth(s, G, K, a, h, R) {
   if (h <= 0 || h > 1.85) return; const t = S.time, f = 1 - seg3(h, 0.85, 1.6), e = eOC(h / 0.85), X = s.X, D = vD(s); R3.spr(up3(G, 1.7 * K), R * 1.65 * K * e, 0, [30, 16, 4], 0.62 * f * a, 0, 'alpha'); R3.fb(4, up3(G, 1.0 * K), R * 1.75 * K * e, [255, 212, 124], 0.8 * f * a, 0.18 * t, 0.07);
   R3.fx(6, up3(G, 0.08), mul(X, R * 1.2 * K), mul(D, R * 1.2 * K), [255, 178, 62], f * a, e, 1.1, 0.75); for (let i = 0; i < 3; i++) shockRing(G, h - 0.09 * i, 0.8, (R * 0.8 + 1.3 * i) * K, i & 1 ? EL : EG, a); hitStar(up3(G, 1.1 * K), h, R * 1.5 * K, [255, 238, 190], s.sd, 0.26);
-  const n = LO ? 7 : 13; for (let i = 0; i < n; i++) { const w = i * TAU / n + 0.4 * hash(i + s.sd), z = outB(clamp((h - 0.02 * (i % 4)) * 5, 0, 1)) * (1 - seg3(h, 0.9, 1.5)), r = (0.7 + 0.28 * R * (0.5 + hash(i * 3))) * K, H1 = (0.9 + 1.7 * hash(i * 5 + s.sd)) * K * z; if (z <= 0.02) continue; const at = q => V(G.x + Math.cos(w) * q, G.y, G.z + Math.sin(w) * q), b = at(r); R3.spire(up3(b, -0.15), up3(at(r + 0.55 * H1), H1), (0.20 + 0.12 * hash(i)) * K * Math.min(1, z * 2), i & 1 ? STN : STD, i, 0.9); }      // หนามหินทองแทงออก
+  const n = LO ? 7 : 13; for (let i = 0; i < n; i++) { const w = i * TAU / n + 0.4 * hash(i + s.sd), z = outB(clamp((h - 0.02 * (i % 4)) * 5, 0, 1)) * (1 - seg3(h, 0.9, 1.5)), r = (0.7 + 0.28 * R * (0.5 + hash(i * 3))) * K, H1 = (0.9 + 1.7 * hash(i * 5 + s.sd)) * K * z; if (z <= 0.02) continue; const at = q => V(G.x + Math.cos(w) * q, G.y, G.z + Math.sin(w) * q), b = at(r); if (!EARTHX.spike(up3(b, -0.1), up3(at(r + 0.55 * H1), H1), i)) R3.spire(up3(b, -0.15), up3(at(r + 0.55 * H1), H1), (0.20 + 0.12 * hash(i)) * K * Math.min(1, z * 2), i & 1 ? STN : STD, i, 0.9); }      // หนามหินทองแทงออก
   bDust(G, h, R * K, [188, 158, 122], s.sd, 0.75 * a); chunks(up3(G, 0.4 * K), LO ? 7 : 18, h, 1.5, 6.6, K, s.sd + 3); glitter(up3(G, 1.6 * K), LO ? 10 : 24, h, 1.7, 4.6 * K, [EG, EL, [255, 170, 60]], s.sd, 0.30 * K); R3.light(up3(G, 1.6 * K), EG, 2.4 * f, 6 * K);
 }
 const UM_EARTH = [
@@ -20930,6 +20930,7 @@ const UM_EARTH = [
       const [G, K, af] = smC(s), X = s.X, D = vD(s), C = EG, h = t - 0.82, c = t - 1.34, run = seg3(t, 0.44, 0.80), cl = seg3(t, 1.15, 1.34) ** 2.2, ds = seg3(c, 0.55, 1.45), Lp = s.L - 0.6 * K, op = seg3(t, 0.68, 0.98); useE(4);
       R3.spr(add(up3(G, 2.8 * K), mul(D, 2.8 * K)), 8.5 * K * outB(seg3(t, 0.05, 0.5)), 0, [28, 14, 4], 0.66 * af * (1 - seg3(c, 0.9, 1.6)), 0, 'alpha'); const s0 = gP(s, 0.6); if (t > 0.44 && t < 1.2) { shockRing(s0, t - 0.45, 0.55, 2.6, EG, 1); bDust(s0, t - 0.45, 1.6, [188, 158, 122], s.sd, 0.6 * af); }
       // แม่น้ำทองตามรอยแยก กับแผ่นหินงัดสองฝั่ง
+      EARTHX.rift(s, G, K, t, run, Lp);
       const rv = run * (1 - 0.9 * seg3(c, 0.2, 1.1)); if (rv > 0.02) { const l1 = 0.7 + (Lp - 0.7) * run, m = gP(s, (0.7 + l1) / 2); R3.fx(6, up3(m, 0.09), mul(X, 1.7 * K), mul(s.dir, (l1 - 0.7) * 0.62 + 0.2), [255, 170, 56], 0.95 * rv, 1, 1.2, 0.85); const P = []; for (let i = 0; i <= 10; i++) { const l = lerp1(0.7, l1, i / 10); P.push(up3(gP(s, l, 0.20 * Math.sin(l * 2.1 + s.sd) * K), 0.12)); } ribbon3(P, e => (0.26 + 0.42 * e) * K * rv, C, 0.9); R3.tube(P, e => (0.05 + 0.10 * e) * K * rv, [255, 232, 150], 1, 'energy', { seg: 5 });
         const n = LO ? 3 : 5; for (let i = 0; i < n; i++) { const e = (i + 0.35) / n, l = 2.6 + (Lp - 2.4 * K - 2.6) * e, z = outB(clamp((run - e * 0.8) * 5, 0, 1)) * (1 - ease3(seg3(c, 0.1, 0.8))); if (z <= 0.02 || l > Lp) continue; for (const j of [-1, 1]) { const k = (0.26 + 0.30 * e + 0.08 * hash(i * 3 + j)) * K, an = 0.18 * z, U = norm(add(mul(X, j * Math.sin(an)), mul(BUP, Math.cos(an)))), Xo = norm(sub(mul(X, j), mul(U, dot(mul(X, j), U)))), b = gP(s, l + 0.2 * j, j * (0.34 + 0.40 * e) * K); cliff3(up3(b, -2.2 * k * (1 - z) - 0.7 * k), Xo, U, s.dir, k, 0, 1.75, 0, 1); } }
         if (run < 1) { const e = gP(s, l1); R3.spr(up3(e, 0.4), 1.7 * K, 1, EL, 0.9); chunks(e, LO ? 4 : 9, 0.14, 1, 5, 0.8, Math.floor(t * 20)); } }
@@ -20947,12 +20948,12 @@ const UM_EARTH = [
       R3.spr(add(up3(G, 3.0 * K), mul(D, 2.0 * K)), 8.0 * K * outB(w), 0, [28, 14, 4], 0.70 * af * (1 - seg3(c, 0.9, 1.6)), 0, 'alpha'); R3.fx(6, up3(G, 0.08), mul(X, 3.4 * K), mul(D, 3.4 * K), [255, 178, 62], w * (1 - seg3(c, 0.6, 1.3)), 0.15 + 0.85 * w, 1.1, 0.8);
       if (h < 0) { sigil3(up3(G, 0.12), V(0, 1, 0), 2.5 * K * outB(w), w); const n = LO ? 8 : 18; for (let i = 0; i < n; i++) { const a = i * 2.4, r = (0.3 + 1.9 * hash(i)) * K; R3.rock(V(G.x + Math.cos(a) * r, G.y + 0.12 * K - 0.42 * K * w * w * (1.3 - r / (2.4 * K)) - 0.10 * Math.abs(Math.sin(t * 30 + i)) * w, G.z + Math.sin(a) * r), (0.20 + 0.20 * hash(i * 3)) * K * w, i % 3 ? STN : STD, i, i + 0.2 * Math.sin(t * 26 + i), 1, 'rock', i % 3 ? 0.4 : 1); } for (let i = 0; i < (LO ? 5 : 10); i++) { const z = (t * 2.2 + hash(i)) % 1, a = i * 2.4, r = 1.8 * K * hash(i * 5); R3.rock(V(G.x + Math.cos(a) * r, G.y - 2.2 * z * K, G.z + Math.sin(a) * r), 0.09 * K * Math.sin(Math.PI * z), STN, i, t * 8, 1, 'rock', 0.8); } }
       if (q > 0 && ds < 1) { const y = lerp1(-3.2, 0, q) * K + 0.22 * K * outB(seg3(h, 0.1, 0.5)) + (c > 0 ? 0.35 * K * Math.exp(-c * 5) * Math.sin(Math.min(c * 14, 3.14)) : 0) - 1.3 * K * seg3(c, 0.7, 1.4), an = 0.42 + 2.6 * (1 - seg3(t, 0.5, 0.82)) ** 2, X1 = norm(add(mul(X, Math.cos(an)), mul(D, Math.sin(an)))), Y1 = norm(add(BUP, mul(X, 0.06))), X2 = norm(sub(X1, mul(Y1, dot(X1, Y1)))), Z1 = cross(X2, Y1), o = up3(top, y), pw = seg3(t, 0.96, 1.22) * (1 - seg3(c, 0.1, 0.5)), gl = 2.25 + 0.65 * Math.max(pw, Math.exp(-Math.max(0, h) * 4)), wr = add(o, mul(Y1, -0.96 * S1)), el = add(o, mul(Y1, -2.95 * S1));
-        mdl('kFst', o, [X2, Y1, Z1], S1, dsv(STN, ds), gl, 'rock'); mdl('kFstG', o, [X2, Y1, Z1], S1, dsv(GOLD, ds), 3.32 + 0.16 * pw); limb3('kFor', el, wr, Z1, 1.5, 1.02 * S1, dsv(STN, ds), gl, 'rock'); limb3('kForG', el, wr, Z1, 1.5, 1.02 * S1, dsv(GOLD, ds), 3.32 + 0.16 * pw, 'cloth');
-        const kn = add(o, mul(Y1, 0.6 * S1)); for (let i = 0; i < 3; i++) { const z = 1 - ((t * 2.6 + i / 3) % 1); if (pw > 0) R3.ring(add(o, mul(Y1, (0.1 + 0.8 * z) * S1)), Y1, (0.55 + 1.5 * z) * S1, 0.05 * K, i ? C : EL, pw * (1 - z), 'energy', 0, TAU, LO ? 26 : 44); } if (pw > 0) { R3.spr(kn, 1.7 * S1 * pw, 0, C, 0.9 * pw); R3.spr(kn, 1.5 * S1 * pw, 4, EL, pw, t * 6); for (let i = 0; i < (LO ? 5 : 11); i++) { const z = (hash(i) + t * 3) % 1, v = norm(V(Math.cos(i * 2.4), Math.sin(i * 1.7) * 0.6, Math.sin(i * 2.4))); R3.streak(add(kn, mul(v, 2.6 * K * (1 - z))), add(kn, mul(v, 2.6 * K * (1 - z) + 0.7 * K)), 0.13 * K, 0, i & 1 ? EL : C, pw * Math.sin(Math.PI * z)); } }
-        const n = LO ? 6 : 10; for (let i = 0; i < n; i++) { const a = i * TAU / n + 0.2, z = outB(clamp((t - 0.52 - 0.02 * (i % 3)) * 7, 0, 1)) * (1 - ease3(seg3(c, 0.5, 1.2))), H1 = (1.2 + 1.1 * hash(i * 3)) * K * z; if (z > 0.02) R3.spire(V(G.x + Math.cos(a) * 1.35 * K, G.y + 0.15, G.z + Math.sin(a) * 1.35 * K), V(G.x + Math.cos(a) * (1.35 * K + 0.5 * H1), G.y - H1, G.z + Math.sin(a) * (1.35 * K + 0.5 * H1)), 0.34 * K, i & 1 ? STN : STD, i, 0.7); }      // ดินแตกเป็นมงกุฎรอบแขน
+        if (!EARTHX.fist(o, X2, Y1, Z1, S1, ds, pw, D)) { mdl('kFst', o, [X2, Y1, Z1], S1, dsv(STN, ds), gl, 'rock'); mdl('kFstG', o, [X2, Y1, Z1], S1, dsv(GOLD, ds), 3.32 + 0.16 * pw); limb3('kFor', el, wr, Z1, 1.5, 1.02 * S1, dsv(STN, ds), gl, 'rock'); limb3('kForG', el, wr, Z1, 1.5, 1.02 * S1, dsv(GOLD, ds), 3.32 + 0.16 * pw, 'cloth'); }
+        const kn = add(o, mul(Y1, 0.6 * S1)); for (let i = 0; i < 3; i++) { const z = 1 - ((t * 2.6 + i / 3) % 1); if (pw > 0 && !EA1()) R3.ring(add(o, mul(Y1, (0.1 + 0.8 * z) * S1)), Y1, (0.55 + 1.5 * z) * S1, 0.05 * K, i ? C : EL, pw * (1 - z), 'energy', 0, TAU, LO ? 26 : 44); } if (pw > 0) { R3.spr(kn, 1.7 * S1 * pw, 0, C, 0.9 * pw); R3.spr(kn, 1.5 * S1 * pw, 4, EL, pw, t * 6); for (let i = 0; i < (LO ? 5 : 11); i++) { const z = (hash(i) + t * 3) % 1, v = norm(V(Math.cos(i * 2.4), Math.sin(i * 1.7) * 0.6, Math.sin(i * 2.4))); R3.streak(add(kn, mul(v, 2.6 * K * (1 - z))), add(kn, mul(v, 2.6 * K * (1 - z) + 0.7 * K)), 0.13 * K, 0, i & 1 ? EL : C, pw * Math.sin(Math.PI * z)); } }
+        const n = LO ? 6 : 10; for (let i = 0; i < n; i++) { const a = i * TAU / n + 0.2, z = outB(clamp((t - 0.52 - 0.02 * (i % 3)) * 7, 0, 1)) * (1 - ease3(seg3(c, 0.5, 1.2))), H1 = (1.2 + 1.1 * hash(i * 3)) * K * z; if (z > 0.02 && !EARTHX.crown(G, a, 1.35 * K, H1, K, i)) R3.spire(V(G.x + Math.cos(a) * 1.35 * K, G.y + 0.15, G.z + Math.sin(a) * 1.35 * K), V(G.x + Math.cos(a) * (1.35 * K + 0.5 * H1), G.y - H1, G.z + Math.sin(a) * (1.35 * K + 0.5 * H1)), 0.34 * K, i & 1 ? STN : STD, i, 0.7); }      // ดินแตกเป็นมงกุฎรอบแขน
         R3.light(add(o, mul(D, -1.6 * K)), C, 0.9 + 1.6 * pw, 4 * K); }
-      if (h > 0) { const kn = up3(top, 0.7 * S1); hitStar(up3(G, 1.2 * K), h, 3.6 * K, EL, 0.4); bDust(G, h, 3.0 * K, [188, 158, 122], s.sd, 0.75 * af); chunks(up3(G, 0.5 * K), LO ? 8 : 20, h, 1.5, 8.6, K, s.sd, 0.75); shockRing(G, h, 0.55, 4.2 * K, C, 1); if (h < 0.3) for (let i = 0; i < (LO ? 5 : 9); i++) { const a = i * 2.4; R3.streak(V(top.x + Math.cos(a) * 1.0 * K, top.y - 0.8 * K, top.z + Math.sin(a) * 1.0 * K), V(G.x + Math.cos(a) * 0.8 * K, G.y, G.z + Math.sin(a) * 0.8 * K), 0.22 * K, 2, i & 1 ? EL : C, 1 - h / 0.3); } const z = t - 0.72; if (z > 0 && z < 0.5) for (let i = 0; i < 3; i++) R3.ring(up3(top, 0.3 * i * K), BUP, (0.8 + (5.6 - i) * eOC(z * 1.8)) * K, 0.10 * K * (1 - z * 2), i & 1 ? EL : C, 1 - z * 2, 'energy', 0, TAU, LO ? 32 : 52);
-        if (c > 0) { const e = eOC(c * 2), f = (1 - seg3(c, 0.12, 0.75)) * (s.foe ? 0.5 : 1), sk = up3(G, 8.6 * K); R3.streak(up3(G, 9.5 * K), up3(top, -0.6 * K), 3.4 * K * f, 0, C, f); R3.streak(up3(G, 8.6 * K), up3(top, 0.2 * K), 1.1 * K * f, 2, EL, f); R3.fb(4, up3(top, 0.6 * K), 5.2 * K * e, [255, 222, 140], 0.9 * f, t * 0.2, 0.10); hitStar(kn, c, (s.foe ? 2.6 : 4.4) * K, EL, 0.2, 0.28); for (let i = 0; i < 3; i++) { const z = c - 0.07 * i; if (z > 0 && z < 0.7) { R3.ring(up3(top, (0.8 + 1.4 * i + 1.2 * z) * K), BUP, (0.6 + (3.6 + 0.5 * i) * eOC(z * 1.4)) * K, 0.16 * K * (1 - z / 0.7), i & 1 ? EL : C, 1 - z / 0.7, 'energy', 0, TAU, LO ? 32 : 52); } } for (let i = 0; i < (LO ? 6 : 14); i++) { const a = i / 14 * TAU * (LO ? 2.33 : 1), r = (0.9 + 4.0 * e) * K; R3.spr(add(sk, add(mul(X, Math.cos(a) * r), add(mul(D, Math.sin(a) * r), V(0, 1.6 * K + 0.3 * K * Math.sin(a), 0)))), 1.5 * K, 16 + (i & 3), [226, 196, 150], 0.7 * f * seg3(c, 0, 0.15), a, 'alpha'); } finEarth(s, G, K, af, c, 3.7); } }
+      if (h > 0) { const kn = up3(top, 0.7 * S1); hitStar(up3(G, 1.2 * K), h, 3.6 * K, EL, 0.4); bDust(G, h, 3.0 * K, [188, 158, 122], s.sd, 0.75 * af); chunks(up3(G, 0.5 * K), LO ? 8 : 20, h, 1.5, 8.6, K, s.sd, 0.75); shockRing(G, h, 0.55, 4.2 * K, C, 1); if (h < 0.3) for (let i = 0; i < (LO ? 5 : 9); i++) { const a = i * 2.4; R3.streak(V(top.x + Math.cos(a) * 1.0 * K, top.y - 0.8 * K, top.z + Math.sin(a) * 1.0 * K), V(G.x + Math.cos(a) * 0.8 * K, G.y, G.z + Math.sin(a) * 0.8 * K), 0.22 * K, 2, i & 1 ? EL : C, 1 - h / 0.3); } const z = t - 0.72; if (z > 0 && z < 0.5 && !EA1()) for (let i = 0; i < 3; i++) R3.ring(up3(top, 0.3 * i * K), BUP, (0.8 + (5.6 - i) * eOC(z * 1.8)) * K, 0.10 * K * (1 - z * 2), i & 1 ? EL : C, 1 - z * 2, 'energy', 0, TAU, LO ? 32 : 52);
+        if (c > 0) { const e = eOC(c * 2), f = (1 - seg3(c, 0.12, 0.75)) * (s.foe ? 0.5 : 1), sk = up3(G, 8.6 * K); R3.streak(up3(G, 9.5 * K), up3(top, -0.6 * K), 3.4 * K * f, 0, C, f); R3.streak(up3(G, 8.6 * K), up3(top, 0.2 * K), 1.1 * K * f, 2, EL, f); R3.fb(4, up3(top, 0.6 * K), 5.2 * K * e, [255, 222, 140], 0.9 * f, t * 0.2, 0.10); hitStar(kn, c, (s.foe ? 2.6 : 4.4) * K, EL, 0.2, 0.28); for (let i = 0; i < 3; i++) { const z = c - 0.07 * i; if (z > 0 && z < 0.7 && !EA1()) { R3.ring(up3(top, (0.8 + 1.4 * i + 1.2 * z) * K), BUP, (0.6 + (3.6 + 0.5 * i) * eOC(z * 1.4)) * K, 0.16 * K * (1 - z / 0.7), i & 1 ? EL : C, 1 - z / 0.7, 'energy', 0, TAU, LO ? 32 : 52); } } for (let i = 0; i < (LO ? 6 : 14); i++) { const a = i / 14 * TAU * (LO ? 2.33 : 1), r = (0.9 + 4.0 * e) * K; R3.spr(add(sk, add(mul(X, Math.cos(a) * r), add(mul(D, Math.sin(a) * r), V(0, 1.6 * K + 0.3 * K * Math.sin(a), 0)))), 1.5 * K, 16 + (i & 3), [226, 196, 150], 0.7 * f * seg3(c, 0, 0.15), a, 'alpha'); } finEarth(s, G, K, af, c, 3.7); } }
     } } },
   { n: 'Worldbreaker Boulder', g: '2th', p: 'tp', cd: 3.8, lk: 1.2, h: [[0, 0.14, 0.4], [12, 3, 3]], U: { hit: 0.84, end: 3.0, dark: 0.68, own: true, cine: true, ev: [[0.04, () => { sfx.rumble(0.8); sfx.stones(9, 0.35, 0.09, 380); }], [0.32, () => { sfx.thud(1); sfx.fm(110, 1.41, 3, 0.8, 0.16); shake(12); }], [0.46, () => { sfx.whoosh ? sfx.whoosh() : 0; sfx.roll(0.4, 0.5, 200); shake(16); }], [0.84, () => { sfx.bigBoom(1); sfx.crack(); sfx.sub(1.2, 100, 24, 1.1); flash(0.16); shake(44); }], [0.98, () => { sfx.gravel(0.3, 0.5); sfx.crack(); shake(20); }], [1.24, () => { sfx.special('earth'); sfx.shatter && sfx.shatter(); sfx.bigBoom(1); sfx.sub(1.4, 150, 20, 1.4); flash(0.28); shake(48); }], [1.7, () => sfx.stones(9, 0.7, 0.1, 260)]],
     // สองมือผลัก: หินทั่วลานลอยมาหลอมเป็นลูกโลกหินสลักรูนทองมีวงแหวนดาวเคราะห์ เหวี่ยงโค้งข้ามฟ้าลงมาบดเป้า รูนลุกจ้า แล้วแตกเปิดแก่นโลกหลอมเหลวระเบิด
@@ -20960,12 +20961,12 @@ const UM_EARTH = [
       const [G, K, af] = smC(s), X = s.X, D = vD(s), sg = s.side || 1, C = EG, h = t - 0.84, c = t - 1.24, fp = AR.fp && !s.foe, g = outB(seg3(t, 0.08, 0.38)), P0 = up3(gP(s, s.foe ? 1.2 : fp ? 3.6 : 2.7, sg * (fp ? 1.2 : 1.35)), s.foe ? 3.0 : fp ? 2.5 : 3.0), q = seg3(t, 0.44, 0.84) ** 1.35, Pe = up3(G, 1.45 * K), Pm = up3(lerp3(P0, Pe, 0.42), (s.foe ? 2.6 : 3.4) * K), at = z => bezQ(P0, Pm, Pe, z), p = h < 0 ? at(q) : up3(Pe, 0.10 * K * Math.sin(h * 60) * Math.exp(-h * 3)), r = lerp1(s.foe ? 0.7 : 0.95, 1.65 * K, q) * g, spin = 1.2 + t * 1.6 + 9 * q + (h > 0 ? 30 * Math.min(h, 0.4) : 0), F = s.dir, A0 = [X, mul(BUP, 1), F], ro = (v, w) => { const cs = Math.cos(spin), sn = Math.sin(spin); return add(mul(v, cs), mul(w, sn)); }, A = [X, ro(BUP, F), ro(F, mul(BUP, -1))], hot = Math.max(0.25 * g, seg3(h, 0, 0.4)); useE(4);
       R3.spr(add(up3(G, 2.6 * K), mul(D, 2.4 * K)), 8.0 * K * outB(seg3(t, 0.05, 0.5)), 0, [28, 14, 4], 0.66 * af * (1 - seg3(c, 0.9, 1.6)), 0, 'alpha');
       if (t < 0.52) { const n = LO ? 11 : 26, f = 1 - seg3(t, 0.40, 0.52); for (let i = 0; i < n; i++) { const z = clamp(t * 2.7 - 0.6 * hash(i), 0, 1), a = i * 2.4 + z * 3.5, R1 = (3.4 * (1 - z) + 0.4) * (s.foe ? 0.7 : 1), b = V(P0.x + Math.cos(a) * R1, lerp1(s.gs || G.y, P0.y, ease3(z)) - 0.2, P0.z + Math.sin(a) * R1); R3.rock(b, (0.12 + 0.16 * hash(i * 3)) * (1 - 0.6 * z) * f * 1.4, i % 3 ? STN : STD, i, a * 2, 1, 'rock', i % 3 ? 0.3 : 1); } sigil3(up3(gP(s, fp ? 3.6 : 2.7, sg * 1.35), 0.12), V(0, 1, 0), 1.9 * g, g * f); R3.streak(P0, up3(P0, -3.0), 1.4 * g, 0, C, 0.5 * f * g); }
-      if (g > 0 && c < 0.05) { R3.spr(p, r * 2.2, 0, [40, 22, 6], 0.55, 0, 'alpha'); R3.spr(p, r * 2.3, 0, C, 0.35 + 0.45 * hot); mdl('eBd', p, A, r, STN, 1.95 + 0.98 * hot, 'rock'); mdl('eBg', p, A, r, GOLD, 3.30 + 0.18 * hot);
-        const N = norm(add(BUP, add(mul(X, 0.35), mul(F, 0.25)))), [u, v] = R3.frame(N); for (const [z, w, a] of [[1.62, 0.05, 1], [1.80, 0.022, 0.8], [1.95, 0.012, 0.6]]) R3.ring(p, N, r * z, r * w, a < 1 ? EL : C, a * g, 'energy', t * 5, t * 5 + 5.9, LO ? 32 : 56); const n = LO ? 7 : 16; for (let i = 0; i < n; i++) R3.rock(onCircle(p, u, v, r * (1.70 + 0.16 * hash(i)), i * TAU / n + t * 4.5), r * (0.07 + 0.07 * hash(i * 3)), i & 1 ? STN : STD, i, t * 5 + i, 1, 'rock', i % 3 ? 0.3 : 1); R3.light(add(p, mul(D, -1.5 * r)), C, 1.0 + hot, 3.6 * r); }
+      if (g > 0 && c < 0.05) { R3.spr(p, r * 2.2, 0, [40, 22, 6], 0.55, 0, 'alpha'); R3.spr(p, r * 2.3, 0, C, 0.35 + 0.45 * hot); if (!EARTHX.boulder(p, r, spin, hot)) { mdl('eBd', p, A, r, STN, 1.95 + 0.98 * hot, 'rock'); mdl('eBg', p, A, r, GOLD, 3.30 + 0.18 * hot); }
+        const N = norm(add(BUP, add(mul(X, 0.35), mul(F, 0.25)))), [u, v] = R3.frame(N); for (const [z, w, a] of EARTHX.orbit(p, r, t, g) ? [] : [[1.62, 0.05, 1], [1.80, 0.022, 0.8], [1.95, 0.012, 0.6]]) R3.ring(p, N, r * z, r * w, a < 1 ? EL : C, a * g, 'energy', t * 5, t * 5 + 5.9, LO ? 32 : 56); const n = LO ? 7 : 16; for (let i = 0; i < n; i++) R3.rock(onCircle(p, u, v, r * (1.70 + 0.16 * hash(i)), i * TAU / n + t * 4.5), r * (0.07 + 0.07 * hash(i * 3)), i & 1 ? STN : STD, i, t * 5 + i, 1, 'rock', i % 3 ? 0.3 : 1); R3.light(add(p, mul(D, -1.5 * r)), C, 1.0 + hot, 3.6 * r); }
       if (q > 0.02 && h < 0.35) { const f = 1 - seg3(h, 0, 0.35), P = []; for (let i = 0; i <= 12; i++) P.push(at(Math.max(0, q - 0.55 * (1 - i / 12)))); ribbon3(P, z => 1.9 * r * z * f, C, z => 0.6 * z * f); ribbon3(P, z => 0.7 * r * z * f, EL, z => 0.8 * z * f); for (let i = 0; i < (LO ? 6 : 14); i++) { const z = hash(i * 1.7), e = at(Math.max(0, q - 0.5 * z)), w = i * 2.4; R3.spr(add(e, add(mul(X, Math.cos(w) * r * 0.6), V(0, Math.sin(w) * r * 0.6, 0))), r * (0.7 + 0.9 * z), 16 + (i & 3), [188, 158, 122], 0.7 * f * (1 - z), w, 'alpha'); } }
       if (h > 0) { hitStar(up3(G, 1.1 * K), h, 3.6 * K, EL, 0.4); shockRing(G, h, 0.55, 4.4 * K, C, 1); shockRing(G, h - 0.14, 0.5, 3.4 * K, EL, 1); bDust(G, h, 3.4 * K, [188, 158, 122], s.sd, 0.8 * af); chunks(up3(G, 0.4 * K), LO ? 7 : 16, h, 1.4, 6.8, K, s.sd); R3.fx(6, up3(G, 0.08), mul(X, 3.8 * K), mul(D, 3.8 * K), [255, 178, 62], 1 - seg3(c, 0.3, 0.9), eOC(h * 3), 1.1, 0.85);
         if (c < 0.02) for (let i = 0; i < (LO ? 7 : 16); i++) { const z = (hash(i) + t * 6) % 1, a = (hash(i * 3) - 0.5) * 1.6, v = norm(add(mul(F, -1), add(mul(X, a), mul(BUP, 0.25 + 1.1 * hash(i * 5))))), b = up3(G, 0.25 * K); R3.streak(add(b, mul(v, (0.8 + 3.4 * z) * K)), add(b, mul(v, (0.3 + 2.4 * z) * K)), 0.10 * K, 2, i & 1 ? EL : C, 1 - z); }      // บดพื้นประกายทอง
-        if (c > 0) { const e = eOC(c * 2.2), f = 1 - seg3(c, 0.25, 0.8); if (f > 0) { mdl('eBd', p, A, r * (1 + 0.35 * e), dsv(STN, seg3(c, 0, 0.4)), 2.95, 'rock'); mdl('eBg', p, A, r * (1 + 0.7 * e), dsv(GOLD, seg3(c, 0, 0.5)), 3.48); R3.fb(3, p, 4.9 * K, [255, 176, 70], 0.95 * f, 0.6, clamp(c / 0.82, 0, 1), hash(s.sd), 1); const rc = (0.5 + 1.1 * e) * K * f; R3.ball(p, rc, [255, 200, 110], 4.83, 'cloth', 'sph'); R3.spr(p, rc * 2.8, 4, EL, f, t * 2); } const n = LO ? 8 : 18; for (let i = 0; i < n; i++) { const y = 1 - 1.6 * (i + 0.5) / n, a = i * 2.4, r2 = Math.sqrt(Math.max(0, 1 - y * y)), z = (1 - Math.exp(-3 * c)) * (2.6 + 2.2 * hash(i)) * K, b = V(p.x + Math.cos(a) * r2 * z, Math.min(G.y - 0.1, p.y - y * z + 4.5 * c * c), p.z + Math.sin(a) * r2 * z), k = (0.30 + 0.24 * hash(i * 7)) * K * (1 - seg3(c, 0.9, 1.5)); if (k > 0.02) { R3.rock(b, k, i % 3 ? STN : STD, i, c * (5 + 4 * hash(i)) + i, 1, 'rock', 1); if (c < 0.7) R3.spr(b, k * 2.4, 0, [255, 160, 60], 0.8 * (1 - c / 0.7)); } } finEarth(s, G, K, af, c, 4.2); } }
+        if (c > 0 && !EARTHX.burst(p, r, c, spin, G, K, s.sd)) { const e = eOC(c * 2.2), f = 1 - seg3(c, 0.25, 0.8); if (f > 0) { mdl('eBd', p, A, r * (1 + 0.35 * e), dsv(STN, seg3(c, 0, 0.4)), 2.95, 'rock'); mdl('eBg', p, A, r * (1 + 0.7 * e), dsv(GOLD, seg3(c, 0, 0.5)), 3.48); R3.fb(3, p, 4.9 * K, [255, 176, 70], 0.95 * f, 0.6, clamp(c / 0.82, 0, 1), hash(s.sd), 1); const rc = (0.5 + 1.1 * e) * K * f; R3.ball(p, rc, [255, 200, 110], 4.83, 'cloth', 'sph'); R3.spr(p, rc * 2.8, 4, EL, f, t * 2); } const n = LO ? 8 : 18; for (let i = 0; i < n; i++) { const y = 1 - 1.6 * (i + 0.5) / n, a = i * 2.4, r2 = Math.sqrt(Math.max(0, 1 - y * y)), z = (1 - Math.exp(-3 * c)) * (2.6 + 2.2 * hash(i)) * K, b = V(p.x + Math.cos(a) * r2 * z, Math.min(G.y - 0.1, p.y - y * z + 4.5 * c * c), p.z + Math.sin(a) * r2 * z), k = (0.30 + 0.24 * hash(i * 7)) * K * (1 - seg3(c, 0.9, 1.5)); if (k > 0.02) { R3.rock(b, k, i % 3 ? STN : STD, i, c * (5 + 4 * hash(i)) + i, 1, 'rock', 1); if (c < 0.7) R3.spr(b, k * 2.4, 0, [255, 160, 60], 0.8 * (1 - c / 0.7)); } } finEarth(s, G, K, af, c, 4.2); } }
     } } },
   { n: 'Monolith March', g: 'dg', p: 'dg', cd: 5, lk: 1.3, h: [[0, 0.24, 0.62], [5, 5, 8]], U: { hit: 0.74, end: 3.2, dark: 0.70, own: true, cine: true, ev: [[0.03, () => { sfx.rumble(1.2); sfx.pad([98, 131, 147], 1.8, 0.1); }], ...Array.from({ length: 4 }, (_, i) => [0.30 + i * 0.11, () => { sfx.thud(1.1 + i * 0.12); sfx.gravel(0.2, 0.2); shake(11 + i * 3); }]), [0.74, () => { sfx.thud(1.8); sfx.bigBoom(0.6); shake(28); }], [0.98, () => { sfx.thud(1.9); sfx.bigBoom(0.7); shake(32); }], [1.04, () => { sfx.swell(0.3, 160, 1300, 0.6, 1.4); sfx.fm(220, 2, 2, 0.4, 0.12); }], [1.36, () => { sfx.special('earth'); sfx.thud(2.2); sfx.bigBoom(1); sfx.sub(1.5, 80, 18, 1.6); flash(0.26); shake(54); }], [2.0, () => sfx.stones(10, 0.8, 0.1, 240)]],
     // ฟันเฉียง: เทวรูปผู้พิทักษ์โบราณร่วงจากฟ้าเหยียบพื้นทีละองค์สองข้างทาง ตาลุกทองยิงแสงมารวมที่เป้า แล้วองค์มหึมาถล่มลงมาทับ
@@ -20978,7 +20979,7 @@ const UM_EARTH = [
       for (const [j, tl] of [[1, 0.74], [-1, 0.98]]) { const g = add(G, add(mul(X, j * sg * 2.45 * K), mul(D, 1.35 * K))); stomp(V(g.x, ultGround(s.F, g.x, g.z), g.z), tl, 1.14 * K, sub(G, mul(D, 1.6 * K)), 1); const h = t - tl; if (h > 0) { hitStar(up3(G, 0.9 * K), h, 2.7 * K, EL, j); if (h < 0.5) { shockRing(G, h, 0.45, 3.0 * K, C, 0.9); chunks(G, LO ? 3 : 7, h, 0.8, 4.6, K, tl * 5); } } }
       if (ch > 0) { R3.spr(F0, (0.8 + 1.6 * ch) * K, 0, C, ch); R3.spr(F0, (0.6 + 1.5 * ch) * K, 4, EL, ch, t * 6); for (let i = 0; i < 2; i++) R3.ring(up3(G, 0.15 + 0.1 * i), BUP, (2.6 - 1.6 * ch + 0.4 * i) * K, 0.06 * K, i ? EL : C, ch, 'energy', t * 6, t * 6 + 5, LO ? 28 : 48); }
       // องค์มหึมา
-      const kb = (AR.fp && !s.foe ? 1.55 : 1.78) * K, tb = 1.36, f = seg3(t, tb - 0.24, tb) ** 2.4, gb = add(G, mul(D, 0.55 * K)), wn = seg3(t, 0.95, 1.2) * (1 - seg3(c, 0, 0.1)); if (wn > 0) { R3.decal(up3(G, 0.06), 2.4 * K * wn, 0, [16, 8, 2], 0.8, 0, 'alpha'); sigil3(up3(add(G, mul(D, 0.55 * K)), 6.9 * K), BUP, 2.7 * K * wn, wn, 0.5); } if (f > 0 && ds < 1) { const sq = c > 0 ? 1 - 0.14 * Math.exp(-c * 7) * Math.cos(c * 22) : 1.06, p = up3(gb, lerp1(9 * K, 0, f)), F = mul(D, -1); idol3(p, [X, mul(BUP, sq), F], kb, ds, c > 0 ? 0.62 - 0.3 * seg3(c, 0.1, 0.6) : 0.7, 2.9); if (c < 0) for (let i = 0; i < 5; i++) { const w = (i - 2) * 0.42 * kb; R3.streak(up3(add(p, mul(X, w)), 5.4 * kb), up3(add(p, mul(X, w)), 0.2), 0.7 * kb, 0, i & 1 ? EL : C, 0.8); } }
+      const kb = (EA1() ? (AR.fp && !s.foe ? 2.2 : 2.75) : AR.fp && !s.foe ? 1.55 : 1.78) * K, tb = 1.36, f = seg3(t, tb - 0.24, tb) ** 2.4, gb = add(G, mul(D, 0.55 * K)), wn = seg3(t, 0.95, 1.2) * (1 - seg3(c, 0, 0.1)); if (wn > 0) { R3.decal(up3(G, 0.06), 2.4 * K * wn, 0, [16, 8, 2], 0.8, 0, 'alpha'); sigil3(up3(add(G, mul(D, 0.55 * K)), 6.9 * K), BUP, 2.7 * K * wn, wn, 0.5); } if (f > 0 && ds < 1) { const sq = c > 0 ? 1 - 0.14 * Math.exp(-c * 7) * Math.cos(c * 22) : 1.06, p = up3(gb, lerp1(9 * K, 0, f)), F = mul(D, -1); idol3(p, [X, mul(BUP, sq), F], kb, ds, c > 0 ? 0.62 - 0.3 * seg3(c, 0.1, 0.6) : 0.7, 2.9); if (c < 0) for (let i = 0; i < 5; i++) { const w = (i - 2) * 0.42 * kb; R3.streak(up3(add(p, mul(X, w)), 5.4 * kb), up3(add(p, mul(X, w)), 0.2), 0.7 * kb, 0, i & 1 ? EL : C, 0.8); } }
       if (c > 0) { finEarth(s, G, K, af, c, 4.4); const e = 1 - seg3(c, 0.05, 0.45); if (e > 0) R3.streak(up3(G, 9 * K), up3(G, 0), 2.6 * K * e, 0, C, 0.8 * e); }
     } } }];
 // ---------- น้ำแข็ง ----------
@@ -23914,7 +23915,7 @@ $('#tMenu').addEventListener('click', gInf); setInterval(() => { if (!$('#pause'
 // โหลด art/fx_<ธาตุ> เมื่อเรา/คู่ต่อสู้ใช้ธาตุนั้น · PFX.put ทุกเฟรมที่จะวาด (วาดรวมแบบ instancing) · ยังไม่พร้อม = ผู้เรียกวาดแบบเดิม
 // พิกัดโมเดล = Blender: หน้า +Y ขึ้น +Z · ax = [ทิศ X, ทิศ Y, ทิศ Z] ของโมเดลในพิกัดเกม
 const PFX = R3.ok ? (() => {
-  const gl = R3.gl, SETS = { thunder: 6, ice: 5, fire: 1 }, G_ = {}, Q = new Map(), MAXI = 192, F_ = 20;
+  const gl = R3.gl, SETS = { earth: 4, thunder: 6, ice: 5, fire: 1 }, G_ = {}, Q = new Map(), MAXI = 192, F_ = 20;
   let P = null, PS = null, ib = null, seen = 0, total = 0;
   const HEAD = `#version 300 es
 precision highp float; precision highp int;
@@ -23980,7 +23981,32 @@ void thunFrag(){
   C *= min(1.0, 1.05/max(max(C.r, max(C.g, C.b)), 0.001));      // สว่างเกินย่อลงทั้งสีพร้อมกัน: ทองยังเป็นทอง ม่วงยังเป็นม่วง ไม่ซีดขาว
   vec3 q = C*(1.0 + 0.18*C)/(1.0 + 0.72*C)*1.16; o = vec4(pow(q, vec3(0.4545)), 1.0);
 }
+void earthFrag(){
+  if (vE.y < -0.5 && (vE.y < -1.5 ? vR.x > 0.0 : vR.x < 0.0)) discard;   // จักรแตกครึ่ง (dis -1/-2)
+  float edge = 0.0;
+  if (vE.y > 0.001) { float m = 0.65*vn(vR*7.0) + 0.35*vn(vR*19.0), k = vE.y*1.15 - 0.08; if (m < k) discard; edge = 1.0 - smoothstep(k, k + 0.09, m); }
+  vec4 A = texture(uC, vU), T = texture(uNm, vU); vec3 V = normalize(-vW); vec2 ab = T.xy*2.0 - 1.0;
+  vec3 n = normalize(normalize(vT)*ab.x + normalize(vB)*ab.y + normalize(vN)*sqrt(max(1.0 - dot(ab, ab), 0.02))); if (!gl_FrontFacing) n = -n; float nv = dot(n, V); if (nv < 0.04) n = normalize(n + V*(0.04 - nv)); nv = max(dot(n, V), 0.04);
+  vec2 g = texture(uG, vU).rg; float mt = smoothstep(0.25, 0.75, g.y), ro = clamp(T.z, 0.12, 0.95), lv = g.x*(1.0 - 0.75*mt);
+  float dk = clamp(dot(uKc, vec3(0.333)), 0.0, 1.0), night = clamp((uKc.b - uKc.r)*2.5, 0.0, 1.0), hot = clamp(vE.x - 1.0, 0.0, 1.0), up = 0.5 - 0.5*n.y;
+  vec3 c = A.rgb*A.rgb*vC.rgb*1.08;
+  float inr = uPv.w > 0.5 && uPv.w < 1.5 ? 1.0 - smoothstep(0.10, 0.55, vIn) : 0.0; mt *= 1.0 - inr; lv *= 1.0 - 0.9*inr; c = mix(c, vec3(0.045, 0.030, 0.022)*(0.6 + 1.4*A.g), inr);
+  vec3 K = vec3(2.15, 1.98, 1.78)*lin(uKc)*0.9, M = lin(uAmb)*1.3; float nl = max(dot(n, uL), 0.0);
+  vec3 D = mix(M*vec3(0.62, 0.54, 0.46), M, up) + K*nl; vec3 H = normalize(uL + V); float ex = clamp(2.0/(ro*ro*ro*ro) - 2.0, 6.0, 120.0); vec3 S = K*pow(max(dot(n, H), 0.0), ex)*(ex + 8.0)/60.0*0.13*nl;
+  for (int i = 0; i < 4; i++) { if (i >= uNL) break; vec3 q = uLP[i].xyz - vW; float d = max(length(q), 1e-4), at = 1.0/(1.0 + d*d/(uLP[i].w*uLP[i].w)); q /= d; D += uLC[i]*at*0.4*max(dot(n, q), 0.0); }
+  vec3 C = c*D*0.9 + S*0.6;
+  if (mt > 0.001) { vec3 R = reflect(-V, n); float u2 = -R.y; vec3 en = mix(vec3(0.10, 0.065, 0.04), vec3(0.62, 0.50, 0.34), smoothstep(-0.55, 0.05, u2)); en = mix(en, vec3(0.70, 0.62, 0.50), smoothstep(0.12, 0.80, u2)); en += vec3(1.4, 1.1, 0.6)*pow(max(1.0 - abs(u2 - 0.22)*2.6, 0.0), 3.0);
+    C = mix(C, c*(en*(0.45 + 0.65*dk) + D*0.22 + K*pow(max(dot(n, H), 0.0), 44.0)*1.2), mt); }
+  float cr = smoothstep(0.30, 0.95, lv), pu = 0.84 + 0.16*sin(uTm*5.0 + vR.y*7.0 + vR.x*5.0);
+  vec3 em = (cr*vec3(0.95, 0.50, 0.055) + cr*cr*cr*cr*vec3(0.45, 0.36, 0.12))*min(vC.a, 2.2)*pu*clamp(vE.x, 0.0, 1.0);
+  float fr = 1.0 - nv; fr *= fr;
+  C += em + vec3(0.62, 0.46, 0.28)*fr*(0.10 + 0.34*vE.z)*(0.35 + 0.65*dk) + vec3(0.40, 0.29, 0.19)*pow(1.0 - nv, 2.0)*night*(0.4 + vE.z) + (vec3(0.008, 0.0050, 0.0030) + c*0.45)*night*(0.55 + 0.45*up) + em*night*0.6;
+  C = mix(C, vec3(1.25, 0.98, 0.55), hot*(0.28 + 0.55*fr));
+  C += vec3(1.3, 0.85, 0.25)*edge;
+  vec3 q = C*(1.0 + 0.16*C)/(1.0 + 0.75*C)*1.16; o = vec4(pow(q, vec3(0.4545)) + max(em - 0.9, 0.0)*0.08, 1.0);
+}
 void main(){
+  if (uMat > 2.5) { earthFrag(); return; }
   if (uMat > 1.5) { thunFrag(); return; }
   if (uMat > 0.5) { iceFrag(); return; }
   vec3 em = vec3(0.0);
@@ -24070,7 +24096,7 @@ void main(){
       gl.bindVertexArray(gp.va); gl.bindBuffer(gl.ARRAY_BUFFER, ib); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STREAM_DRAW, 0, cnt * F_);
       for (let i = 0; i < 5; i++) gl.vertexAttribPointer(6 + i, 4, gl.FLOAT, false, F_ * 4, i * 16);
       gl.uniform3fv(U.uPS, gp.h.posScale); gl.uniform3fv(U.uPO, gp.h.posOffset); if (U.uMat) gl.uniform1f(U.uMat, gp.h.mat || 0); const r = gp.h.parts[part];
-      if (U.uPv) { const base = part.replace(/_l$/, ''), pv = gp.h.pivot[base] || [0, 0, 0]; gl.uniform4f(U.uPv, pv[0], pv[1], pv[2], /^suncore\.s/.test(base) ? 1 : base === 'suncore.core' ? 2 : 0); }
+      if (U.uPv) { const base = part.replace(/_l$/, ''), pv = gp.h.pivot[base] || [0, 0, 0]; gl.uniform4f(U.uPv, pv[0], pv[1], pv[2], /^(suncore|runeball)\.s/.test(base) ? 1 : base === 'suncore.core' ? 2 : 0); }
       gl.drawElementsInstanced(gl.TRIANGLES, r[1], gl.UNSIGNED_SHORT, r[0] * 2, cnt); n++;
     };
     const bind = gp => { if (U.uC) for (const [u, t] of [[16, gp.T[0]], [17, gp.T[1]], [19, gp.T[2]]]) { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); } };
@@ -24931,7 +24957,7 @@ function novaDraw() {
       else if (a < 0.28) { const k = 1 - (a - 0.075) / 0.205; R3.spr(p, R * (3.2 + a * 4), 0, deep, 0.7 * k, 0, 'alpha'); R3.ball(p, R * (1.25 + a * 1.6), deep, 0.45 * k, 'soft'); }
       const q = seg3(a, 0, 0.55); if (q < 1) { R3.ring(G, V(0, -1, 0), R * (0.5 + 3.2 * eOC(q)), R * 0.42 * (1 - q), deep, 1 - q, 'energy', 0, TAU, LO ? 28 : 44); R3.ring(G, V(0, -1, 0), R * (0.4 + 2.9 * eOC(q)), R * 0.14 * (1 - q), col, (1 - q) * 0.8, 'energy', 0, TAU, LO ? 28 : 44); }
       R3.decal(G, R * 2.6 * outB(Math.min(1, a / 0.2)), 0, dk, 0.6 * (1 - seg3(a, 0.7, 1.5)), 0, 'alpha');
-      const m = seg3(a, 0.02, 1.45); if (m < 1) for (let j = 0, N = LO ? 9 : 18; j < N; j++) { const an = j / N * TAU + sd, r = R * (0.5 + 2.3 * eOC(m)) * (0.75 + 0.5 * hash(j + sd)); R3.spr(V(G.x + Math.cos(an) * r, G.y - R * (0.12 + 0.55 * m * (0.5 + hash(j * 3))), G.z + Math.sin(an) * r), R * (0.55 + 0.6 * m), 16 + (j & 3), dust, 0.95 * (1 - m) * Math.min(1, a * 12), j + a, 'alpha'); }
+      const m = seg3(a, 0.02, 1.45); if (m < 1) for (let j = 0, N = LO ? 9 : 18; j < N; j++) { const an = j / N * TAU + sd, r = R * (0.5 + 2.3 * eOC(m)) * (0.75 + 0.5 * hash(j + sd)); const eh = EA1() && ELEMS[4].main.every((v, i) => v === col[i]); R3.spr(V(G.x + Math.cos(an) * r, G.y - Math.min(R * (0.12 + 0.55 * m * (0.5 + hash(j * 3))), eh ? 0.22 : 99), G.z + Math.sin(an) * r), Math.min(R * (0.55 + 0.6 * m), eh ? 0.6 : 99), 16 + (j & 3), dust, 0.95 * (1 - m) * Math.min(1, a * 12), j + a, 'alpha'); }
       R3.light(p, col, 3.5 * (1 - seg3(a, 0.02, 0.6)), R * 7);
     }
     AR.raw = raw; AR.tf = tf;
@@ -25762,6 +25788,580 @@ const TKU = [
   },
 ];
 TKU.forEach((fn, i) => { const U = UM_THUN[i].U, o = U.draw; U.draw = function (s, t) { if (!TK1()) return o.call(this, s, t); useE(THY); fn(s, t); }; });
+
+// ================= ธาตุดิน: ท่าทั้งหมดด้วยหินปั้นจริง (PFX) · จังหวะ: หนัก ช้าตอนเริ่ม หยุดกระแทกช้าๆ ทุกอย่างตกแล้วเด้งซ้ำ แล้วจมดิน =================
+const EA1 = () => !!(PFX && PFX.ready('earth'));
+const EAY = EK.earth, EAE = [], EUP = V(0, -1, 0), EPI = Math.PI;
+const EA_DK = [46, 32, 22], EA_DU = [132, 106, 80], EA_DL = [182, 154, 120], EA_GD = [236, 162, 40], EA_GL = [255, 224, 140], EA_RK = [84, 70, 58], EA_R2 = [112, 92, 74], EA_GR = [86, 112, 46];
+const eput = (part, p, ax, s, o) => PFX.put('earth', part, p, ax, s, o);
+const eaW = (ax, v) => add(add(mul(ax[0], v[0]), mul(ax[1], v[1])), mul(ax[2], v[2]));
+const eaRot = (v, k, a) => { const c = Math.cos(a), s = Math.sin(a); return add(add(mul(v, c), mul(cross(k, v), s)), mul(k, dot(k, v) * (1 - c))); };
+const eaSpin = (k, a) => { const n = norm(k); return [eaRot(V(1, 0, 0), n, a), eaRot(V(0, 0, 1), n, a), eaRot(V(0, -1, 0), n, a)]; };   // แกนโมเดลหมุนรอบแกน k
+const eaPiv = () => { if (!PFX.pivot('earth', 'runeball.s1')) return null; return Array.from({ length: 8 }, (_, i) => PFX.pivot('earth', 'runeball.s' + (i + 1))); };
+const BALL_R = 0.23, SHARD_L = 0.30, SPIKE_H = 1.8, WHEEL_R = 0.52;
+
+// ---------- ชิ้นหินจริง ----------
+// แท่งหินแหลม: หัวชี้ d ยาว L
+function eShard(p, d, L, k = 0, o = {}) { const n = norm(d); eput('shard' + 'ABC'[((k % 3) + 3) % 3], p, pfxAx(n, Math.abs(n.y) > 0.95 ? V(0, 0, -1) : EUP, o.roll || 0), L / SHARD_L, o); }
+// หนามหินงอกจากพื้น: โคน base สูง h · up = ทิศเอน
+function eSpike(base, h, k = 0, up = null, o = {}) { if (!(h > 0.02)) return; eput('spike' + 'ABC'[((k % 3) + 3) % 3], base, icUp(up || EUP, o.yaw ?? k * 2.4), h / SPIKE_H, o); }
+// ลูกศิลาจารึก: แปดแผ่นเปลือก + แกน · r = รัศมี · build 0..1 = แผ่นลอยขึ้นจากด้านล่างมาล็อกทีละแผ่น
+const EAORD = [3, 6, 2, 7, 1, 5, 0, 4];
+function eBall(c, ax, r, build = 1, o = {}) {
+  const P = eaPiv(); if (!P) return; const s = r / BALL_R, pu = 0.5 + 0.5 * Math.sin(S.time * 5);
+  eput('runeball.core', c, ax, s * (0.7 + 0.3 * Math.min(1, build * 2)), { glow: 0.6 + build * (0.5 + 0.4 * pu), heat: o.heat ?? 1, rim: 0.6, dis: o.dis || 0 });
+  for (let i = 0; i < 8; i++) {
+    const j = EAORD[i], a = build >= 1 ? 1 : clamp((build * 1.12 - i * 0.11) / 0.22, 0, 1); if (a <= 0) continue;
+    if (a >= 1) { eput('runeball.s' + (j + 1), c, ax, s, { heat: o.heat ?? 1, glow: o.glow ?? 1.1, rim: o.rim ?? 0.55, dis: o.dis || 0 }); continue; }
+    const e = a * a * (3 - 2 * a), dir = norm(eaW(ax, P[j])), wo = add(mul(dir, r * 1.5 * (1 - e)), V(0, r * 3.2 * (1 - e) * (1 - e), 0));   // ลอยขึ้นจากดิน
+    const off = [0, 1, 2].map(q => dot(wo, ax[q]) / Math.max(1e-6, dot(ax[q], ax[q])) / s);
+    eput('runeball.s' + (j + 1), c, ax, s, { off, rot: [[P[j][1], P[j][2], P[j][0]], (1 - e) * 2.6], heat: 1, glow: 1 + 1.2 * a, rim: 0.6 });
+    if (a > 0.82) eDust(add(c, mul(dir, r)), r * 0.7, 0.55 * (1 - (a - 0.82) / 0.18), j);
+  }
+}
+const ECLK = new WeakMap();
+function eClicks(c, ch) { const n = clamp(Math.floor((ch * 1.12 - 0.18) / 0.11) + 1, 0, 8), w = ECLK.get(c) || { n: 0, t: -9 }; if (S.time - w.t > 0.25) w.n = 0; if (n > w.n && PL === players[0]) { sfx.tick(n / 8); if (n === 8) sfx.thud(0.5); } ECLK.set(c, { n, t: S.time }); }
+
+// ---------- ฝุ่น ดิน ประกายทอง ----------
+function eDust(p, r, al, i = 0) {
+  if (al <= 0.03 || !(r > 0.003)) return; const rot = i * 1.9 + S.time * (i & 1 ? 0.35 : -0.3);
+  R3.spr(p, r, 16 + (i & 3), EA_DU, Math.min(1, al), rot, 'alpha'); if (!LO && i & 1) R3.spr(add(p, V(r * 0.1, -r * 0.2, -0.02)), r * 0.68, 16 + ((i + 1) & 3), EA_DL, al * 0.65, rot + 1, 'alpha');
+}
+// กำแพงฝุ่นเตี้ยและกว้าง
+function eDustWall(G, R, age, sd, n = 12, al = 1, hm = 0, front = null) {
+  const q = age / 1.5; if (q <= 0 || q >= 1) return; const e = eOC(age / 0.55), a = al * 0.9 * Math.min(1, age * 16) * (1 - seg3(q, 0.3, 1));
+  for (let i = 0, m = fxN(LO ? Math.ceil(n * 0.55) : n); i < m; i++) { const an = i / m * TAU + sd + 0.3 * hash(i), r = R * (0.3 + 0.95 * e) * (0.8 + 0.4 * hash(sd + i)), s = R * (0.3 + 0.28 * e) * (0.8 + 0.5 * hash(i * 3)); if (front && Math.cos(an) * front.x + Math.sin(an) * front.z > 0.25) continue; const sz = hm ? Math.min(s, hm * 0.62) : s; eDust(V(G.x + Math.cos(an) * r, G.y - sz * 0.3 - (hm ? 0 : R * 0.12 * q), G.z + Math.sin(an) * r), sz, a, i); }
+}
+// ก้อนดิน/หินเล็ก: กระเด็น เด้ง นอนบนพื้น แล้วจมลง
+function eClods(c, gy, age, n, spd, size, sd, up = 1) {
+  if (age < 0 || age > 2.1) return; n = fxN(LO ? Math.ceil(n * 0.55) : n);
+  for (let i = 0; i < n; i++) {
+    const a = hash(sd + i * 1.9) * TAU, h = hash(sd + i * 4.3), v = spd * (0.35 + 0.7 * hash(sd + i * 6.1)), sz = size * (0.55 + 0.9 * hash(sd + i * 8));
+    const [p, b] = pfxBounce(c, V(Math.cos(a) * v * (1 - 0.4 * h), -v * (0.35 + 0.9 * h) * up, Math.sin(a) * v * (1 - 0.4 * h)), age, gy - sz * 0.5, 10, 0.3);
+    R3.rock(V(p.x, p.y + sz * 2.2 * seg3(age, 1.35 + 0.3 * h, 2.1), p.z), sz, i % 3 ? EA_RK : EA_R2, i + (sd | 0), b >= 2 ? a * 3 : Math.min(age, 1) * (6 + 5 * h) + i, 1, 'rock', i % 4 ? 0.15 : 0.8);
+  }
+}
+function eSparks(c, gy, age, n, spd, sd, size = 0.02) {
+  if (age < 0 || age > 0.8) return; n = fxN(LO ? Math.ceil(n * 0.35) : n);
+  for (let i = 0; i < n; i++) { const a = hash(sd + i * 1.7) * TAU, h = hash(sd + i * 3.9), sp = spd * (0.35 + 0.65 * hash(sd + i * 7.3)), v = V(Math.cos(a) * sp * (1 - 0.6 * h), -sp * (0.25 + 0.9 * h), Math.sin(a) * sp * (1 - 0.6 * h)), q = age / (0.45 + 0.35 * h); if (q >= 1) continue;
+    const p = pfxBounce(c, v, age, gy)[0], p0 = pfxBounce(c, v, Math.max(0, age - 0.035), gy)[0]; R3.streak(add(p0, V(0, size * 0.4, 0)), p, size * (1.1 - 0.6 * q), 2, q < 0.4 ? EA_GL : EA_GD, 1 - q * q, q < 0.3 ? 'add' : 'alpha'); }
+}
+// รอยแยกบนพื้น: ร่องน้ำตาลเข้ม + เส้นทองบางๆ ในร่อง
+function eCrack(a, b, w, g, al, sd, glow = 1) {
+  if (g <= 0.01 || al <= 0.02) return; const d = sub(b, a), L = len(d); if (L < 0.01) return; const n = LO ? 2 : 6, side = norm(cross(d, EUP)); let p = a;
+  for (let i = 1; i <= n; i++) {
+    const f = i / n; if ((i - 1) / n >= g) break; const q = add(add(a, mul(d, Math.min(f, g))), mul(side, i < n ? (hash(sd * 7 + i) - 0.5) * L * 0.16 : 0)), k = 1 - 0.65 * f;
+    R3.streak(p, q, w * 1.6 * k, 2, EA_DK, al * 0.92, 'alpha'); if (glow > 0.02 && !(LO && i > 1)) R3.streak(p, q, w * 0.42 * k, 2, EA_GD, al * glow);
+    if (!LO && i & 1 && i < n) R3.streak(q, add(q, add(mul(side, (hash(sd + i * 3) > 0.5 ? 1 : -1) * L * 0.13), mul(d, 0.08))), w * 0.8 * k, 2, EA_DK, al * 0.85, 'alpha');
+    p = q;
+  }
+}
+function eGround(G, R, age, sd, n = 6, life = 2.0) {
+  const al = 1 - seg3(age, life * 0.65, life); if (al <= 0.02 || age < 0) return; const g = outB(Math.min(1, age / 0.16)), hot = 1 - seg3(age, 0.25, 1.2);
+  R3.decal(V(G.x, G.y - 0.015, G.z), R * 0.8 * g, 0, EA_DK, 0.7 * al, 0, 'alpha');
+  for (let j = 0, m = LO ? Math.ceil(n * 0.4) : n; j < m; j++) { const a = j / m * TAU + sd, L = R * (0.9 + 0.7 * hash(sd + j)); eCrack(V(G.x, G.y - 0.06, G.z), V(G.x + Math.cos(a) * L, G.y - 0.06, G.z + Math.sin(a) * L), R * 0.07, seg3(age, 0, 0.2), al, sd + j, hot); }
+}
+function eFlash(p, r, al, rot = 0) { if (al > 0.02) { R3.spr(p, r, 0, [120, 70, 10], al * 0.55, 0, 'alpha'); R3.spr(p, r * 0.9, 4, EA_GL, al, rot); R3.spr(p, r * 0.45, 1, [255, 238, 190], al); } }
+// วงหนามรอบจุด: โผล่แรง เด้งซ้ำ แล้วจมดิน
+function eSpikeRing(G, R, h, n, age, sd, lean = 0.45, sinkAt = 1.25, F = null) {
+  if (age < 0 || age > sinkAt + 0.75) return;
+  for (let i = 0, m = LO ? Math.ceil(n * 0.65) : n; i < m; i++) {
+    const a = i / m * TAU + sd + 0.25 * hash(sd + i), t = age - 0.018 * (i % 3); if (t <= 0) continue; const k = outB(Math.min(1, t / 0.2)) - (t > 0.2 && t < 0.42 ? 0.09 * Math.sin((t - 0.2) / 0.22 * EPI) : 0), H = h * (0.7 + 0.55 * hash(i * 3 + sd)), sink = seg3(age, sinkAt + 0.04 * (i % 4), sinkAt + 0.65);
+    const x = G.x + Math.cos(a) * R * (0.9 + 0.25 * hash(i)), z = G.z + Math.sin(a) * R * (0.9 + 0.25 * hash(i)), y = F ? ultGround(F, x, z) : G.y;
+    eSpike(V(x, y + H * (1 - k) * 0.7 + H * 1.15 * sink * sink, z), H * Math.min(1.08, 0.3 + 0.7 * k), i + (sd | 0), norm(V(Math.cos(a) * lean, -1, Math.sin(a) * lean)), { heat: age < 0.08 ? 1.6 : 1, glow: 1.2 - 0.6 * seg3(age, 0.5, 1.4), rim: 0.6 });
+  }
+}
+// แผ่นเปลือกแตกร่วงหนัก: กลิ้ง เด้ง นอนบนพื้น จมลง
+function ePlates(p, ax, s, age, gy, spd, sd, o = {}) {
+  const P = eaPiv(); if (!P || age < 0 || age > 2.2) return;
+  for (let i = 0; i < 8; i++) {
+    const n = P[i], w = norm(eaW(ax, n)), q = hash(sd + i * 2.7), sp = spd * (0.55 + 0.75 * q), rad = 0.12 * s;
+    const [pos, b] = pfxBounce(add(p, mul(eaW(ax, n), s)), V(w.x * sp, w.y * sp * 0.5 - sp * (0.3 + 0.45 * q), w.z * sp), age, gy - rad, 10, 0.28);
+    const sink = seg3(age, 1.4 + 0.25 * q, 2.15) * 0.45 * s; if (pos.y + sink > gy + 0.33 * s) continue;
+    eput('runeball.s' + (i + 1), V(pos.x, pos.y + sink, pos.z), ax, s, { off: [-n[0], -n[1], -n[2]], rot: [[n[2] + 0.3, n[0], n[1] - 0.2], Math.min(age, 0.55) * (5 + 5 * q)], heat: 1, glow: 0.12, rim: 0.3, tint: [0.62, 0.55, 0.5], ...o });
+  }
+}
+function eImpact(p, G, age, R, sd, near, k = 1, hm = 0) {
+  if (age < 0) return;
+  if (age < 0.075) eFlash(p, R * 4.2, 1 - age / 0.085, sd);
+  if (near) { eDustWall(G, R * 3.6 * k, age, sd, hm ? 18 : 13, 1, hm); if (!LO) shockRing(G, age, 0.45, R * 4.5 * k, [150, 112, 74], 0.7); }
+  else for (let i = 0; i < (LO ? 4 : 7) && age < 0.8; i++) { const a = i * 2.4 + sd, r = R * (0.5 + 2.4 * eOC(age / 0.5)); eDust(add(p, V(Math.cos(a) * r, Math.sin(a * 1.7) * r * 0.5, Math.sin(a) * r * 0.5)), R * (0.9 + age), 0.75 * (1 - age / 0.8), i); }
+  eSparks(p, G.y, age, 16, R * 16, sd + 3, R * 0.1);
+  R3.light(p, [255, 180, 80], 2.6 * (1 - seg3(age, 0.02, 0.4)), R * 8);
+}
+
+// ---------- ลูกศิลาที่ถือ/ชาร์จ ----------
+function eHeld(c, R, ch, big) {
+  eClicks(c, ch); const t = S.time, r = R * (big ? 1.9 : 2.7) * (0.85 + 0.15 * ch), ax = eaSpin(V(0.15, -1, 0.1), t * (0.5 + 0.5 * ch));
+  eBall(c, ax, r, ch);
+  R3.spr(add(c, V(0, 0, r * 1.4)), r * 2.0, 0, [70, 44, 14], 0.42 * (0.4 + ch), 0, 'alpha');
+  for (let i = 0, n = LO ? 4 : big ? 10 : 7; i < n; i++) {      // หินและดินลอยขึ้นจากข้างล่างเข้าหาก้อน
+    const q = (hash(i * 2.3) + t * 0.55) % 1, a = i * 2.4 + t * 0.7, rr = r * (0.6 + 1.5 * (1 - q)), p = add(c, V(Math.cos(a) * rr, r * 2.8 * (1 - q) * (1 - q), Math.sin(a) * rr * 0.6));
+    R3.rock(p, r * (0.08 + 0.09 * hash(i)) * Math.sin(EPI * q) * (1.15 - 0.4 * ch), i % 3 ? EA_RK : EA_R2, i, t * 3 + i, 1, 'rock', 0.2);
+    if (i < 3) eDust(add(p, V(0, r * 0.3, 0)), r * 0.7, 0.3 * Math.sin(EPI * q), i);
+  }
+  for (let j = 0, n = big ? (LO ? 3 : 6) : 0; j < n; j++) { const on = seg3(ch, 0.3 + j * 0.06, 0.5 + j * 0.06); if (on <= 0) continue; const a = j / n * TAU + t * 1.2, w = V(Math.cos(a), 0.2 * Math.sin(a * 2), Math.sin(a)); eShard(add(c, mul(w, r * (1.55 + 1.2 * (1 - on)))), V(-Math.sin(a), 0, Math.cos(a)), r * 0.8 * on, j, { glow: 1.3 }); }
+  if (ch > 0.4) { const tq = Math.floor(t * 8); for (let j = 0; j < (LO ? 1 : 2); j++) { const a = tq * 2.4 + j * 3; goldBolt3(add(c, V(Math.cos(a) * r * 1.7, r * 1.6, Math.sin(a) * r)), c, r * 0.022, 0.75 * ch, j); } }
+  R3.light(c, [255, 180, 80], 0.3 + 0.8 * ch, r * 4);
+}
+// ลูกศิลาที่กำลังพุ่ง: กลิ้งไปข้างหน้า
+function eFlyBall(c, d, r, age, sd, at, al = 1, big = false) {
+  const t = S.time, k = norm(cross(d, EUP)), a = -t * (big ? 6 : 11) + sd, ax = eaSpin(len(cross(d, EUP)) > 0.05 ? k : V(1, 0, 0), a), [u, v] = R3.frame(d);
+  eBall(c, ax, r, 1, { glow: 1.5, rim: 0.7 });
+    if (at) {
+    for (let i = 0, n = LO ? 5 : big ? 11 : 8; i < n; i++) { const f = (big ? 0.4 : 0.22) + (big ? 0.6 : 0.78) * (i + 0.5) / n; eDust(add(at(f), add(mul(u, (hash(i + sd) - 0.5) * r * 1.6), V(0, r * (0.5 + 0.6 * f) + (hash(i * 3 + sd) - 0.5) * r, 0))), r * (0.55 + 0.9 * f), al * (big ? 0.5 : 0.75) * (1 - f) * Math.min(1, age * 8 + f), i); }
+    pfxRib(Array.from({ length: 8 }, (_, i) => at(i / 7 * 0.75)), f => r * 0.3 * (1 - f), EA_GD, f => al * 0.7 * (1 - f));
+    for (let i = 0, n = LO ? 4 : 9; i < n; i++) { const q = (hash(i * 1.9 + sd) + t * 1.6) % 1, p = add(at(q), add(mul(u, (hash(i * 3 + sd) - 0.5) * r * 2.6), V(0, r * 3 * q * q + (hash(i) - 0.5) * r, 0))); R3.rock(p, r * (0.09 + 0.13 * hash(i * 5)) * (1 - q * 0.5), i % 3 ? EA_RK : EA_R2, i, t * 8 + i, al, 'rock', 0.3); }
+  }
+  R3.light(c, [255, 180, 80], 1.6 * al, r * 6);
+}
+
+// ---------- ของที่เหลือหลังชน ----------
+function eaSpawn(kind, o) { if (EAE.length > 27) EAE.shift(); EAE.push({ kind, t0: S.time, sd: Math.random() * 40, ar: AR.on, ...o }); }
+const EAL = { orb: 2.3, big: 2.6, stick: 2.4, disc: 2.3, ray: 2.0, rain: 2.2, shbreak: 1.6 };
+const EAD = {
+  // ลูกศิลา: ค้างนิ่ง 3 เฟรมบนจุดโดน → แตกเป็นแปดแผ่นร่วงหนัก + หนามหินทิ่มจากดิน
+  orb(e, age, gy) {
+    if (!e.snd) { e.snd = true; sfx.thud(1.1); sfx.gravel(0.4, 0.35); }
+    const { p, d, sd } = e, R = e.R, G = V(p.x, gy, p.z), near = gy - p.y < 2.2, hold = 0.075, a = age - hold, r = clamp(R * 1.5, 0.28, 0.42) * (e.ar ? 1 : 0.5), ax = eaSpin(V(1, 0.2, 0.3), sd), s = r / BALL_R;
+    if (a < 0) { eBall(p, ax, r * 1.15, 1, { heat: 1.35, glow: 1.6 }); if (age < 0.04) eFlash(p, r * 3, 0.9, sd); }
+    else {
+      ePlates(p, ax, s, a, gy, r * (e.ar ? 8 : 9), sd);
+      eput('runeball.core', p, ax, s * (1 + a * 4), { heat: 2, dis: seg3(a, 0, 0.12) });
+      eClods(p, gy, a, 16, r * 13, r * 0.2, sd + 5);
+      if (near && e.ar) { eSpikeRing(G, r * 2.1, r * 3.3, e.foe ? 8 : 7, a, sd, 0.55, 1.15, e.F); eGround(G, r * 4.2, a, sd, 7); }
+    }
+    eImpact(p, G, a < 0 ? age * 0.3 : a, r * 0.6, sd, near, 0.9);
+  },
+  // ลูกยักษ์ / ระเบิดสองมือ: ส่วนหินวางทับระเบิดกลางของเกม (วาบ/วง/ฝุ่นมีแล้ว)
+  big(e, age, gy) {
+    if (!e.snd) { e.snd = true; sfx.thud(1.8); sfx.gravel(0.7, 0.5); }
+    const { p, sd } = e, k = e.k || 1, G = V(p.x, gy, p.z), near = gy - p.y < 2.6, hold = 0.1, a = age - hold, r = (e.ar ? 0.85 : 0.2) * k, ax = eaSpin(V(1, 0.2, 0.3), sd), s = r / BALL_R;
+    if (a < 0) { eBall(p, ax, r * 1.1, 1, { heat: 1.3, glow: 1.8 }); if (age < 0.05) eFlash(p, r * 3, 0.9, sd); return; }
+    ePlates(p, ax, s, a, gy, r * 6, sd);
+    eClods(p, gy, a, 26, r * 8, r * 0.16, sd + 5); eClods(V(G.x, gy - 0.1, G.z), gy, a - 0.14, 12, r * 6, r * 0.2, sd + 17);
+    if (near && e.ar) {
+      eSpikeRing(G, r * 1.25, r * 2.5, 9, a, sd, 0.4, 1.4, e.F);
+      eSpikeRing(G, r * 2.6, r * 1.15, 11, a - 0.1, sd + 3, 0.75, 1.25, e.F);
+      eGround(G, r * 4.6, a, sd, 10, 2.4); eDustWall(G, r * 4.2, a - 0.05, sd + 9, 22, 1, 1);
+    }
+    eSparks(p, gy, a, 26, r * 12, sd + 2, r * 0.08);
+  },
+  // แท่งหินปักคา แล้วร่วงลงนอน จมดิน
+  stick(e, age, gy) {
+    const { p, d, L, sd } = e, fall = age - 0.8;
+    if (fall < 0) { const w = age < 0.3 ? Math.sin(age * 80) * 0.09 * (1 - age / 0.3) : 0; eShard(p, norm(add(d, V(0, w, 0))), L, sd | 0, { sc: [1.15, 1, 1.15], heat: age < 0.07 ? 1.9 : 1, glow: 1.2, rim: 0.7 });
+      if (age < 0.08) eFlash(add(p, mul(d, L * 0.45)), L * 1.3, 1 - age / 0.09, sd); if (age < 0.5) { eDust(add(p, mul(d, L * 0.4)), L * (0.4 + age), 0.7 * (1 - age / 0.5), sd | 0); } eClods(add(p, mul(d, L * 0.45)), gy, age, 9, 3.2, L * 0.09, sd); eSparks(add(p, mul(d, L * 0.45)), gy, age, 8, 4, sd + 5, 0.05); return; }
+    const [q, b] = pfxBounce(p, V(-d.x * 0.3, -0.4, -d.z * 0.3), fall, gy - L * 0.07, 10, 0.3), flat = norm(V(d.x, 0, d.z + 0.01)), k = seg3(fall, 0, 0.35);
+    eShard(V(q.x, q.y + seg3(age, 1.75, 2.35) * L * 0.4, q.z), norm(lerp3(d, flat, b ? 1 : k)), L, sd | 0, { sc: [1.15, 1, 1.15], glow: 0.5 });
+  },
+  // จักรศิลา: กัดลงดินและเป้า เลื่อยไปข้างหน้า 0.4 วิ ดินกระเด็น แล้วแตกสองซีกล้ม จมดิน
+  disc(e, age, gy) {
+    if (!e.snd) { e.snd = true; sfx.thud(1.1); sfx.gravel(0.5, 0.4); }
+    const { p, d, sd } = e, R = e.R, s = R / WHEEL_R, near = gy - p.y < 2.2, f0 = norm(V(d.x, 0, d.z + 1e-4)), f = norm(eaRot(f0, EUP, f0.x > 0 ? -0.95 : 0.95)), n = norm(V(-f.z, 0, f.x)), G = V(p.x, gy, p.z);
+    const SAW = 0.45, k = seg3(age, 0.02, SAW), cy = near ? gy - R * 0.55 : p.y, go = R * (-0.75 + 1.25 * k);
+    const at = V(p.x + f.x * go, lerp1(p.y, cy, outB(seg3(age, 0, 0.12))), p.z + f.z * go);
+    if (age < SAW) {
+      const j = Math.sin(age * 120) * R * 0.025; eput('runewheel', add(at, V(0, j, 0)), pfxDiscAx(n, age * 26), s, { heat: age < 0.05 ? 1.5 : 1, glow: 2, rim: 0.8 });
+      if (age < 0.08) eFlash(p, R * 2.6, 1 - age / 0.09, sd);
+      const bite = V(at.x + f.x * R * 0.75, gy - 0.06, at.z + f.z * R * 0.75);
+      for (let i = 0, m = LO ? 9 : 22; i < m; i++) { const q = (hash(i * 1.7) + age * 5) % 1, w = hash(i * 3.3 + sd) - 0.5, v = 1.2 + 2.2 * hash(i * 5.1), b = add(bite, add(add(mul(f, -v * q * R * 1.5), mul(n, w * R * 2 * q)), V(0, -(3.4 * q - 3.4 * q * q) * R * (0.5 + hash(i)), 0))); if (near) R3.rock(b, R * (0.07 + 0.11 * hash(i * 2.2)) * (1 - 0.3 * q), i % 3 ? EA_RK : EA_R2, i, age * 14 + i, 1, 'rock', 0.2); if (i < (LO ? 5 : 12)) R3.streak(add(b, mul(f, R * 0.3)), b, R * 0.04, 2, i & 1 ? EA_GL : EA_GD, 1 - q); }
+      for (let i = 0; i < 3; i++) eDust(add(bite, add(mul(f, -R * (0.6 + 0.6 * i)), V(0, -0.15, 0))), 0.35 + 0.08 * i, 0.7 * (1 - i / 4), i);
+    } else {
+      const a = age - SAW, sink = seg3(a, 0.9, 1.7) * R * 0.9, tip = 1.5 * seg3(a, 0.05, 0.5) ** 2 - (a > 0.5 ? 0.14 * Math.abs(Math.sin((a - 0.5) * 16)) * Math.exp(-(a - 0.5) * 7) : 0), foot = V(at.x, gy, at.z), ax = [f, EUP, n], hi = near ? gy : p.y + R;
+      for (const q of [1, -1]) {
+        const k2 = cross(EUP, f), A = ax.map(v => eaRot(v, k2, tip * q)), c = add(add(foot, mul(f, q * R * 0.12 * seg3(a, 0, 0.1))), eaRot(V(0, cy - gy, 0), k2, tip * q));
+        const drop = near ? 0 : a * a * 4; c.y = Math.min(c.y + drop, hi - 0.1 * R) + sink;
+        eput('runewheel', c, A, s, { dis: q > 0 ? -1 : -2, glow: 1.8 - seg3(a, 0.2, 1.2), heat: a < 0.07 ? 1.4 : 1, rim: 0.7 });
+      }
+      if (a < 0.09) eFlash(V(at.x, cy - R * 0.4, at.z), R * 1.8, 1 - a / 0.095, sd);
+      eClods(V(at.x, cy - R * 0.3, at.z), gy, a, 14, R * 4.5, R * 0.1, sd + 2);
+    }
+    if (near && e.ar) { eCrack(V(p.x - f.x * R * 1.4, gy - 0.05, p.z - f.z * R * 1.4), V(p.x + f.x * R * 1.6, gy - 0.05, p.z + f.z * R * 1.6), R * 0.22, seg3(age, 0, SAW), 1 - seg3(age, 1.5, 2.2), sd, 1 - seg3(age, 0.5, 1.5)); eGround(G, R * 1.7, age - 0.05, sd, 6, 2.0); }
+    eImpact(p, G, age, R * 0.42, sd, near, 0.9, 0.9);
+  },
+  // ปลายลำหินจบ: แท่งหินร่วงลงตามแนว จมดิน
+  ray(e, age) {
+    const { A, B, gyA, gyB, R, sd } = e, d = norm(sub(B, A)), [u, v] = R3.frame(d);
+    for (let i = 0, n = LO ? 7 : 14; i < n; i++) {
+      const f = 0.1 + 0.9 * (i + 0.5) / n, an = i * 2.4 + sd, p0 = add(lerp3(A, B, f), add(mul(u, Math.cos(an) * R), mul(v, Math.sin(an) * R))), gy = lerp1(gyA, gyB, f), L = R * (4 + 3 * hash(i));
+      const [q, b] = pfxBounce(p0, V(d.x * 1.2 + Math.cos(an) * 0.3, -0.5 - hash(i), d.z * 1.2 + Math.sin(an) * 0.3), age, gy - L * 0.07, 10, 0.28), flat = norm(V(d.x + Math.cos(an) * 0.4, 0, d.z + Math.sin(an) * 0.4));
+      eShard(V(q.x, q.y + seg3(age, 1.2 + 0.2 * hash(i * 3), 1.95) * L * 0.45, q.z), b >= 1 ? flat : norm(lerp3(d, pfxTumble(i, age * 9)[0], seg3(age, 0, 0.3))), L, i, { glow: 0.8 });
+      if (i % 3 === 0 && age < 0.9) eDust(V(q.x, Math.min(q.y, gy - 0.1), q.z), R * (3 + 4 * age), 0.6 * (1 - age / 0.9), i);
+    }
+  },
+  // อุกกาบาตศิลาจากฟ้า (ชูมือ): แผ่นแตก + หนามรอบจุด
+  rain(e, age, gy) {
+    const { p, R, sd } = e, G = V(p.x, gy, p.z), near = gy - p.y < 1.4, ax = eaSpin(V(1, 0.2, 0.3), sd), s = R / BALL_R;
+    if (age < 0.06) { eBall(add(p, V(0, -R * 0.2, 0)), ax, R * 1.08, 1, { heat: 1.3, glow: 1.6 }); eFlash(p, R * 4, 0.9, sd); return; }
+    const a = age - 0.06; ePlates(p, ax, s, a, gy, R * 8, sd); eClods(p, gy, a, 12, R * 12, R * 0.22, sd + 4);
+    if (near) { eSpikeRing(G, R * 2.1, R * 2.6, 6, a, sd, 0.6, 1.1); eGround(G, R * 4, a, sd, 6, 1.9); }
+    eImpact(p, G, a, R * 0.8, sd, near, 0.9);
+  },
+  // โล่แตก: แผ่นหินขอบโล่ร่วง
+  shbreak(e, age) {
+    const { c, X, Y, N, R } = e, fk = e.fk || 1, raw = AR.raw, tf = AR.tf; AR.raw = e.raw; AR.tf = e.tf;
+    for (let i = 0; i < 12; i++) { const a = i * TAU / 12, w = add(mul(X, Math.sin(a)), mul(Y, Math.cos(a))), v = 0.3 + hash(i) * 0.5, p = add(c, add(mul(w, R * (1.0 + eOC(age * 1.3) * v)), mul(N, R * age * (hash(i * 3) - 0.3) * 1.5))), q = add(p, V(0, age * age * 3.2 * R, 0)); if (q.y > FLOOR - 0.03) q.y = FLOOR - 0.03;
+      if (i & 1) eShard(q, pfxTumble(i, age * 6 * (0.5 + hash(i)))[0], R * 0.42 * fk, i, { dis: seg3(age, 1.1, 1.55) });
+      else { const P = eaPiv(), j = (i >> 1) % 8, s = R * 0.3 / 0.2 * fk; if (P) eput('runeball.s' + (j + 1), q, eaSpin(V(hash(i), 1, hash(i + 2)), age * 6), s, { off: [-P[j][0], -P[j][1], -P[j][2]], dis: seg3(age, 1.1, 1.55) }); } }
+    for (let i = 0; i < 5; i++) eDust(add(c, add(mul(X, Math.sin(i * 1.3) * R), mul(Y, Math.cos(i * 1.3) * R))), R * (0.35 + age * 0.4), 0.5 * (1 - seg3(age, 0, 0.9)), i);
+    AR.raw = raw; AR.tf = tf;
+  },
+};
+function eaDraw() {
+  if (!EAE.length) return; if (!EA1()) { EAE.length = 0; return; }
+  const raw = AR.raw, tf = AR.tf; useE(EAY);
+  for (let i = EAE.length - 1; i >= 0; i--) {
+    const e = EAE[i], age = S.time - e.t0; if (age > EAL[e.kind] || age < -0.05 || e.ar !== AR.on) { EAE.splice(i, 1); continue; }
+    frUse(e.fr || null); if (e.F) { AR.raw = true; AR.tf = frameTf(e.F); }
+    const gy = e.F ? gyRaw(e.F, e.p || e.A || e.c) : FLOOR; if (e.p && e.kind !== 'stick' && e.p.y > gy - 0.18) e.p.y = gy - 0.18;
+    if (EAD[e.kind](e, age, gy) === false) EAE.splice(i, 1);
+    AR.raw = raw; AR.tf = tf;
+  }
+  frUse(null); use(players[0]);
+}
+
+// ---------- ปืนใหญ่หิน: ลำแท่งหิน + ก้อนดิน ในปลอกฝุ่น ----------
+const ERAYS = new Map();
+function eRay(b, P, R0, fade, reach) {
+  const n = P.length - 1, A = P[0], B = P[n], t = S.time, L = len(sub(B, A)), d = L > 0.01 ? norm(sub(B, A)) : V(0, 0, 1), [u, v] = R3.frame(d), at = f => { const q = clamp(f, 0, 1) * n, j = Math.min(n - 1, q | 0); return lerp3(P[j], P[j + 1], q - j); };
+  const age = b.t ?? 1, grow = outB(Math.min(1, age / 0.22)), R = f => R0 * (1.0 + 0.8 * f) * flyN(at(f)) * grow * (AR.fp && PL === players[0] ? 0.6 : 1), off = (f, a, k) => add(at(f), add(mul(u, Math.cos(a) * R(f) * k), mul(v, Math.sin(a) * R(f) * k)));
+  const m = LO ? 8 : 14, ln = Array.from({ length: m }, (_, i) => at(i / (m - 1)));
+  pfxRib(ln, f => R(f) * 2.4, EA_DK, f => 0.55 * fade * Math.min(1, f * 6 + 0.25)); pfxRib(ln, f => R(f) * 1.1, [128, 92, 56], f => 0.75 * fade); pfxRib(ln, f => R(f) * 0.3, EA_GD, fade * 0.95);
+  for (let i = 0, k = LO ? 8 : 15; i < k; i++) { const f = (i / k + t * 1.5) % 1; eDust(off(f, i * 2.4 + t * 2, 1.5), R(f) * (2.2 + 1.4 * f), 0.5 * fade * Math.min(1, f * 5), i); }
+  for (let i = 0, k = LO ? 12 : 22; i < k; i++) { const f = (i / k + t * 1.7) % 1, a = i * 2.4 + t * 6; eShard(off(f, a, 0.9 + 0.5 * hash(i)), d, R(f) * (3.6 + 1.6 * hash(i * 3)) * Math.min(1, f * 6 + 0.15), i, { roll: a, glow: 1.3, rim: 0.8, dis: 1 - fade }); }
+  for (let i = 0, k = LO ? 7 : 16; i < k; i++) { const f = (hash(i) + t * 2.1) % 1, a = i * 2.4 + t * 9; R3.rock(off(f, a, 1.4 + hash(i * 7)), R(f) * (0.35 + 0.45 * hash(i + 2)) * fade, i % 3 ? EA_RK : EA_R2, i, t * 9 + i, 1, 'rock', 0.2); }
+  if (!LO) goldBolt3(A, B, R0 * 0.2, fade * 0.8, 1);
+  // ปากลำ: วงแผ่นหินหมุนที่ฝ่ามือ
+  { const nA = flyN(A), C = add(A, mul(d, R0 * 1.5)); for (let i = 0; i < (LO ? 4 : 6); i++) { const a = i / (LO ? 4 : 6) * TAU + t * 5, w = add(mul(u, Math.cos(a)), mul(v, Math.sin(a))); eShard(add(C, mul(w, R0 * 1.25 * grow * nA)), norm(add(w, mul(d, 1.4))), R0 * 1.8 * grow * nA, i, { glow: 1.4, dis: 1 - fade }); } eFlash(C, R0 * 2.4 * grow * nA, 0.5 * fade, t * 3); }
+  if (reach) {      // หัวลำบดเป้า: หินแตกกระจายจากจุดกระทบ
+    for (let i = 0, k = LO ? 7 : 14; i < k; i++) { const q = (hash(i * 1.9) + t * 2.4) % 1, a = i * 2.4 + t, w = norm(add(add(mul(u, Math.cos(a)), mul(v, Math.sin(a))), mul(d, -0.5))), p = add(add(B, mul(w, R(1) * (1.5 + 8 * q))), V(0, R(1) * 7 * q * q, 0)); R3.rock(p, R(1) * (0.95 - 0.6 * q) * fade, i % 3 ? EA_RK : EA_R2, i, t * 11 + i, 1, 'rock', 0.35); }
+    for (let i = 0; i < (LO ? 3 : 6); i++) { const q = (i / 6 + t * 2.2) % 1, a = i * 2.4; eDust(add(B, mul(add(mul(u, Math.cos(a)), mul(v, Math.sin(a))), R(1) * 5 * q)), R(1) * (3 + 4 * q), 0.7 * (1 - q) * fade, i); }
+    eFlash(B, R(1) * 6, (0.6 + 0.3 * Math.sin(t * 34)) * fade, t * 4);
+  }
+  let tip = B; if (fightOn() && AR.on) { const f = foeWorld(), q = toLocal(f.x, f.z), span = clamp((q.z - A.z) / Math.max(0.1, B.z - A.z), 0.25, 1); tip = at(span); }
+  ERAYS.set(b, { live: S.time, e: { A: V(A.x, A.y, A.z), B: V(tip.x, tip.y, tip.z), R: R0, sd: b.rsd ?? (b.rsd = Math.random() * 30), F: AR.on ? frameNow() : null } });
+  R3.light(at(0.08), [255, 180, 80], 1.4 * fade, 1.2); R3.light(at(0.92), [255, 160, 60], 1.8 * fade, 2.2);
+}
+function eRayCheck() {
+  for (const [b, r] of ERAYS) { if (S.time - r.live < 0.08 && S.time >= r.live) continue; ERAYS.delete(b); if (S.time - r.live < 0.3 && EA1()) { const e = r.e; eaSpawn('ray', { A: e.A, B: e.B, R: e.R, F: e.F, sd: e.sd, gyA: gyRaw(e.F, e.A), gyB: gyRaw(e.F, e.B) }); } }
+}
+{ const o = drawSpecials; drawSpecials = function () { o(); if (PFX) { eRayCheck(); eaShadows(); eaDraw(); } }; }
+// เงายาวบนพื้นก่อนลูกยักษ์ตก (เตือนตรงไปตรงมา)
+function eaShadows() {
+  if (!EA1() || !AR.on) return;
+  for (const m of meteors) { if (m.e !== EAY || !m.dur || !m.fl) continue; const F = m.fl.F, k = clamp(m.t / m.dur, 0, 1); let q = null; if (iceAimed(m)) q = iceFoeAt(F, 0); else if (m.to) { frUse(m.fr); const w = flyW(m.to); frUse(null); q = toF(F, w); } if (!q) continue;
+    const raw = AR.raw, tf = AR.tf; AR.raw = true; AR.tf = frameTf(F); const gy = ultGround(F, q.x, q.z), G = V(q.x, gy - 0.04, q.z);
+    R3.decal(G, 0.5 + 1.1 * k, 0, [24, 14, 6], 0.3 + 0.55 * k, 0, 'alpha'); R3.decal(V(G.x, G.y - 0.02, G.z), 0.5 + 1.1 * k, 3, EA_GD, 0.35 + 0.45 * k);
+    for (let i = 0; i < (LO ? 3 : 8); i++) { const a = i * 2.4, u = (S.time * 1.8 + hash(i)) % 1; R3.rock(V(G.x + Math.cos(a) * (0.5 + k) * 0.9, gy - 0.05 - 0.5 * k * Math.sin(EPI * u), G.z + Math.sin(a) * (0.5 + k) * 0.9), 0.05 * (0.5 + k), EA_RK, i, S.time * 4 + i, 1, 'rock', 0.1); }
+    AR.raw = raw; AR.tf = tf; }
+}
+
+// ---------- ต่อเข้าท่าพื้นฐาน ----------
+const eaOn = e => e === EAY && EA1();
+{ const o = flyTick; flyTick = function (p, kind, e, R) { o(p, kind, e, R); if (p.fl && e === EAY && meteors.includes(p)) p.fl.big = true; }; }
+const eaPath = (s, c) => q => { const P = s.tr, f = (1 - q) * (P.length - 1), i = Math.max(0, f | 0), j = Math.min(P.length - 1, i + 1); return P.length ? lerp3(P[i].p, j === P.length - 1 ? c : P[j].p, clamp(f - i, 0, 1)) : c; };
+function eaStick(F, q, d, L) { eaSpawn('stick', { F, p: sub(q, mul(d, L * 0.3)), d, L, R: L }); }
+let EA_N = 0;
+function eaHit(s) {
+  const R = s.R * s.nn, d = icDir(s), p = V(s.p.x, s.p.y, s.p.z), F = s.F;
+  if (s.kind === 'gun') { if (!s.scored) return; const q = fightOn() ? iceFoeAt(F) : p, sx = (EA_N++ & 1) ? 1 : -1, t = V(q.x + sx * 0.14, q.y + (hash(EA_N * 3.7) - 0.5) * 0.9, q.z - 0.22); eaStick(F, t, norm(V(-sx * 0.8, (hash(EA_N * 1.3) - 0.3) * 0.8, 0.6)), 1.36); return; }
+  if (s.big) return;      // ลูกยักษ์: ระเบิดจาก nova
+  const foe = !!s.scored && fightOn(); if (foe) { const q = iceFoeAt(F); p.x = q.x; p.z = q.z - 0.14; p.y = clamp(p.y, q.y - 0.4, q.y + 0.3); }
+  if (s.kind === 'disc') eaSpawn('disc', { F, p, d, R: 1.0, foe });
+  else eaSpawn('orb', { F, p, d, R: clamp(R * 0.62, 0.18, 0.3), foe });
+}
+{ const o = flyDraw; flyDraw = function () {
+  if (EA1()) for (const s of FLY) if (s.e === EAY && !s.gone && S.time - s.live > 1e-3 && S.time - s.live < 0.2) { s.gone = true; eaHit(s); }
+  o(); }; }
+{ const o = flyOrb; flyOrb = function (s, c, d, R) {
+  if (!eaOn(s.e)) return o(s, c, d, R);
+  const at = eaPath(s, c), L = Math.min(1, (S.time - s.t0) / 0.22), r = s.big ? R * 1.25 : R * 0.82;
+  eFlyBall(c, d, r, S.time - s.t0, s.sd, q => add(at(q * 0.9), mul(d, -r * (0.6 + q * 3.6) * L)), 1, s.big);
+}; }
+{ const o = flyWake; flyWake = function (s, at, d, R, a, dn) {
+  if (!eaOn(s.e) || !s.tr) return o(s, at, d, R, a, dn);
+  if (s.kind === 'orb') { if (S.time - s.live > 1e-3) for (let i = 0; i < 3; i++) eDust(add(at(1 - (i + 1) / 4), V(0, R * 0.5, 0)), R * (0.8 + 0.3 * i), a * 0.45, i); return; }
+  if (s.kind === 'gun') { const P = Array.from({ length: LO ? 4 : 7 }, (_, i) => at(1 - i / (LO ? 3 : 6))); pfxRib(P, f => R * 0.6 * (1 - f) + 0.004, [128, 98, 68], f => 0.75 * a * (1 - f)); if (!LO) pfxRib(P, f => R * 0.16 * (1 - f) + 0.002, EA_GD, f => a * (1 - f)); return; }
+  if (s.kind === 'disc') { const P = Array.from({ length: LO ? 5 : 8 }, (_, i, A) => at(1 - i / ((LO ? 5 : 8) - 1))); pfxRib(P, f => R * 0.4 * (1 - f) + 0.004, EA_GD, f => 0.6 * a * (1 - f)); for (let i = 1; i < 5; i++) eDust(add(at(1 - i / 5), V(0, R * 0.4, 0)), R * (0.7 + 0.3 * i), a * 0.7 * (1 - i / 6), i); }
+}; }
+{ const o = flyGun; flyGun = function (s, c, d, R) {
+  if (!eaOn(s.e)) return o(s, c, d, R);
+  eShard(c, d, Math.min(0.75, R * 4.6), (s.sd | 0), { sc: [1.5, 1, 1.5], glow: 1.4, rim: 0.9, roll: S.time * 16 + s.sd });
+  R3.streak(sub(c, mul(d, R * 14)), sub(c, mul(d, R * 2)), R * 0.5, 2, [110, 82, 56], 0.75, 'alpha'); R3.streak(sub(c, mul(d, R * 9)), sub(c, mul(d, R * 2)), R * 0.14, 2, EA_GD, 0.9);
+  if (!LO) R3.rock(add(c, V(Math.sin(S.time * 23 + s.sd) * R, Math.cos(S.time * 19) * R, -d.z * R * 3)), R * 0.22, EA_RK, s.sd | 0, S.time * 12, 1, 'rock', 0.2);
+}; }
+{ const o = flyMuzzle; flyMuzzle = function (p, d, e, R, m) {
+  if (!eaOn(e)) return o(p, d, e, R, m);
+  const a = 1 - m, big = R > 0.25, [u, v] = R3.frame(d); if (m < 0.35) eFlash(p, R * (big ? 1.4 : 1.8), (1 - m / 0.35) * 0.85, m * 2);
+  for (let i = 0, n = big ? (LO ? 5 : 8) : 4; i < n; i++) { const an = i / n * TAU + 0.4, w = add(mul(u, Math.cos(an)), mul(v, Math.sin(an))), q = add(p, mul(w, R * (0.3 + 1.3 * eOC(m)))); eDust(q, R * (0.7 + 0.8 * m), 0.75 * a, i); if (big || i < 3) R3.rock(add(q, V(0, R * 2 * m * m, 0)), R * 0.16 * a, EA_R2, i, m * 9 + i, 1, 'rock', 0.3); }
+  R3.light(p, [255, 180, 80], 1.6 * a, 1.2);
+}; }
+{ const o = flyDisc; flyDisc = function (s, c, d, R) {
+  if (!eaOn(s.e)) return o(s, c, d, R);
+  const t = S.time, age = t - s.t0, P = s.tr, bank = P.length > 3 ? clamp((d.x - norm(sub(P[3].p, P[0].p)).x) * 6, -0.5, 0.5) : 0;
+  const n = norm(add(V(Math.sin(s.sd) * 0.2 + bank, -0.62, 0), mul(d, -0.78))), r = R * 0.72 * (1 + 0.25 * Math.max(0, 1 - age / 0.14)), sp = t * 17 + s.sd, [u, v] = R3.frame(n);
+  eput('runewheel', c, pfxDiscAx(n, sp), r / WHEEL_R, { glow: 1.8, rim: 0.85 });
+  R3.spr(add(c, mul(d, r * 0.7)), r * 2.0, 0, [80, 50, 14], 0.3, 0, 'alpha');
+  for (let i = 0, m = LO ? 5 : 11; i < m; i++) { const q = (hash(i * 1.3) + t * 3.2) % 1, a = i * 2.4 + sp * 0.3, w = add(mul(u, Math.cos(a)), mul(v, Math.sin(a))), p = add(add(c, mul(w, r)), mul(d, -r * 2.4 * q)); R3.streak(add(p, mul(d, r * 0.35)), p, r * 0.05, 2, i & 1 ? EA_GL : EA_GD, 1 - q); if (i < 4) R3.rock(add(p, V(0, r * q * q * 2, 0)), r * 0.09 * (1 - q), EA_RK, i, t * 9 + i, 1, 'rock', 0.2); }
+  R3.light(c, [255, 180, 80], 1.6, 1.6);
+}; }
+const eaCharge = c => { for (const h of hands.values()) if (h.disc === c) return h.disc.charge; return null; };
+{ const o = orb3; orb3 = function (c, R, ch = 1, vel = null, e = CUR_E) {
+  if (!eaOn(e)) return o(c, R, ch, vel, e);
+  if (vel) { const d = len(vel) > 0.001 ? norm(vel) : V(0, 0, 1); return eFlyBall(c, d, R * 1.7, 1, 3, q => sub(c, mul(d, R * 9 * q))); }
+  eHeld(c, R, clamp(ch, 0, 1), c === giant);
+}; }
+// จักรศิลาในมือ: ก้อนกรวดดูดเข้าเป็นวง → วงล้อประกอบขึ้นแล้วหมุน
+{ const o = disc3; disc3 = function (c, n, R, spin, a = 1, e = CUR_E) {
+  if (!eaOn(e)) return o(c, n, R, spin, a, e);
+  const ch = clamp(eaCharge(c) ?? a, 0, 1), t = S.time, q = norm(n), nn = q.z > 0 ? mul(q, -1) : q, r = R * 2.1, show = seg3(ch, 0.12, 0.55), [u, v] = R3.frame(nn);
+  if (show > 0) eput('runewheel', c, pfxDiscAx(nn, spin * 0.4 + t * 2 * ch), r / WHEEL_R * (0.55 + 0.45 * outB(show)), { glow: 0.8 + ch * 1.2, rim: 0.7, heat: 1 + 0.7 * (1 - show) });
+  for (let i = 0, m = LO ? 6 : 10; i < m; i++) { const k = clamp(ch * 1.8 - i * 0.07, 0, 1), an = i / m * TAU + t * 3, rr = r * (1.0 + 2.0 * (1 - k)); if (k < 0.98) R3.rock(add(c, add(add(mul(u, Math.cos(an) * rr), mul(v, Math.sin(an) * rr)), V(0, r * 2 * (1 - k), 0))), r * 0.13, i & 1 ? EA_RK : EA_R2, i, t * 5 + i, 1, 'rock', 0.4); }
+  R3.spr(add(c, V(0, 0, r * 0.6)), r * 1.8, 0, [80, 50, 14], 0.38, 0, 'alpha'); eDust(add(c, V(0, r * 1.6, r * 0.6)), r * 0.8, 0.4, 1); R3.light(c, [255, 180, 80], 0.3 + 0.7 * ch, r * 4);
+}; }
+{ const o = bullet3; bullet3 = function (b) { if (!eaOn(b.e)) return o(b); const d = norm(b.v); eShard(b, d, 0.14, (b.x * 50) | 0, { glow: 1.6, roll: b.t * 14 }); pfxRib([sub(b, mul(d, 0.05)), sub(b, mul(d, 0.12)), sub(b, mul(d, 0.2))], f => 0.012 * (1 - f) + 0.002, [118, 90, 62], f => 0.7 * (1 - f)); R3.streak(sub(b, mul(d, 0.14)), sub(b, mul(d, 0.04)), 0.004, 2, EA_GD, 0.85); }; }
+{ const o = comp3; comp3 = function () {
+  if (!eaOn(CUR_E) || comp.charge < 0.01) return o();
+  const hs = comp.src === 'body' ? (body.p3 && body.seen ? [body.p3[15], body.p3[16]] : null) : PL.pair; if (hs && comp.charging) for (const h of hs) if (h && len(sub(h, comp)) > 0.03) link3(h, comp, 0.5 + 1.2 * comp.charge);
+  eHeld(comp, 0.024 + 0.03 * comp.charge, comp.charge, false);
+}; }
+{ const o = blast3; blast3 = function (b) { if (b.e === EAY && b.ipfx) return; o(b); }; }
+const eaTrim = (np, nr) => { if (parts.length > np) parts.length = np; if (nr >= 0 && rings.length > nr) rings.length = nr; };
+{ const o = ballImpact; ballImpact = function (b, g, screen) {
+  if (!eaOn(b.e)) return o(b, g, screen);
+  const n = blasts.length, np = parts.length, nr = rings.length; ICE_CUR = b; o(b, g, screen); ICE_CUR = null; if (g && b.fl) b.fl.scored = true; for (let i = n; i < blasts.length; i++) blasts[i].ipfx = true; eaTrim(np, nr);
+  if (!AR.on) eaSpawn('orb', { p: xyz(b), d: norm(b.v), R: b.R * 1.6 });
+}; }
+{ const o = bulletHit; bulletHit = function (b, k, g) { if (b.e !== EAY || !EA1()) return o(b, k, g); const np = parts.length, nr = rings.length; o(b, k, g); eaTrim(np, nr); if (!AR.on) eaSpawn('stick', { p: xyz(b), d: norm(b.v), L: 0.1, R: 0.1 }); }; }
+{ const o = nova; nova = function (c, p) {
+  const e = c.e ?? CUR_E; if (!eaOn(e)) return o(c, p);
+  const np = parts.length, nr = rings.length, nn = NOVAX.length, last = NOVAX[nn - 1], meteor = !!c.dur; o(c, p); eaTrim(np, AR.on ? -1 : nr);
+  const k = meteor ? 1 : 0.75 + 0.25 * clamp(p, 0, 1);
+  if (!AR.on) { const q = blasts[blasts.length - 1]; if (q) q.ipfx = true; eaSpawn('big', { p: xyz(c), k }); return; }
+  const q = NOVAX[NOVAX.length - 1]; if (q && q !== last) eaSpawn('big', { F: q.F, p: xyz(q.p), k });
+}; }
+{ const o = flyRay; flyRay = function (b, P, e, R0, fade, reach, rings) { if (!eaOn(e)) return o(b, P, e, R0, fade, reach, rings); const raw = AR.raw; AR.raw = true; eRay(b, P, R0 * 1.0, fade, reach); AR.raw = raw; }; }
+{ const o = beam3; beam3 = function (b) {
+  if (!eaOn(b.e)) return o(b);
+  let L = b.len; if (b.d.z < -0.05) L = Math.min(L, Math.max(0, (b.z - 0.32) / -b.d.z)); if (L < 0.01) return;
+  eRay(b, Array.from({ length: 11 }, (_, i) => add(b, mul(b.d, L * i / 10))), b.cw * 0.75, Math.min(1, (b.dur - b.t) / 0.25), false);
+}; }
+// จุดโดนของสนาม: ไม่ต้องมีวงเส้น/แฟลร์เก่าซ้อนใต้ของใหม่ (ยกเว้นระหว่างท่าไม้ตายซึ่งไม่แตะ)
+const eaUlt = () => specials.some(q => q.id === 'um44' || /^U/.test(q.id || ''));
+{ const o = arenaImpact; arenaImpact = function (p) {
+  const mine = AR.on && PL && ELEMS[players[0].el]?.k === 'earth' && EA1() && !eaUlt(), n = rings.length, nb = blasts.length; o(p); if (!mine) return; rings.length = Math.min(rings.length, n); for (let i = nb; i < blasts.length; i++) blasts[i].ipfx = true;
+}; }
+// มือถือ: ตัดอนุภาคดินเก่าสุดออก (ภาพอย่างเดียว)
+if (typeof parts3 === 'function') { const o = parts3; parts3 = function () {
+  if (LO && EA1()) { let n = 0; for (const p of parts) if (p.e === EAY) n++; for (let i = 0; n > 40 && i < parts.length; i++) if (parts[i].e === EAY) { parts.splice(i--, 1); n--; } }
+  o();
+}; }
+// หนามดินแบบมุมมองกล้อง: หนามหินปั้นแทนแท่งเหลี่ยม
+{ const o = drawSpikes; drawSpikes = function (list, pal) {
+  if (pal !== PAL.earth || !EA1()) return o(list, pal); useE(EAY);
+  for (let i = 0; i < list.length; i++) { const p = list[i]; if (p.k <= 0.01) continue; const base = V(p.x, p.y0 ?? FLOOR, p.z); eSpike(base, p.h * p.k * 1.1, i, norm(V(p.lean?.x || 0, -1, p.lean?.z || 0)), { glow: 1.1 }); }
+}; }
+
+// ---------- ชูมือเดียว: ศิลาจารึกร่วงจากฟ้า ----------
+if (STORM.earth) { const F = STORM.earth, T1 = 0.45, h0 = F.hit, cs0 = F.callSolid, cg0 = F.callGlow, hs0 = F.hitSolid, hg0 = F.hitGlow, hd0 = F.holdSolid, hgl = F.holdGlow;
+  F.hit = function (o, dt) {
+    if (!EA1()) return h0.call(this, o, dt);
+    const was = o.done, np = parts.length, nr = rings.length, r = h0.call(this, o, dt); eaTrim(np, nr);
+    if (!was && o.done) eaSpawn('rain', { fr: o.fr, p: xyz(o.p), R: 0.17 });
+    return r && o.t < T1;
+  };
+  F.hitSolid = function (o) { if (!EA1()) return hs0.call(this, o); };
+  F.hitGlow = function (o) {
+    if (!EA1()) return hg0.call(this, o); if (o.done) return;
+    const k = Math.min(1, o.t / T1), p = this.fall(o, T1), d = norm(sub(o.p, this.fall({ ...o, t: 0 }, T1))), ax = eaSpin(V(1, 0.3, 0.2), o.t * 9 + o.seed), R = 0.2 * (0.6 + 0.4 * outB(seg3(o.t, 0, 0.14)));
+    eBall(p, ax, R, 1, { glow: 1.6, rim: 0.7 });
+    for (let i = 1; i <= (LO ? 3 : 6); i++) eDust(sub(p, mul(d, R * 1.3 * i * (0.4 + k))), R * (1.1 + 0.25 * i), 0.7 * k * (1 - i / 7), i);
+    R3.streak(sub(p, mul(d, R * 7 * k)), sub(p, mul(d, R)), R * 0.3, 2, EA_GD, 0.7 * k);
+    const G = V(o.p.x, FLOOR - 0.02, o.p.z); R3.decal(G, 0.15 + 0.4 * k, 0, [24, 14, 6], 0.25 + 0.55 * k, 0, 'alpha');
+    R3.light(p, [255, 180, 80], 1.2 * k, 1.4);
+  };
+  F.callSolid = function (o) { if (!EA1()) return cs0.call(this, o); };
+  F.callGlow = function (o) {
+    if (!EA1()) return cg0?.call(this, o); const k = Math.min(1, o.t / 0.28), top = add(o.from, V(0.2 * Math.sin(o.seed), -1.5, 0.1)), p = lerp3(o.from, top, 1 - (1 - k) * (1 - k));
+    eShard(p, norm(sub(top, o.from)), 0.3 * outB(seg3(o.t, 0, 0.14)), o.seed | 0, { glow: 1.6, roll: o.t * 8, dis: seg3(o.t, 0.24, 0.3) });
+    for (let i = 0; i < 3; i++) { const u = seg3(o.t, 0.03 * i, 0.3); eDust(add(o.from, V((i - 1) * 0.08 * u, -0.4 * u * i, 0)), 0.1 + 0.1 * u, 0.7 * (1 - u), i); }
+  };
+  F.holdSolid = function (w, n) { if (!EA1()) return hd0.call(this, w, n); };
+  F.holdGlow = function (w, n) {
+    if (!EA1()) return hgl.call(this, w, n); const t = S.time, P = eaPiv(); if (!P) return;
+    for (let i = 0; i < n + 2; i++) { const an = t * 1.6 + i / (n + 2) * TAU, p = add(w, V(Math.cos(an) * 0.14, -0.04 + 0.025 * Math.sin(an * 2 + i), Math.sin(an) * 0.11)), j = i % 8, s = 0.055 / 0.2 * (1 + 0.08 * n); eput('runeball.s' + (j + 1), p, eaSpin(V(1, 1, 0.3), an * 1.4), s, { off: [-P[j][0], -P[j][1], -P[j][2]], glow: 1.5, rim: 0.7 }); }
+    R3.spr(w, 0.14 + 0.02 * n, 0, [90, 56, 16], 0.45, 0, 'alpha'); eDust(add(w, V(0, 0.08, 0)), 0.1, 0.4, 1);
+  };
+}
+
+// ---------- โล่: กำแพงหินจารึกที่ขอบ · ตรงกลางโปร่ง ----------
+let ESH = null;
+function eaShield(c, X, Y, N, R, lv, t, hit) {
+  let EX = 1, EY1 = 1, DX = 0, DY = 0;
+  if (AR.fp && PL === players[0]) {      // มุมมองตาตัวเอง: เรียงแผ่นหินเป็นวงรีตามขอบจอ ไม่ว่ามือจะยกตรงไหน
+    const sp = p => arScreen(arWorld(p)), q = sp(c), a = sp(add(c, mul(X, R * 0.5))), b = sp(add(c, mul(Y, R * 0.5))), sx = q && a ? (a.x - q.x) * 2 : 0, sy = q && b ? (b.y - q.y) * 2 : 0;
+    if (Math.abs(sx) > 20 && Math.abs(sy) > 20 && isFinite(sx + sy)) { EX = clamp(W * 0.43 / Math.abs(sx), 0.6, 4); EY1 = clamp(H * 0.36 / Math.abs(sy), 0.4, 3); DX = clamp((W / 2 - q.x) / sx, -4, 4); DY = clamp((H * 0.4 - q.y) / sy, -4, 4); }
+  }
+  const at = (r, a, z = 0) => add(c, mul(add(add(mul(X, Math.sin(a) * r * EX + DX), mul(Y, Math.cos(a) * r * EY1 + DY)), mul(N, z)), R)), rd = a => add(mul(X, Math.sin(a)), mul(Y, Math.cos(a))), tn = a => add(mul(X, Math.cos(a)), mul(Y, -Math.sin(a)));
+  if (PL === players[0]) ESH = { c, X, Y, N, R, raw: AR.raw, tf: AR.tf, t: S.time, fk: AR.fp ? 0.27 : 1 };
+  const P = eaPiv(); if (!P) return; const fp = AR.fp && PL === players[0], fk = fp ? 0.3 : 1, push = 0.04 * hit;      // มุมมองตาตัวเอง: แผ่นหินเรียงตามขอบจอเป็นวงรี
+  for (let i = 0; i < 8; i++) {
+    const g = clamp(lv * 2.2 - i * 0.09, 0, 1); if (g <= 0) continue; const a = i * TAU / 8 + TAU / 16, far = 1.0 + 0.55 * (1 - g) ** 2 + push + 0.014 * Math.sin(t * 2.2 + i * 1.7), s = R * 0.3 / 0.2 * fk, n = P[i], out = norm(V(n[0], n[1], n[2]));
+    // หันผิวสลักออกนอก (หาผู้เล่นฝั่งตรงข้าม): แกนโมเดลหมุนให้ทิศแผ่นชี้ N
+    const Z = norm(fp ? mul(N, -1) : N), U = rd(a), Xa = norm(cross(U, Z)); const B = [Xa, U, Z], tilt = R3.frame(out), w = [tilt[0], out, cross(tilt[0], out)];
+    const m = q => add(add(mul(B[0], dot(q, w[0])), mul(B[2], dot(q, w[1]))), mul(B[1], dot(q, w[2])));
+    const ax = [m(V(1, 0, 0)), m(V(0, 1, 0)), m(V(0, 0, 1))];
+    eput('runeball.s' + (i + 1), at(far, a), ax, s * (0.5 + 0.5 * outB(g)), { off: [-n[0], -n[1], -n[2]], glow: 1.4 + hit * 0.8, rim: 0.75 });
+    const b = a + TAU / 16; eShard(at(1.02 + push + 0.5 * (1 - g) ** 2, b, 0.03), tn(b), R * 0.44 * fk * outB(g), i, { glow: 1.4 + hit, rim: 0.7 });
+    if (!(i & 1)) eShard(at(1.24 * (0.7 + 0.3 * g), a, 0), rd(a), R * 0.3 * fk * g, i + 1, { glow: 1.2 });
+  }
+  for (let i = 0; i < (LO ? 5 : 10); i++) { const a = i * 2.4 + t * 0.55, r = 1.17 + 0.1 * Math.sin(t * 1.3 + i); R3.rock(at(r, a, 0.1 * Math.sin(i * 3)), (0.035 + 0.045 * hash(i)) * R * fk * Math.min(1, lv * 2), i & 1 ? EA_RK : EA_R2, i, t + i, 1, 'rock', 0.3); }
+  for (let i = 0; i < 3; i++) eDust(at(0.95, EPI + (i - 1) * 0.55, -0.05), R * 0.26 * fk, 0.32 * lv, i);
+  if (!LO && !fp) pfxRib(Array.from({ length: 25 }, (_, i) => at(1.0, i / 24 * TAU, -0.03)), R * 0.014, EA_GD, 0.55 * clamp(lv * 2 - 0.8, 0, 1));
+  if (hit > 0.05) {      // ผลเฉพาะจุดที่โดน: รอยร้าว + สะเก็ดหิน
+    const age = (1 - Math.pow(hit, 1 / 1.5)) * 0.45, q = age / 0.45, sd = Math.floor((S.time - age) * 7), hp = at(0.62, EPI + (hash(sd) - 0.5) * 2.4, 0.06);
+    if (age < 0.08) eFlash(hp, R * 0.8, 1 - age / 0.085, sd);
+    for (let i = 0; i < 5; i++) { const an = i * TAU / 5 + hash(sd) * 3, w = rd(an); R3.streak(hp, add(hp, mul(w, R * 0.34 * outB(Math.min(1, age / 0.07)))), R * 0.035, 2, EA_DK, 1 - q, 'alpha'); R3.streak(hp, add(hp, mul(w, R * 0.27 * outB(Math.min(1, age / 0.07)))), R * 0.012, 2, EA_GL, 1 - q); }
+    for (let i = 0; i < 6; i++) { const w = norm(add(rd(i * 2.4 + sd), mul(N, 0.7))), p = add(hp, mul(w, R * 0.45 * eOC(q))); R3.rock(add(p, V(0, q * q * R * 0.7, 0)), R * 0.06 * (1 - q * 0.6), i & 1 ? EA_RK : EA_R2, i, q * 9, 1, 'rock', 0.6); }
+    eDust(hp, R * (0.3 + q * 0.4), 0.7 * (1 - q), 1);
+  }
+  R3.light(c, [255, 176, 80], 0.2 + 0.9 * hit, R * 1.6);
+}
+if (typeof SHD === 'object' && SHD && SHD.draw) { const o = SHD.draw; SHD.draw = function (e, c, X, Y, N, R, lv, t, hit = 0) {
+  if (!eaOn(e)) return o.apply(this, arguments); if (lv <= 0.02) return; useE(e); eaShield(c, X, Y, N, R, lv, t, hit); }; }
+if (typeof breakShield === 'function') { const o = breakShield; breakShield = function () {
+  const np = parts.length; o(); const h = ESH; if (T().k === 'earth' && EA1() && h && S.time - h.t < 0.3) { eaTrim(np, -1); eaSpawn('shbreak', { ...h, F: null }); sfx.thud(0.9); sfx.gravel(0.4, 0.4); } }; }
+
+// ---------- สายเชื่อมสองมือ: แผ่นศิลาและแท่งหินลอยเรียงจากสองมือ สายทองหยัก ----------
+if (typeof linkFx3 === 'function') { const o = linkFx3; linkFx3 = function (L, G, al) {
+  if (L.k !== 'earth' || !EA1()) return o.apply(this, arguments);
+  const t = S.time, a = G.a, b = G.b, d = sub(b, a), l = len(d); if (l < 0.02 || al <= 0.02) return; const f = norm(d), [u, v] = R3.frame(f), g = seg3(L.t, 0, 0.6), dis = 1 - clamp(al, 0, 1), W = Math.min(0.17, 0.085 + l * 0.11), P = eaPiv(); if (!P) return;
+  const n = clamp(Math.round(l / (W * 1.05)), 4, 9), sp = l / n, Z = norm(add(V(0, -0.75, -0.66), mul(f, -dot(V(0, -0.75, -0.66), f)))), Xs = norm(cross(f, Z)), at = [];
+  for (let i = 0; i < n; i++) {
+    const x = (i + 0.5) / n, rise = 1 - clamp(g * 1.8 - Math.min(x, 1 - x) * 1.6, 0, 1), c = add(G.at(x, Math.sin(t * 2.2 + i * 1.7) * 0.008), V(0, 0.3 * rise * rise - 0.55 * W * Math.sin(EPI * x) + Math.sin(t * 3 + i * 2.1) * W * 0.09, 0));
+    const j = i % 8, p0 = P[j], out = norm(V(p0[0], p0[1], p0[2])), fr = R3.frame(out), w = [fr[0], out, cross(fr[0], out)], wob = Math.sin(t * 1.7 + i * 2.3) * 0.14, ps = sp * 1.02 / 0.4;   // แผ่นหินแบนกว้าง หันหน้าให้ผู้เล่น
+    const m = q => eaRot(add(add(mul(f, dot(q, w[0])), mul(Z, dot(q, w[1]) * 0.6)), mul(Xs, dot(q, w[2]) * 1.75)), f, wob);
+    at.push({ c, rise }); eput('runeball.s' + (j + 1), c, [m(V(1, 0, 0)), m(V(0, 1, 0)), m(V(0, 0, 1))], ps, { off: [-p0[0], -p0[1], -p0[2]], glow: 1.8, rim: 0.95, dis });
+    if (rise > 0.05) eDust(add(c, V(0, W, 0)), W * 1.3, 0.6 * rise * al, i);
+    R3.rock(add(c, V(Math.cos(t * 2 + i) * W * 0.5, W * (0.9 + 0.3 * Math.sin(t * 2.6 + i)), 0)), W * 0.16 * al, i & 1 ? EA_RK : EA_R2, i, t * 3 + i, 1, 'rock', 0.4);
+  }
+  const tq = Math.floor(t * 10);      // รอยร้าวทองต่อระหว่างแผ่น (ปลายสุดต่อเข้ามือ)
+  for (let i = 0; i <= n; i++) {
+    const lift = mul(Z, W * 0.55), A = add(i ? at[i - 1].c : a, lift), B = add(i < n ? at[i].c : b, lift), ra = g * (1 - Math.max(i ? at[i - 1].rise : 0, i < n ? at[i].rise : 0)); if (ra <= 0.05) continue; let q0 = A;
+    for (let k = 1; k <= 3; k++) { const q = add(lerp3(A, B, k / 3), k < 3 ? mul(k & 1 ? Xs : Z, (hash(i * 7 + k + tq * 0.13) - 0.5) * W * 0.8) : V(0, 0, 0)); R3.streak(q0, q, W * 0.3, 2, EA_DK, al * ra * 0.85, 'alpha'); R3.streak(q0, q, W * 0.16, 2, EA_GD, al * ra); if (!LO) R3.streak(q0, q, W * 0.06, 2, EA_GL, al * ra); q0 = q; }
+  }
+  for (const [e0, sg] of [[a, 1], [b, -1]]) for (let i = 0; i < (LO ? 2 : 3); i++) { const an = t * 3.2 * sg + i * TAU / 3, w = add(mul(u, Math.cos(an)), mul(v, Math.sin(an))); eShard(add(e0, mul(w, W * 0.8)), norm(add(mul(f, sg), mul(w, 0.35))), W * 1.5 * Math.min(1, L.t * 4), i, { glow: 1.4, dis }); }
+  if (g >= 1) { if (L.t < 0.75) eFlash(mid(a, b), W * 6, 1 - seg3(L.t, 0.6, 0.75), 1); }
+  R3.spr(G.c, l * 0.55, 0, [80, 50, 14], 0.25 * al, 0, 'alpha'); R3.light(G.c, [255, 180, 80], 0.9 * al, 1);
+}; }
+
+// ---------- ท่าพิเศษ: ผ่าปฐพี ----------
+if (SGA.slam) { const o = SGA.slam.draw; SGA.slam.draw = function (s, t) {
+  if (!EA1()) return o.call(this, s, t); useE(EAY);
+  const X = s.X, fr = seg3(t, 0.02, 0.66), c = gTgt(s), al = 1 - seg3(t, 1.45, 2.05), h = t - 0.78;
+  const m = LO ? 7 : 12; let prev = gP(s, 0.5);
+  for (let i = 0; i < m; i++) { const f = (i + 1) / m; if ((i / m) > fr) break; const p = gP(s, 0.5 + (s.L - 0.6) * f, Math.sin(i * 2.3) * 0.14); eCrack(up3(prev, 0.06), up3(p, 0.06), 0.16 + 0.1 * f, 1, al, i + s.sd, 1 - seg3(t, 1.0, 1.6)); R3.decal(up3(p, 0.03), 0.55 + 0.3 * f, 0, EA_DK, 0.6 * al, 0, 'alpha'); prev = p; if (fr - f < 0.16 && t < 0.74) { eDust(up3(p, 0.25), 0.55, 0.8, i); eClods(p, p.y, t - 0.02 - 0.64 * f, 4, 2.6, 0.07, i * 7 + s.sd); } }
+  // หนามสองขอบรอยแยก: โผล่ไล่ตามรอยแตก ใหญ่ขึ้นเรื่อยๆ
+  for (let i = 0, n = LO ? 5 : 9; i < n; i++) { const f = (i + 0.5) / n, at = 0.04 + 0.62 * f; for (const q of [-1, 1]) { const x = t - at - (q > 0 ? 0.03 : 0); if (x <= 0) continue; const k = outB(Math.min(1, x / 0.22)), sink = seg3(t, 1.4 + 0.05 * f, 2.05), p = gP(s, 0.7 + (s.L - 1.9) * f, q * (0.34 + 0.34 * f)), H = (0.4 + 0.95 * f) * (0.8 + 0.4 * hash(i * 3 + q + s.sd)) * s.K; eSpike(V(p.x, p.y + H * (1 - k) * 0.8 + H * 1.2 * sink * sink, p.z), H, i + (q > 0 ? 1 : 0), norm(add(EUP, mul(X, q * 0.5))), { glow: 1.3, rim: 0.6, heat: x < 0.08 ? 1.6 : 1 }); } }
+  // สองขากรรไกรหินหนีบเป้า: เอนออกแล้วฟาดเข้าหากันตอนโดน แล้วเด้ง
+  const J = outB((t - 0.5) / 0.22), jw = seg3(t, 0.6, 0.78) ** 2.2, bnc = h > 0 ? 0.16 * Math.abs(Math.sin(h * 14)) * Math.exp(-h * 5) : 0;
+  if (J > 0.02) for (const q of [-1, 1]) for (let i = 0; i < 3; i++) { const oz = (i - 1) * 0.55, H = (i === 1 ? 2.25 : 1.6) * J * s.K, sink = seg3(t, 1.45, 2.05), x = q * lerp1(1.25, 0.72, jw), b = V(c.x + X.x * x + s.dir.x * oz, c.y + H * 1.1 * sink * sink, c.z + X.z * x + s.dir.z * oz), lean = lerp1(0.45, -0.42, jw) + bnc; eSpike(b, H, i + (q > 0 ? 0 : 2), norm(add(EUP, mul(X, q * lean))), { glow: 1.4, rim: 0.6, heat: h > 0 && h < 0.08 ? 1.3 : 1 }); }
+  if (h > 0) { eImpact(up3(c, 1.0), c, h, 0.34 * s.K, s.sd, true, 1.2); eClods(up3(c, 1.0), c.y, h, 22, 6, 0.13 * s.K, s.sd + 2); eGround(c, 2.4 * s.K, h, s.sd, 8, 1.3); }
+  if (t > 0.1) R3.light(up3(gP(s, s.L * fr), 0.4), [255, 170, 80], 1.6 * al, 1.8);
+}; }
+// ---------- พิโรธขุนเขา: ผืนผาจริงลอยจากดินแล้วทุ่ม แตกสองท่อน ----------
+if (SGA.lift) { const o = SGA.lift.draw; SGA.lift.draw = function (s, t) {
+  if (!EA1()) return o.call(this, s, t); useE(EAY);
+  const c = gTgt(s), g0 = gP(s, 1.9, 1.3), R = (s.foe ? 1.5 : 2.2) * s.K, sc = R / 1.15, F = norm(V(s.dir.x, 0, s.dir.z)), Xa = norm(cross(EUP, F)), front = mul(F, s.foe ? 1 : -1), h = t - 1.12;
+  const hang = up3(add(c, mul(front, -0.9 * R)), R * 1.45), seat = up3(c, sc * 0.95), up = ease3(seg3(t, 0, 0.42)), a = up3(g0, -R + 2.3 * R * up);
+  const path = q => bezQ(a, V((a.x + hang.x) / 2, Math.min(a.y, hang.y) - 1.1, (a.z + hang.z) / 2), hang, q);
+  if (h < 0) {
+    const k = ease3(seg3(t, 0.42, 0.72)), dr = seg3(t, 0.94, 1.12) ** 2.2;
+    let p = k > 0 ? path(k) : a; if (t > 0.72) p = V(lerp1(hang.x, seat.x, dr) + (dr > 0 ? 0 : Math.sin(t * 70) * 0.035), lerp1(hang.y + Math.sin(t * 9) * 0.04, seat.y, dr) - 0.5 * Math.sin(EPI * dr), lerp1(hang.z, seat.z, dr));
+    eput('cliff', p, [norm(cross(F, EUP)), F, EUP], sc * (0.7 + 0.3 * k), { glow: 1.5 + seg3(t, 0.75, 0.95), rim: 0.75 });
+    for (let i = 0, n = LO ? 5 : 11; i < n; i++) { const q = (hash(i * 1.9) + t * 1.5) % 1; R3.rock(V(p.x + (hash(i) - 0.5) * 1.6 * R, p.y + R * 0.9 + q * 1.8, p.z + (hash(i * 3) - 0.5) * 0.8 * R), 0.09 * s.K * (1 - q * 0.5), i % 4 ? EA_RK : EA_GR, i, t * 6 + i, 1, 'rock', 0.1); }
+    if (t < 0.7) for (let i = 1; i <= 3; i++) eDust(k > 0 ? path(Math.max(0, k - 0.12 * i)) : up3(p, -R * (0.6 + 0.25 * i)), R * 0.42, 0.45 * (1 - i / 4) * up, i);
+    if (dr > 0) for (const x of [-0.6, -0.2, 0.2, 0.6]) R3.streak(up3(add(p, mul(Xa, x * R)), R * 2.1), up3(add(p, mul(Xa, x * R)), R * 0.8), 0.12, 2, EA_DL, 0.6, 'alpha');
+    const sh = seg3(t, 0.45, 1.12); R3.decal(up3(c, 0.03), R * (0.35 + 0.95 * sh), 0, [18, 10, 4], 0.75 * seg3(t, 0.45, 0.65), 0, 'alpha'); R3.decal(up3(c, 0.05), R * (0.35 + 0.95 * sh), 3, EA_GD, 0.55 * sh);
+  } else if (h < 0.55) {      // ปักดินตั้งให้เห็นเต็มตัว
+    const bnc = 0.22 * Math.abs(Math.sin(h * 20)) * Math.exp(-h * 9), shk = h < 0.2 ? Math.sin(h * 150) * 0.04 * (1 - h / 0.2) : 0;
+    eput('cliff', V(seat.x + shk, seat.y - bnc, seat.z), [norm(cross(F, EUP)), F, EUP], sc, { glow: 2.2 - seg3(h, 0.05, 0.5), heat: h < 0.07 ? 1.25 : 1, rim: 0.75, crack: 1 });
+    for (let i = 0; i < 2; i++) eCrack(V(seat.x, c.y - 1.9 * sc + i * 0.5, seat.z), V(seat.x + (i ? 1 : -1) * sc * 0.6, c.y - 0.2, seat.z), 0.1, seg3(h, 0.34, 0.54), 0, i + s.sd);
+  } else if (h < 1.3) {      // พังเป็นสองท่อน
+    const a2 = h - 0.55, sink = seg3(a2, 0.3, 0.73);
+    for (const q of [-1, 1]) {
+      const [pos] = pfxBounce(add(seat, mul(Xa, q * R * 0.3)), V(Xa.x * q * 1.9, -0.5, Xa.z * q * 1.9), a2, c.y - R * 0.4, 10, 0.22), ang = Math.min(a2, 0.5) * 2.3 * q, U = norm(add(mul(EUP, Math.cos(ang)), mul(Xa, Math.sin(ang)))), Xx = norm(cross(F, U));
+      eput('cliff', V(pos.x, pos.y + sink * sink * R * 1.3, pos.z), [Xx, F, U], sc * 0.95, { sc: [0.52, 0.95, 0.95], off: [q * 0.5, 0, 0], glow: 1.4, rim: 0.65, dis: seg3(a2, 0.5, 0.75) });
+    }
+    eClods(up3(c, R * 0.9), c.y, a2, 24, 5, 0.17 * s.K, s.sd + 9); eClods(up3(c, R * 0.4), c.y, a2 - 0.08, 10, 3, 0.2 * s.K, s.sd + 31); eDustWall(c, R * 1.5, a2, s.sd + 5, 14, 1, 1, front);
+  }
+  if (h >= 0) {
+    if (h < 0.075) eFlash(up3(c, 0.3), R * 1.6, 1 - h / 0.085, s.sd);
+    eDustWall(c, R * 1.55, h + 0.05, s.sd, 20, 1, 0.95, front); eSparks(up3(c, 0.2), c.y, h, 22, 9, s.sd + 3, 0.07);
+    shockRing(c, h, 0.45, R * 2.4, [150, 112, 74], 0.8); eClods(up3(c, 0.3), c.y, h, 16, 6, 0.11 * s.K, s.sd + 7); eGround(c, R * 1.9, h, s.sd, 10, 1.28);
+    R3.light(up3(c, 1), [255, 180, 80], 2 * (1 - seg3(h, 0.02, 0.5)), 4);
+  }
+  if (t < 1.1) { eDustWall(g0, 1.3, t, s.sd + 2, 8, 0.8, 0.8); R3.decal(up3(g0, 0.03), 1.4 * up, 0, EA_DK, 0.75 * (1 - seg3(t, 0.7, 1.1)), 0, 'alpha'); eGround(g0, 1.9, t, s.sd + 4, 8, 1.1); }
+}; }
+// ---------- คำพิพากษาแห่งไกอา: หมัดไททันยักษ์ผุดจากดินใต้เป้า ข้อนิ้วขึ้นก่อน ค้างให้เห็น แล้วจมกลับ ----------
+if (SGA.crush) { const o = SGA.crush.draw; SGA.crush.draw = function (s, t) {
+  if (!EA1()) return o.call(this, s, t); useE(EAY);
+  const c = gTgt(s), F = norm(mul(V(s.dir.x, 0, s.dir.z), s.foe ? -1 : 1)), front = mul(F, -1), h = t - 0.85, sc = (s.foe ? 1.6 : 2.0) * s.K, top = (s.foe ? 3.6 : 4.5) * s.K, br = t - 1.6;
+  const b = V(c.x + F.x * 0.55 * s.K, c.y, c.z + F.z * 0.55 * s.K), Sd = norm(cross(F, EUP)), back = norm(add(mul(F, 0.82), mul(Sd, 0.57))), ax = [back, EUP, norm(cross(back, EUP))];
+  // ปูดดินก่อนผุด
+  if (t < 0.85) { const g = seg3(t, 0.05, 0.55); R3.decal(up3(b, 0.03), 1.6 * s.K * g, 0, EA_DK, 0.75, 0, 'alpha'); eGround(b, 2.6 * s.K, t, s.sd + 3, 9, 1.6); for (let i = 0, n = LO ? 6 : 12; i < n; i++) { const a = i / n * TAU + s.sd, q = (hash(i * 2.1) + t * 3) % 1; R3.rock(V(b.x + Math.cos(a) * 0.9 * s.K * g, c.y - 0.08 - 0.45 * q * (1 - q) * 4 * g, b.z + Math.sin(a) * 0.9 * s.K * g), 0.13 * s.K * g, i % 3 ? EA_RK : EA_R2, i, t * 7 + i, 1, 'rock', 0.2); } eDustWall(b, 1.1 * s.K, t - 0.1, s.sd, 12, 0.9, 0.8); }
+  // หมัด: พุ่งขึ้นสุดตอนโดน → ค้าง → จม
+  const g = seg3(t, 0.48, 0.85) ** 1.6, bnc = h > 0 ? 0.28 * Math.sin(h * 17) * Math.exp(-h * 7) : 0, sink = seg3(br, 0, 0.65), tip = lerp1(-0.3, top, g) + bnc - sink * sink * (top + 0.5);
+  if (t > 0.48 && br < 0.66) eput('titanfist', V(b.x, c.y - tip + 0.77 * sc, b.z), ax, sc, { heat: h > 0 && h < 0.07 ? 1.25 : 1, glow: 1.2 + 0.9 * seg3(t, 0.7, 0.85) - 0.6 * seg3(h, 0.1, 0.5), rim: 0.8 });
+  if (h > 0) {
+    if (h < 0.075) eFlash(up3(c, 1.1), 2.6 * s.K, 1 - h / 0.085, s.sd);
+    eDustWall(b, 2.1 * s.K, h, s.sd + 5, 18, 1, 0.9, front); eSpikeRing(b, 1.35 * s.K, 0.75 * s.K, 10, h - 0.02, s.sd, 0.9, 0.8, s.F); shockRing(c, h, 0.45, 4.2 * s.K, [150, 112, 74], 0.8);
+    eSparks(up3(c, 1.1), c.y, h, 24, 9, s.sd + 3, 0.07); eClods(up3(c, 0.5), c.y, h, 22, 6, 0.14 * s.K, s.sd + 7);
+    R3.light(up3(c, 1.2), [255, 180, 80], 2 * (1 - seg3(h, 0.05, 0.6)), 4);
+  }
+  if (br > 0) { eClods(up3(b, 0.7), c.y, br, 16, 2.6, 0.17 * s.K, s.sd + 11); eDustWall(b, 1.4 * s.K, br, s.sd + 1, 12, 0.9, 0.9, front); }
+}; }
+
+// ---------- ท่าคฑา: ของจริงแทนรูปทรงเดิม (คืน true = วาดแล้ว) ----------
+const EARTHX = {
+  // แผ่นทวีปงัด (ผืนผาจริง) · o = โคนด้านใน Xo = ทิศออกนอก U = ขึ้น Z = ตามแนว k = ขนาด q = จบ
+  cliff(o, Xo, U, Z, k, q) {
+    if (!EA1()) return false; const sink = q * q, c = add(o, add(mul(Xo, 0.72 * k), mul(U, 0.95 * k))); c.y += sink * 2.6 * k;
+    eput('cliff', c, [Z, Xo, U], k * 0.98, { sc: [0.82, 0.72, 1], glow: 1.5, rim: 0.55, dis: seg3(q, 0.55, 1) }); return true;
+  },
+  idol(p, A, k, q, ey) {
+    if (!EA1()) return false; const s = k * 0.66, at = V(p.x, p.y + q * q * 2.8 * k, p.z);
+    eput('guardian', at, [A[0], A[2], A[1]], s, { glow: 0.9 + 1.3 * ey, rim: 0.6, dis: seg3(q, 0.6, 1) });
+    if (ey > 0.3 && q < 0.4) { const e = add(at, add(mul(A[1], 2.22 * k), mul(A[2], 0.48 * k))); R3.spr(e, (0.3 + 0.55 * ey) * k, 0, EA_GD, ey); if (ey > 0.6) R3.spr(e, 0.8 * ey * k, 4, EA_GL, ey, S.time * 2); }
+    return true;
+  },
+  // หมัดไททันเสยจากใต้ดิน (ขนาดเท่าหมัดเดิม S1)
+  fist(o, X2, Y1, Z1, S1, ds, pw, D) {
+    if (!EA1()) return false; const Y = norm(Y1), back = norm(sub(D, mul(Y, dot(D, Y)))), ax = [back, Y, cross(back, Y)], p = add(o, add(mul(Y, -0.3 * S1), V(0, ds * ds * 2.4 * S1, 0)));
+    eput('titanfist', p, ax, S1 * 0.7, { glow: 1.2 + 1.3 * pw, heat: 1 + 0.25 * pw, rim: 0.65, dis: seg3(ds, 0.65, 1) }); return true;
+  },
+  crown(G, a, r, H1, K, i) { if (!EA1()) return false; const p = V(G.x + Math.cos(a) * r, G.y + 0.1, G.z + Math.sin(a) * r); eSpike(p, H1 * 1.1, i, norm(V(Math.cos(a) * 0.55, -1, Math.sin(a) * 0.55)), { glow: 1.2, rim: 0.6 }); return true; },
+  spike(b, tip, i) { if (!EA1()) return false; const d = sub(tip, b); eSpike(b, len(d), i, norm(d), { glow: 1.2, rim: 0.6 }); return true; },
+  boulder(p, r, spin, hot) { if (!EA1()) return false; eBall(p, eaSpin(V(0.45, -1, 0.35), spin * 0.75), r, 1, { glow: 1.2 + 1.2 * hot, heat: 1 + 0.45 * hot, rim: 0.7 }); return true; },
+  orbit(p, r, t, al) { if (!EA1()) return false; for (let i = 0, n = LO ? 5 : 8; i < n; i++) { const a = i / n * TAU + t * 3, w = V(Math.cos(a), 0.34 * Math.cos(a) + 0.14 * Math.sin(a), Math.sin(a)); eShard(add(p, mul(w, r * 1.75)), V(-Math.sin(a), -0.34 * Math.sin(a) + 0.14 * Math.cos(a), Math.cos(a)), r * 0.75 * al, i, { glow: 1.3 }); } return true; },
+  // ลูกโลกศิลาแตก: แผ่นแปดแผ่นพุ่งออกหนัก ตกพื้น + หนามรอบหลุม
+  burst(p, r, c, spin, G, K, sd) {
+    if (!EA1()) return false; const ax = eaSpin(V(0.45, -1, 0.35), spin * 0.75), s = r / BALL_R;
+    eput('runeball.core', p, ax, s * (1 + c * 5), { heat: 2, dis: seg3(c, 0, 0.16) });
+    ePlates(p, ax, s * (1 - 0.4 * seg3(c, 0, 0.16)), c, G.y, r * 4.6, sd);
+    eClods(p, G.y, c, 24, r * 5.5, r * 0.13, sd + 5); eSpikeRing(G, 1.6 * K, 1.5 * K, 10, c - 0.03, sd, 0.55, 1.05); eDustWall(G, 3.2 * K, c - 0.04, sd + 3, 16); eSparks(p, G.y, c, 24, 7, sd, 0.06 * K);
+    if (c < 0.09) eFlash(p, r * 3, 1 - c / 0.095, sd);
+    return true;
+  },
+  // ขอบรอยแยกมีหนามหินงอกไล่ตามไป
+  rift(s, G, K, t, run, Lp) {
+    if (!EA1() || run <= 0.02) return; const c = t - 1.34, X = s.X;
+    for (let i = 0, n = LO ? 4 : 8; i < n; i++) { const e = (i + 0.3) / n, l = 0.9 + (Lp - 1.5 * K - 0.9) * e; const z = outB(clamp((run - e * 0.85) * 6, 0, 1)); if (z <= 0.02) continue;
+      for (const j of [-1, 1]) { const sink = seg3(c, 0.45 + 0.03 * i, 1.3), p = gP(s, l + 0.18 * j, j * (0.42 + 0.3 * e) * K), H = (0.45 + 0.75 * e + 0.25 * hash(i * 3 + j)) * K; eSpike(V(p.x, p.y + H * (1 - z) * 0.8 + H * 1.2 * sink * sink, p.z), H, i + (j > 0 ? 1 : 0), norm(add(EUP, mul(X, j * 0.55))), { glow: 1.3, rim: 0.6 }); } }
+  },
+};
+if (typeof ROOM === 'object' && ROOM.quiet) { const o = ROOM.quiet; ROOM.quiet = function () { o.call(this); EAE.length = 0; ERAYS.clear(); }; }
 
 window.__hp = { PFX, PFXE, CAL, CAL_STEP, calFit, calAcc, WK, DUEL, DUM, toLocal, toWorld, jump, AR, MP, IMP, impactFrame, VILLAGE, R3, hands, players, S, ROI, PERF, sfx, ESND, SPI, SIG, specials, targets, EK, LINK_FX, LINK_SND, linkGeo, LOCK, ROGUE, BOT, MUZ, VOL, SKY, GOV };     // ไว้ตรวจดูสถานะเกมจากหน้าต่างนักพัฒนา
 </script>
