@@ -156,35 +156,88 @@ def eye_atlas(n=512):
     return image('eyes3_color', a)
 
 
-def hair_maps(clumps, n=1024, ncol=32):
-    """Hair atlas (one column per clump): root / tip gradient and few tapering strand lines; second image = angel ring."""
+def raster_uv(pieces, n):
+    """World position and normal of the surface at every atlas pixel (nan where nothing maps there)."""
+    pos, nor = np.full((n, n, 3), np.nan), np.zeros((n, n, 3))
+    for p in pieces:
+        if p.uv is None: continue
+        for f in p.F:
+            a = p.uv[f] * n - .5
+            lo, hi = np.floor(a.min(0)).astype(int) - 1, np.ceil(a.max(0)).astype(int) + 1
+            lo, hi = np.clip(lo, 0, n - 1), np.clip(hi, 0, n - 1)
+            x, y = np.meshgrid(np.arange(lo[0], hi[0] + 1), np.arange(lo[1], hi[1] + 1))
+            d = (a[1, 1] - a[2, 1]) * (a[0, 0] - a[2, 0]) + (a[2, 0] - a[1, 0]) * (a[0, 1] - a[2, 1])
+            if abs(d) < 1e-9: continue
+            w0 = ((a[1, 1] - a[2, 1]) * (x - a[2, 0]) + (a[2, 0] - a[1, 0]) * (y - a[2, 1])) / d
+            w1 = ((a[2, 1] - a[0, 1]) * (x - a[2, 0]) + (a[0, 0] - a[2, 0]) * (y - a[2, 1])) / d
+            W = np.stack([w0, w1, 1 - w0 - w1], -1)
+            m = (W > -.04).all(-1)
+            pos[y[m], x[m]] = W[m] @ p.V[f]
+            nor[y[m], x[m]] = W[m] @ p.N[f]
+    return pos, nor
+
+
+def hair_maps(clumps, pieces, n=1024, ncol=32):
+    """Hair atlas (one column per lock): root / tip gradient and at most two soft tapering strands; one angel ring
+    round the crown (and a weaker one on the back fall), cut into a pointed facet per lock; ilm at half size."""
     u, v = np.meshgrid((np.arange(n) + .5) / n, (np.arange(n) + .5) / n)
-    c = np.ones((n, n, 3)) * (238, 240, 247)
-    ring = np.zeros((n, n))
+    c = np.ones((n, n, 3)) * (226, 229, 240)
+    ilm = np.empty((n, n, 4)); ilm[:] = (.30, .50, .45, .75)
     rng = np.random.default_rng(7)
     w = n // ncol
     for k in range(ncol):
         sl = (slice(None), slice(k * w, (k + 1) * w))
         s = (u[sl] * ncol) % 1
         t = 1 - v[sl]
-        info = clumps.get(k)
+        info = clumps.get(k) or {}
         col = c[sl]
-        col = mix(col, (188, 188, 220), np.clip((.20 - t) / .20, 0, 1) * .85)     # root
-        col = mix(col, (206, 212, 238), np.clip((t - .66) / .34, 0, 1) * .80)     # tips
-        for x0, lo, hi, wd in ((.30, .06, .62, .055), (.68, .34, .92, .048), (.50, .55, .99, .035)):
-            x0, lo = x0 + rng.uniform(-.12, .12), lo + rng.uniform(-.05, .12)
-            env = np.clip(1 - ((t - (lo + hi) / 2) / ((hi - lo) / 2)) ** 2, 0, 1) ** .8
-            d = np.abs(s - x0 - .06 * np.sin(t * 6 + k)) - wd * env
-            col = mix(col, (168, 172, 206), np.clip(.5 - d * w / 1.0, 0, 1) * np.clip(env * 4, 0, 1) * .8)
-        if info and info['under']:
-            col = col * np.array((.84, .83, .91))
-        if info and info['ring'] is not None:
-            tt, z = info['t'], info['z']
-            hit = np.nonzero(np.abs(z - info['ring']) < .004)[0]
-            if len(hit):
-                t0 = tt[hit[0]]
-                wave = .016 * np.sin(s * 9 + k * 2.1) + .008 * np.sin(s * 23 + k)
-                half = .030 * np.clip(1 - (2 * s - 1) ** 2, 0, 1) ** .4 * (1 + .5 * np.sin(s * 17 + k) ** 4)
-                ring[sl] = np.clip(.5 - (np.abs(t - t0 - wave) - half) * 90, 0, 1) * .9
+        if info.get('skin'):                              # cheek tufts: hair at the base, melting into the skin
+            col = mix(col, SKIN, np.clip((t - .30) / .65, 0, 1) ** 1.2)
+            c[sl] = col
+            continue
+        col = mix(col, (186, 186, 216), np.clip((.20 - t) / .20, 0, 1) * .8)      # root
+        col = mix(col, (204, 209, 234), np.clip((t - .66) / .34, 0, 1) * .80)     # tips
+        for x0, lo, hi, wd in ((.32, .10, .66, .045), (.68, .38, .94, .036)):
+            x0, lo = x0 + rng.uniform(-.08, .08), lo + rng.uniform(-.05, .08)
+            env = np.clip(1 - ((t - (lo + hi) / 2) / ((hi - lo) / 2)) ** 2, 0, 1)
+            d = np.abs(s - x0 - .05 * np.sin(t * 5 + k)) - wd * env
+            col = mix(col, (176, 180, 212), np.clip(.5 - d * w / 3.0, 0, 1) * env * .7)
+        g = ilm[sl][..., 1]
+        g[:] = .50 - .12 * np.clip((.16 - t) / .16, 0, 1)
+        if info.get('under'):
+            col = col * np.array((.85, .84, .92))
+            g[:] -= .05
+        ilm[sl][..., 1] = g
         c[sl] = col
-    return image('hair3_color', c), image('hair3_ring', ring, data=True)
+    pos, _ = raster_uv([p for p in pieces if p.mat[0] == 'hair' and getattr(p, 'col_id', 30) not in (22, 30, 31)], n)
+    P = np.nan_to_num(pos, nan=0.0)
+    ok = ~np.isnan(pos[..., 0])
+    d = P - np.array((0, .008, 1.645))
+    el = np.degrees(np.arctan2(d[..., 2], np.hypot(d[..., 0], d[..., 1])))
+    s = np.clip(((u * ncol) % 1 - .03) / .94 * 2 - 1, -1, 1)
+    shape = np.clip(1 - s * s, 0, 1) ** .8                # pointed at both sides of the lock
+    main = np.clip(.5 + (8.0 * shape - np.abs(el - 50 - 2.5 * np.cos(np.pi * s))) / 1.6, 0, 1) * (P[..., 2] > 1.665) * .85
+    back = np.clip(.5 + (.014 * shape - np.abs(P[..., 2] - 1.462 - .004 * np.cos(np.pi * s))) / .0025, 0, 1) * (P[..., 1] > .11) * .42
+    ring = np.where(ok, np.maximum(main, back), 0) * (shape > .03)
+    ilm[..., 2] = np.where(ring > 0, .85, ilm[..., 2])
+    small = ilm.reshape(n // 2, 2, n // 2, 2, 4).mean((1, 3))
+    return image('hair3_color', c), image('hair3_ring', ring, data=True), image('hair3_ilm', small, data=True)
+
+
+def head_ilm(skin_pieces, n=512):
+    """ilm of face (front projection) and of the skin parts (cylinder map): G below .5 where a soft shadow belongs."""
+    face = np.empty((n, n, 4)); face[:] = (.04, .50, .40, 0)
+    X = -.092 + (np.arange(n) + .5) / n * .184
+    Z = 1.492 + (np.arange(n) + .5) / n * .240
+    X, Z = np.meshgrid(X, Z)
+    for x0, z0, rx, rz, val in ((0, 1.5665, .0085, .0035, .36), (0, 1.5345, .017, .0045, .38), (0, 1.5135, .022, .007, .44)):   # under nose, under lip, chin crease
+        k = np.clip(1.6 - np.hypot((X - x0) / rx, (Z - z0) / rz) * 1.6 + .2, 0, 1)
+        face[..., 1] = np.minimum(face[..., 1], .5 + (val - .5) * k)
+    skin = np.empty((n, n, 4)); skin[:] = (.04, .50, .40, 0)
+    pos, _ = raster_uv(skin_pieces, n)
+    P = np.nan_to_num(pos, nan=9.0)
+    ear = (np.abs(P[..., 0]) > .074) & (P[..., 2] > 1.55) & (P[..., 2] < 1.64)
+    bowl = np.clip(1.4 - np.hypot((P[..., 1] - .006) / .011, (P[..., 2] - 1.596) / .022), 0, 1)
+    skin[..., 1] = np.where(ear, .5 - .14 * bowl, .5)
+    skin[..., 1] = np.where((P[..., 2] < 1.50), .42, skin[..., 1])          # neck under the jaw
+    return image('head3_ilm', face, data=True), image('head3_skin_ilm', skin, data=True)

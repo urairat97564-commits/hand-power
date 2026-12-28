@@ -39,15 +39,18 @@ def mesh_bytes(o):
     return len(U), len(T), len(raw), len(zlib.compress(raw, 9))
 
 
-def webp(name, size, q):
+def webp(name, size, q, ids=None):
     im = bpy.data.images[name]
     a = np.zeros(im.size[0] * im.size[1] * 4, 'f4'); im.pixels.foreach_get(a)
     a = (np.clip(a.reshape(im.size[1], im.size[0], 4)[::-1], 0, 1) * 255 + .5).astype(np.uint8)
     parts = [a[..., :3]] if (a[..., 3] > 250).all() else [a[..., :3], np.repeat(a[..., 3:], 3, 2)]     # material id as its own image
     tot = 0
-    for p in parts:
+    for n, p in enumerate(parts):
         b = io.BytesIO()
-        Image.fromarray(p).resize((size, size), Image.LANCZOS).save(b, 'WEBP', quality=q, method=6)
+        if n and ids:       # the id plane keeps its own size and hard edges: it carries the untint mask of thin gold lines
+            Image.fromarray(p[..., 0]).resize((ids, ids), Image.NEAREST).save(b, 'WEBP', lossless=True, method=6)
+        else:
+            Image.fromarray(p).resize((size, size), Image.LANCZOS).save(b, 'WEBP', quality=q, method=6)
         tot += b.tell()
     return tot
 
@@ -57,8 +60,8 @@ for lod, plan in (('h', (('fit0', 2048, ('color', 'ilm', 'normal')), ('hat1', 10
     total = 0
     for piece, size, maps in plan:
         nv, nt, raw, gz = mesh_bytes(bpy.data.objects[f'{piece}_{lod}'])
-        half = lambda m: size // 2 if m == 'ilm' else size                 # the ilm map ships at half size
-        tex = {m: webp(f'{piece}_{m}', half(m), {'color': 82, 'ilm': 85, 'normal': 80}[m]) for m in maps}
+        half = lambda m: size // 2 if m == 'ilm' else size                 # ilm RGB ships at half size, its id plane at full
+        tex = {m: webp(f'{piece}_{m}', half(m), {'color': 82, 'ilm': 85, 'normal': 80}[m], size if m == 'ilm' else None) for m in maps}
         total += raw + sum(tex.values())
-        print(f'{piece}_{lod}: {nt} tris {nv} verts, mesh {raw / 1024:.0f} KB (zlib {gz / 1024:.0f}), maps@{size} (ilm half) ' + ' '.join(f'{k} {v / 1024:.0f}' for k, v in tex.items()) + ' KB')
+        print(f'{piece}_{lod}: {nt} tris {nv} verts, mesh {raw / 1024:.0f} KB (zlib {gz / 1024:.0f}), maps@{size} (ilm: rgb half + id full) ' + ' '.join(f'{k} {v / 1024:.0f}' for k, v in tex.items()) + ' KB')
     print(f'  {lod} total {total / 1048576:.2f} MB')

@@ -2,12 +2,64 @@
 import math, os, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import numpy as np, bpy, bmesh
-from mathutils import Vector
+from mathutils import Vector, Matrix, Quaternion
 from mathutils.bvhtree import BVHTree
 import rig, body, toon, fit0, hat1
 
 OUT = os.environ.get('O', '.') + '/chars/fit0'
-POSES = rig.TEST_POSES + ['walk', 'kneeup']
+POSES = rig.TEST_POSES + ['walk', 'kneeup', 'overhead+hang', 'forward+hang', 'walk+skirt', 'kneeup+skirt']
+ROLL_MAX, SWING_MAX, SKIRT_FOLLOW = 90, 115, .6
+
+
+def hang_sleeves(rg, G, roll_max=ROLL_MAX, swing_max=SWING_MAX):
+    """What the game's sleeve physics should do: the bell slides round the forearm to its under side, then swings towards
+    gravity. G = global rotations of the pose; returns {side: (roll, swing)} in degrees and applies the Sleeve bones."""
+    out = {}
+    down = np.array((0, 0, -1.0))
+    for s, m in (('L', 1), ('R', -1)):
+        R0 = G['LowerArm_' + s]
+        f = rig.nrm(R0 @ rig.ARM_DIR[s])
+        low = rg.data.bones['Sleeve2_' + s].tail_local - rg.data.bones['Sleeve1_' + s].head_local
+        r = R0 @ rig.nrm(np.array(low))
+        rp, dp = r - f * (r @ f), down - f * (down @ f)
+        roll = math.atan2(f @ np.cross(rp, dp), rp @ dp) * min(1, np.linalg.norm(dp) * 1.6)
+        roll = max(-math.radians(roll_max), min(math.radians(roll_max), roll))
+        R1 = rig.rot(f, roll)
+        r = R1 @ r
+        ang = math.acos(max(-1, min(1, float(r @ down))))
+        swing = min(ang, math.radians(swing_max))
+        R2 = rig.rot(np.cross(r, down), swing) if np.linalg.norm(np.cross(r, down)) > 1e-6 else np.eye(3)
+        axis = np.cross(r, down)
+        R2a = rig.rot(axis, swing * .7) if np.linalg.norm(axis) > 1e-6 else np.eye(3)
+        G['Sleeve1_' + s] = R2a @ R1 @ R0                        # the upper bone lags: a curved drape, not a hinge
+        G['Sleeve2_' + s] = R2 @ R1 @ R0
+        out[s] = (round(math.degrees(roll)), round(math.degrees(swing)))
+    rig.apply(rg, G)
+    return out
+
+
+def follow_skirt(rg, G, k=SKIRT_FOLLOW):
+    """Stand-in for the leg colliders: every Skirt chain takes k of the thigh rotation it lies in front of (or behind)."""
+    for i in range(8):
+        a = math.radians(22.5 + 45 * i)
+        side = 'L' if math.sin(a) > 0 else 'R'
+        T = G['UpperLeg_' + side]
+        q = Matrix(T.tolist()).to_quaternion()
+        flex = (T @ np.array((0, 0, -1.0)))[1]                       # < 0: thigh swung to the front
+        face = max(0.0, math.cos(a) if flex < 0 else -math.cos(a))
+        w = k * min(1.0, face * 1.25)
+        R = np.array(Quaternion().slerp(q, w).to_matrix())
+        for j in (1, 2, 3):
+            G[f'Skirt{i + 1}_{j}'] = R
+    rig.apply(rg, G)
+
+
+def set_pose(rg, name):
+    base, _, extra = name.partition('+')
+    G = rig.pose(base, rg)
+    if extra == 'hang': hang_sleeves(rg, G)
+    if extra == 'skirt': follow_skirt(rg, G)
+    return G
 
 
 def load():
@@ -80,7 +132,7 @@ def check(B, rg, m):
         n0 = np.cross(V0[T[:, 1]] - V0[T[:, 0]], V0[T[:, 2]] - V0[T[:, 0]])
         area = np.linalg.norm(n0, axis=1)
         for p in ['apose'] + POSES:
-            G = rig.pose(p, rg)
+            G = set_pose(rg, p)
             V = mesh_of(o)
             tree = BVHTree.FromPolygons(mesh_of(m).tolist(), bm_f)
             depth = np.zeros(len(V))
@@ -105,9 +157,12 @@ def check(B, rg, m):
                                 legpen=100 * (depth[np.array([tags[t] in ('skirt', 'tail') for t in tag])] > .006).mean(),
                                 j=joints, worst=np.percentile(ratio, 99.5))
     rig.pose('apose', rg)
+    for p in ('overhead', 'forward', 'crossed', 'bend', 'twist', 'behind', 'tpose'):
+        print('hang', p, hang_sleeves(rg, rig.pose(p, rg)))
+    rig.pose('apose', rg)
     print('lod    pose      pen%  maxmm skirt%  | stretch>1.8 % / flipped % : shoulder      elbow        wrist    | p99.5 stretch')
     for (name, p), r in res.items():
-        print(f"{name:7s}{p:9s} {r['pen']:5.2f} {r['maxpen']:5.0f} {r['legpen']:5.2f}   | " +
+        print(f"{name:7s}{p:14s}{r['pen']:5.2f} {r['maxpen']:5.0f} {r['legpen']:5.2f}   | " +
               '   '.join(f"{a:4.1f}/{b:4.1f}" for a, b in r['j'].values()) + f"   | {r['worst']:.2f}")
 
 

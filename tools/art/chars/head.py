@@ -499,7 +499,8 @@ def mouth_pieces(lod='h'):
     for k, dy, sz in ((1, .004, (1.02, 3.0)), (2, .012, (.95, 7.0)), (3, .022, (.55, 6.0))):
         q = P0.copy()
         q[:, 0] *= sz[0]
-        q[:, 2] = MOUTH_Z - .002 + (rim[:, 1] - MOUTH_Z) / .00025 * .0016 * sz[1] / 3
+        zm = MOUTH_Z + .0012 * (np.minimum(np.abs(rim[:, 0]), MOUTH_W) / MOUTH_W) ** 2
+        q[:, 2] = zm + np.clip((rim[:, 1] - zm) / .00025, -1, 1) * .0016 * sz[1] / 3     # upper wall stays above, lower below
         q[:, 1] = P0[:, 1] + dy
         rows.append(q)
     P = np.concatenate(rows + [np.array([[0, P0[0, 1] + .026, MOUTH_Z - .002]])])
@@ -520,7 +521,7 @@ def mouth_pieces(lod='h'):
     if lod == 'l':
         return out
     x = np.linspace(0, .0150, 5)
-    y = surf_xz(np.stack([x, np.full(5, MOUTH_Z + .001)], 1))[:, 1] + .0022 + .003 * (x / .015) ** 2
+    y = surf_xz(np.stack([x, np.full(5, MOUTH_Z + .001)], 1))[:, 1] + .0016 + .0035 * (x / .015) ** 2
     for z0, z1, c_ in ((MOUTH_Z + .0046, MOUTH_Z - .0011, 'teeth'), (MOUTH_Z - .0022, MOUTH_Z - .0062, 'teeth')):
         out.append(strip([np.stack([x, y, np.full(5, z0)], 1), np.stack([x, y - .0006, np.full(5, z1)], 1)], c_))
         out[-1].tag = 'teeth_up' if z0 > MOUTH_Z else 'teeth_low'
@@ -618,7 +619,7 @@ def head_pieces(lod='h'):
             p.uv = face_uv(p.V)
     head.append(ring)
     s, i = sclera_piece(lod), iris_piece(3, 26) if h else iris_piece(1, 12)
-    i.tag = 'eye'
+    i.tag = 'iris'
     return head, [s, s.mirrored(), i, i.mirrored()]
 
 

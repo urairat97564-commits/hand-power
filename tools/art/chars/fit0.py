@@ -164,13 +164,13 @@ def coat(F, part):
         if front == 1: r = r + .022 * flare * np.exp(-((1 - u) / .14) ** 2)
         r = np.where(z > .86, np.maximum(r, F.r(th, np.maximum(z, .86)) + .024 + lay), r)
         part.shell(F.polar(th, r, z), 'main', 'coat_' + name, 'coat', lin_style='coatlin', t=.005,
-                   inner=lambda j, v=v: v[j + 1, 0] > .15, fields=dict(w=w[None]), lin_res=.3)
+                   inner=lambda j, v=v: v[j + 1, 0] > .3, fields=dict(w=w[None]), lin_res=.25)
 
 
 def inner(F, part):
-    u = np.linspace(0, 1, part.q(13, 6))
-    v = np.linspace(0, 1, part.q(9, 4))[:, None]
-    th = (-70 + 140 * u) % 360 * np.ones((len(v), 1))
+    u = np.linspace(0, 1, part.q(9, 5))
+    v = np.linspace(0, 1, part.q(8, 4))[:, None]
+    th = (-52 + 104 * u) % 360 * np.ones((len(v), 1))
     z = 1.448 + (.99 - 1.448) * v * np.ones_like(u)
     part.tag = 'torso'
     part.shell(F.clear(F.polar(th, F.r(th, z) + .009 - .004 * np.clip((z - 1.40) / .05, 0, 1), z), .007, 2), 'second', 'inner_top', 'inner_top', inner=False, res=.8)
@@ -188,7 +188,7 @@ def inner(F, part):
         th = m * (slit + (76 - slit) * u)
         k = np.clip((1.0 - z) / .65, 0, 1)
         r = np.maximum(F.r(th, np.maximum(z, .86)), F.r(th, .93) - .02) + .012 + lay + .040 * k + .022 * k * w
-        part.shell(F.polar(th % 360, r, z), 'second', 'robe_' + name, 'inner_skirt', lin_style='second',
+        part.shell(F.polar(th % 360, r, z), 'second', 'robe_' + name, 'inner_skirt', lin_style='second', res=1.6,
                    inner=lambda j, v=v: v[j, 0] > .45, fields=dict(w=w[None]), lin_res=.25)
 
     # standing collar: high at sides and back, two wings folded open beside the beard
@@ -231,39 +231,59 @@ RING1 = periodic([(0, 0, -.100, 1.410), (45, .100, -.092, 1.432), (90, .165, .00
                   (225, -.105, .092, 1.438), (270, -.160, .006, 1.466), (315, -.098, -.090, 1.432)])
 RING2 = periodic([(0, 0, -.128, 1.365), (45, .160, -.130, 1.370), (90, .285, .000, 1.420), (135, .170, .130, 1.375), (180, 0, .150, 1.335),
                   (225, -.165, .130, 1.375), (270, -.265, .000, 1.418), (315, -.150, -.122, 1.375)])
-EDGE = pointed([(0, 0, -.140, 1.318), (44, .160, -.160, 1.235), (90, .392, -.004, 1.258), (138, .175, .160, 1.255), (180, 0, .178, 1.168),
-                (222, -.165, .155, 1.265), (270, -.345, -.004, 1.282), (318, -.130, -.145, 1.272)], .024)
 M_FEATS = [(7, .3), (25, -1), (44, 1), (66, -1), (90, .7), (114, -1), (138, .9), (159, -1), (180, 1), (201, -1), (222, .9), (246, -1), (270, .7), (294, -1), (318, 1), (338, -1), (353, .3)]
 
 
+TIPS = [(0, 0, -.140, 1.318), (44, .160, -.160, 1.235), (90, .408, -.004, 1.262), (138, .175, .160, 1.255), (180, 0, .178, 1.168),
+        (222, -.165, .155, 1.265), (270, -.362, -.004, 1.286), (318, -.130, -.145, 1.272)]
+EDGE = pointed(TIPS, .024)
+UNDER = periodic([(0, 0, -.146, 1.272), (44, .175, -.170, 1.190), (90, .440, -.004, 1.228), (138, .190, .172, 1.208), (180, 0, .190, 1.120),
+                  (222, -.180, .168, 1.218), (270, -.394, -.004, 1.252), (318, -.142, -.155, 1.227)])
+
+
+def off_sleeve(F, P, gap):
+    """Keep points outside the sleeve tube round the upper arm (the source of the notch at the shoulder tips)."""
+    for m, side in ((1, 'L'), (-1, 'R')):
+        S = F.J['UpperArm'] * A(m, 1, 1)
+        d = rig.ARM_DIR[side]
+        t = (P - S) @ d
+        rad = P - S - t[..., None] * d
+        rho = np.linalg.norm(rad, axis=-1)
+        need = (.052 + gap) * smooth((t + .07) / .07)
+        push = np.where((t < .32) & (P[..., 0] * m > .10), np.clip(need - rho, 0, None), 0)
+        P = P + unit(rad) * push[..., None]
+    return P
+
+
 def mantle_surf(F, th, s, c=.038, under=False):
-    """th 1-D degrees, s 1-D (0 neck .. 1 edge, > 1 continues the under layer by 4.2 cm)."""
-    K = np.stack([RING0(th), RING1(th), RING2(th), EDGE(th)])
+    """th 1-D degrees, s 1-D (0 neck .. 1 edge). under: the ivory layer, with its own smooth edge."""
+    K = np.stack([RING0(th), RING1(th), RING2(th), (UNDER if under else EDGE)(th)])
     f = CubicSpline([0, .30, .64, 1], K, axis=0, bc_type='natural')
     s = np.asarray(s, float)
-    P = f(np.minimum(s, 1))
-    P = P + unit(f(1.0) - f(.93))[None] * (np.clip(s - 1, 0, None) / .2 * .042)[:, None, None]
+    P = f(s)
     n = unit(np.cross(np.gradient(P, axis=1), np.gradient(P, axis=0)))
     n *= np.where((n * (P - A(0, 0, 1.15))).sum(-1, keepdims=True) < 0, -1, 1)
     w = fold(th, M_FEATS)
     P = P + n * (.015 * np.clip((s - .12) / .88, 0, 1) ** 1.1)[:, None, None] * (w[None, :, None] + .35)
     if under: P = P - n * .013
-    P = F.clear(P, c)
-    return F.clear(smooth_grid(P, 2), c - .002)
+    gap = .010 if under else .024
+    P = off_sleeve(F, F.clear(P, c), gap)
+    P = F.clear(smooth_grid(P, 2), c - .002)
+    return off_sleeve(F, smooth_grid(off_sleeve(F, P, gap), 1), gap)
 
 
 def mantle(F, part):
     feats = [((a - 7) / 346, v) for a, v in M_FEATS]
-    u = columns(feats, part.q((.33, .67), ()))
+    u = columns(feats, part.q((.5,), ()), part.q(np.linspace(0, 1, 48), ()))
     th = 7 + 346 * u
     w = fold(th, M_FEATS)
     part.tag = 'mantle'
     for under, s_, c, key, name in ((False, part.q([0, .08, .16, .25, .35, .46, .58, .70, .81, .90, .96, 1.0], [0, .18, .4, .65, .88, 1.0]), .043, 'main', 'mantle'),
-                                    (True, part.q([.66, .80, .91, 1.0, 1.09, 1.2], [.72, 1.0, 1.2]), .028, 'second', 'mantle_under')):
+                                    (True, part.q([.66, .76, .86, .93, 1.0], [.7, 1.0]), .028, 'second', 'mantle_under')):
         s_ = np.array(s_, float)
         P = mantle_surf(F, th, s_, c, under)
         part.shell(P, key, name, 'under' if under else 'mantle', lin_style='second', t=.005, res=.75 if under else 1.0, lin_res=.25,
-                   inner=lambda j, s_=s_: s_[j + 1] > (1.0 if under else .75), ref=lambda P: P * A(.3, .3, 0) + A(0, 0, 1.15),
+                   inner=lambda j, s_=s_: s_[j + 1] > (.9 if under else .82), ref=lambda P: P * A(.3, .3, 0) + A(0, 0, 1.15),
                    fields=dict(w=w[None]), sides=True)
     # brooch with the element gem on the left collar bone (clear of the beard)
     G = mantle_surf(F, np.array([33.0, 36, 39]), np.linspace(0, 1, 21))
@@ -305,7 +325,8 @@ def sleeve_surf(F, m, v, phi, S_T=S_T, S_W=S_W):
     up, hang, yv = A(m, 0, 1) / math.sqrt(2), unit(A(-.36 * m, 0, -1)), A(0, 1, 0)
     phi = np.asarray(phi, float)
     n0, n1 = len(S_T), len(S_W)
-    end0 = .500 + .030 * ((1 - np.cos(np.radians(phi))) / 2) ** 1.5
+    k_ = (1 - np.cos(np.radians(phi))) / 2
+    end0 = .497 + .022 * k_ + .034 * k_ ** 7                  # the lowest point of the rim draws out into a soft tip
     rows = [np.full(len(phi), t) for t in S_T] + [S_T[-1] + (end0 - S_T[-1]) * w for w in S_W]
     T = np.array(rows)
     T = np.stack([np.interp(v, np.linspace(0, 1, n0 + n1), T[:, i]) for i in range(len(phi))], 1)
@@ -317,12 +338,13 @@ def sleeve_surf(F, m, v, phi, S_T=S_T, S_W=S_W):
     r0 = curve([(-.02, .049), (.05, .051), (.15, .050), (.25, .052), (.30, .052), (.36, .048), (.55, .047)])(T)[..., 0]
     top, bot, wid = r0 + .022 * s ** 1.8, r0 + .198 * s ** 1.8, r0 + .060 * s ** 1.5
     w = fold(phi, S_PHI)[None]
-    fk = 1 + .17 * w * smooth(s * 1.5) * (.35 + .65 * (1 - ca) / 2)
+    fk = 1 + .15 * w * smooth(s * 1.6) * (1 - smooth((s - .40) / .45)) * (.35 + .65 * (1 - ca) / 2)       # folds die out before the rim
     te = T + .012 * sa
     crease = fold(te, [(.215, 0), (.238, 1), (.258, -1), (.275, 1), (.292, -1), (.312, .8), (.34, 0)])
     crease = .0028 * crease * (.25 + .75 * np.clip(np.maximum(-sa, -ca), 0, 1)) * (T > .215) * (T < .34)
-    lower, upper = np.where(ca < 0, -ca, 0) ** 1.2, np.where(ca > 0, ca, 0)
-    drag = .005 * w * smooth((T - .10) / .2) * (ca < .3)
+    lower, upper = np.where(ca < 0, -ca, 0) ** 1.45, np.where(ca > 0, ca, 0)
+    wid = wid * (1 - .28 * lower ** 1.5 * s)
+    drag = .005 * w * smooth((T - .10) / .2) * (ca < .3) * (1 - smooth((s - .4) / .45))
     P = S + d * T[..., None] + up * (upper * (top + crease + drag) * fk)[..., None] + hang * (lower * (bot + crease + drag) * fk)[..., None] \
         + yv * (np.sign(sa) * np.abs(sa) ** .9 * (wid * fk + crease + drag))[..., None]
     w2 = np.broadcast_to(w, T.shape)
@@ -330,7 +352,7 @@ def sleeve_surf(F, m, v, phi, S_T=S_T, S_W=S_W):
 
 
 def sleeves(F, part):
-    phi = columns(S_PHI, part.q((.5,), ()), part.q((170, 190), ()))[:-1] if not part.lo else np.array([0, 55, 108, 134, 180, 226, 252, 305.])
+    phi = np.array(part.q(sorted(set(np.linspace(0, 360, 28)[:-1]) | {172., 188.}), [0, 45, 90, 135, 165, 180, 195, 225, 270, 315]), float)
     S_T_, S_W_ = (S_T_LO, S_W_LO) if part.lo else (S_T, S_W)
     for m, side in ((1, 'L'), (-1, 'R')):
         nv = len(S_T_) + len(S_W_)
@@ -340,11 +362,11 @@ def sleeves(F, part):
         ref = lambda P, S=S, d=d: S + d * ((P - S) @ d)[..., None]
         part.tag = 'sleeve_' + side
         T = f.pop('T'); f.pop('s')
-        part.shell(P, 'main', 'sleeve', 'sleeve', lin_style='second', closed=True, t=.0045, ref=ref, caps=(False, True),
-                   inner=lambda j, T=T: T[j, 0] > .25, fields=f, lin_res=.5)
+        part.shell(P, 'main', 'sleeve', 'sleeve', lin_style='sleevelin', closed=True, t=.0045, ref=ref, caps=(False, True),
+                   inner=lambda j, T=T: T[j, 0] > .28, fields=f, lin_res=.8)
         e1 = unit(np.cross(d, A(0, 1, 0))); e2 = np.cross(d, e1)
         part.tag = 'under_' + side
-        for t0, t1, r0, r1, key_, name, style, nvv, n in ((.24, .49, .040, .0305, 'second', 'under', 'second', part.q(7, 4), part.q(11, 6)),
+        for t0, t1, r0, r1, key_, name, style, nvv, n in ((.24, .49, .040, .0305, 'second', 'under', 'second', part.q(7, 4), part.q(9, 6)),
                                                          (.470, .536, .0345, .0335, 'gold', 'cuff', 'cuffgold', 2, part.q(13, 7))):
             t = np.linspace(t0, t1, nvv)[:, None, None]
             a = np.linspace(0, 2 * math.pi, n, endpoint=False)[None, :, None]
@@ -374,7 +396,7 @@ def cape_surf(F, side, u, v):
 
 def cape(F, part):
     u = columns(C_FEATS, part.q((.5,), ()), part.q((.05,), ()))
-    v = np.array(part.q([0, .07, .15, .24, .33, .42, .51, .60, .69, .77, .84, .90, .95, 1], [0, .2, .45, .7, .87, 1]), float)
+    v = np.array(part.q([0, .12, .23, .33, .42, .51, .60, .69, .77, .84, .90, .95, 1], [0, .2, .45, .7, .87, 1]), float)
     part.tag = 'cape'
     for side, name in ((1, 'L'), (-1, 'R')):
         P = cape_surf(F, side, u, v)
@@ -387,7 +409,7 @@ def cape(F, part):
 
 # ---------- sash, belt, tabards, book, vials ----------
 def waist(F, part):
-    TH = np.linspace(0, 360, part.q(33, 15))[:-1]
+    TH = np.linspace(0, 360, part.q(49, 15))[:-1]
 
     def phase(th, v):
         d = ((th + 180) % 360 - 180) / 180                    # -1 .. 1, 0 = front
@@ -418,19 +440,21 @@ def waist(F, part):
     k0 = F.polar(a, F.r(a, 1.04) + .056, 1.040)
     out = unit(F.polar(a, 1, 0) - F.polar(a, 0, 0)); tan = unit(F.polar(a + 90, 1, 0) - F.polar(a + 90, 0, 0)); up = A(0, 0, 1)
     part.tag = f'rigid|torso|{k0[0]:.3f}|{k0[1]:.3f}|{k0[2]:.3f}'
-    for m, tilt, L in (((1, .34, .082),) if part.lo else ((1, .34, .082), (-1, .10, .072))):
-        ex = tan * m * math.cos(tilt) + up * math.sin(tilt); ez = np.cross(out, ex) * m
-        t = np.linspace(0, 2 * math.pi, part.q(15, 8))
-        r_ = (1 - np.cos(t)) / 2                                                      # teardrop loop, lying flat
-        path = k0 + ex * (L * r_)[:, None] + ez * (.028 * np.sin(t) * (.35 + .65 * r_))[:, None] + out * (.004 + .006 * np.sin(t) ** 2)[:, None]
-        width = (.016 + .024 * r_)[:, None]
-        rows = np.stack([path + out * width * .42 - ez * .004, path + out * .011, path - out * .001 + ez * .004])
-        rows = np.stack([path + ez * width * .5, path + out * .006, path - ez * width * .5])
-        part.shell(rows, 'second', 'knot', 'second', lin_style='second', rim=None, t=.003, ref=lambda P: P - out, sides=False, lin_res=.3)
-    t = np.linspace(0, 2 * math.pi, part.q(11, 7))
-    ring = k0 + out * (.015 * np.cos(t))[:, None] + tan * (.014 * np.sin(t))[:, None]
-    part.shell(np.stack([ring + up * .023, ring + out * .004, ring - up * .023]), 'second', 'knotband', 'second', lin_style='second',
-               inner=False, rim=None, ref=lambda P: np.broadcast_to(k0, P.shape))
+    for n_, (m, tilt, L) in enumerate(((1, .44, .100), (-1, -.20, .090))):
+        ex = tan * m * math.cos(tilt) + up * math.sin(tilt); ez = unit(np.cross(out, ex)) * m
+        u = np.array(part.q([0, .13, .3, .5, .7, .85, .95, 1.0], [0, .5, .85, 1.0]), float)
+        v = np.array(part.q([-1, -.6, -.28, 0, .28, .6, 1], [-1, 0, 1]), float)[:, None]
+        half = .011 + .027 * smooth(u / .72)                                             # narrow at the knot, broad at the fold
+        half = half * np.sqrt(np.clip(1 - np.clip((u - .72) / .28, 0, 1) ** 2 * .80, 0, 1))
+        bulge = .007 + .017 * np.sin(math.pi * np.clip(u * .85 + .05, 0, 1))
+        fr = fold(v[:, 0], [(-1, -.3), (-.6, .9), (-.28, -1), (0, .8), (.28, -1), (.6, .9), (1, -.3)])[:, None]
+        P = k0 + ex * (L * u)[None, :, None] + ez * (half * v)[..., None] + out * (bulge * (1 - .55 * v ** 4) + .0065 * fr * np.sin(math.pi * np.clip(u * .9, 0, 1)))[..., None] - out * .004
+        part.shell(P, 'second', f'knot{n_}', 'knot', rim='gold', t=.009, ref=lambda P: P - out, inner=False,
+                   fields=dict(cr=np.broadcast_to(fr, (len(v), len(u)))), res=1.6)
+    t = np.linspace(0, 2 * math.pi, part.q(13, 7))
+    ring = k0 + out * (.022 * np.cos(t))[:, None] + tan * (.013 * np.sin(t))[:, None]
+    part.shell(np.stack([ring + up * .019, ring + out * .004, ring - up * .019]), 'second', 'knotband', 'knot', inner=False, rim='gold',
+               ref=lambda P: np.broadcast_to(k0, P.shape), res=1.6, fields=dict(cr=np.zeros((3, len(t)))))
     part.tag = 'tail'
     for n_, (da, zend, lift) in enumerate(((-5, .70, 0.0), (9, .62, .006))):
         u = np.array(part.q([0, .25, .5, .75, 1], [0, .5, 1]), float)
@@ -440,7 +464,7 @@ def waist(F, part):
         kk = np.clip((1.025 - z) / .36, 0, 1)
         th = a + da * np.minimum(v * 3, 1) + (6 + 7 * kk) * (u - .5)
         r = np.maximum(coat_r(F, th, z, .058), F.r(th, np.maximum(z, .9)) + .050) + lift + .010 * fold(u, [(0, -.3), (.3, 1), (.62, -1), (.85, .8), (1, -.3)]) * np.clip(kk * 3, 0, 1)
-        part.shell(F.polar(th, r, z), 'second', f'tail{n_}', 'tail', lin_style='second', lin_res=.3)
+        part.shell(F.polar(th, r, z), 'second', f'tail{n_}', 'tail', lin_style='second', res=1.8, lin_res=.2)
     # two tabard ribbons with gold end pieces and slim ivory-gold tassels
     for m, zend, name in ((1, .47, 'L'), (-1, .55, 'R')):
         part.tag = 'tail'
@@ -509,7 +533,7 @@ def legs(F, part):
         def ring(z, r):
             c = axis(z)
             return np.stack([c[..., 0] + r * np.sin(t_), c[..., 1] - r * np.cos(t_), np.broadcast_to(z, r.shape)], -1)
-        z = np.array(part.q([.965, .86, .74, .62, .52, .45], [.965, .72, .52, .45]))[:, None] + 0 * t_
+        z = np.array(part.q([.68, .54, .45], [.68, .52, .45]))[:, None] + 0 * t_
         r = curve([(.45, .047), (.52, .050), (.62, .060), (.74, .070), (.86, .078), (.965, .076)])(z)[..., 0]
         part.shell(ring(z, r), 'dark', 'trousers', 'dark', inner=False, closed=True, ref=ref, res=.12)
         # slim boot: defined ankle with three soft rolls (the rows tilt with the rolls), full calf, narrow under the knee
@@ -577,11 +601,11 @@ def fit0_chains(J, F, C=None):
         k = f'Cape{c + 1}'
         C[k] = C[k][:2] + (pts, C[k][3])
     for s, m in (('L', 1), ('R', -1)):
-        q = sleeve_surf(F, m, np.array([.66, .80, .97]), np.array([180.0]))[0][:, 0]
-        axis = sleeve_surf(F, m, np.array([.66, .80, .97]), np.array([90.0, 270.0]))[0].mean(1)
-        pts = list((q * .7 + axis * .3))
+        S = J['UpperArm'] * A(m, 1, 1)
+        p0 = S + rig.ARM_DIR[s] * .385
+        low = sleeve_surf(F, m, np.array([.93]), np.array([180.0]))[0][0, 0]
         k = f'Sleeve_{s}'
-        C[k] = C[k][:2] + (pts, C[k][3])
+        C[k] = C[k][:2] + ([p0, p0 * .45 + low * .55, low], C[k][3])
     return C
 
 

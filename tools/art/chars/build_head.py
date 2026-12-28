@@ -24,7 +24,8 @@ for lod in 'hl':
     hair.flatten_for_hat(hat)
     for q in (hr, br, hat): hair.chain_weights(q, CH)
     sets[lod] = dict(head3=hp, eyes3=ep, brows3=hair.brow_pieces(lod), beard3=br, hair3=hr, hair3_hat=hat)
-hmap, ring = paint.hair_maps(hair.CLUMPS)
+hmap, ring, hilm = paint.hair_maps(hair.CLUMPS, sets['h']['hair3'] + sets['h']['beard3'])
+film, silm = paint.head_ilm([p for p in sets['h']['head3'] if 'skin' in p.mat])
 
 
 def flat(name, rgba):
@@ -32,27 +33,31 @@ def flat(name, rgba):
 
 
 # ilm: R gloss, G shadow bias, B highlight sharpness, A material id (skin 0, hair .75)
-ILM = dict(skin=flat('head3_ilm', (.05, .5, .5, 0)), hair=flat('hair3_ilm', (.3, .5, .6, .75)), eye=flat('eyes3_ilm', (.6, .5, .9, 0)))
+ILM = dict(face=film, skin=silm, hair=hilm, eye=flat('eyes3_ilm', (.6, .5, .9, 0)))
 skin_img = paint.image('head3_skin_color', np.ones((8, 8, 3)) * paint.SKIN)
-mats = dict(face=toon.material('face', 'face', color=face, sdf=sdf),
-            skin=toon.material('skin', 'skin', color=skin_img),
+mats = dict(face=toon.material('face', 'face', color=face, sdf=sdf, ilm=film),
+            skin=toon.material('skin', 'skin', color=skin_img, ilm=silm),
             eye=toon.material('eye', 'eye', color=eyes),
-            brow=toon.material('brow', 'hair', color=hmap),
-            hair=toon.material('hair', 'hair', color=hmap, hairmask=ring),
-            gold=toon.material('gold', 'metal', color=(.83, .50, .11)))
-for m, k in (('face', 'skin'), ('skin', 'skin'), ('eye', 'eye'), ('hair', 'hair'), ('brow', 'hair')):
+            brow=toon.material('brow', 'hair', color=hmap, rim_k=.25),
+            hair=toon.material('hair', 'hair', color=hmap, hairmask=ring, ilm=hilm, rim_k=.18),
+            gold=toon.material('gold', 'metal', color=(.83, .50, .11)),
+            gem=toon.material('gem', 'gem'))
+for m, k in (('eye', 'eye'), ('brow', 'hair')):
     n = mats[m].node_tree.nodes.new('ShaderNodeTexImage')          # ilm travels with the material (not used by the preview)
     n.image, n.label, n.name = ILM[k], 'ilm', 'ilm'
 
 
 def outline_normals(o):
-    """Smoothed normals for the game's outline: attribute `outline_n` (object space) + UV `outline` (octahedral, tangent space)."""
+    """Smoothed normals for the game's outline: corner attribute `outline_n` (object space) + UV `outline` (octahedral, tangent space)."""
     me = o.data
     V = np.array([v.co for v in me.vertices])
     F = np.array([p.vertices[:] for p in me.polygons])
-    N = mesh.normals(V, F)
-    a = me.attributes.new('outline_n', 'FLOAT_VECTOR', 'POINT')
-    a.data.foreach_set('vector', N.astype('f4').ravel())
+    fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
+    _, weld = np.unique(np.round(V, 5), axis=0, return_inverse=True)        # one normal per position, across UV/piece seams
+    weld = weld.ravel()
+    acc = np.zeros((weld.max() + 1, 3))
+    for c in range(3): np.add.at(acc, weld[F[:, c]], fn)
+    N = (acc / np.maximum(np.linalg.norm(acc, axis=1, keepdims=True), 1e-12))[weld]
     me.calc_tangents(uvmap='UVMap')
     nl = len(me.loops)
     T, Nl, sg, vi = np.zeros(nl * 3, 'f4'), np.zeros(nl * 3, 'f4'), np.zeros(nl, 'f4'), np.zeros(nl, 'i4')
@@ -63,12 +68,16 @@ def outline_normals(o):
     T /= np.maximum(np.linalg.norm(T, axis=1, keepdims=True), 1e-9)
     B = sg[:, None] * np.cross(Nl, T)
     n = N[vi]
+    flat = np.linalg.norm(n, axis=1) < .5
+    n[flat] = Nl[flat]
+    attr = n.copy()
     t = np.stack([(n * T).sum(1), (n * B).sum(1), (n * Nl).sum(1)], 1)
     t /= np.maximum(np.abs(t).sum(1, keepdims=True), 1e-9)
     xy = t[:, :2].copy()
     low = t[:, 2] < 0
     xy[low] = (1 - np.abs(t[low][:, 1::-1])) * np.where(t[low][:, :2] >= 0, 1, -1)
     me.free_tangents()
+    me.attributes.new('outline_n', 'FLOAT_VECTOR', 'CORNER').data.foreach_set('vector', attr.astype('f4').ravel())     # corner domain, as the clothes do
     lay = me.uv_layers.new(name='outline', do_init=False)
     lay.data.foreach_set('uv', (xy * .5 + .5).astype('f4').ravel())
     me.uv_layers['UVMap'].active = True
@@ -79,12 +88,13 @@ KEYF = {k: keys.field(k) for k in keys.KEYS}
 OBJ = {}
 for lod in 'hl':
     for name, pieces in sets[lod].items():
-        k = KEYF if name in ('head3', 'brows3', 'beard3') else None
+        k = KEYF if name in ('head3', 'brows3', 'beard3') else ({'surprise': KEYF['surprise']} if name == 'eyes3' else None)
         o = mesh.build(f'{name}_{lod}', pieces, mats, rg, keys=k)
         outline_normals(o)
         OBJ[o.name] = o
         o.hide_render = o.hide_viewport = True
     total = sum(len(OBJ[f'{n}_{lod}'].data.polygons) for n in sets[lod] if n != 'hair3_hat')
+    print('max turn', lod, round(hair.MAX_TURN[lod], 1))
     print(lod, ' '.join(f"{n} {len(OBJ[f'{n}_{lod}'].data.polygons)}" for n in sets[lod]), '| set', total)
 words = sys.argv[1:] or ['save']
 if 'save' in words:
@@ -93,7 +103,19 @@ if 'save' in words:
     bpy.context.scene.render.fps = 30
     for i in list(bpy.data.images):
         if not i.users: bpy.data.images.remove(i)
+    cam = bpy.data.objects.get('toon_cam')                    # the file holds only the rig and the pieces
+    if cam:
+        bpy.context.scene.collection.objects.unlink(cam)
+    for c in list(bpy.data.objects):
+        if c.name == 'toon_cam': c.use_fake_user = False
+    keep = cam.data if cam else None
+    if cam: bpy.data.objects.remove(cam)
+    bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=HERE + '/head3.blend', compress=True)
+    if keep:
+        cam = bpy.data.objects.new('toon_cam', keep)
+        bpy.context.scene.collection.objects.link(cam)
+        bpy.context.scene.camera = cam
     print('head3.blend', os.path.getsize(HERE + '/head3.blend') // 1024, 'KB; images packed',
           {i.name: (i.size[0], i.packed_file.size // 1024) for i in bpy.data.images if i.packed_file})
 
@@ -181,6 +203,39 @@ for what in words:
         toon.sheet(worn + bare, 4, OUT + '/hat_hair.png')
         for o in hats: bpy.data.objects.remove(o)
         show(*SET_H)
+    elif what == 'key4':
+        out = []
+        for k in (None, 'mouth_smile', 'surprise', 'mouth_teeth'):
+            setkey(k)
+            out.append(toon.shot(10, 0, (0, -.03, 1.575), .25, 640, 640))
+        setkey()
+        toon.sheet(out, 4, OUT + '/face4.png', ['neutral', 'mouth_smile', 'surprise', 'mouth_teeth'])
+    elif what == 'test':
+        out, lab = [], []
+        chains = {n: CH[n][0] for n in ('Hair1', 'Hair2', 'Hair3', 'Hair4', 'Hair5', 'Hair6', 'Beard')}
+
+        def bend(axis, deg, per_joint=False):
+            G = {}
+            for name, bones in chains.items():
+                left = name in ('Hair1', 'Hair3', 'Hair5', 'Beard')
+                for i, b in enumerate(bones):
+                    d = deg * (i + 1 if per_joint else 1)
+                    if axis == 'side': G[b] = rig.rot((0, 1, 0), np.radians(-d if left else d))     # outwards
+                    else: G[b] = rig.rot((1, 0, 0), np.radians(d))                                  # tips go back
+            rig.apply(rg, G)
+        for axis, deg, per, az, name in (('side', 25, False, 0, 'chains 25 side'), ('back', 25, False, 90, 'chains 25 back'),
+                                         ('side', 25, True, 0, '25 per joint, side'), ('back', 25, True, 90, '25 per joint, back')):
+            bend(axis, deg, per)
+            out.append(toon.shot(az, 0, (0, 0, 1.45), .80, 500, 620)); lab.append(name)
+        rig.apply(rg, {})
+        for yaw, pitch, name in ((-12, 0, 'gaze right 12'), (12, 0, 'gaze left 12'), (0, 9, 'gaze down 9'), (0, -9, 'gaze up 9')):
+            G = rig.rot((0, 0, 1), np.radians(yaw)) @ rig.rot((1, 0, 0), np.radians(pitch))
+            rig.apply(rg, {'Eye_L': G, 'Eye_R': G})
+            out.append(toon.shot(0, 0, (0, -.03, 1.605), .15, 500, 620)); lab.append(name)
+        rig.apply(rg, {})
+        for az in (30, 60, 90, -60):
+            out.append(toon.shot(0, 0, (0, -.03, 1.575), .25, 500, 620, light=(az, 25))); lab.append(f'light {"left" if az > 0 else "right"} {abs(az)}')
+        toon.sheet(out, 4, OUT + '/test.png', lab)
     elif what == 'low':
         out = []
         for sel in (SET_H, [n[:-1] + 'l' for n in SET_H]):

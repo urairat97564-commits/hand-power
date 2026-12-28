@@ -36,19 +36,19 @@ class Skin:
         x, y, z = P.T
         W = np.zeros((len(P), len(s.names)))
         put = s.put_fn(W)
-        k = ss(1.02, .90, z)
+        k = ss(1.05, .86, z)
         W += s.torso(P) * (1 - k)[:, None]
         th = np.degrees(np.arctan2(x, -(y - CY))) % 360
         front = np.cos(np.radians(th))
-        Lmax = .42 + .53 * ss(-.35, .65, front)
-        leg = k * Lmax * ss(.985, .80, z)
-        sl = ss(-.055, .055, x)
-        shin = ss(.56, .42, z)
+        Lmax = .34 + .42 * ss(-.35, .75, front)
+        leg = k * Lmax * ss(1.04, .66, z)                       # eases in from the hip down to the knee
+        sl = ss(-.085, .085, x)
+        shin = ss(.55, .30, z) * .75
         for side, w in (('L', sl), ('R', 1 - sl)):
             put('UpperLeg_' + side, leg * w * (1 - shin))
             put('LowerLeg_' + side, leg * w * shin)
         rest = k - leg
-        kk = ss(.92, .62, z) * .85
+        kk = ss(.99, .78, z) * .94
         put('Hips', rest * (1 - kk))
         a = ((th - 22.5) / 45) % 8
         i0 = np.floor(a).astype(int)
@@ -104,9 +104,9 @@ class Skin:
         W[:, lo] += W[:, tw] * b * .65; W[:, tw] *= 1 - b * .65
         hang = A(-.36 * m, 0, -1); hang /= np.linalg.norm(hang)
         h = (P - (S + t[:, None] * d)) @ hang
-        k = ss(.30, .44, t) * ss(.035, .16, h) * .75
+        k = ss(.27, .47, t) * ss(.02, .17, h) * .88
         W *= (1 - k)[:, None]
-        low = ss(.10, .17, h)
+        low = ss(.11, .22, h)
         W[:, s.ix['Sleeve1_' + side]] += k * (1 - low)
         W[:, s.ix['Sleeve2_' + side]] += k * low
         return W

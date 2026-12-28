@@ -166,7 +166,7 @@ def _base(t, color, tint, gold_from=None):
     return col
 
 
-def material(name, kind='cloth', color=(.6, .6, .6), ilm=None, sdf=None, normal=None, hairmask=None, tint=None, untint_metal=False):
+def material(name, kind='cloth', color=(.6, .6, .6), ilm=None, sdf=None, normal=None, hairmask=None, tint=None, untint_metal=False, rim_k=1.0):
     """kind: skin face eye hair cloth leather metal gem. color: linear rgb or bpy image (sRGB).
     ilm: R gloss/metal, G shadow bias (.5 neutral), B highlight sharpness, A material id (metal .5 -> gold bands).
     sdf: face shadow threshold map (face UV). hairmask: angel-ring mask (grey image)."""
@@ -226,7 +226,7 @@ def material(name, kind='cloth', color=(.6, .6, .6), ilm=None, sdf=None, normal=
         col = t.mix(spot, col, (1, 1, 1))
     else:
         rim = t.m('MULTIPLY', t.step(.66, .74, t.m('SUBTRACT', 1, nv)), t.step(0, .2, t.v('DOT_PRODUCT', N, g.outputs['Rim'])))
-        col = t.v('ADD', col, t.v('SCALE', t.v('ADD', t.v('SCALE', base, .55), (.07, .08, .11)), t.m('MULTIPLY', rim, .7 if kind not in ('skin', 'face') else .35)))
+        col = t.v('ADD', col, t.v('SCALE', t.v('ADD', t.v('SCALE', base, .55), (.07, .08, .11)), t.m('MULTIPLY', rim, rim_k * (.7 if kind not in ('skin', 'face') else .35))))
     # gold: matcap-like bands in camera space, warm and bright
     if kind == 'metal' or ilm is not None:
         vt = t.node('ShaderNodeVectorTransform', vector_type='NORMAL', convert_from='WORLD', convert_to='CAMERA')
@@ -290,9 +290,13 @@ def outline(o, width=1.0):
         dead = [f for f in bm.faces if all(w[v.index] <= .001 for v in f.verts)]
         bmesh.ops.delete(bm, geom=dead, context='FACES_ONLY')
         bm.to_mesh(me); bm.free()
+    smooth_n = me.attributes.get('outline_n')                  # stored smoothed normals, as the game will use them
+    if smooth_n:
+        sn = np.zeros(len(me.loops) * 3); smooth_n.data.foreach_get('vector', sn)
+        me.normals_split_custom_set(sn.reshape(-1, 3).tolist())
     me.flip_normals()
     d = h.modifiers.new('push', 'DISPLACE')
-    d.mid_level, d.strength, d.vertex_group, d.direction = 0.0, -.002, '_line', 'NORMAL'
+    d.mid_level, d.strength, d.vertex_group, d.direction = 0.0, -.002, '_line', 'CUSTOM_NORMAL' if smooth_n else 'NORMAL'
     h['line_width'] = width
     return h
 

@@ -25,6 +25,7 @@ def srgb(c):
 class Canvas:
     def __init__(s, n, m, px):
         s.px = px                                        # metres per texel
+        s.ivory = False                                  # gold on ivory: deeper, with a dark one-texel edge
         s.col = np.zeros((n, m, 3)) + GREY
         s.R = np.full((n, m), .04); s.G = np.full((n, m), .5); s.B = np.full((n, m), .5); s.A = np.full((n, m), .25)
         s.H = np.zeros((n, m))                            # height in metres -> normal map
@@ -38,8 +39,9 @@ class Canvas:
 
     def gold(s, d, raise_=.0007):
         c = s.cov(d)
-        if not c.any(): return
-        s.fill(c, GOLD)
+        if not c.any() and not s.ivory: return
+        if s.ivory: s.fill(s.cov(d - 1.1 * s.px), np.array((.20, .085, .012)))
+        s.fill(c, np.array((.66, .34, .035)) if s.ivory else GOLD)
         s.R += (.9 - s.R) * c; s.A += (.5 - s.A) * c; s.G += (.55 - s.G) * c
         s.H += raise_ * ss(s.px, -s.px * 1.5, d)
 
@@ -283,7 +285,6 @@ def gold_on_ivory(cv, f, c):
     band(cv, f['s'], f['dh'], c['W'], k=.72, fade=.16)
     cv.gold(f['dl'] - .0055, .001)
     cv.line(np.where(f['dh'] > .075, f['dl'] - .016, 1.0), .0018)
-    cv.col = np.where((cv.A == .5)[..., None] | ((cv.A > .35) & (cv.A < .65))[..., None], cv.col * (.72, .60, .45), cv.col)   # deeper gold reads on ivory
 
 
 def p_tabard(cv, f, c):
@@ -381,6 +382,27 @@ def p_cuffgold(cv, f, c):
     cv.H += .0006 * ss(.001, -.001, star4(xx, f['dh'] - .016, .004, .007))
 
 
+def p_sleevelin(cv, f, c):
+    d = f['dh']                                             # distance from the rim, inwards
+    cv.col = GREY * (1 - ss(.025, .26, d)[..., None] * (1 - np.array((.34, .28, .48))))
+    cv.gold(d - .006, .001)
+    cv.line(d - .022, max(.0024, cv.px * 1.4))
+    cv.line(d - .029, max(.0014, cv.px))
+    P_ = .046
+    xx = (f['s'] % P_) - P_ / 2
+    cv.gold(star4(xx, d - .042, .006, .010), .0005)
+    cv.line(np.where(np.abs(xx) > .010, d - .042 - .004 * np.cos(f['s'] / P_ * TAU), 1.0), max(.0015, cv.px))
+
+
+def p_knot(cv, f, c):
+    inner = ss(.004, .014, f['dl'])
+    cv.shadow(ss(-.25, -.75, f['cr']) * inner * (1 - ss(.055, .085, f['dl'])), .2)        # creases gathered into the knot
+    cv.col *= (1 - .22 * ss(-.3, -.9, f['cr']) * inner * (1 - ss(.04, .09, f['dl'])))[..., None]
+    cv.H += .004 * f['cr']
+    edge = np.minimum(np.minimum(f['dt'], f['dh']), f['dr'])
+    cv.line(edge - .0055, max(.0022, cv.px * 1.3))
+
+
 def p_second(cv, f, c):
     pass
 
@@ -472,6 +494,7 @@ def paint(charts, px, size, pad=4):
         ny = np.clip((np.arange(Y0, Y1) + .5 - y0) / h, 0, 1)
         mpp = c['W'] / w
         cv = Canvas(len(ny), len(nx), max(mpp, c['H'] / h) if c['style'] != 'swatch' else 1.0)
+        cv.ivory = c['style'] in ('inner_skirt', 'hatband', 'tail', 'sleevelin', 'knot')
         if c['style'] == 'swatch':
             swatch(cv, c['key'])
         else:

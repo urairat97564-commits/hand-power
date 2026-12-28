@@ -31,7 +31,7 @@ def cone(u, s):
     rx = curve([(0, .110), (.15, .097), (.35, .074), (.55, .052), (.75, .033), (.9, .018), (1, .003)])(s)[..., 0]
     ry = rx * (AY / AX) * (1 - .12 * s)
     k = 1.0
-    for s0, au, amp, w in ((.33, 170, .20, .055), (.56, 195, .26, .048), (.76, 160, .28, .040)):
+    for s0, au, amp, w in ((.33, 170, .17, .075), (.56, 195, .21, .066), (.76, 160, .23, .055)):
         side = np.exp(-(((u - au - 40 * (s - s0) * 8 + 180) % 360 - 180) / 85) ** 2)
         d = (s - s0) / w
         k = k + amp * side * (np.exp(-(d - .9) ** 2) - .85 * np.exp(-(d + .45) ** 2))
@@ -54,17 +54,28 @@ def brim(u, v):
     return P
 
 
+def cone_rows(n):
+    """Rows spread by length and bending, so the silhouette turns evenly."""
+    t = np.linspace(0, 1, 600)
+    P = cone(np.array([0., 90, 180, 270])[None], t[:, None] * .995)
+    d = np.diff(P, axis=0)
+    ang = np.arccos(np.clip((unit(d[1:]) * unit(d[:-1])).sum(-1), -1, 1)).max(1)
+    ang = np.convolve(ang, np.ones(9) / 9, mode='same')
+    ln = np.linalg.norm(d, axis=-1).max(1)[1:]
+    w = np.concatenate([[0], np.cumsum(ln / ln.sum() + 1.5 * ang / ang.sum())])
+    return np.interp(np.linspace(0, w[-1], n), w, t[1:])
+
+
 def build(lo=False):
     part = Part(lo)
     part.tag = 'hat'
-    u = np.linspace(0, 360, part.q(41, 17))[:-1]
-    v = np.array(part.q([0, .2, .42, .64, .84, 1.0], [0, .55, 1.0]))
+    u = np.linspace(0, 360, part.q(45, 17))[:-1]
+    v = np.array(part.q([0, .33, .66, .87, 1.0], [0, .55, 1.0]))
     B = tilt(brim(u, v))
     ref = lambda P: P - A(0, 0, 1)
     part.shell(B, 'main', 'brim', 'brim', lining='main', lin_style='main', closed=True, t=.007, ref=ref, lin_res=.3)
-    s = np.array(part.q([0, .08, .16, .24, .29, .34, .40, .47, .52, .56, .61, .66, .71, .75, .79, .85, .92, 1.0],
-                        [0, .2, .33, .46, .56, .70, .78, .9, 1.0]))[:, None]
-    U = np.linspace(0, 360, part.q(27, 11))[:-1]
+    s = cone_rows(part.q(23, 9))[:, None]
+    U = np.linspace(0, 360, part.q(23, 11))[:-1]
     P = tilt(cone(U[None], s * .995))
     w = np.zeros(P.shape[:2])
     for s0, au in ((.33, 170), (.56, 195), (.76, 160)):
@@ -76,7 +87,7 @@ def build(lo=False):
     s = np.array([.108, .060, .006])[:, None] if not lo else np.array([.108, .006])[:, None]
     P = cone(U[None], s)
     c = SPINE(s + 0 * U[None])
-    part.shell(tilt(P + unit(P - c) * .0048), 'second', 'hatband', 'hatband', inner=False, closed=True, ref=lambda P: np.broadcast_to(C0, P.shape), res=1.5)
+    part.shell(tilt(P + unit(P - c) * .0048), 'second', 'hatband', 'hatband', inner=False, closed=True, ref=lambda P: np.broadcast_to(C0, P.shape), res=2.4)
 
     def on(ud, s, out=.011):
         p = cone(np.array(ud % 360.0), np.array(s))

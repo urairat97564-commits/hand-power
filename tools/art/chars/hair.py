@@ -107,61 +107,97 @@ def _ss(a, b, x):
 
 
 TIPS = {1: [(-1, 1, 1.0, 0, 0)],
-        2: [(-1, .15, 1.0, -.10, 0), (.15, 1, .86, .45, .25)],
-        3: [(-1, -.30, .90, -.26, .12), (-.30, .38, 1.0, .04, 0), (.38, 1, .83, .34, .24)]}
+        2: [(-1, .15, 1.0, -.10, 0), (.15, 1, .86, .45, .25)]}
+TURN = dict(h=10.0, l=22.0)                             # degrees a lock may turn per segment (limits asked: 12 / 25)
 
 
-def clump(P, w, th, col, n=13, tips=3, out=None, wave=0.0, freq=1.6, phase=0.0, root=.18, peak=.3, split=.56,
-          under=False, ring=1.742, side=1, bow=.22, line=.85, flare=1.0):
-    """P control points, w half width, th thickness of the middle. side=-1 mirrors the tips / wave (for the right side)."""
-    Cd = spline(P, 90)
-    u_ = np.linspace(0, 1, 90)
-    T = np.gradient(Cd, axis=0)
-    T /= np.linalg.norm(T, axis=1, keepdims=True)
+def turning(C):
+    """Angle (rad) between successive segments of a polyline."""
+    T = np.diff(C, axis=0)
+    T /= np.maximum(np.linalg.norm(T, axis=1, keepdims=True), 1e-12)
+    return np.arccos(np.clip((T[1:] * T[:-1]).sum(1), -1, 1))
 
-    def frame(T):
-        o = outward_default(Cd) if out is None else np.broadcast_to(A(*out), Cd.shape).copy()
+
+def smooth_spine(P, n=240, sigma=6.0):
+    """Natural spline through the control points, then low-passed so that no bend is sharp; the ends stay."""
+    from scipy.ndimage import gaussian_filter1d
+    C = spline(P, n)
+    ext = np.concatenate([2 * C[0] - C[40:0:-1], C, 2 * C[-1] - C[-2:-42:-1]])
+    return gaussian_filter1d(ext, sigma, axis=0)[40:-40]
+
+
+MAX_TURN = dict(h=0.0, l=0.0)                           # worst turning angle built, for the report
+
+
+def clump(P, w, th, col, tips=2, out=None, wave=0.0, freq=1.6, phase=0.0, root=.18, peak=.3, split=.56,
+          under=False, side=1, bow=.22, line=.85, flare=1.0, lod='h', seg=.030, mat_col=None):
+    """A lock: smooth spine through P, lens section, 1 or 2 tips; rings are spaced by curvature.
+    w half width, th thickness of the middle. side=-1 mirrors the tips / wave (for the right side)."""
+    N0 = 240
+    u_ = np.linspace(0, 1, N0)
+    Cd = smooth_spine(P, N0)
+
+    def frame(C):
+        T = np.gradient(C, axis=0)
+        T /= np.linalg.norm(T, axis=1, keepdims=True)
+        o = outward_default(C) if out is None else np.broadcast_to(A(*out), C.shape).copy()
         o = o - T * (o * T).sum(1, keepdims=True)
         o /= np.maximum(np.linalg.norm(o, axis=1, keepdims=True), 1e-9)
         for i in range(1, len(o)):
-            v = o[i] * .35 + o[i - 1] * .65
+            v = o[i] * .2 + o[i - 1] * .8
             v -= T[i] * (v @ T[i])
             o[i] = nrm(v)
         return o, np.cross(T, o)
-    o, sd = frame(T)
+    o, sd = frame(Cd)
     if wave:                                            # S-curve: across the lock and a little in and out
         ph = np.pi * (2 * freq * u_ + phase)
         env = _ss(.08, .45, u_)
         Cd = Cd + sd * (side * wave * np.sin(ph) * env)[:, None] + o * (wave * .45 * np.cos(ph) * env)[:, None]
-        T = np.gradient(Cd, axis=0)
-        T /= np.linalg.norm(T, axis=1, keepdims=True)
-        o, sd = frame(T)
-    # more rings where the lock bends
-    bend = np.r_[0, np.linalg.norm(np.diff(T, axis=0), axis=1)]
-    dens = np.cumsum(1 / 90 + bend / max(bend.sum(), 1e-6) + .02 * (u_ > .6) / 36)
-    dens = (dens - dens[0]) / (dens[-1] - dens[0])
+        o, sd = frame(Cd)
     at = lambda F, t: np.stack([np.interp(t, u_, F[:, k]) for k in range(3)], -1)
-    V, F, uv, tt, outer = [], [], [], [], []
-    low = n <= 8                                        # phone: three-sided section
-    groups = TIPS[tips]
-    for gi, (a, b, end, drift, lift) in enumerate(groups):
+    low = lod == 'l'
+    V, F, uv, tt, outer, sideu = [], [], [], [], [], []
+    for gi, (a, b, end, drift, lift) in enumerate(TIPS[tips]):
         if side < 0: a, b, drift = -b, -a, -drift
         c, r = (a + b) / 2, (b - a) / 2
-        rings = max(6, int(round((n - 1) * (end if tips > 1 else 1)))) + 1
-        t = np.interp(np.linspace(0, np.interp(end, u_, dens), rings), dens, u_)
-        C, O, Sd = at(Cd, t), at(o, t), at(sd, t)
         ts = split * end if tips > 1 else peak
-        k = np.clip((t - ts) / max(end - ts, 1e-6), 0, 1)
-        q = 1 - k ** (2.1 if tips > 1 else 1.25)
-        env = root + (1 - root) * np.sin(np.clip(t / peak, 0, 1) * np.pi / 2)
-        W = w * env
-        m = _ss(ts - .12, ts + .22, t) if tips > 1 else 0 * t
-        ht = th * np.sin(np.clip(t / (peak * .9), 0, 1) * np.pi / 2) ** .8 * (1 - .25 * _ss(.5, 1, t))
+
+        def shape(t):
+            k = np.clip((t - ts) / max(end - ts, 1e-6), 0, 1)
+            q = np.clip(1 - k ** (2.0 if tips > 1 else 1.6), 0, 1)
+            env = root + (1 - root) * np.sin(np.clip(t / peak, 0, 1) * np.pi / 2)
+            if tips == 1: env = env * 1.0
+            W = w * env
+            m = _ss(ts - .12, ts + .22, t) if tips > 1 else 0 * t
+            ht = th * np.sin(np.clip(t / (peak * .9), 0, 1) * np.pi / 2) ** .8 * (1 - .25 * _ss(.5, 1, t))
+            return k, q, env, W, m, ht
+
+        def centre(t):
+            k, q, env, W, m, ht = shape(t)
+            return (at(Cd, t) + at(sd, t) * (c * W + drift * W * flare * k ** 1.6)[:, None]
+                    + at(o, t) * (lift * th * 1.4 * k ** 1.5 - bow * w * env * c * c * .5)[:, None])
+        td = np.linspace(0, end, 400)
+        Pc = centre(td)
+        ang = np.r_[0, turning(Pc), 0]
+        ds = np.r_[0, np.linalg.norm(np.diff(Pc, axis=0), axis=1)]
+        cost = np.cumsum(ang / math.radians(TURN[lod]) + ds / (seg * (2.2 if low else 1)))
+        nseg = max(4, int(math.ceil(cost[-1])))
+        while True:
+            t = np.interp(np.linspace(0, cost[-1], nseg + 1), cost, td)
+            t[0], t[-1] = 0, end
+            worst = turning(centre(t)).max()
+            if math.degrees(worst) <= TURN[lod] * 1.12 or nseg > 40: break
+            nseg += 1
+        MAX_TURN[lod] = max(MAX_TURN[lod], math.degrees(worst))
+        t = t[:-1]                                       # the last ring is the tip point
+        rings = len(t)
+        C, O, Sd = at(Cd, t), at(o, t), at(sd, t)
+        k, q, env, W, m, ht = shape(t)
         base = len(V)
-        nr = 3 if low else 4
-        if low: rings = max(4, rings - 1); t = np.interp(np.linspace(0, np.interp(end, u_, dens), rings), dens, u_); C, O, Sd = at(Cd, t), at(o, t), at(sd, t); k = np.clip((t - ts) / max(end - ts, 1e-6), 0, 1); q = 1 - k ** 1.25; env = root + (1 - root) * np.sin(np.clip(t / peak, 0, 1) * np.pi / 2); W = w * env; m = 0 * t; ht = th * np.sin(np.clip(t / (peak * .9), 0, 1) * np.pi / 2) ** .8 * (1 - .25 * _ss(.5, 1, t))
-        for i in range(rings - 1):
-            for u, inner in (((-1, 0), (0, 0), (1, 0)) if low else ((-1, 0), (0, 0), (1, 0), (0, 1))):
+        sec = ((-1, 0), (0, 0), (1, 0)) if low else ((-1, 0), (0, 0), (1, 0), (0, 1))
+        nr = len(sec)
+        for i in range(rings):
+            for u, inner in sec:
                 s0 = c + u * r                          # place in the whole lens
                 s = c + u * r * q[i]
                 lat = s * W[i] + drift * W[i] * flare * k[i] ** 1.6
@@ -172,22 +208,18 @@ def clump(P, w, th, col, n=13, tips=3, out=None, wave=0.0, freq=1.6, phase=0.0, 
                 z += lift * th * 1.4 * k[i] ** 1.5 - bow * w * env[i] * s * s * .5
                 V.append(C[i] + Sd[i] * lat + O[i] * z)
                 uv.append(((col + .03 + .94 * (np.clip(s, -1, 1) + 1) / 2) / NCOL, 1 - .995 * t[i]))
-                tt.append(t[i])
-                outer.append(not inner)
+                tt.append(t[i]); outer.append(not inner); sideu.append(u)
         tip = len(V)
-        kk = k[-1]
-        V.append(C[-1] + Sd[-1] * (c * W[-1] * q[-1] + drift * W[-1] * flare) + O[-1] * (lift * th * 1.4 - bow * w * env[-1] * c * c * .5))
+        V.append(centre(np.array([end]))[0])
         uv.append(((col + .03 + .94 * (np.clip(c, -1, 1) + 1) / 2) / NCOL, 1 - .995 * end))
-        tt.append(end)
-        outer.append(True)
-        G = grid_faces(rings - 1, nr, loop=True) + base
+        tt.append(end); outer.append(True); sideu.append(0)
+        G = grid_faces(rings, nr, loop=True) + base
         F += G.tolist()
-        last = base + (rings - 2) * nr
+        last = base + (rings - 1) * nr
         for j in range(nr):
             F.append((last + j, last + (j + 1) % nr, tip))
         F += [(base, base + 2, base + 1)] + ([] if low else [(base, base + 3, base + 2)])
-    V, F, tt, outer = np.array(V), np.array(F), np.array(tt), np.array(outer)
-    axis = at(Cd, tt)
+    V, F, tt, outer, sideu = np.array(V), np.array(F), np.array(tt), np.array(outer), np.array(sideu)
     vol = np.einsum('ij,ij->i', V[F[:, 0]] - V[0], np.cross(V[F[:, 1]] - V[0], V[F[:, 2]] - V[0])).sum()
     if vol < 0: F = F[:, ::-1]
     # shading normals: one smooth surface for the outer side of all tips, the inner side on its own
@@ -201,9 +233,24 @@ def clump(P, w, th, col, n=13, tips=3, out=None, wave=0.0, freq=1.6, phase=0.0, 
     color = np.tile((0, 0, 1, 1), (len(V), 1)).astype(float)
     color[:, 3] = line * np.clip(1 - (tt - .6) / .4 * .6, .4, 1) * np.clip(tt / .12, 0, 1)
     p = Piece(V, F, np.array(uv), 'hair', color, 'Head', N)
-    p.along, p.spine, p.col_id, p.tag = tt, Cd, col, 'hair'
-    CLUMPS[col] = dict(t=u_, z=Cd[:, 2], under=under, ring=None if under else ring)
+    p.along, p.spine, p.col_id, p.tag, p.side_u = tt, Cd, col, 'hair', sideu
+    CLUMPS[col] = dict(under=under)
     return p
+
+
+def soften_lines(pieces):
+    """No outline on a lock side that lies against a neighbouring lock."""
+    trees = [BVHTree.FromPolygons(p.V.tolist(), p.F.tolist()) if hasattr(p, 'side_u') else None for p in pieces]
+    for i, p in enumerate(pieces):
+        if trees[i] is None: continue
+        col = np.array(p.col, float)
+        for v in np.nonzero(p.side_u != 0)[0]:
+            co = Vector(p.V[v])
+            for j, t in enumerate(trees):
+                if j != i and t is not None and t.find_nearest(co, .0045)[0] is not None:
+                    col[v, 3] *= .1
+                    break
+        p.col = col
 
 
 # ---------- scalp cap ----------
@@ -224,12 +271,12 @@ def hairline_v(m):
         p = head.S(m, mid)
         above = p[:, 2] > hairline_z(p[:, 0])
         lo, hi = np.where(above, mid, lo), np.where(above, hi, mid)
-    table = np.interp(m, [2.7, 3.0, 3.35, 3.62, 4.0, 4.3, 4.6, 4.9, 5.3, 6], [4.4, 4.9, 6.0, 3.8, 3.6, 3.8, 7.2, 7.8, 8.0, 8.2])
+    table = np.interp(m, [2.7, 3.0, 3.35, 3.62, 4.0, 4.3, 4.6, 4.9, 5.3, 6], [4.4, 4.9, 6.0, 3.8, 3.6, 3.8, 7.2, 8.0, 9.0, 9.6])
     k = _ss(2.4, 2.9, m)
     return lo * (1 - k) + table * k
 
 
-def cap_piece(offset=.0062, nm=49, nv=13, col=30):
+def cap_piece(offset=.0062, nm=35, nv=11, col=30):
     """Scalp shell in hair colour down to the hairline."""
     m = np.linspace(0, 6, nm)
     vh = hairline_v(m)
@@ -253,7 +300,7 @@ def cap_piece(offset=.0062, nm=49, nv=13, col=30):
     color = np.tile((0, 0, 1, .55), (len(P), 1)).astype(float)
     color[nv - 1::nv, 3] = .3
     a = Piece(P, F, uv, 'hair', color, 'Head', N.reshape(-1, 3))
-    CLUMPS[col] = dict(t=np.linspace(0, 1, 90), z=np.zeros(90), under=False, ring=None)
+    CLUMPS[col] = dict(under=False)
     a.col_id, a.tag = col, 'hair'
     b = a.mirrored(); b.col_id = col
     return [a, b]
@@ -279,97 +326,95 @@ def root_el(az, lift=0.0):
 
 
 def hair_pieces(lod='h'):
-    out = cap_piece() if lod == 'h' else cap_piece(.0115, 17, 9)
+    out = cap_piece() if lod == 'h' else cap_piece(.0128, 19, 10)
     L = out.append
     s_ = 's'
-    n, tp = (13, 2) if lod == 'h' else (6, 1)
 
-    def C(P, w, th, col, s=1, n_=None, tips=tp, **k):
+    def C(P, w, th, col, s=1, tips=1, **k):
         if lod == 'l':
-            tips, w = 1, w * 1.05
-        L(clump(P, w, th, col, n_ or n, tips, side=s, **k))
+            tips, w = 1, w * 1.04
+        L(clump(P, w, th, col, tips, side=s, lod=lod, **k))
     for s in (1, -1):
         r0, r1, r2 = root_el(7), root_el(25), root_el(46)
         # swept back from the hairline over the crown to the tie
         C(P_(s, (s_, 6, r0, .0008), (s_, 10, 58, .020), (s_, 24, 78, .026), (s_, 150, 74, .022), (s_, 172, 45, .018), (s_, 179, 14, .013)),
-          .031, .016, 0, s, split=.66, wave=.004, freq=1.0, phase=0, root=.03)
+          .033, .016, 0, s, wave=.003, freq=1.0, root=.03, line=.4)
         C(P_(s, (s_, 25, r1, .0008), (s_, 38, 56, .019), (s_, 70, 66, .023), (s_, 122, 56, .021), (s_, 156, 34, .019), (s_, 175, 8, .015)),
-          .031, .016, 1, s, split=.64, wave=.005, freq=1.1, phase=.5, root=.03)
+          .034, .017, 1, s, wave=.004, freq=1.0, phase=.5, root=.03, line=.4)
         C(P_(s, (s_, 45, r2, .0008), (s_, 60, 41, .017), (s_, 90, 43, .022), (s_, 126, 32, .022), (s_, 156, 14, .020), (s_, 174, -1, .015)),
-          .027, .014, 2, s, split=.62, wave=.005, freq=1.2, phase=1.0, root=.03)
+          .030, .015, 2, s, wave=.004, freq=1.0, phase=1.0, root=.03, line=.4)
         # volume over the ears, falling behind them with a flick
-        C(P_(s, (s_, 50, 44, .002), (s_, 72, 34, .020), (s_, 98, 22, .027), (s_, 118, 4, .022), (.098, .060, 1.50), (.112, .050, 1.43), (.118, .036, 1.385), (.136, .024, 1.372)),
-          .030, .018, 3, s, n_=15 if lod == 'h' else 6, wave=.006, freq=1.3, phase=.2, ring=1.70)
-        C(P_(s, (s_, 92, 42, .004), (s_, 114, 24, .022), (s_, 130, 2, .022), (.084, .100, 1.50), (.102, .104, 1.425), (.092, .112, 1.355), (.108, .118, 1.305), (.128, .112, 1.30)),
-          .034, .019, 4, s, n_=15 if lod == 'h' else 6, wave=.008, freq=1.5, phase=1.1, ring=1.70, tips=3 if lod == 'h' else 1)
-        # under layer
-        C(P_(s, (s_, 130, 22, .006), (s_, 146, -2, .014), (.050, .112, 1.50), (.070, .128, 1.43), (.052, .132, 1.35), (.072, .140, 1.275)),
-          .036, .014, 5, s, wave=.008, phase=.3, under=True)
-        C(P_(s, (s_, 96, 24, .002), (s_, 108, 4, .012), (.074, .046, 1.525), (.078, .040, 1.46), (.070, .042, 1.40), (.084, .052, 1.355)),
-          .024, .012, 6, s, n_=11 if lod == 'h' else 5, wave=.004, under=True, tips=min(tp, 2))
-        # full wavy fall under the clasp
-        C(P_(s, (.010, .128, 1.650), (.028, .154, 1.605), (.050, .166, 1.51), (.040, .162, 1.42), (.056, .160, 1.34), (.076, .150, 1.29)),
-          .032, .019, 7, s, wave=.010, freq=1.5, phase=.4 if s > 0 else 1.2, out=(0, 1, 0), root=.35, ring=None)
-        # loose strands framing the face, curled at the collarbone
-        C(P_(s, (s_, 9, root_el(9), .0008), (s_, 24, 47, .019), (s_, 46, 36, .025), (.096, -.046, 1.622), (.094, -.044, 1.552), (.108, -.048, 1.488),
-              (.101, -.074, 1.428), (.084, -.090, 1.408), (.076, -.084, 1.426)),
-          .0165 if s > 0 else .0150, .0100, 8 if s > 0 else 9, s, n_=19 if lod == 'h' else 8, tips=2 if lod == 'h' else 1, split=.62, wave=.003, freq=1.2, bow=.1, ring=1.705, root=.03)
+        C(P_(s, (s_, 50, 44, .002), (s_, 72, 34, .020), (s_, 98, 22, .027), (s_, 118, 4, .022), (.098, .060, 1.50), (.112, .050, 1.435), (.119, .038, 1.395), (.134, .022, 1.370)),
+          .032, .019, 3, s, wave=.005, freq=1.1, phase=.2, line=.9)
+        C(P_(s, (s_, 92, 42, .004), (s_, 114, 24, .022), (s_, 130, 2, .022), (.086, .100, 1.50), (.102, .104, 1.425), (.094, .112, 1.355), (.110, .116, 1.300), (.130, .108, 1.280)),
+          .038, .020, 4, s, wave=.007, freq=1.1, phase=1.1, tips=2, split=.66, line=.9)
+        # under layer of the fall
+        C(P_(s, (s_, 130, 22, .006), (s_, 146, -2, .014), (.052, .112, 1.50), (.072, .128, 1.43), (.052, .132, 1.35), (.074, .138, 1.270)),
+          .040, .014, 5, s, wave=.006, freq=1.0, phase=.3, under=True, line=.6)
+        # broad waves under the clasp
+        C(P_(s, (.010, .128, 1.650), (.030, .154, 1.605), (.054, .166, 1.51), (.040, .163, 1.42), (.058, .160, 1.34), (.082, .148, 1.275)),
+          .036, .020, 7, s, wave=.006, freq=1.0, phase=.4 if s > 0 else 1.2, out=(0, 1, 0), root=.35, tips=2, split=.68, line=.7)
+        # loose strands framing the face, sweeping out and flowing to the collarbone
+        C(P_(s, (s_, 9, root_el(9), .0008), (s_, 24, 47, .019), (s_, 46, 36, .025), (.096, -.046, 1.622), (.095, -.045, 1.552), (.106, -.052, 1.488),
+              (.108, -.066, 1.440), (.100, -.083, 1.400), (.086, -.094, 1.385)),
+          .0175 if s > 0 else .0160, .0105, 8 if s > 0 else 9, s, wave=.002, freq=1.0, bow=.1, root=.03, line=.9)
     for s in (1, -1):                                   # covers the side of the neck behind the ear
         C(P_(s, (s_, 92, 16, .001), (.074, .006, 1.548), (.068, .000, 1.492), (.058, .004, 1.443), (.068, .016, 1.395)),
-          .023, .010, 21, s, n_=9 if lod == 'h' else 4, wave=.003, under=True, tips=1, root=.1)
-    # crown lock off centre, centre of the fall, under layer at the back
+          .025, .010, 21, s, wave=.002, under=True, root=.1, line=.5)
+    # crown lock off centre, centre of the fall
     C([sc(-1, root_el(1), .0008), sc(-4, 57, .024), sc(-24, 80, .031), sc(-164, 72, .027), sc(-170, 46, .022), sc(-169, 24, .017)],
-      .024, .015, 10, -1, split=.66, wave=.003, root=.03)
-    C(P_(1, (0, .130, 1.650), (0, .160, 1.600), (.010, .176, 1.51), (-.008, .172, 1.40), (.008, .176, 1.32), (-.004, .170, 1.255)),
-      .036, .022, 11, tips=3 if lod == 'h' else 1, wave=.008, freq=1.4, out=(0, 1, 0), root=.3, ring=None)
-    C(P_(1, (0, .088, 1.63), (0, .118, 1.54), (0, .132, 1.45), (.006, .142, 1.37), (-.004, .145, 1.30)),
-      .050, .012, 12, wave=.006, under=True, out=(0, 1, 0))
-    # the clasp: wrapped gold band, orbit ring and a four point star
-    c = A(0, .124, 1.640)
-    ax = nrm((0, .42, -1))
-    seg = (18, 6) if lod == 'h' else (10, 4)
-    L(band(c, ax, ((-.0135, .0150), (-.0125, .0205), (-.0085, .0207), (-.0070, .0180), (.0070, .0178), (.0085, .0203), (.0122, .0200), (.0132, .0145)), 18 if lod == 'h' else 10))
-    out.extend(clasp_star(c + A(0, .0195, .002), .020, lod))
+      .026, .015, 10, -1, wave=.002, root=.03, line=.4)
+    C(P_(1, (0, .130, 1.650), (0, .160, 1.600), (.012, .176, 1.51), (-.010, .173, 1.40), (.008, .176, 1.32), (-.006, .168, 1.240)),
+      .040, .023, 11, tips=2, split=.68, wave=.006, freq=1.0, out=(0, 1, 0), root=.3, line=.8)
+    soften_lines(out)
+    # the clasp: a clean four point star in one orbit ring round a small gem, lying flat on the hair
+    out.extend(clasp_star(out, lod))
     return out
 
 
-def band(c, ax, profile, n=18):
-    """Solid wrapped band: rings of (offset along ax, radius)."""
-    u = nrm(np.cross(ax, (1, 0, 0)))
-    v = np.cross(ax, u)
-    a = np.linspace(0, 2 * math.pi, n, endpoint=False)
-    V = np.concatenate([c + ax * d + (np.cos(a)[:, None] * u + np.sin(a)[:, None] * v) * r for d, r in profile])
-    F = grid_faces(len(profile), n, loop=True)
-    mid = c + ax * ((V[F].mean(1) - c) @ ax)[:, None]
-    if (np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]) * (V[F].mean(1) - mid)).sum() < 0: F = F[:, ::-1]
-    return Piece(V, F, None, 'gold', (0, 0, 0, .8), 'Head')
+def clasp_star(pieces, lod='h'):
+    R = .0225
+    c, n = A(0, .124, 1.642), nrm((0, 1, .30))
+    u = A(1, 0, 0)
+    v = np.cross(n, u)                                  # up, in the plane
+    if v[2] < 0: v = -v
+    near = np.concatenate([p.V for p in pieces])
+    d = near - c
+    inpl = np.hypot(d @ u, d @ v) < R
+    lift = max((d @ n)[inpl & (d @ n < .06)].max(), .012) + .001
+    c = c + n * lift
+    h = lod == 'h'
 
-
-def clasp_star(c, R, lod='h'):
-    """Orbit star, 4 cm: a tilted ring round a raised four point star with a small stone."""
-    pts = []
-    for i in range(8):
-        a = math.pi / 4 * i
-        r = R if i % 2 == 0 else R * .30
-        pts.append(c + A(math.sin(a) * r * (1 if i % 4 == 0 else .8), 0, math.cos(a) * r))
-    pts = np.array(pts)
-    top = c + A(0, .0085, 0)
-    V = np.concatenate([pts, [top]])
-    F = np.array([(i, (i + 1) % 8, 8) for i in range(8)])
-    if np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])[:, 1].sum() < 0: F = F[:, ::-1]
-    star = Piece(V, F, None, 'gold', (0, 0, 0, .7), 'Head')
-    ring = head.torus(c + A(0, .0015, 0), R * .82, .0016, (.35, 1, -.30), n=20 if lod == 'h' else 10, k=5 if lod == 'h' else 3)
-    stone = head.torus(top, .0022, .0020, (0, 1, 0), n=8, k=4)
-    return [star, ring, stone]
+    def flat(pts, depth, top, mat, inner=0.0):
+        k = len(pts)
+        front = c + u * pts[:, 0:1] + v * pts[:, 1:2] + n * depth
+        V = np.concatenate([front, front - n * (depth + .006), [c + n * top]])
+        F = [(i, (i + 1) % k, 2 * k) for i in range(k)]
+        for i in range(k):
+            j = (i + 1) % k
+            F += [(i, i + k, j + k), (i, j + k, j)]
+        F = np.array(F)
+        mid = c - n * .004
+        if (np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]) * (V[F].mean(1) - mid)).sum() < 0: F = F[:, ::-1]
+        return Piece(V, F, None, mat, (0, 0, 0, .8), 'Head')
+    a = np.arange(8) * math.pi / 4
+    rr = np.where(np.arange(8) % 2 == 0, R, R * .26)
+    star = flat(np.stack([np.sin(a) * rr, np.cos(a) * rr], 1), .002, .006, 'gold')
+    ring = head.torus(c + n * .0015, R * .66, .0017, tuple(n), n=24 if h else 10, k=5 if h else 3)
+    a6 = np.arange(8 if h else 6) * 2 * math.pi / (8 if h else 6)
+    gem = flat(np.stack([np.sin(a6), np.cos(a6)], 1) * .0052, .0062, .0095, 'gem')
+    for q in (star, ring, gem):
+        q.clasp = True
+    return [star, ring, gem]
 
 
 def brow_pieces(lod='h'):
     out = []
     sf = lambda x, z, off: head.surf_xz(np.array([[x, z]]))[0] - A(0, off, 0)
     for s in (1, -1):
-        P = [sf(.0095, 1.6275, .0016), sf(.024, 1.6340, .0042), sf(.044, 1.6372, .0046), sf(.060, 1.6375, .0058), A(.0765, -.0725, 1.6425), A(.093, -.062, 1.6595)]
+        P = [sf(.0095, 1.6305, .0016), sf(.024, 1.6357, .0042), sf(.044, 1.6372, .0046), sf(.060, 1.6375, .0058), A(.0765, -.0725, 1.6425), A(.093, -.062, 1.6595)]
         a = lock([p * A(s, 1, 1) for p in P], .0054, .0030, n=13, out=(.15 * s, -1, .2), root_w=.45, peak=.35, taper=.8, uv_u=0, mat='brow') if lod == 'h' else lock([p * A(s, 1, 1) for p in P], .0054, .0030, n=7, out=(.15 * s, -1, .2), root_w=.45, peak=.35, mat='brow')
-        P = [sf(.020, 1.6345, .0045), sf(.040, 1.6405, .0058), A(.060, -.080, 1.6405), A(.078, -.076, 1.6370)]
+        P = [sf(.020, 1.6365, .0045), sf(.040, 1.6405, .0058), A(.060, -.080, 1.6405), A(.078, -.076, 1.6370)]
         b = lock([p * A(s, 1, 1) for p in P], .0034, .0022, n=8, out=(.15 * s, -1, .2), peak=.35, uv_u=.25, mat='brow')
         a.tag = b.tag = 'brow'
         out += [a, b] if lod == 'h' else [a]
@@ -379,7 +424,7 @@ def brow_pieces(lod='h'):
 def beard_base(lod='h'):
     """Soft volume from sideburns, cheeks and chin under the beard locks; its upper edge is one smooth line."""
     sf = lambda x, z, off: head.surf_xz(np.array([[x, z]]))[0] - A(0, off, 0)
-    top = [sf(0, 1.5295, .0012), sf(.015, 1.5305, .0012), sf(.028, 1.5385, .0012), sf(.043, 1.5455, .0012), sf(.058, 1.5555, .0012), sf(.069, 1.5725, .0010), sf(.0735, 1.5990, .0006)]
+    top = [sf(0, 1.5295, .0012), sf(.015, 1.5305, .0012), sf(.028, 1.5385, .0012), sf(.043, 1.5455, .0012), sf(.058, 1.5555, .0012), sf(.069, 1.5725, .0010), sf(.0755, 1.6080, .0006)]
     low = [
         [(0, -.098, 1.495), (0, -.118, 1.43), (0, -.122, 1.36), (0, -.122, 1.285)],
         [(.014, -.097, 1.492), (.022, -.116, 1.43), (.022, -.120, 1.36), (.008, -.122, 1.290)],
@@ -402,7 +447,7 @@ def beard_base(lod='h'):
     if (np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]) * (P[F].mean(1) - axis[F].mean(1))).sum() < 0: F = F[:, ::-1]
     U, V = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, 1, k), indexing='ij')
     uv = np.stack([(31 + .03 + .94 * np.abs((U.ravel() * 5) % 2 - 1)) / NCOL, 1 - .08 - V.ravel() * .8], 1)
-    CLUMPS[31] = dict(t=np.linspace(0, 1, 90), z=np.zeros(90), under=True, ring=None)
+    CLUMPS[31] = dict(under=False)
     col = np.tile((0, 0, 1, .6), (len(P), 1)).astype(float)
     col[::k, 3] = .35
     a = Piece(P, F, uv, 'hair', col, 'Head')
@@ -410,37 +455,79 @@ def beard_base(lod='h'):
     return [a, a.mirrored()]
 
 
+def tuft(pts, width, col, offset, lod='h'):
+    """A soft flat tuft lying on the cheek: pts = (x, z) from inside the beard to the point; fades to skin."""
+    n = 6 if lod == 'h' else 3
+    C = spline([(x, 0, z) for x, z in pts], n)
+    t = np.linspace(0, 1, n)
+    T = np.gradient(C, axis=0)
+    side = np.stack([-T[:, 2], 0 * t, T[:, 0]], 1)
+    side /= np.linalg.norm(side, axis=1, keepdims=True)
+    rows, uv, tt = [], [], []
+    for i in range(n - 1):
+        hw = width * (1 - t[i] ** 1.6)
+        for k in (-1, 0, 1):
+            q = C[i] + side[i] * hw * k
+            rows.append(head.surf_xz(np.array([[q[0], q[2]]]))[0] - A(0, offset * (1 - .6 * t[i]) + (.0006 if k == 0 else 0), 0))
+            uv.append(((col + .5 + .42 * k) / NCOL, 1 - .995 * t[i])); tt.append(t[i])
+    rows.append(head.surf_xz(np.array([[C[-1][0], C[-1][2]]]))[0] - A(0, offset * .4, 0))
+    uv.append(((col + .5) / NCOL, .005)); tt.append(1)
+    V, tt = np.array(rows), np.array(tt)
+    F = grid_faces(n - 1, 3).tolist()
+    last = (n - 2) * 3
+    F += [(last, last + 1, len(V) - 1), (last + 1, last + 2, len(V) - 1)]
+    F = np.array(F)
+    if np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])[:, 1].sum() > 0: F = F[:, ::-1]
+    N = head.smooth_normals(V, F)
+    color = np.tile((0, 0, 1, 0), (len(V), 1)).astype(float)
+    color[:, 2] = 1 - _ss(.30, .95, tt)                  # hair tint fades out with the painted skin colour
+    p = Piece(V, F, np.array(uv), 'hair', color, 'Head', N)
+    p.col_id = col
+    CLUMPS[col] = dict(under=False, skin=True)
+    return [p, p.mirrored()]
+
+
 def beard_pieces(lod='h'):
     out = beard_base(lod)
+    for p in out: p.col_id = 31
     L = out.append
-    n, tp = (12, 2) if lod == 'h' else (6, 1)
+    locks = []
     fr = (0, -1, .10)
 
-    def C(P, w, th, col, s=1, n_=None, tips=tp, **k):
+    def C(P, w, th, col, s=1, **k):
         if lod == 'l':
-            tips, w = 1, w * 1.08
-        k.setdefault('ring', None)
-        L(clump(P, w, th, col, n_ or n, tips, side=s, **k))
-    C(P_(1, ('f', 0, 1.5265, .003), (0, -.110, 1.47), (0, -.122, 1.40), (0, -.128, 1.32), (0, -.127, 1.245)),
-      .034, .014, 13, out=fr, under=True, wave=.003)
+            w = w * 1.06
+        k.setdefault('tips', 1)
+        p = clump(P, w, th, col, side=s, lod=lod, seg=.028, **k)
+        L(p); locks.append(p)
+    # seven main locks: centre and three pairs, alternately in front and behind; their tips make three points
+    C(P_(1, ('f', 0, 1.5265, .003), (0, -.112, 1.470), (.008, -.134, 1.400), (-.008, -.138, 1.310), (.006, -.142, 1.240), (-.002, -.138, 1.165)),
+      .0225, .019, 14, out=fr, root=.3, peak=.42, line=.7)
     for s in (1, -1):
-        C(P_(s, ('f', .007, 1.5262, .002), (.013, -.113, 1.475), (.012, -.138, 1.385), (.024, -.135, 1.285), (.017, -.142, 1.185)),
-          .025, .019, 14, s, n_=14 if lod == 'h' else 6, out=fr, wave=.006, freq=1.3, phase=.1, root=.25, peak=.45)
-        C(P_(s, ('f', .022, 1.5300, .0015), (.040, -.106, 1.472), (.050, -.124, 1.388), (.037, -.128, 1.31), (.050, -.130, 1.232)),
-          .025, .017, 15, s, out=(.3 * s, -1, .1), wave=.006, freq=1.4, phase=.9, root=.2, peak=.45)
-        C(P_(s, ('f', .040, 1.5415, .0012), ('f', .048, 1.5250, .007), (.064, -.082, 1.465), (.074, -.090, 1.388), (.055, -.104, 1.322), (.062, -.104, 1.272)),
-          .022, .015, 16, s, out=(.65 * s, -.8, .05), wave=.005, freq=1.3, phase=.4, root=.12, peak=.45)
-        # cheeks: tufts that grow out of the sideburn and lie along the jaw
-        C(P_(s, ('f', .0755, 1.6000, .0004), ('f', .0735, 1.5700, .0035), ('f', .066, 1.5470, .007), (.066, -.070, 1.492), (.068, -.078, 1.435), (.052, -.092, 1.385)),
-          .0155, .0095, 17, s, out=(1 * s, -.55, 0), wave=.003, root=.1, peak=.4, line=.6)
-        C(P_(s, ('f', .066, 1.5665, .0004), ('f', .052, 1.5450, .0045), (.048, -.084, 1.502), (.052, -.100, 1.452)),
-          .0125, .0070, 18, s, n_=9 if lod == 'h' else 4, tips=min(tp, 2), out=(.5 * s, -1, 0), root=.1, peak=.45, line=.5)
-        # moustache: two separate locks a side, sweeping down and out, tips turned up
-        C(P_(s, ('f', .0012, 1.5518, .0030), (.017, -.0945, 1.5490), (.033, -.0925, 1.5370), (.047, -.0930, 1.5085), (.063, -.0970, 1.4890), (.079, -.0950, 1.4935), (.086, -.0920, 1.5060)),
-          .0088, .0072, 19, s, n_=16 if lod == 'h' else 7, tips=1, out=(0, -1, .3), root=.6, peak=.22, bow=.05, line=.9)
+        C(P_(s, ('f', .014, 1.5275, .0015), (.022, -.104, 1.470), (.033, -.120, 1.390), (.018, -.122, 1.300), (.018, -.132, 1.232), (.004, -.136, 1.182)),
+          .021, .015, 15, s, out=fr, root=.25, peak=.45, line=.45)
+        C(P_(s, ('f', .030, 1.5340, .0015), (.047, -.104, 1.468), (.059, -.128, 1.385), (.041, -.130, 1.315), (.044, -.133, 1.270), (.062, -.130, 1.225)),
+          .021, .017, 16, s, out=(.3 * s, -1, .1), root=.2, peak=.45, line=.7)
+        C(P_(s, ('f', .052, 1.5500, .0012), (.064, -.072, 1.478), (.074, -.090, 1.398), (.058, -.104, 1.335), (.050, -.114, 1.280), (.057, -.122, 1.236)),
+          .019, .014, 17, s, out=(.65 * s, -.8, .05), root=.15, peak=.45, line=.9)
+        # sideburn lock along the jaw
+        C(P_(s, ('f', .0765, 1.6060, .0004), ('f', .0745, 1.5720, .0035), ('f', .069, 1.5470, .007), (.068, -.068, 1.492), (.071, -.076, 1.435), (.058, -.090, 1.385)),
+          .014, .009, 18, s, out=(1 * s, -.55, 0), root=.1, peak=.4, line=.6)
+    soften_lines(locks)
+    # soft tufts where the beard meets the cheek
+    for k, (pts, wd) in enumerate((((( .031, 1.532), (.040, 1.547), (.043, 1.560)), .0075), (((.046, 1.540), (.056, 1.557), (.060, 1.573)), .0080),
+                                   (((.059, 1.550), (.068, 1.570), (.070, 1.589)), .0075), (((.069, 1.570), (.0745, 1.595), (.0745, 1.617)), .0055),
+                                   (((.017, 1.527), (.024, 1.537), (.029, 1.545)), .0055))):
+        out += tuft(pts, wd, 22, .0019 + .00012 * k, lod)
+    n_tp = []
+    for s in (1, -1):                                   # moustache: two separate locks a side, tips turned up in one curve
+        C2 = out.append
+        C2(clump(P_(s, ('f', .0012, 1.5518, .0030), (.017, -.0945, 1.5490), (.033, -.0928, 1.5360), (.047, -.0932, 1.5100), (.062, -.0968, 1.4915),
+                     (.076, -.0958, 1.4895), (.086, -.0928, 1.4985), (.090, -.0900, 1.5115)),
+                 .0092, .0074, 19, 1, side=s, lod=lod, out=(0, -1, .3), root=.6, peak=.22, bow=.05, line=.9, seg=.022))
         if lod == 'h':
-            C(P_(s, ('f', .0045, 1.5478, .0034), (.017, -.0925, 1.5420), (.027, -.0920, 1.5260), (.033, -.0955, 1.5030), (.042, -.0985, 1.4870), (.052, -.0970, 1.4880)),
-              .0052, .0048, 20, s, n_=11, tips=1, out=(0, -1, .2), root=.5, peak=.25, bow=.05, line=.9)
+            C2(clump(P_(s, ('f', .0045, 1.5478, .0034), (.017, -.0925, 1.5420), (.027, -.0922, 1.5260), (.033, -.0955, 1.5050), (.042, -.0985, 1.4895), (.053, -.0972, 1.4885), (.059, -.0955, 1.4950)),
+                     .0055, .0048, 20, 1, side=s, lod=lod, out=(0, -1, .2), root=.5, peak=.25, bow=.05, line=.9, seg=.022))
     for p in out:
         p.tag = 'mous' if getattr(p, 'col_id', 0) in (19, 20) else 'beard'
     return out
@@ -500,6 +587,7 @@ def band_z(y):
 def flatten_for_hat(pieces):
     """Press everything above the hat band close to the skull, so that no lock pierces the hat."""
     for p in pieces:
+        if getattr(p, 'clasp', False): continue
         V = p.V.copy()
         above = V[:, 2] - band_z(V[:, 1])
         k = _ss(-.030, -.004, above)

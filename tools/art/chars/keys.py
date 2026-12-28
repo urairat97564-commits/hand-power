@@ -51,10 +51,10 @@ def brows(V, D, tag, inner=0.0, mid=0.0, outer=0.0):
     D[:, 2] += d * w
 
 
-def mouth(V, D, tag, open_=0.0, up=0.0, corner=0.0, wide=0.0, round_=0.0):
+def mouth(V, D, tag, open_=0.0, up=0.0, corner=0.0, wide=0.0, round_=0.0, ends=0.0, cheek=.45):
     x, y, z = V.T
     ax, sx = np.abs(x), np.sign(x)
-    if tag in ('hair', 'eye', 'static', 'brow', 'lid'): return
+    if tag in ('hair', 'eye', 'iris', 'static', 'brow', 'lid'): return
     if tag == 'teeth_up': return
     if tag == 'teeth_low':
         D[:, 2] -= open_ * .9
@@ -70,6 +70,7 @@ def mouth(V, D, tag, open_=0.0, up=0.0, corner=0.0, wide=0.0, round_=0.0):
     if tag == 'mous':                                   # follows the upper lip and the corners, not the jaw
         near = np.exp(-(ax / .040) ** 2)
         D[:, 2] += (up * 1.3 + open_ * .05) * near + corner * .8 * np.exp(-((ax - .028) / .024) ** 2)
+        D[:, 2] += ends * ss(.018, .075, ax)
         D[:, 0] += sx * wide * np.exp(-((ax - .03) / .025) ** 2)
         D[:, 1] -= .0012 * (open_ > .004) * near
         return
@@ -79,7 +80,7 @@ def mouth(V, D, tag, open_=0.0, up=0.0, corner=0.0, wide=0.0, round_=0.0):
     D[:, 0] += sx * (abs(corner) * .5 + wide) * c
     if corner > 0:
         ch = np.exp(-(((ax - .045) / .017) ** 2 + ((z - 1.573) / .012) ** 2)) * (y < -.04)
-        D[:, 2] += corner * .45 * ch
+        D[:, 2] += corner * cheek * ch
     if round_:
         r = np.exp(-((zz - ZM) / .016) ** 2 - (x / .030) ** 4) * gate
         D[:, 0] -= x * round_ * r
@@ -89,12 +90,12 @@ def mouth(V, D, tag, open_=0.0, up=0.0, corner=0.0, wide=0.0, round_=0.0):
 SPEC = dict(
     blink=dict(lids=dict(cu=1, cl=1, bow=-.0022)),
     smile_eyes=dict(lids=dict(cu=1, cl=1, bow=.0060), brows=dict(mid=.0015, outer=.001), mouth=dict(corner=.0022)),
-    angry=dict(lids=dict(cu=.12, inner=.42, cl=.12, bow=-.001), brows=dict(inner=-.0080, mid=-.0025, outer=.0025), mouth=dict(corner=-.0040)),
-    surprise=dict(lids=dict(du=.0030, dl=-.0018), brows=dict(inner=.0065, mid=.0075, outer=.005), mouth=dict(open_=.0055, up=.0008, round_=.15)),
-    pain=dict(lids=dict(cu=.93, cl=1, bow=.0015), brows=dict(inner=.0042, mid=-.0030, outer=-.001), mouth=dict(open_=.0048, up=.0018, corner=-.0035, wide=.0015)),
+    angry=dict(lids=dict(cu=.12, inner=.42, cl=.12, bow=-.001), brows=dict(inner=-.0095, mid=-.0028, outer=.0025), mouth=dict(corner=-.0040)),
+    surprise=dict(lids=dict(du=.0030, dl=-.0018), brows=dict(inner=.0110, mid=.0122, outer=.0090), mouth=dict(open_=.0060, up=.0008, round_=.15), iris=.10),
+    pain=dict(lids=dict(cu=.93, cl=1, bow=.0015), brows=dict(inner=.0095, mid=-.0022, outer=-.0030), mouth=dict(open_=.0048, up=.0018, corner=-.0035, wide=.0015)),
     mouth_A=dict(mouth=dict(open_=.0125, up=.0012)),
     mouth_O=dict(mouth=dict(open_=.0090, up=.0018, round_=.35)),
-    mouth_smile=dict(mouth=dict(corner=.0062, wide=.0012, open_=.0018), lids=dict(cl=.18)),
+    mouth_smile=dict(mouth=dict(corner=.0100, wide=.0018, open_=.0028, ends=.0080, cheek=.75), lids=dict(cl=.30)),
     mouth_teeth=dict(mouth=dict(open_=.0052, up=.0030, corner=.0022, wide=.0020)),
 )
 
@@ -104,7 +105,10 @@ def field(name):
 
     def fn(V, tag):
         D = np.zeros_like(V)
-        if tag in ('eye', 'static', 'hair'): return D
+        if tag == 'iris' and 'iris' in spec:
+            c = V.mean(0)
+            D[:, 0], D[:, 2] = (c[0] - V[:, 0]) * spec['iris'], (c[2] - V[:, 2]) * spec['iris']
+        if tag in ('eye', 'iris', 'static', 'hair'): return D
         if 'lids' in spec and tag in ('skin', 'lid'): lids(V, D, **spec['lids'])
         if 'brows' in spec: brows(V, D, tag, **spec['brows'])
         if 'mouth' in spec: mouth(V, D, tag, **spec['mouth'])
