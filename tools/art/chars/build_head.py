@@ -24,27 +24,28 @@ for lod in 'hl':
     hair.flatten_for_hat(hat)
     for q in (hr, br, hat): hair.chain_weights(q, CH)
     sets[lod] = dict(head3=hp, eyes3=ep, brows3=hair.brow_pieces(lod), beard3=br, hair3=hr, hair3_hat=hat)
-hmap, ring, hilm = paint.hair_maps(hair.CLUMPS, sets['h']['hair3'] + sets['h']['beard3'])
-film, silm = paint.head_ilm([p for p in sets['h']['head3'] if 'skin' in p.mat])
+hmap, ring, hilm, hid = paint.hair_maps(hair.CLUMPS, sets['h']['hair3'] + sets['h']['beard3'])
+film, silm, skin_img, sid = paint.head_ilm([p for p in sets['h']['head3'] if 'skin' in p.mat])
 
 
-def flat(name, rgba):
-    return paint.image(name, np.broadcast_to(np.array(rgba, np.float32), (8, 8, 4)).copy(), data=True)
+def flat(name, rgb):
+    return paint.image(name, np.broadcast_to(np.array(rgb, np.float32), (8, 8, 3)).copy(), data=True, rgb=True)
 
 
-# ilm: R gloss, G shadow bias, B highlight sharpness, A material id (skin 0, hair .75)
-ILM = dict(face=film, skin=silm, hair=hilm, eye=flat('eyes3_ilm', (.6, .5, .9, 0)))
-skin_img = paint.image('head3_skin_color', np.ones((8, 8, 3)) * paint.SKIN)
-mats = dict(face=toon.material('face', 'face', color=face, sdf=sdf, ilm=film),
-            skin=toon.material('skin', 'skin', color=skin_img, ilm=silm),
+# ilm RGB at half size: R gloss, G shadow bias, B highlight sharpness. Material id: a map (`_id`) or the property mat_id.
+eilm = flat('eyes3_ilm', (.6, .5, .9))
+mats = dict(face=toon.material('face', 'face', color=face, sdf=sdf),
+            skin=toon.material('skin', 'skin', color=skin_img),
             eye=toon.material('eye', 'eye', color=eyes),
             brow=toon.material('brow', 'hair', color=hmap, rim_k=.25),
             hair=toon.material('hair', 'hair', color=hmap, hairmask=ring, ilm=hilm, rim_k=.18),
             gold=toon.material('gold', 'metal', color=(.83, .50, .11)),
             gem=toon.material('gem', 'gem'))
-for m, k in (('eye', 'eye'), ('brow', 'hair')):
-    n = mats[m].node_tree.nodes.new('ShaderNodeTexImage')          # ilm travels with the material (not used by the preview)
-    n.image, n.label, n.name = ILM[k], 'ilm', 'ilm'
+for m, img, lab in (('face', film, 'ilm'), ('skin', silm, 'ilm'), ('eye', eilm, 'ilm'), ('brow', hilm, 'ilm'),
+                    ('skin', sid, 'id'), ('hair', hid, 'id'), ('gold', hid, 'id'), ('gem', hid, 'id')):
+    n = mats[m].node_tree.nodes.new('ShaderNodeTexImage')          # travels with the material
+    n.image, n.label, n.name = img, lab, lab
+MAT_ID = dict(eyes3=0, brows3=128, beard3=128)                      # pieces of one material: no id map
 
 
 def outline_normals(o):
@@ -91,6 +92,7 @@ for lod in 'hl':
         k = KEYF if name in ('head3', 'brows3', 'beard3') else ({'surprise': KEYF['surprise']} if name == 'eyes3' else None)
         o = mesh.build(f'{name}_{lod}', pieces, mats, rg, keys=k)
         outline_normals(o)
+        if name in MAT_ID: o['mat_id'] = MAT_ID[name]
         OBJ[o.name] = o
         o.hide_render = o.hide_viewport = True
     total = sum(len(OBJ[f'{n}_{lod}'].data.polygons) for n in sets[lod] if n != 'hair3_hat')

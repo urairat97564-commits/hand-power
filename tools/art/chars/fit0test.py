@@ -11,7 +11,7 @@ POSES = rig.TEST_POSES + ['walk', 'kneeup', 'overhead+hang', 'forward+hang', 'wa
 ROLL_MAX, SWING_MAX, SKIRT_FOLLOW = 90, 115, .6
 
 
-def hang_sleeves(rg, G, roll_max=ROLL_MAX, swing_max=SWING_MAX):
+def hang_sleeves(rg, G, roll_max=ROLL_MAX, swing_max=SWING_MAX, hips=(0, 0, 0)):
     """What the game's sleeve physics should do: the bell slides round the forearm to its under side, then swings towards
     gravity. G = global rotations of the pose; returns {side: (roll, swing)} in degrees and applies the Sleeve bones."""
     out = {}
@@ -34,24 +34,25 @@ def hang_sleeves(rg, G, roll_max=ROLL_MAX, swing_max=SWING_MAX):
         G['Sleeve1_' + s] = R2a @ R1 @ R0                        # the upper bone lags: a curved drape, not a hinge
         G['Sleeve2_' + s] = R2 @ R1 @ R0
         out[s] = (round(math.degrees(roll)), round(math.degrees(swing)))
-    rig.apply(rg, G)
+    rig.apply(rg, G, hips)
     return out
 
 
-def follow_skirt(rg, G, k=SKIRT_FOLLOW):
-    """Stand-in for the leg colliders: every Skirt chain takes k of the thigh rotation it lies in front of (or behind)."""
+def follow_skirt(rg, G, k=SKIRT_FOLLOW, hips=(0, 0, 0)):
+    """Stand-in for the leg colliders: every Skirt chain takes k of the thigh rotation (seen from the hips) it faces."""
+    H = G.get('Hips', np.eye(3))
+    qh = Matrix(H.tolist()).to_quaternion()
     for i in range(8):
         a = math.radians(22.5 + 45 * i)
         side = 'L' if math.sin(a) > 0 else 'R'
         T = G['UpperLeg_' + side]
         q = Matrix(T.tolist()).to_quaternion()
-        flex = (T @ np.array((0, 0, -1.0)))[1]                       # < 0: thigh swung to the front
+        flex = (H.T @ T @ np.array((0, 0, -1.0)))[1]                 # < 0: thigh swung to the front
         face = max(0.0, math.cos(a) if flex < 0 else -math.cos(a))
-        w = k * min(1.0, face * 1.25)
-        R = np.array(Quaternion().slerp(q, w).to_matrix())
+        R = np.array(qh.slerp(q, k * min(1.0, face * 1.25)).to_matrix())
         for j in (1, 2, 3):
             G[f'Skirt{i + 1}_{j}'] = R
-    rig.apply(rg, G)
+    rig.apply(rg, G, hips)
 
 
 def set_pose(rg, name):
@@ -68,7 +69,7 @@ def load():
     for mat in list(bpy.data.materials):                       # the colour-preview bookkeeping lives in Python
         if mat.name.endswith('_cloth'):
             p = mat.name[:-6]
-            fit0.materials(p, [bpy.data.images[f'{p}_{k}'] for k in ('color', 'ilm', 'normal')])
+            fit0.materials(p, [bpy.data.images[f'{p}_{k}'] for k in ('color', 'ilm', 'normal', 'id')])
     toon.material('gem', 'gem')
     B = body.Body(elder=True)
     rg = bpy.data.objects['rig']

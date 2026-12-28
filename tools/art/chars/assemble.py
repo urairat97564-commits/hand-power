@@ -1,0 +1,114 @@
+"""char3.blend = one rig + head3 set (head3.blend) + outfit and hat (fit0.blend) + the animations (anim.py).
+Re-run after any of the two sources changed:  python assemble.py  [--fbx DIR]
+The rig is the one of fit0.blend (rig.chains + the fit0 / hat1 chains); head3 weights are checked against it."""
+import os, sys, time
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+import numpy as np, bpy
+
+HEAD = ['head3', 'eyes3', 'brows3', 'beard3', 'hair3', 'hair3_hat']
+PIECES = [f'{n}_{l}' for l in 'hl' for n in HEAD + ['fit0', 'hat1']]
+OUT_BLEND = HERE + '/char3.blend'
+
+
+def bone_table(rg):
+    return {b.name: np.array(b.matrix_local) for b in rg.data.bones}
+
+
+def assemble():
+    bpy.ops.wm.open_mainfile(filepath=HERE + '/fit0.blend')
+    rg = bpy.data.objects['rig']
+    mine = bone_table(rg)
+    with bpy.data.libraries.load(HERE + '/head3.blend', link=False) as (src, dst):
+        dst.objects = [n for n in src.objects if n in PIECES]
+    head = [o for o in dst.objects if o]
+    bad = set()
+    for o in head:
+        bpy.context.scene.collection.objects.link(o)
+        other = o.parent if o.parent and o.parent.type == 'ARMATURE' else next((m.object for m in o.modifiers if m.type == 'ARMATURE'), None)
+        if other and other != rg:                                        # every bone the piece uses must sit where ours does
+            theirs = bone_table(other)
+            used = {o.vertex_groups[g.group].name for v in o.data.vertices for g in v.groups if g.weight > 1e-3}
+            bad |= {b for b in used if b not in mine or np.abs(mine[b] - theirs[b]).max() > 1e-3}
+        o.parent = rg
+        o.matrix_parent_inverse.identity()
+        for m in o.modifiers:
+            if m.type == 'ARMATURE': m.object = rg
+    assert not bad, f'head3 weights use bones that differ from the assembled rig: {sorted(bad)}'
+    for o in list(bpy.data.objects):
+        if o != rg and o.name not in PIECES: bpy.data.objects.remove(o)
+    # appended copies of shared data -> the originals. A second ToonG group is never lit by the previews (hair in shadow tone).
+    for coll in (bpy.data.node_groups, bpy.data.materials, bpy.data.images):
+        for x in list(coll):
+            stem, _, num = x.name.rpartition('.')
+            if num.isdigit() and coll.get(stem) and (coll is not bpy.data.images or tuple(coll[stem].size) == tuple(x.size)):
+                x.user_remap(coll[stem]); coll.remove(x)
+    bpy.data.orphans_purge(do_recursive=True)
+    missing = [n for n in PIECES if n not in bpy.data.objects]
+    for n in PIECES:
+        o = bpy.data.objects.get(n)
+        if not o: continue
+        hide = n.endswith('_l') or n == 'hair3_h'
+        o.hide_viewport = o.hide_render = hide
+        if o.data.shape_keys:
+            for k in o.data.shape_keys.key_blocks[1:]: k.value = 0
+    for i in bpy.data.images:
+        if i.source in ('FILE', 'GENERATED') and not i.packed_file and i.users: i.pack()
+    bpy.context.scene.render.fps = 30
+    bpy.context.preferences.filepaths.save_version = 0
+    print('assembled: bones', len(rg.data.bones), 'objects', len(bpy.data.objects), 'missing', missing,
+          'images', sorted(f'{i.name}@{i.size[0]}' for i in bpy.data.images if i.users))
+    return rg
+
+
+def save():
+    bpy.ops.wm.save_as_mainfile(filepath=OUT_BLEND, compress=True)
+    print('char3.blend', os.path.getsize(OUT_BLEND) // 1024, 'KB')
+
+
+def export(path, names, anim):
+    bpy.ops.wm.open_mainfile(filepath=OUT_BLEND)
+    bpy.ops.object.select_all(action='DESELECT')
+    want = {}
+    for n in ['rig'] + names:
+        o = bpy.data.objects[n]; o.hide_viewport = False; o.hide_set(False); o.select_set(True)
+        if o.type == 'MESH':
+            o.data.calc_loop_triangles(); want[n] = len(o.data.loop_triangles)
+    rg = bpy.data.objects['rig']
+    if anim:                                             # the exporter only takes actions of an animated object
+        ad = rg.animation_data or rg.animation_data_create()
+        ad.action = bpy.data.actions['idle']
+        ad.action_slot = ad.action.slots[0]
+    bpy.ops.export_scene.fbx(filepath=path, use_selection=True, add_leaf_bones=False, colors_type='LINEAR', object_types={'ARMATURE', 'MESH'},
+                             bake_anim=anim, bake_anim_use_all_actions=True, bake_anim_use_nla_strips=False, bake_anim_simplify_factor=0.0)
+    return len(rg.data.bones), want
+
+
+def fbx_test(folder):
+    """char3_h / _l .fbx (rig + pieces) and char3_anim.fbx (rig + actions); each re-imported and compared."""
+    for tag, names, anim in (('h', [n for n in PIECES if n.endswith('_h')], False), ('l', [n for n in PIECES if n.endswith('_l')], False), ('anim', [], True)):
+        f = f'{folder}/char3_{tag}.fbx'
+        nb, want = export(f, names, anim)
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        bpy.ops.import_scene.fbx(filepath=f)
+        probs, got = [], {}
+        for o in bpy.data.objects:
+            if max(abs(v - 1) for v in o.matrix_world.to_scale()) > 1e-3: probs.append(o.name + ' scaled')
+            if o.type == 'ARMATURE' and len(o.data.bones) != nb: probs.append(f'bones {len(o.data.bones)} != {nb}')
+            if o.type == 'MESH':
+                o.data.calc_loop_triangles(); got[o.name] = len(o.data.loop_triangles)
+                W = [[g.weight for g in v.groups if g.weight > 1e-4] for v in o.data.vertices]
+                if max(map(len, W)) > 4 or min(sum(w) for w in W) < .99: probs.append(o.name + ' weights')
+        if got != want: probs.append(f'tris {got} != {want}')
+        acts = sorted({a.name.split('|')[-1] for a in bpy.data.actions})
+        print(f'fbx {tag}: {os.path.getsize(f) // 1024} KB, {len(got)} meshes, {sum(got.values())} tris, bones {nb}, actions {len(acts)} {acts}, problems {probs or "none"}')
+
+
+if __name__ == '__main__':
+    t0 = time.time()
+    rg = assemble()
+    if os.path.exists(HERE + '/anim.py'):
+        import anim
+        anim.bake(rg)
+    save()
+    if '--fbx' in sys.argv: fbx_test(sys.argv[sys.argv.index('--fbx') + 1])
+    print('done', round(time.time() - t0), 's')

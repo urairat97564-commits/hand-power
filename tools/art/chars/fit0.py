@@ -632,14 +632,36 @@ def ntris(p):
     return sum(len(f) - 2 for f in p.F)
 
 
+def half(a):
+    return (a[0::2, 0::2] + a[1::2, 0::2] + a[0::2, 1::2] + a[1::2, 1::2]) / 4
+
+
+def id_plane(A, gem):
+    """Painted alpha (.25 cloth, .5 gold, 1 leather) -> exact steps 0 / 64 / 192 / 255."""
+    v = np.where(A > .75, 64, np.where(A > .375, 192, 0))
+    v[gem] = 255
+    out = np.ones(A.shape + (4,), 'f4'); out[..., :3] = (v / 255)[..., None]
+    return out
+
+
 def make_maps(name, hi, lo, size):
     """Atlas from the _h charts, painted once; -> layout and the three images (also saved as PNG next to the script)."""
     charts = dict(hi.charts)
     for k, c in lo.charts.items(): charts.setdefault(k, c)
     atlas, px, ppm = layout(charts, size)
     col, ilm, nor = fitpaint.paint(charts, px, size)
+    gem = np.zeros(ilm.shape[:2], bool)
+    for k, c in charts.items():
+        if c['style'] == 'swatch' and c['key'] == 'gem':
+            x0, y0, w, h = px[k]; gem[max(y0 - 4, 0):y0 + h + 4, max(x0 - 4, 0):x0 + w + 4] = True
+    idm = id_plane(ilm[..., 3], gem)
+    ilm = half(ilm); ilm[..., 3] = 1
+    nor = half(nor)
+    n3 = nor[..., :3] * 2 - 1
+    nor[..., :3] = n3 / np.maximum(np.linalg.norm(n3, axis=-1, keepdims=True), 1e-6) * .5 + .5
     imgs = []
-    for tag, a, data in (('color', col, False), ('ilm', ilm, True), ('normal', nor, True)):
+    for tag, a, data in (('color', col, False), ('ilm', ilm, True), ('normal', nor, True), ('id', idm, True)):
+        size = a.shape[0]
         im = bpy.data.images.new(f'{name}_{tag}', size, size, alpha=True, is_data=data)
         im.alpha_mode = 'CHANNEL_PACKED'
         im.pixels.foreach_set(np.asarray(a, 'f4').ravel())
@@ -653,7 +675,7 @@ def make_maps(name, hi, lo, size):
 
 
 def materials(name, imgs):
-    cloth = toon.material(name + '_cloth', 'cloth', color=imgs[0], ilm=imgs[1], normal=imgs[2], untint_metal=True)
+    cloth = toon.material(name + '_cloth', 'cloth', color=imgs[0], ilm=imgs[1], normal=imgs[2], idmap=imgs[3])
     gem = bpy.data.materials.get('gem') or toon.material('gem', 'gem')
     return dict(cloth=cloth, gem=gem)
 

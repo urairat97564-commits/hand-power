@@ -195,6 +195,8 @@ def clump(P, w, th, col, tips=2, out=None, wave=0.0, freq=1.6, phase=0.0, root=.
         k, q, env, W, m, ht = shape(t)
         base = len(V)
         sec = ((-1, 0), (0, 0), (1, 0)) if low else ((-1, 0), (0, 0), (1, 0), (0, 1))
+        if col in (0, 1, 2, 10):                          # crown locks: rounder section, they make the outline
+            sec = ((-1, 0), (-.5, 0), (0, 0), (.5, 0), (1, 0), (0, 1)) if not low else ((-1, 0), (-.45, 0), (.45, 0), (1, 0))
         nr = len(sec)
         for i in range(rings):
             for u, inner in sec:
@@ -218,7 +220,7 @@ def clump(P, w, th, col, tips=2, out=None, wave=0.0, freq=1.6, phase=0.0, root=.
         last = base + (rings - 1) * nr
         for j in range(nr):
             F.append((last + j, last + (j + 1) % nr, tip))
-        F += [(base, base + 2, base + 1)] + ([] if low else [(base, base + 3, base + 2)])
+        F += [(base, base + j + 2, base + j + 1) for j in range(nr - 2)]
     V, F, tt, outer, sideu = np.array(V), np.array(F), np.array(tt), np.array(outer), np.array(sideu)
     vol = np.einsum('ij,ij->i', V[F[:, 0]] - V[0], np.cross(V[F[:, 1]] - V[0], V[F[:, 2]] - V[0])).sum()
     if vol < 0: F = F[:, ::-1]
@@ -276,7 +278,7 @@ def hairline_v(m):
     return lo * (1 - k) + table * k
 
 
-def cap_piece(offset=.0062, nm=35, nv=11, col=30):
+def cap_piece(offset=.0064, nm=35, nv=12, col=30):
     """Scalp shell in hair colour down to the hairline."""
     m = np.linspace(0, 6, nm)
     vh = hairline_v(m)
@@ -290,6 +292,9 @@ def cap_piece(offset=.0062, nm=35, nv=11, col=30):
     N = np.cross(dv, du)
     N /= np.maximum(np.linalg.norm(N, axis=2, keepdims=True), 1e-12)
     N *= np.sign((N * (P - H)).sum(2, keepdims=True))
+    for end, nxt in ((0, 1), (-1, -2)):                 # the mirror seam: derivatives there are one-sided, take the neighbour's
+        N[end] = N[nxt] * (0, 1, 1)
+        N[end] /= np.maximum(np.linalg.norm(N[end], axis=1, keepdims=True), 1e-12)
     off = offset * np.interp(u, [0, .7, .9, 1], [1.5, 1.15, .7, .17])[None, :, None]
     P = (P + N * off).reshape(-1, 3)
     P[:nv, 0] = 0
@@ -403,8 +408,9 @@ def clasp_star(pieces, lod='h'):
     ring = head.torus(c + n * .0015, R * .66, .0017, tuple(n), n=24 if h else 10, k=5 if h else 3)
     a6 = np.arange(8 if h else 6) * 2 * math.pi / (8 if h else 6)
     gem = flat(np.stack([np.sin(a6), np.cos(a6)], 1) * .0052, .0062, .0095, 'gem')
-    for q in (star, ring, gem):
+    for q, k in ((star, 23), (ring, 23), (gem, 24)):
         q.clasp = True
+        q.uv = np.tile(((k + .5) / NCOL, .5), (len(q.V), 1))
     return [star, ring, gem]
 
 
@@ -480,7 +486,7 @@ def tuft(pts, width, col, offset, lod='h'):
     if np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])[:, 1].sum() > 0: F = F[:, ::-1]
     N = head.smooth_normals(V, F)
     color = np.tile((0, 0, 1, 0), (len(V), 1)).astype(float)
-    color[:, 2] = 1 - _ss(.30, .95, tt)                  # hair tint fades out with the painted skin colour
+    color[:, 2] = 1 - _ss(.70, .98, tt)                  # hair tint fades out with the painted skin colour
     p = Piece(V, F, np.array(uv), 'hair', color, 'Head', N)
     p.col_id = col
     CLUMPS[col] = dict(under=False, skin=True)
@@ -518,7 +524,7 @@ def beard_pieces(lod='h'):
     for k, (pts, wd) in enumerate((((( .031, 1.532), (.040, 1.547), (.043, 1.560)), .0075), (((.046, 1.540), (.056, 1.557), (.060, 1.573)), .0080),
                                    (((.059, 1.550), (.068, 1.570), (.070, 1.589)), .0075), (((.069, 1.570), (.0745, 1.595), (.0745, 1.617)), .0055),
                                    (((.017, 1.527), (.024, 1.537), (.029, 1.545)), .0055))):
-        out += tuft(pts, wd, 22, .0019 + .00012 * k, lod)
+        out += tuft(pts, wd, 22, .0028 + .00015 * k, lod)
     n_tp = []
     for s in (1, -1):                                   # moustache: two separate locks a side, tips turned up in one curve
         C2 = out.append
@@ -599,7 +605,7 @@ def flatten_for_hat(pieces):
             if hit[0] is None: continue
             rs = np.linalg.norm(np.array(hit[0]) - H)
             extra = max(r - rs, 0)
-            target = rs + min(extra, .0035 + extra * .12)
+            target = rs + min(extra, .0035 + extra * .12 if getattr(p, 'col_id', 0) != 30 else .0068)     # coarse cap: chords must clear the skull
             if r > target:
                 V[i] = H + d * (r + (target - r) * k[i])
         # stay inside the band's ellipse from just below it upwards
@@ -609,4 +615,14 @@ def flatten_for_hat(pieces):
         V[:, 0] *= f
         V[:, 1] = .006 + (V[:, 1] - .006) * f
         p.V = V
+    # a narrow strip over the seam of the cap above the clasp, where the pressed-down locks part
+    az, el = np.linspace(169, 191, 4), np.linspace(-6, 36, 9)
+    P = np.array([sc(a, e, .0062) for a in az for e in el])
+    F = grid_faces(len(az), len(el))
+    if (np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]) * (P[F].mean(1) - H)).sum() < 0: F = F[:, ::-1]
+    uv = np.array([((30 + .2 + .6 * i / 3) / NCOL, .75 - .3 * j / 8) for i in range(4) for j in range(9)])
+    N = P - H
+    q = Piece(P, F, uv, 'hair', (0, 0, 1, 0), 'Head', N / np.linalg.norm(N, axis=1, keepdims=True))
+    q.col_id, q.tag = 30, 'hair'
+    pieces.append(q)
     return pieces

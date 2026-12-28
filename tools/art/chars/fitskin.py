@@ -75,9 +75,13 @@ class Skin:
         for m, side in ((1, 'L'), (-1, 'R')):
             S = J['UpperArm'] * A(m, 1, 1)
             t = (P - S) @ rig.ARM_DIR[side]
-            a = .58 * ss(-.075, .085, t) * ss(.11, .22, P[:, 0] * m)
-            W *= (1 - a)[:, None]
+            out = ss(.11, .22, P[:, 0] * m)
+            # a raised arm must not drag the mantle up into horns: little UpperArm (least on its top), the rest rides the clavicle
+            a = .34 * ss(-.04, .11, t) * out * (1 - .45 * ss(1.33, 1.42, P[:, 2]))
+            c = .30 * ss(-.10, .04, t) * ss(.07, .19, P[:, 0] * m)
+            W *= (1 - a - c)[:, None]
             W[:, s.ix['UpperArm_' + side]] += a
+            W[:, s.ix['Shoulder_' + side]] += c
         return W
 
     def sleeve(s, P, side, under=False):

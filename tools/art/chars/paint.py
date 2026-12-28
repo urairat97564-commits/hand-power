@@ -10,7 +10,7 @@ SKIN = (243, 209, 184)
 def lin(c): return tuple((v / 255) ** 2.2 for v in c)
 
 
-def image(name, a, data=False):
+def image(name, a, data=False, rgb=False):
     """uint8 / 0..1 array (h, w, 3|4), row 0 = bottom (v = 0)."""
     a = np.asarray(a, np.float32)
     if a.max() > 1.5: a = a / 255
@@ -18,7 +18,7 @@ def image(name, a, data=False):
     if a.shape[2] == 3: a = np.concatenate([a, np.ones((*a.shape[:2], 1), np.float32)], 2)
     old = bpy.data.images.get(name)
     if old: bpy.data.images.remove(old)
-    i = bpy.data.images.new(name, a.shape[1], a.shape[0], alpha=True)
+    i = bpy.data.images.new(name, a.shape[1], a.shape[0], alpha=not rgb)
     if data: i.colorspace_settings.name = 'Non-Color'
     i.alpha_mode = 'CHANNEL_PACKED'
     i.pixels.foreach_set(np.ascontiguousarray(a, np.float32).ravel())
@@ -84,7 +84,7 @@ def face_maps(n=1024, m=512):
     X, Z = grid(m)
     half = np.interp(Z, [1.49, 1.51, 1.53, 1.55, 1.58, 1.62, 1.66, 1.70, 1.73], [.012, .035, .055, .067, .077, .079, .080, .075, .060])
     d = np.clip(half - np.abs(X), 0, None)                              # distance inside the head outline
-    far = np.interp(d, [0, .005, .013, .024, .040, .060, .080], [.10, .22, .34, .42, .47, .50, .52])
+    far = np.interp(d, [0, .005, .013, .024, .040, .048, .056, .080], [.10, .22, .34, .40, .45, .47, .545, .56])
     near = np.interp(X, [0, .02, .045, .065, .085], [.52, .60, .72, .82, .92])
     T = np.where(X > 0, near, far)
     soft = lambda a, s=1.6: gaussian_filter(a.astype(float), s)
@@ -173,7 +173,7 @@ def raster_uv(pieces, n):
             W = np.stack([w0, w1, 1 - w0 - w1], -1)
             m = (W > -.04).all(-1)
             pos[y[m], x[m]] = W[m] @ p.V[f]
-            nor[y[m], x[m]] = W[m] @ p.N[f]
+            if p.N is not None: nor[y[m], x[m]] = W[m] @ p.N[f]
     return pos, nor
 
 
@@ -192,7 +192,7 @@ def hair_maps(clumps, pieces, n=1024, ncol=32):
         info = clumps.get(k) or {}
         col = c[sl]
         if info.get('skin'):                              # cheek tufts: hair at the base, melting into the skin
-            col = mix(col, SKIN, np.clip((t - .30) / .65, 0, 1) ** 1.2)
+            col = mix(col, SKIN, np.clip((t - .70) / .28, 0, 1))
             c[sl] = col
             continue
         col = mix(col, (186, 186, 216), np.clip((.20 - t) / .20, 0, 1) * .8)      # root
@@ -216,12 +216,18 @@ def hair_maps(clumps, pieces, n=1024, ncol=32):
     el = np.degrees(np.arctan2(d[..., 2], np.hypot(d[..., 0], d[..., 1])))
     s = np.clip(((u * ncol) % 1 - .03) / .94 * 2 - 1, -1, 1)
     shape = np.clip(1 - s * s, 0, 1) ** .8                # pointed at both sides of the lock
-    main = np.clip(.5 + (8.0 * shape - np.abs(el - 50 - 2.5 * np.cos(np.pi * s))) / 1.6, 0, 1) * (P[..., 2] > 1.665) * .85
-    back = np.clip(.5 + (.014 * shape - np.abs(P[..., 2] - 1.462 - .004 * np.cos(np.pi * s))) / .0025, 0, 1) * (P[..., 1] > .11) * .42
+    main = np.clip(.5 + (5.0 * shape - np.abs(el - 50 - 2.5 * np.cos(np.pi * s))) / 1.4, 0, 1) * (P[..., 2] > 1.665) * .65
+    back = np.clip(.5 + (.012 * shape ** 2 - np.abs(P[..., 2] - 1.462 - .012 * np.cos(np.pi * s))) / .0025, 0, 1) * (P[..., 1] > .11) * .22
     ring = np.where(ok, np.maximum(main, back), 0) * (shape > .03)
     ilm[..., 2] = np.where(ring > 0, .85, ilm[..., 2])
-    small = ilm.reshape(n // 2, 2, n // 2, 2, 4).mean((1, 3))
-    return image('hair3_color', c), image('hair3_ring', ring, data=True), image('hair3_ilm', small, data=True)
+    small = ilm[..., :3].reshape(n // 2, 2, n // 2, 2, 3).mean((1, 3))
+    # material id (its own map): hair 128, the clasp's gold 192 and gem 255 in two spare columns
+    ids = np.full((n // 2, n // 2), 128 / 255)
+    for k, idv, colr in ((23, 192, (234, 186, 93)), (24, 255, (96, 224, 236))):
+        c[:, k * w:(k + 1) * w] = colr
+        ids[:, k * w // 2:(k + 1) * w // 2] = idv / 255
+    return (image('hair3_color', c, rgb=True), image('hair3_ring', ring, data=True, rgb=True), image('hair3_ilm', small, data=True, rgb=True),
+            image('hair3_id', ids, data=True, rgb=True))
 
 
 def head_ilm(skin_pieces, n=512):
@@ -240,4 +246,11 @@ def head_ilm(skin_pieces, n=512):
     bowl = np.clip(1.4 - np.hypot((P[..., 1] - .006) / .011, (P[..., 2] - 1.596) / .022), 0, 1)
     skin[..., 1] = np.where(ear, .5 - .14 * bowl, .5)
     skin[..., 1] = np.where((P[..., 2] < 1.50), .42, skin[..., 1])          # neck under the jaw
-    return image('head3_ilm', face, data=True), image('head3_skin_ilm', skin, data=True)
+    skin = skin[..., :3].reshape(n // 2, 2, n // 2, 2, 3).mean((1, 3))
+    # skin atlas: colour, and the id map (skin 0, the earring's gold 192 in the unused top corner)
+    col = np.ones((64, 64, 3)) * SKIN
+    col[60:, :4] = (234, 186, 93)
+    ids = np.zeros((64, 64))
+    ids[60:, :4] = 192 / 255
+    return (image('head3_ilm', face[..., :3], data=True, rgb=True), image('head3_skin_ilm', skin, data=True, rgb=True),
+            image('head3_skin_color', col, rgb=True), image('head3_skin_id', ids, data=True, rgb=True))

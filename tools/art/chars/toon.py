@@ -166,7 +166,7 @@ def _base(t, color, tint, gold_from=None):
     return col
 
 
-def material(name, kind='cloth', color=(.6, .6, .6), ilm=None, sdf=None, normal=None, hairmask=None, tint=None, untint_metal=False, rim_k=1.0):
+def material(name, kind='cloth', color=(.6, .6, .6), ilm=None, sdf=None, normal=None, hairmask=None, tint=None, untint_metal=False, rim_k=1.0, idmap=None):
     """kind: skin face eye hair cloth leather metal gem. color: linear rgb or bpy image (sRGB).
     ilm: R gloss/metal, G shadow bias (.5 neutral), B highlight sharpness, A material id (metal .5 -> gold bands).
     sdf: face shadow threshold map (face UV). hairmask: angel-ring mask (grey image)."""
@@ -175,7 +175,13 @@ def material(name, kind='cloth', color=(.6, .6, .6), ilm=None, sdf=None, normal=
     t = _NT(mat)
     mat['toon_kind'] = kind
     gold_from = None                                        # painted gold: ilm alpha .5 ignores the player tint
-    if untint_metal and ilm is not None:
+    idv = None
+    if idmap is not None:                                   # `<piece>_id`: 0 skin/cloth, 64 leather, 128 hair, 192 metal, 255 gem; read nearest
+        tn = t.tex(idmap, data=True)
+        tn.interpolation = 'Closest'
+        idv = t.sep(tn.outputs[0])[0]
+        gold_from = t.m('GREATER_THAN', idv, 160 / 255)     # tint is ignored where id >= 160
+    elif untint_metal and ilm is not None:
         a = t.tex(ilm, data=True).outputs['Alpha']
         gold_from = t.m('LESS_THAN', t.m('ABSOLUTE', t.m('SUBTRACT', a, .5)), .12)
     base = tint['gem'] if kind == 'gem' else _base(t, color, tint, gold_from)
@@ -199,6 +205,9 @@ def material(name, kind='cloth', color=(.6, .6, .6), ilm=None, sdf=None, normal=
         R, G, B = ch[0], ch[1], ch[2]
         ids = im.outputs['Alpha']
         metal = t.m('MAXIMUM', t.m('LESS_THAN', t.m('ABSOLUTE', t.m('SUBTRACT', ids, .5)), .08), t.m('GREATER_THAN', R, .72))
+    if idv is not None:                                     # new format: the ilm map is RGB only
+        ids = KIND_ID.get(kind, .25)
+        metal = t.m('MAXIMUM', t.m('LESS_THAN', t.m('ABSOLUTE', t.m('SUBTRACT', idv, 192 / 255)), .08), t.m('GREATER_THAN', R, .72))
     lit = t.step(-.04, .03, t.m('MULTIPLY_ADD', t.m('SUBTRACT', G, .5), 1.6, t.m('SUBTRACT', ndl, .06)))
     if kind == 'face' and sdf is not None:
         uv = t.sep(t.node('ShaderNodeUVMap', uv_map='UVMap').outputs[0])

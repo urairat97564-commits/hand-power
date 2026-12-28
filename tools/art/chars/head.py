@@ -610,6 +610,7 @@ def head_pieces(lod='h'):
     fold = ear_fold(14 if h else 7)
     ring = torus((.0815, .0052, 1.5505), .0070, .0016, (1, .25, 0), 16 if h else 8, 6 if h else 3)
     for p in (ear, fold, ring): p.tag = 'static'
+    ring.uv = np.tile((.03, .97), (len(ring.V), 1))          # gold cell of the skin atlas
     head = full + lids + [p.mirrored() for p in lids] + mouth + [p.mirrored() for p in mouth] + [ear, ear.mirrored(), fold, fold.mirrored()]
     for p in head:
         if p.mat[0] == 'face': p.uv = face_uv(p.V)
