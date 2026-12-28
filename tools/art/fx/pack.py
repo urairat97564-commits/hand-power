@@ -77,6 +77,8 @@ def textures(el, out):
 def main(blend, el, out):
     os.makedirs(out, exist_ok=True)
     bpy.ops.wm.open_mainfile(filepath=os.path.abspath(blend), use_scripts=False)
+    for o in bpy.context.scene.objects: o.hide_viewport = False; o.hide_set(False)      # ของที่ซ่อนไว้ไม่ถูกคำนวณ matrix_world (จุดกำเนิดของ _l หาย)
+    bpy.context.view_layer.update()
     ms = {o.name: o for o in bpy.context.scene.objects if o.type == 'MESH'}
     names = sorted(n[:-2] for n in ms if n.endswith('_h'))
     piv = {n: np.array(ms[n + '_h'].matrix_world.translation, float) for n in names}

@@ -2552,7 +2552,7 @@ void main(){ vec2 t = vT; if (uK.w > 0.5) { vec2 n = textureLod(uR, t*5.3 + vec2
   vec2 q = gl_FragCoord.xy/uVp - 0.5; c = mix(c, uVig.rgb, uVig.a*smoothstep(0.3, 1.0, length(q)*1.41)); c = mix(c, vec3(1.0), uK.y); o = vec4(c*al, al); }`;
   const SK = { P: null, C: null, T: null, v: null, bad: false, k: 0, n: 0, a: null };      // n = ภาพที่เสร็จแล้ว (หรือโหลดไม่ได้) จาก 3 แผ่น
   // ภาพที่อบไว้ล่วงหน้า (โฟลเดอร์ art): โหลดไม่ได้ = ยังเล่นได้ แค่ไม่มีก้อนเมฆ
-  const ART = {}, ARTV = { 'house.bin': 3, 'house_s.bin': 3, 'props.bin': 2, 'props_s.bin': 2, 'cloudA.webp': 2, 'cloudB.webp': 2, 'tree.webp': 2, 'treen.webp': 2, 'tree_s.webp': 2, 'treen_s.webp': 2, 'dragon_a.bin': 1, 'tiger_h.bin': 2, 'tiger_l.bin': 2, 'tiger_a.bin': 2, 'tiger_c.webp': 2, 'tiger_c_s.webp': 2, 'tiger_n.webp': 2, 'tiger_n_s.webp': 2, 'tiger_g.webp': 2, 'tiger_g_s.webp': 2 }, artGet = (n, k) => fetch('art/' + n + '?v=' + (ARTV[n] || 1)).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }).catch(e => k ? new Promise(r => setTimeout(r, 2500 * (3 - k))).then(() => artGet(n, k - 1)) : (console.warn('art', n, String(e)), null)), art = n => ART[n] || (ART[n] = artGet(n, 2));      // เน็ตสะดุดลองใหม่ให้อีก 2 ครั้ง
+  const ART = {}, ARTV = { 'fx_fire.bin': 2, 'fx_fire_s.bin': 2, 'house.bin': 3, 'house_s.bin': 3, 'props.bin': 2, 'props_s.bin': 2, 'cloudA.webp': 2, 'cloudB.webp': 2, 'tree.webp': 2, 'treen.webp': 2, 'tree_s.webp': 2, 'treen_s.webp': 2, 'dragon_a.bin': 1, 'tiger_h.bin': 2, 'tiger_l.bin': 2, 'tiger_a.bin': 2, 'tiger_c.webp': 2, 'tiger_c_s.webp': 2, 'tiger_n.webp': 2, 'tiger_n_s.webp': 2, 'tiger_g.webp': 2, 'tiger_g_s.webp': 2 }, artGet = (n, k) => fetch('art/' + n + '?v=' + (ARTV[n] || 1)).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }).catch(e => k ? new Promise(r => setTimeout(r, 2500 * (3 - k))).then(() => artGet(n, k - 1)) : (console.warn('art', n, String(e)), null)), art = n => ART[n] || (ART[n] = artGet(n, 2));      // เน็ตสะดุดลองใหม่ให้อีก 2 ครั้ง
   // ส่งภาพขึ้นการ์ดจอแถบละไม่เกิน ~1 เมกะไบต์ (ภาพภูเขาแผ่นเดียว 32 เมกะไบต์ ส่งรวดเดียวจอค้าง) · ok() = ยังต้องใช้อยู่ไหม · fn(t) = ครบแล้ว · o: r1 ช่องสีเดียว, lv จำนวนขั้นย่อที่ใช้, P ค่าตั้งของภาพ
   // Anisotropic Filtering: จำพื้นผิวที่ใช้ไว้ ปรับได้ทันทีจากเมนู · เรียกตอนพื้นผิวผูกอยู่ · fl = อย่างน้อยเท่านี้เมื่อไม่ได้เลือกเอง
   const AFT = new Map(), afV = ([, , fl, mx], x) => Math.min(mx, gl.getParameter(x.MAX_TEXTURE_MAX_ANISOTROPY_EXT) || 1, GQ.v.af == null ? Math.max(fl, GQ.def('af')) : GQ.v.af);
@@ -6575,7 +6575,7 @@ const FLY = [], FLT = 0.3, WH3 = [255, 255, 255];
 const flyW = p => { if (p.bw) return rawW(p.bw.p); const q = arMap(p.x, p.y, p.z); return V(q.x + AR.ex, q.y + AR.ey, q.z + AR.ez); };      // พิกัดเกม → โลก (เรียกตอน AR.raw ปิด)
 const flyN = p => Math.min(1, Math.max(0.12, (p.z - AR.ez) / 2.6));        // ใกล้เลนส์ (มุมมองบุคคลที่ 1): ย่อลง ไม่บังจอ
 function flyTick(o, kind, e, R) {
-  frUse(o.fr); const w0 = flyW(o), t = S.time; frUse(null); ANI.whiz(o, w0); let s = o.fl; if (!s) { s = o.fl = { kind, e, tr: [], t0: t, sd: Math.random() * 97, F: frameNow(), n0: flyN(w0) }; FLY.push(s); } const w = toF(s.F, w0); s.o = s.o || w; s.nn = flyN(w0);      // หางกับวาบปลายมือตรึงอยู่กับโลก
+  frUse(o.fr); const w0 = flyGoal(o, flyW(o)), t = S.time; frUse(null); ANI.whiz(o, w0); let s = o.fl; if (!s) { s = o.fl = { kind, e, tr: [], t0: t, sd: Math.random() * 97, F: frameNow(), n0: flyN(w0) }; FLY.push(s); } const w = toF(s.F, w0); s.o = s.o || w; s.nn = flyN(w0);      // หางกับวาบปลายมือตรึงอยู่กับโลก
   s.p = w; s.live = t; s.R = R; const n = s.tr.length; if (!n || len(sub(w, s.tr[n - 1].p)) > 0.05) s.tr.push({ p: w, t });
 }
 function flyDraw() {
@@ -20984,19 +20984,19 @@ const UM_EARTH = [
 // ---------- น้ำแข็ง ----------
 const IG = [120, 208, 255], IL = [236, 249, 255];
 // กอผลึกแหลมรอบจุด c: H = สูง R = กว้าง k = 0..1 โผล่
-function iceClump(c, H1, R, k, n, sd, al = 1) { if (k <= 0.01) return; R3.spr(up3(c, 0.1), R * 1.7, 0, IG, 0.4 * al); for (let i = 0; i < n; i++) { const a = i / n * TAU + hash(sd + i) * 0.8, q = hash(sd + i * 3.1), b = V(c.x + Math.cos(a) * R * 0.45, c.y + 0.1, c.z + Math.sin(a) * R * 0.45), h1 = H1 * (0.5 + 0.5 * q) * k; iceSp(b, V(b.x + Math.cos(a) * R * 0.75 * k, b.y - h1, b.z + Math.sin(a) * R * 0.75 * k), H1 * 0.13, i + sd); } }
+function iceClump(c, H1, R, k, n, sd, al = 1) { if (k <= 0.01 || ICEX.clump(c, H1, R, k, sd, al)) return; R3.spr(up3(c, 0.1), R * 1.7, 0, IG, 0.4 * al); for (let i = 0; i < n; i++) { const a = i / n * TAU + hash(sd + i) * 0.8, q = hash(sd + i * 3.1), b = V(c.x + Math.cos(a) * R * 0.45, c.y + 0.1, c.z + Math.sin(a) * R * 0.45), h1 = H1 * (0.5 + 0.5 * q) * k; iceSp(b, V(b.x + Math.cos(a) * R * 0.75 * k, b.y - h1, b.z + Math.sin(a) * R * 0.75 * k), H1 * 0.13, i + sd); } }
 // เศษน้ำแข็งแตกกระจาย
 const iceBits = (c, n, age, life, v, sd, z = 0.16) => debris(c, n, age, life, v, sd, (p, i, r) => { const d = norm(V(Math.sin(r + i), Math.cos(r * 1.3 + i), Math.sin(r * 0.7))); iceSp(add(p, mul(d, -z)), add(p, mul(d, z * 1.5)), z * 0.55, i); });
 // ฉากน้ำแข็งของท่าย่อย: ยมทูตเหมันต์ เกล็ดหิมะยักษ์ กระจกโกธิก ฉากปิดธาตุน้ำแข็ง
 const NVY = [36, 50, 90], ICW = [236, 246, 255], IDK = [3, 12, 38];
-const flake3 = (c, N, r, rot, a = 3.86, q = 0, th = 0.6) => { if (r > 0.02 && q < 1) { const A = spinA(N, rot); R3.ell(c, mul(A[0], r), mul(A[1], r * th), mul(A[2], r), dsv(ICW, q), a, 'cloth', 'iFl'); } };
-const lance3 = (tip, d, U, a = 3.80, q = 0, w = 1.15) => { if (U < 0.02 || q >= 1) return; const Y = mul(d, -1), X = R3.frame(d)[0], Z = cross(X, Y); R3.ell(tip, mul(X, U * w), mul(Y, U), mul(Z, U * w), dsv(ICW, q), a, 'cloth', 'iLn'); };
+const flake3 = (c, N, r, rot, a = 3.86, q = 0, th = 0.6) => { if (r > 0.02 && q < 1 && !ICEX.flake(c, N, r, rot, q)) { const A = spinA(N, rot); R3.ell(c, mul(A[0], r), mul(A[1], r * th), mul(A[2], r), dsv(ICW, q), a, 'cloth', 'iFl'); } };
+const lance3 = (tip, d, U, a = 3.80, q = 0, w = 1.15) => { if (U < 0.02 || q >= 1) return; if (ICEX.lance(tip, d, U, q, w)) return; const Y = mul(d, -1), X = R3.frame(d)[0], Z = cross(X, Y); R3.ell(tip, mul(X, U * w), mul(Y, U), mul(Z, U * w), dsv(ICW, q), a, 'cloth', 'iLn'); };
 const snow3 = (G, n, R, H1, t, al, K) => { n = fxN(n); for (let i = 0; i < n; i++) { const z = (hash(i * 3.1) + t * (0.10 + 0.10 * hash(i))) % 1, a = i * 2.4 + 0.5 * Math.sin(t * 0.8 + i), r = R * Math.sqrt(hash(i * 1.7)); R3.spr(V(G.x + Math.cos(a) * r, G.y - H1 * (1 - z), G.z + Math.sin(a) * r), (0.12 + 0.16 * hash(i * 5)) * K, i % 3 ? 24 + (i & 3) : 4, IL, al * Math.sin(Math.PI * z), t + i); } };
 function finIce(s, G, K, a, h, R) {
   if (h <= 0 || h > 1.85) return; const t = S.time, f = 1 - seg3(h, 0.85, 1.6), e = eOC(h / 0.85), X = s.X, D = vD(s); R3.spr(up3(G, 1.7 * K), R * 1.7 * K * e, 0, IDK, 0.66 * f * a, 0, 'alpha'); R3.fb(4, up3(G, 1.0 * K), R * 1.75 * K * e, [170, 222, 255], 0.8 * f * a, 0.16 * t, 0.07);
   R3.fx(8, up3(G, 0.13), mul(X, R * 1.45 * K), mul(D, -R * 1.45 * K), [150, 210, 255], 0.95 * f * a, 0.10 + 0.74 * e, 0.45); flake3(up3(G, 0.2 + 0.25 * h), BUP, R * 0.92 * K * outB(clamp(h * 2.6, 0, 1)), 0.5 + 0.35 * h, 3.93, seg3(h, 0.7, 1.4), 0.16);
   for (let i = 0; i < 3; i++) shockRing(G, h - 0.09 * i, 0.8, (R * 0.8 + 1.3 * i) * K, i & 1 ? IL : IG, a); hitStar(up3(G, 1.1 * K), h, R * 1.5 * K, [226, 243, 255], s.sd, 0.26);
-  const n = LO ? 8 : 15; for (let i = 0; i < n; i++) { const w = i * TAU / n + 0.4 * hash(i + s.sd), z = outB(clamp((h - 0.025 * (i % 4)) * 5, 0, 1)) * (1 - seg3(h, 1.0, 1.55)), r = (0.75 + 0.26 * R * (0.5 + hash(i * 3))) * K, H1 = (1.0 + 1.8 * hash(i * 5 + s.sd)) * K * z; if (z <= 0.02) continue; const at = q => V(G.x + Math.cos(w) * q, G.y, G.z + Math.sin(w) * q); iceSp(up3(at(r), -0.15), up3(at(r + 0.6 * H1), H1), (0.17 + 0.12 * hash(i)) * K * Math.min(1, z * 2), i + 1); if (i % 2 === 0) iceSp(up3(at(r * 0.9), -0.15), up3(at(r * 0.9 + 0.35 * H1), 0.55 * H1), 0.13 * K * z, i + 2); }
+  const n = ICEX.crown(s, G, K, a, h, R) ? 0 : LO ? 8 : 15; for (let i = 0; i < n; i++) { const w = i * TAU / n + 0.4 * hash(i + s.sd), z = outB(clamp((h - 0.025 * (i % 4)) * 5, 0, 1)) * (1 - seg3(h, 1.0, 1.55)), r = (0.75 + 0.26 * R * (0.5 + hash(i * 3))) * K, H1 = (1.0 + 1.8 * hash(i * 5 + s.sd)) * K * z; if (z <= 0.02) continue; const at = q => V(G.x + Math.cos(w) * q, G.y, G.z + Math.sin(w) * q); iceSp(up3(at(r), -0.15), up3(at(r + 0.6 * H1), H1), (0.17 + 0.12 * hash(i)) * K * Math.min(1, z * 2), i + 1); if (i % 2 === 0) iceSp(up3(at(r * 0.9), -0.15), up3(at(r * 0.9 + 0.35 * H1), 0.55 * H1), 0.13 * K * z, i + 2); }
   puffs(G, LO ? 6 : 12, h, 1.35, R * K, 1.3 * K, 1.0 * K, 16, [204, 226, 248], 0.42 * a, s.sd); iceBits(up3(G, 0.6 * K), LO ? 7 : 18, h, 1.3, 7.2, s.sd, 0.15 * K); glitter(up3(G, 1.7 * K), LO ? 12 : 28, h, 1.8, 4.8 * K, [IL, IG, WHT], s.sd, 0.28 * K, 0.5); R3.light(up3(G, 1.6 * K), [150, 210, 255], 2.2 * f, 6 * K);
 }
 const reaper3 = (o, A, k, q = 0, ey = 1) => { if (q >= 1) return; const at = (x, y, z) => add(o, add(add(mul(A[0], x * k), mul(A[1], y * k)), mul(A[2], z * k))); mdl('iRb', o, A, k, dsv(NVY, q), 1); mdl('iRg', o, A, k, dsv(ICW, q), 3.88); if (q < 0.5) { for (const j of [-1, 1]) { const e = at(0.078 * j, 2.10, 0.13); R3.ell(e, mul(add(A[0], mul(A[1], 0.35 * j)), 0.050 * k), mul(A[1], 0.020 * k), mul(A[2], 0.03 * k), IL, 1, 'energy', 'sph'); R3.spr(at(0.078 * j, 2.10, 0.2), 0.30 * k, 0, IG, 0.9 * ey); } R3.spr(at(0, 2.08, 0.05), 0.5 * k, 0, [40, 110, 230], 0.5 * ey); } };
@@ -21013,10 +21013,10 @@ const UM_ICE = [
       if (ds < 1) { reaper3(o, B, k, ds, 0.8 + 0.4 * sw1); for (let i = 0; i < (LO ? 6 : 14); i++) { const z = (hash(i) + t * 1.3) % 1, w = i * 2.4 + z * 2; R3.spr(at(0.45 * Math.cos(w) * (1 + z), 0.30 - 0.35 * z, 0.40 * Math.sin(w) * (1 + z) - 0.2), (0.25 + 0.4 * z) * k, 16 + (i & 3), [170, 200, 236], 0.40 * (1 - z) * (1 - ds), w, 'alpha'); } R3.light(at(0, 1.6, 1.5), [150, 205, 255], 0.55 * (1 - ds), 4 * K); }
       // เคียวเหวี่ยงแบบลูกตุ้มในระนาบที่หันหน้าใบเข้าหาคนดู มือสองข้างกำด้ามตามไปจริง
       const W = norm(add(mul(F, 0.55), mul(BUP, -0.80))), dir = a => add(mul(X, sg * Math.cos(a)), mul(W, Math.sin(a))), tn = a => add(mul(X, -sg * Math.sin(a)), mul(W, Math.cos(a))), hn = at(0, 1.25, 0.82), ks = 1.95 * K * (1 - 0.7 * q0), Y = dir(ph), nn = cross(tn(ph), Y), fl = Math.PI * ease3(seg3(t, 0.64, 0.82)), xb = add(mul(tn(ph), Math.cos(fl)), mul(nn, Math.sin(fl))), A = [xb, Y, cross(xb, Y)], os = add(hn, mul(Y, 0.55 * ks));
-      if (ds < 1) { mdl('iSh', os, A, ks, dsv(ICW, ds), 3.80); R3.ell(os, mul(A[0], 1.10 * ks), mul(A[1], ks), mul(A[2], 1.6 * ks), dsv(ICW, ds), 3.90, 'cloth', 'iSy'); const S1 = [at(-0.42, 1.62, 0.04), at(0.42, 1.62, 0.04)]; if (dot(sub(S1[1], S1[0]), X) * sg < 0) S1.reverse(); [[0, -0.84], [1, -0.26]].forEach(([i, y]) => reapArm(S1[i], add(os, mul(Y, y * ks)), Y, B[1], k, ds)); const tp = add(os, add(mul(A[0], 1.18 * ks), mul(Y, -0.2 * ks))); R3.spr(tp, 1.0 * K, 4, IL, 1 - ds, t * 4); R3.spr(add(os, mul(Y, 0.93 * ks)), 0.9 * K, 4, C, 1 - ds, -t * 3); }
+      if (ds < 1) { if (!ICEX.scythe(os, Y, xb, ks, ds, t, t < 0.80 ? sw1 : sw2, dir, ph, hn)) { mdl('iSh', os, A, ks, dsv(ICW, ds), 3.80); R3.ell(os, mul(A[0], 1.10 * ks), mul(A[1], ks), mul(A[2], 1.6 * ks), dsv(ICW, ds), 3.90, 'cloth', 'iSy'); } const S1 = [at(-0.42, 1.62, 0.04), at(0.42, 1.62, 0.04)]; if (dot(sub(S1[1], S1[0]), X) * sg < 0) S1.reverse(); [[0, -0.84], [1, -0.26]].forEach(([i, y]) => reapArm(S1[i], add(os, mul(Y, y * ks)), Y, B[1], k, ds)); const tp = add(os, add(mul(A[0], 1.18 * ks), mul(Y, -0.2 * ks))); R3.spr(tp, 1.0 * K, 4, IL, 1 - ds, t * 4); R3.spr(add(os, mul(Y, 0.93 * ks)), 0.9 * K, 4, C, 1 - ds, -t * 3); }
       for (const [q, a0, a9, T0] of [[sw1, ph0, a1, 0.39], [sw2, a1 + 0.2, -0.95, 0.82]]) { const z = t - T0; if (q > 0 && z < 0.55) { const f = 1 - seg3(z, 0.22, 0.55), sn = a9 > a0 ? 1 : -1, e = lerp1(a0, a9, q ** 1.1) + sn * 0.62, st = e - sn * Math.min(2.5, Math.abs(e - a0)), m = LO ? 12 : 22; for (const [r, w, cc, al] of [[2.35, 1.7, C, 0.75], [2.85, 0.6, IL, 0.95], [1.75, 0.5, [90, 150, 255], 0.6]]) { const Q = []; for (let i = 0; i <= m; i++) Q.push(add(hn, mul(dir(lerp1(st, e, i / m)), r * K))); ribbon3(Q, y => w * K * Math.sin(Math.PI * clamp(y * 0.9 + 0.06, 0, 1)) * (0.4 + 0.6 * f), cc, y => al * y * f); } } }
       // กำแพงผลึกตามรอยเกี่ยว แล้วแตกพร้อมกัน
-      const n2 = LO ? 7 : 13; for (let i = 0; i < n2; i++) { const x = lerp1(3.0, -3.0, i / (n2 - 1)), T0 = 0.44 + 0.012 * i * (LO ? 1.9 : 1), z = outB(clamp((t - T0) * 9, 0, 1)) * (c > 0 ? 0 : 1), g = add(G, add(mul(X, x * sg * K), mul(D, -0.55 * Math.cos(x * 0.5) * K + 0.4 * K))), gg = V(g.x, ultGround(s.F, g.x, g.z), g.z), H1 = (2.0 - 0.34 * Math.abs(x) + 0.5 * hash(i * 3)) * K; if (z > 0.02) { iceSp(up3(gg, -0.12), add(up3(gg, H1 * z), mul(X, -sg * 0.8 * K * z)), 0.27 * K * z, i + 1); iceSp(up3(gg, -0.12), add(up3(gg, 0.6 * H1 * z), mul(X, -sg * 0.75 * K * z)), 0.18 * K * z, i + 4); } if (c > 0 && c < 1.2) iceBits(up3(gg, 0.6 * K), LO ? 2 : 4, c, 1.1, 5.6, i * 7, 0.19 * K); }
+      const n2 = LO ? 7 : 13; for (let i = 0; i < n2; i++) { const x = lerp1(3.0, -3.0, i / (n2 - 1)), T0 = 0.44 + 0.012 * i * (LO ? 1.9 : 1), z = outB(clamp((t - T0) * 9, 0, 1)) * (c > 0 ? 0 : 1), g = add(G, add(mul(X, x * sg * K), mul(D, -0.55 * Math.cos(x * 0.5) * K + 0.4 * K))), gg = V(g.x, ultGround(s.F, g.x, g.z), g.z), H1 = (2.0 - 0.34 * Math.abs(x) + 0.5 * hash(i * 3)) * K; if (z > 0.02 && !ICEX.wall(gg, H1 * z, X, -sg, i)) { iceSp(up3(gg, -0.12), add(up3(gg, H1 * z), mul(X, -sg * 0.8 * K * z)), 0.27 * K * z, i + 1); iceSp(up3(gg, -0.12), add(up3(gg, 0.6 * H1 * z), mul(X, -sg * 0.75 * K * z)), 0.18 * K * z, i + 4); } if (c > 0 && c < 1.2) iceBits(up3(gg, 0.6 * K), LO ? 2 : 4, c, 1.1, 5.6, i * 7, 0.19 * K); }
       for (const T0 of [0.5, 0.64]) { const z = t - T0; if (z > 0 && z < 0.4) { hitStar(up3(G, 1.0 * K), z, (T0 < 0.6 ? 3.4 : 2.2) * K, IL, 1); shockRing(G, z, 0.4, 3.4 * K, C, 1); } }
       if (c > 0) { const f = 1 - seg3(c, 0.1, 0.55), v = 5.2 * K * eOC(c * 4); if (f > 0) { const m = 16, Q = []; for (let i = 0; i <= m; i++) { const a = (i / m - 0.5) * 2.5; Q.push(add(up3(G, 1.3 * K), add(mul(X, Math.sin(a) * v), add(mul(F, Math.cos(a) * 1.2 * K * (1 + c)), mul(BUP, sg * Math.sin(a) * 0.42 * v))))); } ribbon3(Q, y => 1.5 * K * f * Math.sin(Math.PI * y), C, y => f * Math.sin(Math.PI * y)); ribbon3(Q, y => 0.5 * K * f * Math.sin(Math.PI * y), IL, y => f * Math.sin(Math.PI * y)); } finIce(s, G, K, af, c, 3.9); }
     } } },
@@ -21026,8 +21026,8 @@ const UM_ICE = [
       const [G, K, af] = smC(s), X = s.X, D = vD(s), sg = s.side || 1, C = IG, h = t - 0.7, c = t - 1.56, n = LO ? 5 : 7, R = 2.75 * K, k = (s.foe ? 1.25 : 1.42) * K, C0 = up3(G, 1.15 * K), all = seg3(t, 1.34, 1.55) ** 2, M = []; useE(5); castComet(s, up3(G, 4 * K), seg3(t, 0, 0.16), 1 - seg3(t, 0.2, 0.4), C, 0.22);
       R3.spr(add(up3(G, 2.8 * K), mul(D, 3.6 * K)), 8.5 * K * outB(seg3(t, 0.03, 0.4)), 0, IDK, 0.74 * af * (1 - seg3(c, 0.9, 1.6)), 0, 'alpha'); snow3(G, LO ? 10 : 26, 4.4 * K, 5.4 * K, t * 2, 0.8 * (1 - seg3(c, 0.8, 1.5)), K); const fl = outB(seg3(t, 0.02, 0.4)) * (1 - seg3(c, 0, 0.2)); R3.fx(8, up3(G, 0.12), mul(X, 4.6 * K), mul(D, -4.6 * K), [150, 210, 255], af * fl, 0.10 + 0.74 * fl, 0.35 + 0.5 * all); flake3(up3(G, 0.2), BUP, 2.5 * K * fl, t * 0.35, 3.90); R3.ring(up3(G, 0.18), BUP, 2.62 * K * fl, 0.05 * K, IL, fl, 'energy', t, t + 5.8, LO ? 34 : 56);
       for (let i = 0; i < n; i++) { const a = (i - (n - 1) / 2) * (LO ? 0.80 : 0.785), y = outB(seg3(t, 0.06 + 0.035 * i, 0.36 + 0.035 * i)), d0 = add(mul(D, Math.cos(a)), mul(X, Math.sin(a) * sg)), g = add(G, mul(d0, R * (a * a > 3 ? 1.12 : 1))), gg = V(g.x, ultGround(s.F, g.x, g.z), g.z), N = mul(d0, -1), A = [cross(BUP, N), BUP, N], o = up3(gg, -2.9 * k * (1 - y) + 0.10 * k), m = up3(o, 1.02 * k), lt = Math.max(0, 1 - Math.abs(t - (0.62 + 0.12 * [1, 6, 0, 3, 5].indexOf(i))) * 6) * (LO ? 0.6 : 1) + all; M.push({ m, N, o, A }); if (y <= 0) continue;
-        if (c < 0) { mdl('iMr', o, A, k, ICW, 3.80 + 0.14 * Math.min(1, lt)); R3.ell(o, mul(A[0], k), mul(A[1], k), mul(A[2], k), [150, 196, 250], 3.74, 'cloth', 'iMg'); const fs = dot(N, D) > 0 ? -1 : 1, pn = add(up3(o, 0.59 * k), mul(N, 0.045 * k * fs)); R3.fx(8, pn, mul(A[0], 0.60 * k * fs), mul(BUP, 0.60 * k), [140, 206, 255], 0.9 * y, 1.4, 0.35 + 0.6 * Math.min(1, lt)); R3.spr(add(pn, mul(N, 0.1 * k * fs)), (1.3 + 0.8 * lt) * k, 0, [70, 150, 255], (0.28 + 0.6 * Math.min(1, lt)) * y); if (lt > 0.05) R3.spr(add(m, mul(N, 0.14 * k)), 1.5 * k * Math.min(1.3, lt), 4, IL, Math.min(1, lt), t * 3); iceClump(gg, 0.55 * K, 0.6 * K, y, LO ? 2 : 4, i * 3); }
-        else if (c < 1.3) { iceBits(m, LO ? 5 : 12, c, 1.2, 5.2, i * 9, 0.20 * K); mdl('iMr', o, A, k * (1 + 0.25 * c), dsv(ICW, seg3(c, 0, 0.55)), 3.94); } }
+        if (c < 0) { const pfm = ICEX.mirror(o, N, k, lt, 0); if (!pfm) { mdl('iMr', o, A, k, ICW, 3.80 + 0.14 * Math.min(1, lt)); R3.ell(o, mul(A[0], k), mul(A[1], k), mul(A[2], k), [150, 196, 250], 3.74, 'cloth', 'iMg'); } const fs = dot(N, D) > 0 ? -1 : 1, pn = add(up3(o, 0.59 * k), mul(N, 0.045 * k * fs)); R3.fx(8, pn, mul(A[0], 0.60 * k * fs), mul(BUP, 0.60 * k), [140, 206, 255], 0.9 * y, 1.4, 0.35 + 0.6 * Math.min(1, lt)); R3.spr(add(pn, mul(N, 0.1 * k * fs)), (1.3 + 0.8 * lt) * k, 0, [70, 150, 255], (0.28 + 0.6 * Math.min(1, lt)) * y); if (lt > 0.05) R3.spr(add(m, mul(N, 0.14 * k)), 1.5 * k * Math.min(1.3, lt), 4, IL, Math.min(1, lt), t * 3); iceClump(gg, 0.55 * K, 0.6 * K, y, LO ? 2 : 4, i * 3); }
+        else if (c < 1.3) { iceBits(m, LO ? 5 : 12, c, 1.2, 5.2, i * 9, 0.20 * K); if (!ICEX.mirror(o, N, k * (1 + 0.25 * c), 0, seg3(c, 0, 0.55))) mdl('iMr', o, A, k * (1 + 0.25 * c), dsv(ICW, seg3(c, 0, 0.55)), 3.94); } }
       // หอกน้ำแข็งแทงข้ามระหว่างกระจก
       const pr = LO ? [[0, 4], [3, 0], [1, 4], [2, -1], [4, 0]] : [[1, 5], [6, 2], [0, 4], [3, -1], [5, 1]]; pr.forEach(([i, j], q) => { const T0 = 0.70 + 0.12 * q, z = t - T0; if (z < -0.16 || z > 0.45) return; const a = M[i].m, b = j < 0 ? add(up3(G, 0.1), mul(D, -1.6 * K)) : M[j].m, d1 = sub(C0, a), L1 = len(d1), d2 = sub(b, C0), L2 = len(d2), f = 1 - seg3(z, 0.05, 0.42), p = z < 0 ? add(a, mul(d1, seg3(z, -0.16, 0))) : lerp3(C0, b, seg3(z, 0, 0.08)), d = z < 0 ? mul(d1, 1 / L1) : mul(d2, 1 / L2), U = 0.95 * K; if (z < 0.13) lance3(add(p, mul(d, 0.8 * K)), d, U); R3.streak(a, C0, 0.7 * K * f, 0, C, 0.9 * f * seg3(z, -0.16, 0)); if (z > 0) R3.streak(b, C0, 0.7 * K * f, 0, C, 0.9 * f); R3.tube(z > 0 ? [a, C0, lerp3(C0, b, seg3(z, 0, 0.08))] : [a, p], 0.05 * K * f, IL, f, 'energy', { seg: 5 }); if (z > 0) { hitStar(C0, z, 2.5 * K, IL, q); shockRing(G, z, 0.36, 3.0 * K, C, 0.9); for (const y of [a, b]) R3.ring(y, d, (0.2 + 2.2 * z) * K, 0.05 * K, IL, 1 - z / 0.45, 'energy', 0, TAU, LO ? 20 : 34); } });
       const fz = seg3(h, 0, 0.7); if (fz > 0 && c < 0) iceClump(G, 1.7 * K * fz, 0.95 * K, 1, LO ? 5 : 9, 4);
@@ -21059,7 +21059,7 @@ const UM_ICE = [
         for (let i = 0; i < 12; i++) { const a = i * TAU / 12, d = add(mul(BUP, Math.cos(a)), mul(X, Math.sin(a) * sg)), b = add(B, mul(F, 0.12 * K)); if (ds < 0.1) iceSp(add(b, mul(d, Rr * 0.84)), add(b, mul(d, Rr * (i % 3 ? 1.13 : 1.36))), (i % 3 ? 0.075 : 0.15) * K, i); else if (c < 1) iceBits(add(b, mul(d, Rr)), LO ? 1 : 3, c, 1.1, 4.8, i * 5, 0.17 * K); }
         if (ds < 0.1) for (const [w, l, r] of [[sp * 15.7, 0.80, 0.10], [sp * 4.2 + 0.9, 0.55, 0.15]]) { const d = add(mul(BUP, Math.cos(w)), mul(X, Math.sin(w) * sg)), b = add(B, mul(F, 0.26 * K)); iceSp(add(b, mul(d, -0.18 * Rr)), add(b, mul(d, Rr * l)), r * K, 2); R3.streak(add(b, mul(d, Rr * l)), b, 0.5 * K, 0, IL, 0.75); } R3.spr(add(B, mul(F, 0.4 * K)), 1.3 * K, 4, IL, 1 - ds, t); }
       // ผลึกคุกใสมองทะลุ
-      const z = outB(seg3(h, -0.05, 0.12)), z2 = outB(seg3(t, 0.94, 1.08)); if (z > 0 && ds < 0.6) { const k = (0.86 + 0.24 * z2) * K * (s.foe ? 1.15 : 1), sh = c > -0.35 && c < 0 ? 0.03 * K * Math.sin(t * 95) * seg3(c, -0.35, 0) : 0, o = V(G.x + X.x * sh, G.y - 0.02, G.z + X.z * sh), A = [X, mul(BUP, z), D]; R3.spr(up3(G, 1.3 * K), 2.9 * K * z, 0, [20, 70, 190], 0.55 * (1 - seg3(c, 0, 0.2)), 0, 'alpha'); if (c < 0) { mdl('iTb', o, A, k, [170, 214, 255], 0.85, 'ice'); R3.spr(up3(G, 1.5 * K), (1.6 + 0.5 * z2) * K, 0, C, 0.45); for (let i = 0; i < (LO ? 5 : 10); i++) { const w = i * TAU / (LO ? 5 : 10) + 0.3, y = outB(seg3(h, 0.01 * i, 0.16 + 0.01 * i)), r = 1.25 * k, H1 = (0.8 + 0.9 * hash(i * 5)) * K * y; iceSp(V(G.x + Math.cos(w) * r, G.y + 0.1, G.z + Math.sin(w) * r), V(G.x + Math.cos(w) * (r + 0.55 * H1), G.y - H1, G.z + Math.sin(w) * (r + 0.55 * H1)), 0.18 * K * y, i); }
+      const z = outB(seg3(h, -0.05, 0.12)), z2 = outB(seg3(t, 0.94, 1.08)); ICEX.prison(s, G, K, t, h, c, z, z2); if (z > 0 && ds < 0.6) { const k = (0.86 + 0.24 * z2) * K * (s.foe ? 1.15 : 1), sh = c > -0.35 && c < 0 ? 0.03 * K * Math.sin(t * 95) * seg3(c, -0.35, 0) : 0, o = V(G.x + X.x * sh, G.y - 0.02, G.z + X.z * sh), A = [X, mul(BUP, z), D]; R3.spr(up3(G, 1.3 * K), 2.9 * K * z, 0, [20, 70, 190], 0.55 * (1 - seg3(c, 0, 0.2)), 0, 'alpha'); if (c < 0) { mdl('iTb', o, A, k, [170, 214, 255], 0.85, 'ice'); R3.spr(up3(G, 1.5 * K), (1.6 + 0.5 * z2) * K, 0, C, 0.45); for (let i = 0; i < (LO ? 5 : 10); i++) { const w = i * TAU / (LO ? 5 : 10) + 0.3, y = outB(seg3(h, 0.01 * i, 0.16 + 0.01 * i)), r = 1.25 * k, H1 = (0.8 + 0.9 * hash(i * 5)) * K * y; iceSp(V(G.x + Math.cos(w) * r, G.y + 0.1, G.z + Math.sin(w) * r), V(G.x + Math.cos(w) * (r + 0.55 * H1), G.y - H1, G.z + Math.sin(w) * (r + 0.55 * H1)), 0.18 * K * y, i); }
           const cr = seg3(t, 1.30, 1.68); if (cr > 0) { const Fz = add(up3(G, 0), mul(F, 0.75 * k)); for (let i = 0; i < (LO ? 5 : 9); i++) { const a = -1.2 + 0.34 * i + 0.2 * hash(i), P = [add(up3(Fz, 1.4 * k), V(0, 0, 0))]; let r = 0, an = a; for (let j = 0; j < 4; j++) { r += (0.28 + 0.2 * hash(i * 4 + j)) * k * cr; an += (hash(i * 7 + j) - 0.5) * 0.7; P.push(add(up3(Fz, 1.4 * k), add(mul(X, Math.sin(an * 2) * r * 0.55), mul(BUP, Math.cos(an * 2) * r)))); } R3.tube(P, 0.022 * K, WHT, cr, 'energy', { seg: 4 }); } R3.spr(up3(Fz, 1.4 * k), 2.6 * K * cr, 4, WHT, cr, 0.3); } }
         else { mdl('iTb', o, A, k * (1 + 0.3 * eOC(c * 3)), dsv(ICW, seg3(c, 0, 0.45)), 3.92); } }
       for (const T0 of [0.66, 0.96]) { const y = t - T0; if (y > 0 && y < 0.45) { hitStar(up3(G, 1.1 * K), y, 3.0 * K, IL, 0.3); shockRing(G, y, 0.45, 3.8 * K, C, 1); if (T0 > 0.9) for (let i = 0; i < 2; i++) R3.ring(up3(G, (0.8 + i) * K), BUP, (3.4 - 7 * y) * K, 0.06 * K, i ? C : IL, y * 2.2, 'energy', 0, TAU, LO ? 30 : 50); } }
@@ -23914,7 +23914,7 @@ $('#tMenu').addEventListener('click', gInf); setInterval(() => { if (!$('#pause'
 // โหลด art/fx_<ธาตุ> เมื่อเรา/คู่ต่อสู้ใช้ธาตุนั้น · PFX.put ทุกเฟรมที่จะวาด (วาดรวมแบบ instancing) · ยังไม่พร้อม = ผู้เรียกวาดแบบเดิม
 // พิกัดโมเดล = Blender: หน้า +Y ขึ้น +Z · ax = [ทิศ X, ทิศ Y, ทิศ Z] ของโมเดลในพิกัดเกม
 const PFX = R3.ok ? (() => {
-  const gl = R3.gl, SETS = { fire: 1 }, G_ = {}, Q = new Map(), MAXI = 96, F_ = 20;
+  const gl = R3.gl, SETS = { ice: 5, fire: 1 }, G_ = {}, Q = new Map(), MAXI = 192, F_ = 20;
   let P = null, PS = null, ib = null, seen = 0, total = 0;
   const HEAD = `#version 300 es
 precision highp float; precision highp int;
@@ -23938,7 +23938,30 @@ precision highp float; precision highp sampler2D;
 in vec3 vW, vN, vT, vB, vR; in vec2 vU; in vec4 vC, vE; in float vIn; out vec4 o;
 uniform vec4 uPv; uniform sampler2D uC, uNm, uG; uniform vec3 uL, uAmb, uKc; uniform float uTm; uniform int uNL; uniform vec4 uLP[4]; uniform vec3 uLC[4];
 ` + NOISE + `vec3 lin(vec3 c){ return c*c*(0.35 + 0.65*c); }
+uniform float uMat;
+void iceFrag(){
+  vec4 A = texture(uC, vU), T = texture(uNm, vU); vec3 V = normalize(-vW); vec2 ab = T.xy*2.0 - 1.0;
+  vec3 n = normalize(normalize(vT)*ab.x + normalize(vB)*ab.y + normalize(vN)*sqrt(max(1.0 - dot(ab, ab), 0.02))); if (!gl_FrontFacing) n = -n; float nv = dot(n, V); if (nv < 0.06) n = normalize(n + V*(0.06 - nv)); nv = max(dot(n, V), 0.06);
+  float g = texture(uG, vU).r, dk = clamp(dot(uKc, vec3(0.333)), 0.0, 1.0), up = 0.5 - 0.5*n.y;
+  vec3 base = A.rgb*A.rgb*vC.rgb; float lum = dot(base, vec3(0.25, 0.6, 0.15));
+  vec3 body = mix(vec3(0.004, 0.026, 0.13), base, smoothstep(0.02, 0.55, lum)*0.85 + 0.15);
+  float nl = clamp(dot(n, uL)*0.6 + 0.4, 0.0, 1.0);
+  vec3 C = body*(lin(uAmb)*vec3(0.55, 0.80, 1.25)*(0.55 + 0.55*up) + lin(uKc)*vec3(0.95, 1.02, 1.1)*nl*nl*1.15);
+  vec3 Rr = refract(-V, n, 0.72); float h = -Rr.y + 0.22*sin(vR.x*19.0 + vR.z*13.0 + vR.y*7.0 + Rr.x*6.0);
+  vec3 sky = mix(vec3(0.004, 0.022, 0.14), vec3(0.03, 0.34, 0.78), smoothstep(-0.55, 0.65, h)) + vec3(0.30, 0.66, 0.85)*pow(max(1.0 - abs(h - 0.48)*3.2, 0.0), 2.0)*0.55;
+  C += sky*(0.22 + 0.55*base.b)*(0.40 + 0.60*dk)*(0.45 + 0.55*(1.0 - nv));
+  float pu = 0.82 + 0.18*sin(uTm*5.0 + vR.y*9.0 + vR.x*6.0);
+  C += vec3(0.07, 0.48, 1.05)*g*min(vC.a, 2.2)*pu*0.85 + vec3(0.6, 0.85, 1.0)*g*g*g*g*0.30*vC.a;
+  float fr = 1.0 - nv; fr = fr*fr*fr;
+  C = mix(C, vec3(0.42, 0.82, 1.10)*(0.55 + 0.55*dk), clamp(fr*(0.45 + 0.75*vE.z), 0.0, 0.92));
+  vec3 H = normalize(uL + V), R = reflect(-V, n);
+  C += vec3(1.0, 0.98, 0.95)*pow(max(dot(n, H), 0.0), 80.0)*(0.5 + 0.8*dk) + vec3(0.75, 0.9, 1.0)*pow(max(dot(R, normalize(vec3(-0.55, -0.62, -0.55))), 0.0), 34.0)*0.65 + vec3(0.35, 0.6, 1.0)*pow(max(dot(R, normalize(vec3(0.75, -0.2, -0.6))), 0.0), 18.0)*0.3;
+  float w = clamp(vE.x - 1.0, 0.0, 1.0); C = mix(C, vec3(0.80, 1.05, 1.30), w*(0.45 + 0.55*fr)*0.9);
+  if (vE.y > 0.001) { float m = 0.65*vn(vR*9.0) + 0.35*vn(vR*23.0), k = vE.y*1.15 - 0.08; if (m < k) discard; C += vec3(0.55, 0.95, 1.25)*(1.0 - smoothstep(k, k + 0.11, m)); }
+  vec3 q = C*(1.0 + 0.22*C)/(1.0 + 0.55*C)*1.12; o = vec4(pow(q, vec3(0.4545)), 1.0);
+}
 void main(){
+  if (uMat > 0.5) { iceFrag(); return; }
   vec3 em = vec3(0.0);
   if (vE.y > 0.001) { float n = 0.65*vn(vR*9.0) + 0.35*vn(vR*23.0), k = vE.y*1.15 - 0.08; if (n < k) discard; em += vec3(2.6, 0.9, 0.12)*(1.0 - smoothstep(k, k + 0.10, n)); }
   vec4 A = texture(uC, vU), T = texture(uNm, vU); vec3 V = normalize(-vW); vec2 ab = T.xy*2.0 - 1.0;
@@ -24025,7 +24048,7 @@ void main(){
     const one = (gp, part, data, cnt) => {
       gl.bindVertexArray(gp.va); gl.bindBuffer(gl.ARRAY_BUFFER, ib); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STREAM_DRAW, 0, cnt * F_);
       for (let i = 0; i < 5; i++) gl.vertexAttribPointer(6 + i, 4, gl.FLOAT, false, F_ * 4, i * 16);
-      gl.uniform3fv(U.uPS, gp.h.posScale); gl.uniform3fv(U.uPO, gp.h.posOffset); const r = gp.h.parts[part];
+      gl.uniform3fv(U.uPS, gp.h.posScale); gl.uniform3fv(U.uPO, gp.h.posOffset); if (U.uMat) gl.uniform1f(U.uMat, gp.h.mat || 0); const r = gp.h.parts[part];
       if (U.uPv) { const base = part.replace(/_l$/, ''), pv = gp.h.pivot[base] || [0, 0, 0]; gl.uniform4f(U.uPv, pv[0], pv[1], pv[2], /^suncore\.s/.test(base) ? 1 : base === 'suncore.core' ? 2 : 0); }
       gl.drawElementsInstanced(gl.TRIANGLES, r[1], gl.UNSIGNED_SHORT, r[0] * 2, cnt); n++;
     };
@@ -24496,6 +24519,605 @@ const PFXF = {
 };
 // เข้า/ออกบ้าน: ของค้างพื้นของฉากเดิมหายพร้อมพลังอื่น
 if (typeof ROOM === 'object' && ROOM.quiet) { const o = ROOM.quiet; ROOM.quiet = function () { o.call(this); PFXE.length = 0; }; }
+
+// ================= ธาตุน้ำแข็ง: ท่าทั้งหมดด้วยผลึกจริง (PFX) · จังหวะ: เงียบ งอกช้า → แตกฉับ → ซากละลายเป็นไอ =================
+const ICE1 = () => !!(PFX && PFX.ready('ice'));
+const ICEY = EK.ice, ICEE = [], IUP = V(0, -1, 0), IPI = Math.PI;
+const IC_DP = [8, 40, 112], IC_BD = [26, 112, 214], IC_CY = [96, 196, 255], IC_W = [228, 247, 255], IC_MS = [196, 226, 252];
+const icW = (ax, v) => add(add(mul(ax[0], v[0]), mul(ax[1], v[1])), mul(ax[2], v[2]));
+const iput = (part, p, ax, s, o) => PFX.put('ice', part, p, ax, s, o);
+const icYaw = a => pfxAx(V(Math.cos(a), 0, Math.sin(a)));                 // ตั้งตรง (แกน Z ของโมเดล = ขึ้น) หันตาม a
+const icUp = (up, a = 0) => { const Z = norm(up), [u, v] = R3.frame(Z), X = add(mul(u, Math.cos(a)), mul(v, Math.sin(a))); return [X, cross(Z, X), Z]; };   // แกน Z ของโมเดลชี้ up
+const icFly = (d, roll = 0) => pfxAx(d, Math.abs(norm(d).y) > 0.95 ? V(0, 0, -1) : IUP, roll);
+const SPEAR_L = 2.4, NEEDLE_L = 0.35;
+// เข็ม/หอก: หัวชี้ d ยาว L · จุดกลางอยู่ p
+function needle(p, d, L, o = {}) { iput('needle', p, icFly(d, o.roll || 0), L / NEEDLE_L, o); }
+function spear(p, d, L, o = {}) { iput('icespear', p, icFly(d, o.roll || 0), L / SPEAR_L, { sc: [1.7, 1, 1.7], ...o }); }
+// กอผลึกงอกจากพื้น: สูง h กว้าง r · up = ทิศเอน
+function cluster(p, h, r, yaw, up, o = {}) { const s = h / 1.6, w = r / 0.7 / Math.max(1e-3, s); iput('cluster', p, up ? icUp(up, yaw) : icYaw(yaw), s, { ...o, sc: [w, w, 1] }); }
+
+// ---------- ชิ้นเอฟเฟกต์ของน้ำแข็ง ----------
+function iceMist(p, r, al, i = 0) { if (al > 0.02) R3.spr(p, r, 16 + (i & 3), IC_MS, al, i * 1.9 + S.time * (i & 1 ? 0.4 : -0.4), 'alpha'); }
+function iceGlint(p, r, al, rot = 0) { if (al > 0.02) { R3.spr(p, r, 4, IC_W, al, rot); R3.spr(p, r * 0.7, 0, IC_CY, al * 0.6); } }
+function iceFlakes(c, R, n, al, sd, fall = 1) {
+  const t = S.time; n = fxN(n);
+  for (let i = 0; i < n; i++) { const q = (hash(sd + i * 1.7) + t * (0.35 + 0.3 * hash(i))) % 1, a = i * 2.4 + t * 0.6 + sd, r = R * (0.45 + 0.75 * hash(i * 3.1)); R3.spr(add(c, V(Math.cos(a) * r, (q - 0.5) * R * 2 * fall, Math.sin(a) * r)), R * (0.07 + 0.06 * hash(i * 5)), 24 + (i & 3), IC_W, al * Math.sin(IPI * q), t * 2 + i); }
+}
+// เส้นแตกบนพื้น: ร่องน้ำเงินเข้ม + คมขาว · วิ่งจาก a ไป b ตาม g 0..1
+function iceCrack(a, b, w, g, al, sd, core = IC_W) {
+  if (g <= 0.01 || al <= 0.02) return; const d = sub(b, a), L = len(d); if (L < 0.01) return; const n = LO ? 3 : 8, side = norm(cross(d, IUP)); let p = a;
+  for (let i = 1; i <= n; i++) {
+    const f = i / n; if ((i - 1) / n >= g) break; const q = add(add(a, mul(d, Math.min(f, g))), mul(side, i < n ? (hash(sd * 7 + i) - 0.5) * L * 0.13 : 0)), k = 1 - 0.7 * f;
+    R3.streak(p, q, w * 1.7 * k, 2, [10, 46, 120], al * 0.85, 'alpha'); R3.streak(p, q, w * 0.55 * k, 2, core, al * 0.9);
+    if (!LO && i & 1 && i < n) { const br = add(q, add(mul(side, (hash(sd + i * 3) > 0.5 ? 1 : -1) * L * 0.14), mul(d, 0.09))); R3.streak(q, br, w * 0.8 * k, 2, [30, 100, 190], al * 0.8, 'alpha'); }
+    p = q;
+  }
+}
+// ริบบิ้นน้ำค้างแข็ง: ตัวน้ำเงินทึบ แกนฟ้า คมขาว (กลางแดดยังเห็น)
+function frostRib(P, w, al) {
+  pfxRib(P, f => w * 1.3 * (1 - f * 0.75) + 0.004, IC_DP, f => al * 0.8 * (1 - f)); pfxRib(P, f => w * 0.72 * (1 - f), [50, 150, 232], f => al * (1 - f * 0.65));
+  if (!LO) pfxRib(P, f => w * 0.14 * (1 - f), [210, 240, 255], f => al * 0.75 * (1 - f));
+}
+// เกล็ดน้ำแข็งบนพื้น
+function frostMark(G, r, al, sd, glow = 0.5) {
+  if (al <= 0.02 || r <= 0.02) return;
+  R3.decal(V(G.x, G.y - 0.02, G.z), r, 16 + ((sd | 0) & 3), [214, 238, 255], al * 0.85, sd, 'alpha'); if (glow > 0) R3.decal(V(G.x, G.y - 0.035, G.z), r * 0.9, 40, [120, 208, 255], al * glow, sd * 0.7);
+}
+// เข็มผลึกกระเด็น เด้งพื้น นอนนิ่ง แล้วสลาย
+function iceShards(c, gy, age, n, spd, L, sd, o = {}) {
+  if (age < 0 || age > 2.1) return; n = fxN(n);
+  for (let i = 0; i < n; i++) {
+    const a = hash(sd + i * 1.9) * TAU, h = hash(sd + i * 4.3), v = spd * (0.45 + 0.75 * hash(sd + i * 6.1)), vel = V(Math.cos(a) * v * (1 - 0.45 * h), -v * (0.2 + 0.9 * h) * (o.up ?? 1), Math.sin(a) * v * (1 - 0.45 * h));
+    const [p, b] = pfxBounce(c, vel, age, gy - 0.03, 9, 0.34), dis = seg3(age, 0.8 + 0.5 * h, 1.45 + 0.5 * h);
+    const fw = b >= 2 ? V(Math.cos(a * 3), 0, Math.sin(a * 3)) : pfxTumble(sd + i, Math.min(age, 1.2) * (9 + 5 * h))[0];
+    needle(p, fw, L * (0.6 + 0.8 * hash(sd + i * 8)), { heat: age < 0.07 ? 2 : 1, dis, glow: 1.2, rim: 0.7, tint: o.tint, sc: o.sc });
+    if (age < 0.22 && !(i & 1)) R3.streak(sub(p, mul(vel, 0.035)), p, L * 0.16, 2, IC_W, 1 - age / 0.22);
+  }
+}
+// หมอกเย็นกอดพื้น + วงกระแทก + ประกาย
+function iceImpact(c, G, age, R, sd, near) {
+  if (age < 0) return;
+  if (age < 0.06) { iceGlint(c, R * 3, (1 - age / 0.07) * 0.75, sd); }
+  if (near) {
+    shockRing(G, age, 0.5, R * 5, [120, 205, 255], 1); if (!LO) shockRing(G, age - 0.09, 0.6, R * 6, IC_W, 0.4);
+    const q = seg3(age, 0.05, 1.5); if (q < 1) for (let i = 0, n = fxN(LO ? 3 : 11); i < n; i++) { const a = i / n * TAU + sd, r = R * (0.6 + 3.4 * eOC(q)) * (0.7 + 0.5 * hash(i + sd)); iceMist(V(G.x + Math.cos(a) * r, G.y - R * (0.18 + 0.3 * q), G.z + Math.sin(a) * r), R * (0.75 + 0.9 * q), 0.55 * (1 - q) * Math.min(1, q * 8), i); }
+  }
+  glitter(c, LO ? 4 : 16, age - 0.05, 1.3, R * 3.6, [IC_W, IC_CY, [255, 255, 255]], sd, R * 0.2, 0.8);
+  R3.light(c, [130, 200, 255], 3.5 * (1 - seg3(age, 0.02, 0.45)) + 0.7 * (1 - seg3(age, 0.6, 1.5)), R * 8);
+}
+
+// ---------- แกนเหมันต์ (icecore): build 0..1 = กลุ่มผลึกงอกทีละกลุ่ม หางงอกท้ายสุด ----------
+const ICORD = [0, 2, 4, 1, 3, 5, 6, 7];
+function icePiv() { const h = PFX.pivot('ice', 'icecore.s1'); if (!h) return null; return Array.from({ length: 8 }, (_, i) => PFX.pivot('ice', 'icecore.s' + (i + 1))); }
+function iceCore(c, ax, s, build = 1, o = {}) {
+  const P = icePiv(); if (!P) return; const b = build, pu = 0.5 + 0.5 * Math.sin(S.time * 6);
+  iput('icecore.core', c, ax, s * (0.75 + 0.25 * Math.min(1, b * 3)), { tint: [0.45 + 0.55 * b, 0.6 + 0.4 * b, 0.85 + 0.15 * b], glow: 0.6 + b * (0.5 + 0.5 * pu), heat: o.heat ?? 1, rim: 0.7, dis: o.dis || 0 });
+  for (let i = 0; i < 8; i++) {
+    const j = ICORD[i], a = clamp((b * 1.1 - i * 0.115) / 0.17, 0, 1); if (a <= 0) continue;
+    const e = outB(a), p = P[j], k = (e - 1) * 0.72;
+    iput('icecore.s' + (j + 1), c, ax, s, { off: [p[0] * k, p[1] * k, p[2] * k], sc: [e, e, e], heat: o.heat ?? 1 + 0.9 * (1 - a), glow: 0.9 + 1.5 * (1 - a), rim: 0.55, dis: o.dis || 0 });
+    if (a < 1 && a > 0.35) { const q = add(c, mul(icW(ax, p), s)); iceGlint(q, s * 0.22, 1 - Math.abs(a - 0.7) * 2.5, j); iceMist(q, s * 0.2, 0.5 * (1 - a), j); }
+  }
+}
+const CLICKS = new WeakMap();
+function iceClicks(c, ch) { const n = clamp(Math.floor((ch * 1.1 - 0.06) / 0.115) + 1, 0, 8), w = CLICKS.get(c) || { n: 0, t: -9 }; if (S.time - w.t > 0.25) w.n = 0; if (n > w.n && PL === players[0]) { sfx.tick(n / 4); if (n === 8) sfx.chime(2, 2400, 0.035); } CLICKS.set(c, { n, t: S.time }); }
+function iceHeld(c, R, ch, big) {
+  iceClicks(c, ch);
+  const t = S.time, s = R * (big ? 6.8 : 9) * (0.82 + 0.18 * ch), r = s * 0.27, ax = pfxAx(IUP, V(0, 0, -1), t * (0.45 + 0.5 * ch));
+  iceCore(c, ax, s, ch);
+  R3.spr(c, r * 3.4, 0, IC_DP, 0.5 * (0.4 + ch), 0, 'alpha'); R3.spr(c, r * 2.2, 0, [40, 130, 255], 0.3 + 0.25 * ch);
+  for (let i = 0; i < 3; i++) { const a = -t * 1.3 + i * 2.1; iceMist(add(c, V(Math.cos(a) * r * 1.1, r * 1.25, Math.sin(a) * r * 0.7)), r * (0.9 + 0.3 * ch), 0.3 * Math.min(1, ch * 3), i); }
+  iceFlakes(c, r * 2.1, LO ? 6 : 12, Math.min(1, ch * 2), 3, 0.8);
+  // เกล็ดถูกดูดเข้าแกน
+  for (let i = 0, n = fxN(LO ? 4 : 8); i < n; i++) { const q = (hash(i * 2.3) + t * 0.9) % 1, a = i * 2.4 + t, w = V(Math.cos(a), hash(i * 5.1) * 1.6 - 0.8, Math.sin(a)), d0 = r * (1.2 + 2.2 * (1 - q)); R3.streak(add(c, mul(w, d0 + r * 0.45 * (1 - q))), add(c, mul(w, d0)), r * 0.06, 2, IC_W, q * (1 - ch * 0.5)); }
+  if (big) for (let i = 0, n = LO ? 6 : 10; i < n; i++) { const on = seg3(ch, 0.25 + i * 0.05, 0.45 + i * 0.05); if (on <= 0) continue; const a = i / n * TAU + t * 1.1, w = V(Math.cos(a), 0.22 * Math.sin(a * 2 + t), Math.sin(a)), q = add(c, mul(w, r * (1.75 + 1.5 * (1 - on)))); needle(q, V(-Math.sin(a), -0.25, Math.cos(a)), r * 0.85 * on, { glow: 1.4 }); }
+  R3.light(c, [120, 195, 255], 0.5 + 1.1 * ch, r * 6);
+}
+// แกนที่กำลังพุ่ง
+function iceFlyCore(c, d, R, age, sd, big, at, al = 1) {
+  const t = S.time, s = R * (big ? 4.3 : 3.9), r = s * 0.27, st = 1 + 0.45 * Math.max(0, 1 - age / 0.1), ax = pfxAx(d, IUP, t * (big ? 1.1 : 2.4) + sd), [u, v] = R3.frame(d);
+  iceCore(c, [mul(ax[0], 1 / Math.sqrt(st)), mul(ax[1], st), mul(ax[2], 1 / Math.sqrt(st))], s, 1);
+  if (at) {
+    frostRib(Array.from({ length: (LO ? 7 : 13) }, (_, i) => at(i / ((LO ? 7 : 13) - 1))), r * 1.25, al * 0.85);
+    for (let k = 0; k < (LO ? 1 : 2); k++) frostRib(Array.from({ length: 19 }, (_, i) => { const q = i / 18, e = r * (0.45 + 0.6 * q) * Math.min(1, q * 5), a = k * IPI + q * 5 - t * 9; return add(at(q), add(mul(u, Math.cos(a) * e), mul(v, Math.sin(a) * e))); }), r * 0.3, al);
+    for (let i = 0, n = fxN(LO ? 5 : 11); i < n; i++) { const q = (hash(i * 1.9 + sd) + t * 1.3) % 1, p = add(at(q), V((hash(i * 3 + sd) - 0.5) * r * 3, r * 4 * q * q, (hash(i * 7 + sd) - 0.5) * r * 3)); R3.spr(p, r * 0.24 * (1 - q * 0.5), 24 + (i & 3), IC_W, al * (1 - q), t * 3 + i); }
+    for (let i = 0; i < 3; i++) { const q = 0.35 + 0.25 * i; iceMist(at(q), r * (1.2 + q * 1.4), 0.3 * al * (1 - q), i); }
+    if (big) for (let i = 0, n = LO ? 5 : 9; i < n; i++) { const q = (hash(i * 2.7) + t * 1.5) % 1, a = i * 2.4 + t * 2, o = add(mul(u, Math.cos(a)), mul(v, Math.sin(a))); needle(add(at(q * 0.75), mul(o, r * (0.9 + q))), d, r * 1.1 * (1 - q), { glow: 1.3, dis: q * 0.7 }); }
+  }
+  R3.spr(c, r * 3.2, 0, [30, 118, 255], 0.38 * al); R3.light(c, [130, 200, 255], 2.6 * al, r * 8);
+}
+
+// ---------- ของที่เหลือหลังชน (อยู่กับที่ในโลก) ----------
+// raw = พิกัดโลกของสนาม (F) · fr = พิกัดเกมของเฟรมนั้น
+function iceSpawn(kind, o) { if (ICEE.length > 31) ICEE.shift(); ICEE.push({ kind, t0: S.time, sd: Math.random() * 40, ar: AR.on, ...o }); }
+const gyRaw = (F, p) => F ? ultGround(F, p.x, p.z) : FLOOR;
+let NEEDLE_CRACK = -9, NEEDLE_SND = -9, NEEDLE_N = 0;      // เข็มที่ปักอยู่ทั้งหมดแตกพร้อมกัน
+const ICEL = { shbreak: 1.3, orb: 2.2, stick: 9, star: 2.3, print: 1.5, rain: 1.9, ray: 1.9 };
+// เกล็ดน้ำแข็งจับตัวเป้า: ค้างแข็ง 3 เฟรมก่อนแตก แล้วละลายออก
+function iceCoat(e, age, gy) {
+  const k = outB(Math.min(1, age / 0.05)), dis = seg3(age, 0.55, 1.0); if (dis >= 1) return; const c = e.p, H = gy - c.y;
+  for (let i = 0; i < (LO ? 8 : 14); i++) { const a = i * 2.4 + e.sd, y = gy - 0.15 - (i / (LO ? 7 : 13)) * 1.55, w = V(Math.cos(a), -0.35, Math.sin(a)), q = V(c.x + Math.cos(a) * 0.2, y, c.z + Math.sin(a) * 0.2); needle(add(q, mul(w, 0.08)), w, (0.22 + 0.2 * hash(i + e.sd)) * k, { heat: age < 0.1 ? 1.9 : 1, dis, glow: 1.2, tint: [0.7, 0.86, 1], sc: [2.2, 1, 2.2] }); }
+  R3.spr(V(c.x, gy - 0.95, c.z), 0.85, 0, [120, 190, 255], 0.55 * k * (1 - dis), 0, 'alpha');
+}
+function starPrint(p, u, v, R, sd, a) {
+  const pa = 1 - seg3(a, 0.75, 1.45), pg = outB(a / 0.14); if (pa <= 0.02) return;
+  for (let i = 0; i < 6; i++) { const an = sd + i * IPI / 3, w = add(mul(u, Math.cos(an)), mul(v, Math.sin(an))), w2 = add(mul(u, -Math.sin(an)), mul(v, Math.cos(an))), L = R * 3.2 * pg; R3.streak(p, add(p, mul(w, L)), R * 0.36, 2, IC_DP, pa * 0.85, 'alpha'); R3.streak(p, add(p, mul(w, L * 0.92)), R * 0.13, 2, IC_W, pa); for (const k of [-1, 1]) { const b = add(p, mul(w, L * 0.55)); R3.streak(b, add(b, add(mul(w, L * 0.2), mul(w2, k * L * 0.2))), R * 0.1, 2, IC_CY, pa); } }
+}
+const ICED = {
+  // ลูกแกน: แช่แข็งค้าง 3 เฟรม → แตกเป็นแปดกลุ่ม + เข็ม → กอผลึกงอก → ละลายเป็นไอ
+  orb(e, age, gy) {
+    if (!e.snd) { e.snd = true; sfx.thud(e.big ? 1.3 : 0.9); sfx.crack(); }
+    if (e.foe) iceCoat(e, age, gy);
+    const { p, d, R, sd, big } = e, G = V(p.x, gy, p.z), near = gy - p.y < Math.max(2.2, R * 9), hold = 0.105, a = age - hold, s = R * (big ? 4.3 : 3.9), r = s * 0.27, ax = pfxAx(d, IUP, sd), P = icePiv(); if (!P) return;
+    if (a < 0) {      // ล็อกนิ่ง: ผลึกทั้งก้อนขาววาบ เกล็ดเกาะรอบเป้า
+      iceCore(p, ax, s * (big ? 1.04 : 2.1) * (1 + 0.1 * seg3(age, 0, 0.03)), 1, { heat: age < 0.04 ? 2 : 1.25 });
+      R3.spr(p, R * 4.5, 0, IC_DP, 0.75, 0, 'alpha'); if (!big) { iceGlint(p, R * (age < 0.05 ? 7 : 4.5), 0.9, sd); R3.ball(p, R * 2.4, IC_CY, 0.35, 'soft'); }
+      for (let i = 0; i < (LO ? 6 : 10); i++) { const an = i * 2.4 + sd, w = V(Math.cos(an), Math.sin(i * 1.7), Math.sin(an) * 0.6); iceMist(add(p, mul(w, r * 1.5)), r * 1.3, 0.55, i); iceGlint(add(p, mul(w, r * 2)), r * 0.7, 0.8, i); }
+    } else {
+      for (let i = 0; i < 8; i++) {
+        const n = P[i], w = norm(icW(ax, n)), q = hash(sd + i * 2.7), sp = R * (big ? 4.5 : 7) * (0.6 + 0.8 * q), p0 = add(p, mul(icW(ax, n), s));
+        const [pos, b] = pfxBounce(p0, V(w.x * sp, w.y * sp * 0.7 - sp * (0.45 + 0.5 * q), w.z * sp), a, gy - r * 0.35, 9, 0.3);
+        iput('icecore.s' + (i + 1), pos, ax, s * (big ? 1 : 2.3) * (1 - 0.3 * seg3(a, 1.1, 1.8)), { off: [-n[0], -n[1], -n[2]], rot: [[n[2] + 0.3, n[0], n[1] - 0.2], Math.min(a, b >= 2 ? 0.6 : 1.3) * (6 + 6 * q)], heat: 1 + Math.max(0, 1 - a * 9), glow: 1.3, dis: seg3(a, 1.05 + q * 0.35, 1.7 + q * 0.3) });
+      }
+      iput('icecore.core', p, ax, s * (1 + a * 3), { heat: 2, dis: seg3(a, 0, 0.14) });
+      iceShards(p, gy, a, LO ? (big ? 10 : 7) : big ? 26 : 18, R * (big ? 6 : 14), r * (big ? 1.0 : 2.4), sd + 5);
+      if (near) {
+        const k = outB(a / 0.24), melt = seg3(a, 1.15, 1.95), H = R * (big ? 6.8 : 8.6) * k * (1 - 0.45 * melt);
+        cluster(G, H, H * 0.45, sd, null, { dis: melt, heat: a < 0.08 ? 1.8 : 1, glow: 1.1, rim: 0.7 });
+        const n = big ? (LO ? 6 : 8) : LO ? 3 : 5;
+        for (let i = 0; i < n; i++) { const an = i / n * TAU + sd * 2, k2 = outB((a - 0.04 - 0.02 * i) / 0.22); if (k2 <= 0.02) continue; const rr = R * (big ? 4.6 : 2.6) * (0.8 + 0.35 * hash(sd + i)), g = V(G.x + Math.cos(an) * rr, gy, G.z + Math.sin(an) * rr), h = R * (big ? 3.6 : 4.2) * (0.65 + 0.6 * hash(i * 3 + sd)) * k2 * (1 - 0.5 * melt); cluster(g, h, h * 0.42, an * 3, norm(V(Math.cos(an) * 0.45, -1, Math.sin(an) * 0.45)), { dis: seg3(a, 1.05 + 0.04 * i, 1.85 + 0.02 * i) }); }
+        const al = 1 - seg3(a, 1.3, 2.05);
+        if (big) {   // ลูกยักษ์ / ระเบิดสองมือ: ปากหลุมกอผลึก · รอยร้าวน้ำเงินยาว · หมอกน้ำค้างแข็ง
+          for (let i = 0, m = LO ? 7 : 12; i < m; i++) { const an = i / m * TAU + sd, k2 = outB((a - 0.06 - 0.012 * i) / 0.24); if (k2 <= 0.02) continue; const rr = R * 8.2 * (0.9 + 0.22 * hash(sd + i * 5)), g = V(G.x + Math.cos(an) * rr, gy, G.z + Math.sin(an) * rr), h = R * 3.2 * (0.6 + 0.8 * hash(i * 7 + sd)) * k2 * (1 - 0.5 * melt); cluster(g, h, h * 0.75, an * 5, norm(V(Math.cos(an) * 0.8, -1, Math.sin(an) * 0.8)), { dis: seg3(a, 1.1 + 0.02 * i, 1.9) }); }
+          for (let j = 0, m = LO ? 4 : 7; j < m; j++) { const an = (j + 0.5) / m * TAU + sd * 3, L = R * 19 * (0.7 + 0.5 * hash(sd + j * 9)); iceCrack(V(G.x + Math.cos(an) * R * 6, gy - 0.17, G.z + Math.sin(an) * R * 6), V(G.x + Math.cos(an) * L, gy - 0.17, G.z + Math.sin(an) * L), R * 0.75, seg3(a, 0.03, 0.3), al, sd + j * 2, [70, 190, 255]); }
+          const mf = seg3(a, 0.05, 1.7); if (mf < 1) for (let i = 0, m = LO ? 6 : 14; i < m; i++) { const an = i / m * TAU + sd * 2, rr = R * (5 + 9 * eOC(mf)) * (0.8 + 0.4 * hash(i)); iceMist(V(G.x + Math.cos(an) * rr, gy - R * 0.9, G.z + Math.sin(an) * rr), R * (2.2 + 2 * mf), 0.6 * (1 - mf) * Math.min(1, a * 8), i); }
+        }
+        R3.decal(V(G.x, gy - 0.015, G.z), R * (big ? 10 : 7) * outB(Math.min(1, a / 0.16)), 0, IC_DP, 0.7 * al, 0, 'alpha');
+        frostMark(G, R * (big ? 9 : 5.8) * outB(Math.min(1, a / 0.16)), al, sd, 0.7 * (1 - seg3(a, 0.4, 1.2)) + 0.15);
+        const nc = big ? (LO ? 4 : 9) : LO ? 3 : 6;
+        for (let j = 0; j < nc; j++) { const an = j / nc * TAU + sd, L = R * (big ? 13 : 8) * (0.65 + 0.6 * hash(sd + j)); iceCrack(V(G.x, gy - 0.06, G.z), V(G.x + Math.cos(an) * L, gy - 0.06, G.z + Math.sin(an) * L), R * (big ? 0.5 : 0.34), seg3(a, 0, 0.22), al, sd + j); }
+      }
+    }
+    iceImpact(p, G, a < 0 ? age * 0.3 : a, R, sd, near);
+  },
+  // เข็มปัก: ค้างนิ่ง แล้วแตกพร้อมกันทั้งหมด
+  stick(e, age, gy) {
+    const { p, d, L } = e, c = S.time - e.ct, B = { tint: [0.34, 0.58, 1], glow: 1.1, sc: [2, 1, 2] };
+    if (c < 0) { const sh = c > -0.14 ? Math.sin(S.time * 95) * L * 0.035 : 0; needle(add(p, V(sh, 0, 0)), d, L, { ...B, heat: age < 0.07 ? 2 : c > -0.12 ? 1.6 : 1 }); if (age < 0.09) iceGlint(add(p, mul(d, L * 0.45)), L * 1.2, 1 - age / 0.09, e.sd); if (age < 0.4) iceMist(add(p, mul(d, L * 0.4)), L * (0.35 + age), 0.45 * (1 - age / 0.4), e.sd | 0); return; }
+    if (c > 0.9) return false;
+    if (!e.snd) { e.snd = true; if (S.time - NEEDLE_SND > 0.3) { NEEDLE_SND = S.time; sfx.crack(); sfx.glass(6, 2600); } }
+    if (c < 0.12) { const k = 1 - c / 0.12; iceGlint(p, L * 1.7, k, e.sd); for (let i = 0; i < 6; i++) { const a = i * IPI / 3 + e.sd, w = V(Math.cos(a), Math.sin(a), 0), q = add(p, mul(w, L * (0.6 + c * 14))); R3.streak(p, q, L * 0.16, 2, IC_DP, k, 'alpha'); R3.streak(p, q, L * 0.05, 2, IC_W, k); } }
+    iceShards(p, gy, c, LO ? 4 : 8, L * 4, L * 0.32, e.sd, { tint: [0.45, 0.7, 1], sc: [2, 1, 2] }); iceMist(p, L * (0.7 + c * 1.6), 0.6 * (1 - c / 0.9), e.sd | 0);
+  },
+  // ดาวเกล็ดหิมะแตก: บดคา → หกแขนพุ่งปักพื้น + รอยดาวค้างกลางอากาศ
+  star(e, age, gy) {
+    const { p, d, R, sd } = e, n = norm(add(V(Math.sin(sd) * 0.2, -0.18, 0), mul(d, -1))), grind = 0.13, a = age - grind, s = R * 2.45, G = V(p.x, gy, p.z), [u, v] = R3.frame(n);
+    if (a < 0) { frostStar(p, n, s, age * 38, -age * 26, { heat: age < 0.05 ? 2 : 1.3, glow: 2 }); iceGlint(add(p, mul(d, R)), R * 3, 0.9, age * 20); for (let i = 0; i < (LO ? 7 : 14); i++) { const q = (hash(i * 1.7) + age * 8) % 1, an = hash(i * 3.3 + sd) * TAU, w = add(mul(u, Math.cos(an)), mul(v, Math.sin(an))), b = add(p, mul(w, R * (0.6 + 2.4 * q))); R3.streak(add(b, mul(w, R * 0.6)), b, R * 0.09, 2, IC_W, 1 - q); } return; }
+    if (a < 0.12) { frostStar(p, n, s * (1 + a * 3), sd, -sd, { heat: 2, dis: a / 0.12 }); iceGlint(p, R * 7, 1 - a / 0.12, sd); }
+    if (!e.noPrint) starPrint(p, u, v, R, sd, a);
+    // หกแขน = หอกเข็มพุ่งโค้งลงปักพื้น
+    for (let i = 0; i < 6; i++) {
+      const an = sd + i * IPI / 3, w = add(mul(u, Math.cos(an)), mul(v, Math.sin(an))), q = hash(sd + i), T = 0.22 + 0.1 * q, k = Math.min(1, a / T);
+      const end = V(p.x + Math.cos(i * IPI / 3 + sd) * R * (4 + 3 * q), gy - R * 0.45, p.z + Math.sin(i * IPI / 3 + sd) * R * (4 + 3 * q)), mid_ = add(add(p, mul(w, R * 5)), V(0, -R * 2, 0));
+      const at = f => bezQ(p, mid_, end, f), pos = at(k), dir = norm(sub(at(Math.min(1, k + 0.05)), at(Math.max(0, k - 0.05)))), dis = seg3(a, 1.1 + q * 0.3, 1.7 + q * 0.3);
+      needle(pos, k >= 1 ? norm(add(dir, V(0, 0.7, 0))) : dir, R * 2.9, { glow: 1.4, heat: a < 0.1 ? 1.8 : 1, dis });
+      if (k < 1) frostRib(Array.from({ length: 6 }, (_, j) => at(Math.max(0, k - j * 0.07))), R * 0.28, 0.9);
+      else { const b = a - T; if (b < 0.45) iceMist(end, R * (0.8 + b * 3), 0.55 * (1 - b / 0.45), i); frostMark(V(end.x, gy, end.z), R * 1.1 * outB(b / 0.15), 1 - seg3(a, 1.3, 2.1), sd + i, 0.3); }
+    }
+    iceImpact(p, G, a, R * 0.9, sd, gy - p.y < R * 12);
+  },
+  // รอยดาวแช่แข็งตรงที่จักรตัดผ่านเป้า
+  print(e, age, gy) {
+    const { p, d, R, sd } = e, [u, v] = R3.frame(mul(d, -1));
+    starPrint(p, u, v, R * 1.15, sd, age); if (age < 0.09) { iceGlint(p, R * 6, 1 - age / 0.09, sd); }
+    iceShards(p, gy, age, LO ? 6 : 10, R * 8, R * 1.1, sd + 1); for (let i = 0; i < 4 && age < 0.6; i++) iceMist(add(p, mul(add(mul(u, Math.cos(i * 1.7)), mul(v, Math.sin(i * 1.7))), R * (1 + age * 3))), R * (1.5 + age * 2), 0.55 * (1 - age / 0.6), i);
+    frostMark(V(p.x, gy, p.z), R * 3 * outB(age / 0.2), 1 - seg3(age, 0.8, 1.45), sd, 0.3);
+  },
+  // โล่แตก: แผ่นผลึกขอบโล่กระเด็นหมุนตก
+  shbreak(e, age) {
+    const { c, X, Y, N, R } = e, raw = AR.raw, tf = AR.tf; AR.raw = e.raw; AR.tf = e.tf;
+    for (let i = 0; i < 12; i++) { const a = i * TAU / 12, w = add(mul(X, Math.sin(a)), mul(Y, Math.cos(a))), v = 0.4 + hash(i) * 0.5, p = add(c, add(mul(w, R * (1.02 + eOC(age * 1.3) * v)), mul(N, R * age * (hash(i * 3) - 0.3) * 2))); spear(add(p, V(0, age * age * 3 * R, 0)), pfxTumble(i, age * 7 * (0.5 + hash(i)))[0], R * 0.5, { sc: [1.5, 1, 1.5], heat: age < 0.07 ? 2 : 1, dis: seg3(age, 0.65, 1.25) }); }
+    if (age < 0.09) iceGlint(c, R * 2, 1 - age / 0.09, 1); iceMist(c, R * (0.5 + age), 0.4 * (1 - seg3(age, 0, 0.8)), 1);
+    AR.raw = raw; AR.tf = tf;
+  },
+  // ฟ้าพิพากษา: หอกแตก + กอผลึกรอบ ๆ ละลาย
+  rain(e, age, gy) {
+    const { p, R, sd } = e, G = V(p.x, gy, p.z), melt = seg3(age, 0.9, 1.7);
+    iceShards(p, gy, age, LO ? 8 : 14, R * 7, R * 1.5, sd);
+    for (let i = 0, n = LO ? 3 : 5; i < n; i++) { const an = i / n * TAU + sd, rr = R * 2.2, h = R * (4.2 + 2 * hash(sd + i)) * (1 - 0.4 * melt); cluster(V(G.x + Math.cos(an) * rr, gy, G.z + Math.sin(an) * rr * 0.7), h, h * 0.45, an, norm(V(Math.cos(an) * 0.4, -1, Math.sin(an) * 0.4)), { dis: seg3(age, 0.85 + 0.05 * i, 1.6 + 0.04 * i) }); }
+    frostMark(G, R * 5, 1 - seg3(age, 1.0, 1.8), sd, 0.3); iceImpact(p, G, age, R, sd, gy - p.y < R * 12);
+  },
+  // ลำรังสีจบ: แนวพื้นแตกไล่จากมือถึงเป้า กอผลึกระเบิดตามลำดับ
+  ray(e, age) {
+    const { A, B, gyA, gyB, R, sd } = e, n = e.n, G0 = V(A.x, gyA - 0.06, A.z), G1 = V(B.x, gyB - 0.06, B.z);
+    iceCrack(G0, G1, R * 1.3, seg3(age, 0, 0.32), 1 - seg3(age, 1.1, 1.8), sd);
+    for (let i = 0; i < n; i++) {
+      const f = rayF(i, n), br = age - 0.22 - f * 0.5, c = rayClu(e, i, f);
+      if (br < 0) cluster(c.p, c.h, c.h * 0.42, c.yaw, c.up, { heat: br > -0.07 ? 1.7 : 1 });
+      else { if (br < 0.08) { iceGlint(up3(c.p, c.h * 0.6), c.h * 1.6, 1 - br / 0.08, i); cluster(c.p, c.h * (1 + br * 2), c.h * 0.42, c.yaw, c.up, { heat: 2, dis: br / 0.08 }); } iceShards(up3(c.p, c.h * 0.5), c.p.y, br, LO ? 3 : 5, c.h * 4, c.h * 0.42, sd + i * 3); iceMist(up3(c.p, c.h * 0.2), c.h * (0.6 + br), 0.5 * (1 - seg3(br, 0.1, 1.1)), i); }
+    }
+    iceFlakes(lerp3(G0, G1, 0.6), R * 5, 10, 1 - seg3(age, 0.8, 1.8), sd);
+  },
+};
+function iceDraw() {
+  if (!ICEE.length) return; if (!ICE1()) { ICEE.length = 0; return; }
+  const raw = AR.raw, tf = AR.tf; useE(ICEY);
+  for (let i = ICEE.length - 1; i >= 0; i--) {
+    const e = ICEE[i], age = S.time - e.t0; if (age > ICEL[e.kind] || age < -0.05 || e.ar !== AR.on) { ICEE.splice(i, 1); continue; }
+    frUse(e.fr || null); if (e.F) { AR.raw = true; AR.tf = frameTf(e.F); }
+    const gy = e.F ? gyRaw(e.F, e.p || e.A || e.c) : FLOOR; if (e.p && e.kind !== 'stick' && e.p.y > gy - e.R * 0.5) e.p.y = gy - e.R * 0.5;
+    if (ICED[e.kind](e, age, gy) === false) ICEE.splice(i, 1);
+    AR.raw = raw; AR.tf = tf;
+  }
+  frUse(null); use(players[0]);
+}
+
+// ---------- ลำรังสีวิญญาณหนาว ----------
+const RAYS = new Map();
+const rayF = (i, n) => 0.24 + 0.76 * (i + 0.6) / n;
+function rayClu(e, i, f) {      // กอที่ i ตามแนวลำ: ใหญ่ขึ้นเรื่อย ๆ สลับซ้ายขวา
+  const { A, B, R, sd } = e, d = sub(B, A), side = norm(cross(V(d.x, 0, d.z), IUP)), k = (i & 1 ? 1 : -1) * R * (0.9 + 1.2 * hash(sd + i)), x = lerp1(A.x, B.x, f) + side.x * k, z = lerp1(A.z, B.z, f) + side.z * k, p = V(x, e.F ? ultGround(e.F, x, z) : FLOOR, z);
+  return { p, h: R * (0.8 + 7.6 * f * f) * (0.8 + 0.4 * hash(i * 3 + sd)), yaw: i * 2.4 + sd, up: norm(V(side.x * k * 0.35 / R + d.x * 0.02, -1, side.z * k * 0.35 / R + d.z * 0.02)) };
+}
+function iceRay(b, P, R0, fade, reach) {
+  const n = P.length - 1, A = P[0], B = P[n], t = S.time, L = len(sub(B, A)), d = L > 0.01 ? norm(sub(B, A)) : V(0, 0, 1), [u, v] = R3.frame(d), at = f => { const q = clamp(f, 0, 1) * n, j = Math.min(n - 1, q | 0); return lerp3(P[j], P[j + 1], q - j); };
+  const age = b.t ?? 1, grow = outB(Math.min(1, age / 0.16)), R = f => R0 * (1.0 + 0.9 * f) * flyN(at(f)) * grow, m = LO ? 9 : 16, ln = Array.from({ length: m }, (_, i) => at(i / (m - 1)));
+  // ปลอกน้ำเงินลึก → ตัวฟ้า → แกนขาว
+  pfxRib(ln, f => R(f) * 4, IC_DP, f => 0.7 * fade * Math.min(1, f * 8 + 0.3)); pfxRib(ln, f => R(f) * 1.6, [24, 122, 222], f => 0.85 * fade);
+  pfxRib(ln, f => R(f) * 0.62, [120, 215, 255], 0.9 * fade); pfxRib(ln, f => R(f) * 0.24, [240, 252, 255], fade);
+  for (let j = 0; j < (LO ? 1 : 2); j++) frostRib(Array.from({ length: LO ? 14 : 24 }, (_, i, q) => { const f = i / ((LO ? 14 : 24) - 1), a = f * L * 4.2 - t * 14 + j * IPI; return add(at(f), add(mul(u, Math.cos(a) * R(f) * 1.35), mul(v, Math.sin(a) * R(f) * 1.35))); }).reverse(), R0 * 0.3 * flyN(A), fade);
+  // ผลึกเข็มไหลไปตามลำ
+  for (let i = 0, k = LO ? 8 : 14; i < k; i++) { const f = (i / k + t * 1.3) % 1, a = i * 2.4 + t * 5, o = add(mul(u, Math.cos(a)), mul(v, Math.sin(a))); needle(add(at(f), mul(o, R(f) * (1.0 + 0.5 * hash(i)))), d, R(f) * 1.7 * Math.min(1, f * 5) * (1 - seg3(f, 0.8, 1)), { glow: 1.7, rim: 0.9, dis: 1 - fade }); }
+  for (let i = 0, k = fxN(LO ? 7 : 13); i < k; i++) { const f = (hash(i) + t * 0.9) % 1, a = i * 2.4; iceMist(add(at(f), add(mul(u, Math.cos(a) * R(f) * 2), mul(v, Math.sin(a) * R(f) * 2))), R(f) * 1.4, 0.22 * fade, i); if (i & 1) R3.spr(add(at(f), add(mul(u, Math.sin(a) * R(f) * 3), mul(v, Math.cos(a) * R(f) * 3))), R0 * 0.3, 24 + (i & 3), IC_W, fade, t * 2 + i); }
+  // ปาก: เกล็ดหิมะหมุนที่ฝ่ามือ
+  const nA = flyN(A); frostStar(add(A, mul(d, R0 * 1.2)), mul(d, -1), R0 * 1.5 * grow * nA, t * 4, -t * 7, { glow: 1.6, dis: 1 - fade }); iceGlint(at(0.02), R0 * 2.6 * grow * nA, 0.8 * fade, t * 3);
+  if (reach) { for (let i = 0, k = LO ? 6 : 10; i < k; i++) { const a = i / k * TAU + t * 2, o = add(mul(u, Math.cos(a)), mul(v, Math.sin(a))), q = norm(add(o, mul(d, -0.55))); needle(add(B, mul(q, R(1) * 2.2)), q, R(1) * (3 + 1.5 * Math.sin(t * 17 + i * 2)), { glow: 1.6, dis: 1 - fade }); } iceGlint(B, R(1) * 6, 0.85 * fade, t * 5); iceMist(B, R(1) * 4, 0.45 * fade, 2); shockRingAir(B, d, R(1) * 5, (t * 3) % 1, fade); }
+  // กอผลึกงอกใต้ลำตามเวลาที่ค้าง
+  // แนวกอผลึก: จากมือถึงตัวคู่ต่อสู้ (ไม่เลยออกไปไกล)
+  let tip = B; if (fightOn() && AR.on) { const f = foeWorld(), q = toLocal(f.x, f.z), span = clamp((q.z - A.z) / Math.max(0.1, B.z - A.z), 0.25, 1); tip = at(span); }
+  const e = { A: V(A.x, A.y, A.z), B: V(tip.x, tip.y, tip.z), R: (b.rR = Math.max(b.rR || 0, R0 * 1.15)), sd: b.rsd ?? (b.rsd = Math.random() * 30), F: AR.on ? frameNow() : null };
+  const cnt = LO ? 5 : 7; e.n = cnt; let shown = 0;
+  for (let i = 0; i < cnt; i++) { const g = outB(clamp((age - 0.12 - i * 0.085) / 0.2, 0, 1)); if (g <= 0.02) continue; shown = i + 1; const c = rayClu(e, i, rayF(i, cnt)); cluster(c.p, c.h * g, c.h * 0.42 * g, c.yaw, c.up, { heat: g < 0.9 ? 1.6 : 1 }); const q = age - 0.12 - i * 0.085; if (q < 0.4) { iceMist(up3(c.p, c.h * 0.15), c.h * (0.5 + q), 0.55 * (1 - q / 0.4), i); frostMark(c.p, c.h * 0.6, 0.8, i, 0.3); } else frostMark(c.p, c.h * 0.6, 0.6, i, 0); }
+  RAYS.set(b, { live: S.time, e, age, cnt: shown });
+  R3.light(at(0.08), [150, 215, 255], 2.2 * fade, 1.2); R3.light(at(0.92), [90, 170, 255], 2.6 * fade, 2.2);
+}
+function shockRingAir(c, n, r, q, al) { R3.ring(c, n, r * (0.25 + 0.75 * q), r * 0.05 * (1 - q), IC_W, al * (1 - q), 'energy', 0, TAU, 24); }
+function rayCheck() {
+  for (const [b, r] of RAYS) {
+    if (S.time - r.live < 0.08 && S.time >= r.live) continue; RAYS.delete(b);
+    if (r.cnt > 0 && S.time - r.live < 0.3 && ICE1()) { const e = r.e; iceSpawn('ray', { A: e.A, B: e.B, R: e.R, n: r.cnt, sd: e.sd, F: e.F, gyA: gyRaw(e.F, e.A), gyB: gyRaw(e.F, e.B) }); const q = ICEE[ICEE.length - 1]; q.n = e.n; }
+  }
+}
+{ const o = drawSpecials; drawSpecials = function () { o(); novaDraw(); if (PFX) { rayCheck(); iceDraw(); } }; }
+
+// ---------- ดาวเกล็ดหิมะ ----------
+function frostStar(c, n, R, spin, ring, o = {}) {
+  const s = R / 0.5; iput('froststar', c, pfxDiscAx(n, spin), s, o); iput('froststar.ring', c, pfxDiscAx(n, ring), s * 1.06, { ...o, glow: (o.glow ?? 1) * 1.2 });
+}
+const icFace = n => { const q = norm(n); return q.z > 0 ? mul(q, -1) : q; };
+// ถือ/ชาร์จ: เข็มกางทีละแขน → เกล็ดหิมะจริงปรากฏ วงในหมุนสวน
+function starHeld(c, n, R, spin, ch) {
+  const t = S.time, nn = icFace(n), rr = R * 2.1, [X, Y] = pfxDiscAx(nn, spin * 0.35), show = seg3(ch, 0.42, 0.78);
+  if (show > 0) frostStar(c, nn, rr * (0.82 + 0.18 * outB(show)), spin * 0.35, -spin * 1.3 - t * 3, { dis: 1 - show, glow: 0.9 + ch, heat: 1 + 0.9 * (1 - show) });
+  for (let i = 0; i < 6; i++) { const q = clamp(ch * 11 - i, 0, 1); if (q <= 0) continue; const a = IPI / 2 + i * IPI / 3, w = add(mul(X, Math.cos(a)), mul(Y, Math.sin(a))), L = rr * 1.05 * outB(q); if (show < 1) needle(add(c, mul(w, L * 0.53)), w, L, { glow: 1.5, heat: q < 1 ? 2 : 1, dis: show }); if (q < 1) iceGlint(add(c, mul(w, L)), rr * 0.9, 1 - q * 0.5, i); }
+  R3.spr(c, rr * 2.1, 0, IC_DP, 0.45, 0, 'alpha'); R3.spr(c, rr * 1.4, 0, [50, 140, 255], 0.2 + 0.25 * ch); iceFlakes(c, rr * 1.3, LO ? 5 : 9, Math.min(1, ch * 2), 8, 0.7); R3.light(c, [130, 200, 255], 0.4 + ch, rr * 5);
+}
+
+// ---------- ต่อเข้าท่าพื้นฐาน ----------
+{ const o = flyTick; flyTick = function (p, kind, e, R) { o(p, kind, e, R); if (p.fl && e === ICEY && (meteors.includes(p) || p.k === 'giant')) p.fl.big = true;
+}; }
+function iceStick(F, q, d, L, back) {
+  NEEDLE_CRACK = S.time + 0.95; for (const e of ICEE) if (e.kind === 'stick' && e.ct > S.time + 0.16) e.ct = NEEDLE_CRACK; iceSpawn('stick', { F, p: sub(q, mul(d, L * back)), d, L, R: L, ct: NEEDLE_CRACK });
+}
+// ---------- โดนจริง = เกมส่งถึง dumHit / duelHit / เป้าลอย ----------
+let ICE_SCN = 0, ICE_CUR = null;
+{ const o = dumHit; dumHit = function (g) { ICE_SCN++; return o(g); }; }
+{ const o = duelHit; duelHit = function (g) { ICE_SCN++; return o(g); }; }
+{ const o = bulletHit; bulletHit = function (b, k, g) { if (b.fl) b.fl.scored = true; return o(b, k, g); }; }
+{ const o = foeHit; foeHit = function (p, gun) { const q = ICE_CUR || p || HITP, n = ICE_SCN; o(p, gun); if (ICE_SCN > n && q && q.fl) q.fl.scored = true; }; }
+// จุดโดนบนตัวคู่ต่อสู้ ในพิกัดของกรอบ F · y = อก
+function iceFoeAt(F, h = 1.05) { const f = foeWorld(), q = toFrame(F, f.x, f.z), gy = F.gy - gnd(f) - (f.j || 0); return V(q.x, gy - h, q.z); }
+// ลูกยักษ์ที่เกมนับว่าโดน: ภาพวิถีโค้งเข้าหาตัวคู่ต่อสู้จริง (ดาเมจ/เวลาเดิม)
+const iceAimed = o => AR.on && fightOn() && (o.pl == null || o.pl === players[0]) && ((o.fr ? o.fr.lk : WK.lk) || foeInAim());
+function flyGoal(o, w) {
+  if (!o.dur || !o.to || !iceAimed(o)) return w;
+  const f = foeWorld(), q = toLocal(f.x, f.z), e = clamp(o.t / o.dur, 0, 1) ** 1.6;
+  return lerp3(w, V(q.x, WK.gy - gnd(f) - (f.j || 0) - 0.9, q.z), e);
+}
+const icDir = s => { const P = s.tr; let d = P.length ? sub(s.p, P[Math.max(0, P.length - 4)].p) : V(0, 0, 1); return len(d) > 0.01 ? norm(d) : V(0, 0, 1); };
+function iceHit(s) {
+  const R = s.R * s.nn, d = icDir(s), p = V(s.p.x, s.p.y, s.p.z), F = s.F;
+  if (s.kind === 'gun') { if (!s.scored) return; const L = 0.85, sd = Math.random() * 40, q = fightOn() ? iceFoeAt(F) : p, sx = (NEEDLE_N++ & 1) ? 1 : -1, t = V(q.x + sx * 0.08, q.y + (hash(sd + 1) - 0.5) * 0.85, q.z - 0.18); iceStick(F, t, norm(V(-sx, (hash(sd + 3) - 0.35) * 0.8, 0.45)), L, 0.72); return; }
+  const foe = !!s.scored && fightOn(); if (foe) { const q = iceFoeAt(F); p.x = q.x; p.z = q.z - 0.12; p.y = s.big ? q.y : clamp(p.y, q.y - 0.45, q.y + 0.35); }
+  if (s.kind === 'disc') { if (s.scored) iceSpawn('print', { F, p: xyz(p), d, R: R * 0.8 }); iceSpawn('star', { F, p, d, R: R * 0.8, noPrint: true }); }
+  else iceSpawn('orb', { F, p, d, R: s.big ? 0.24 : foe ? clamp(R * 3.2, 0.2, 0.26) : R, big: s.big, foe });
+}
+{ const o = flyDraw; flyDraw = function () {
+  if (ICE1()) for (const s of FLY) if (s.e === ICEY && !s.gone && S.time - s.live > 1e-3 && S.time - s.live < 0.2) { s.gone = true; iceHit(s); }
+  o(); }; }
+const icePath = (s, c) => q => { const P = s.tr, f = (1 - q) * (P.length - 1), i = Math.max(0, f | 0), j = Math.min(P.length - 1, i + 1); return P.length ? lerp3(P[i].p, j === P.length - 1 ? c : P[j].p, clamp(f - i, 0, 1)) : c; };
+{ const o = flyOrb; flyOrb = function (s, c, d, R) {
+  if (s.e !== ICEY || !ICE1()) return o(s, c, d, R);
+  const at = icePath(s, c), L = Math.min(1, (S.time - s.t0) / 0.18);
+  iceFlyCore(c, d, R * (s.big ? 1.0 : 0.95), S.time - s.t0, s.sd, s.big, q => add(at(q * 0.9), mul(d, -R * (0.5 + q * 3.4) * L)));
+}; }
+{ const o = flyWake; flyWake = function (s, at, d, R, a, dn) {
+  if (s.e !== ICEY || !ICE1() || !s.tr) return o(s, at, d, R, a, dn);
+  if (s.kind === 'orb') { if (S.time - s.live > 1e-3) frostRib(Array.from({ length: 10 }, (_, i) => at(1 - i / 9)), R * 0.9, a); return; }
+  if (s.kind === 'gun') { const P = Array.from({ length: LO ? 5 : 8 }, (_, i, A) => at(1 - i / ((LO ? 5 : 8) - 1))); pfxRib(P, f => R * 0.55 * (1 - f) + 0.004, IC_DP, f => 0.75 * a * (1 - f)); pfxRib(P, f => R * 0.2 * (1 - f) + 0.002, [225, 245, 255], f => a * (1 - f)); return; }
+}; }
+{ const o = flyGun; flyGun = function (s, c, d, R) {
+  if (s.e !== ICEY || !ICE1()) return o(s, c, d, R);
+  needle(c, d, Math.min(0.55, R * 8), { tint: [0.34, 0.58, 1], glow: 1.1, rim: 0.8, sc: [1.8, 1, 1.8], roll: S.time * 14 + s.sd });
+  R3.streak(sub(c, mul(d, R * 30)), sub(c, mul(d, R * 3)), R * 0.55, 2, IC_DP, 0.8, 'alpha'); R3.streak(sub(c, mul(d, R * 24)), sub(c, mul(d, R * 3)), R * 0.17, 2, IC_W, 0.85);
+  if (!LO) iceGlint(add(c, mul(d, R * 3)), R * 1.4, 0.7, S.time * 9 + s.sd); R3.light(c, [130, 200, 255], 1.2, 1);
+}; }
+{ const o = flyMuzzle; flyMuzzle = function (p, d, e, R, m) {
+  if (e !== ICEY || !ICE1()) return o(p, d, e, R, m);
+  const a = 1 - m, big = R > 0.25, [u, v] = R3.frame(d); R3.spr(p, R * (1.4 + 1.5 * m), 0, [60, 150, 255], 0.5 * a); iceGlint(p, R * (big ? 1.5 : 1.9) * (0.5 + 0.5 * a), a * a, m * 2);
+  R3.ring(add(p, mul(d, R * m)), d, R * (0.3 + 1.0 * eOC(m)), R * 0.07 * a, IC_W, a * a, 'energy', 0, TAU, 24);
+  for (let i = 0, n = big ? 6 : 4; i < n; i++) { const an = i / n * TAU + 0.4, w = add(mul(u, Math.cos(an)), mul(v, Math.sin(an))), q = norm(add(w, mul(d, 0.7))); needle(add(p, mul(q, R * (0.5 + 1.5 * eOC(m)))), q, R * 1.1 * a, { glow: 1.5, dis: m * m }); iceMist(add(p, mul(w, R * (0.5 + 1.5 * m))), R * (0.6 + m), 0.4 * a, i); }
+  R3.light(p, [140, 205, 255], 2.4 * a, 1.2);
+}; }
+{ const o = flyDisc; flyDisc = function (s, c, d, R) {
+  if (s.e !== ICEY || !ICE1()) return o(s, c, d, R);
+  const t = S.time, age = t - s.t0, P = s.tr, bank = P.length > 3 ? clamp((d.x - norm(sub(P[3].p, P[0].p)).x) * 6, -0.5, 0.5) : 0;
+  const n = norm(add(V(Math.sin(s.sd) * 0.2 + bank + 0.12 * Math.sin(t * 5 + s.sd), -0.62, 0), mul(d, -0.8))), sp = t * 15 + s.sd, r = R * 1.5 * (1 + 0.3 * Math.max(0, 1 - age / 0.14)), [u0, v0] = R3.frame(n);
+  frostStar(c, n, r, sp, -t * 9, { glow: 1.5, rim: 0.8 });
+  if (P.length > 1) for (let k = 0; k < 3; k++) { const pts = [c]; for (let i = P.length - 1; i >= 0; i--) { const tq = t - P[i].t, a = sp + k * TAU / 3 - tq * 8; pts.push(add(P[i].p, add(mul(u0, Math.cos(a) * r), mul(v0, Math.sin(a) * r)))); } frostRib(pts, r * 0.17, 0.85); }
+  R3.spr(c, r * 2.2, 0, [30, 120, 255], 0.3); iceFlakes(c, r * 1.3, LO ? 4 : 8, 1, s.sd, 0.6); R3.light(c, [130, 200, 255], 2.2, 1.6);
+}; }
+const icCharge = c => { for (const h of hands.values()) if (h.disc === c) return h.disc.charge; return null; };
+{ const o = orb3; orb3 = function (c, R, ch = 1, vel = null, e = CUR_E) {
+  if (e !== ICEY || !ICE1()) return o(c, R, ch, vel, e);
+  if (vel) { const d = len(vel) > 0.001 ? norm(vel) : V(0, 0, 1); return iceFlyCore(c, d, R * 1.05, 1, 3, R > 0.12, q => sub(c, mul(d, R * 9 * q))); }
+  iceHeld(c, R, clamp(ch, 0, 1), c === giant);
+}; }
+{ const o = disc3; disc3 = function (c, n, R, spin, a = 1, e = CUR_E) {
+  if (e !== ICEY || !ICE1()) return o(c, n, R, spin, a, e);
+  starHeld(c, n, R, spin, icCharge(c) ?? a);
+}; }
+{ const o = bullet3; bullet3 = function (b) { if (b.e !== ICEY || !ICE1()) return o(b); const d = norm(b.v); needle(b, d, 0.11, { glow: 1.6, roll: b.t * 12 }); pfxRib([sub(b, mul(d, 0.04)), sub(b, mul(d, 0.12)), sub(b, mul(d, 0.2))], f => 0.012 * (1 - f) + 0.002, IC_DP, f => 0.7 * (1 - f)); R3.streak(sub(b, mul(d, 0.16)), sub(b, mul(d, 0.04)), 0.005, 2, IC_W, 0.8); }; }
+{ const o = comp3; comp3 = function () {
+  if (CUR_E !== ICEY || !ICE1() || comp.charge < 0.01) return o();
+  const hs = comp.src === 'body' ? (body.p3 && body.seen ? [body.p3[15], body.p3[16]] : null) : PL.pair; if (hs && comp.charging) for (const h of hs) if (h && len(sub(h, comp)) > 0.03) link3(h, comp, 0.5 + 1.2 * comp.charge);
+  iceHeld(comp, 0.022 + 0.03 * comp.charge, comp.charge, false);
+}; }
+// ระเบิด/แตกแบบเดิมของลูกน้ำแข็ง: แทนด้วยของจริงแล้ว (เสียง/ดาเมจ/การแช่แข็งเป้าเหมือนเดิม)
+let ICE_MUTE = false;
+{ const o = iceBurst; iceBurst = function (c, n, L) { if (!ICE_MUTE) o(c, n, L); }; }
+{ const o = blast3; blast3 = function (b) { if (!b.ipfx) o(b); }; }
+{ const o = ballImpact; ballImpact = function (b, g, screen) {
+  if (b.e !== ICEY || !ICE1()) { ICE_CUR = b; o(b, g, screen); ICE_CUR = null; return; }
+  ICE_MUTE = true; const n = blasts.length; ICE_CUR = b; o(b, g, screen); ICE_CUR = null; ICE_MUTE = false; if (g && b.fl) b.fl.scored = true; for (let i = n; i < blasts.length; i++) blasts[i].ipfx = true;
+  if (!AR.on) iceSpawn('orb', { p: xyz(b), d: norm(b.v), R: b.R * 1.2 });
+}; }
+const NOVAX = [];
+function novaFx(F, p, col, R, kind) { if (NOVAX.length > 11) NOVAX.shift(); NOVAX.push({ F, p: xyz(p), col: col.slice(0, 3), deep: (ELEMS.find(q => q.main === col) || { deep: col.map(v => v * 0.6 | 0) }).deep, R, kind, t0: S.time, sd: Math.random() * 40 }); }
+// มือถือ: ตัดอนุภาคน้ำแข็งเก่าสุดออก (ภาพอย่างเดียว) ให้สไปรต์ต่อท่าไม่เกินงบ
+if (typeof parts3 === 'function') { const o = parts3; parts3 = function () {
+  if (LO && ICE1()) { let n = 0; for (const p of parts) if (p.e === ICEY) n++; const cap = 44; for (let i = 0; n > cap && i < parts.length; i++) if (parts[i].e === ICEY) { parts.splice(i--, 1); n--; } }
+  o();
+}; }
+function novaDraw() {
+  if (!NOVAX.length) return; const raw = AR.raw, tf = AR.tf;
+  for (let i = NOVAX.length - 1; i >= 0; i--) {
+    const n = NOVAX[i], a = S.time - n.t0, T = n.kind === 'ring' ? 0.55 : 1.5; if (a > T || !AR.on) { NOVAX.splice(i, 1); continue; }
+    AR.raw = true; AR.tf = frameTf(n.F); const { p, col, R, sd } = n, G = V(p.x, ultGround(n.F, p.x, p.z) - 0.05, p.z), dust = col.map(v => Math.min(255, v * 0.6 + 70 | 0)), dk = col.map(v => v * 0.45 | 0), deep = n.deep;
+    if (n.kind === 'ring') { const q = eOC(a / T), al = 1 - a / T; R3.ring(G, V(0, -1, 0), 0.2 + 1.3 * q, 0.14 * al, col, al, 'energy', 0, TAU, LO ? 24 : 36); R3.decal(G, 0.4 + 1.2 * q, 0, dk, 0.45 * al, 0, 'alpha'); }
+    else {
+      if (a < 0.075) { const k = 1 - a / 0.1; R3.spr(p, R * 3.4, 0, deep, 0.9 * k, 0, 'alpha'); R3.ball(p, R * 0.55, [255, 255, 255], 0.75 * k, 'soft'); R3.ball(p, R * 1.2, deep, 0.8 * k, 'soft'); R3.spr(p, R * 2.2, 0, col, 0.45 * k); }
+      else if (a < 0.28) { const k = 1 - (a - 0.075) / 0.205; R3.spr(p, R * (3.2 + a * 4), 0, deep, 0.7 * k, 0, 'alpha'); R3.ball(p, R * (1.25 + a * 1.6), deep, 0.45 * k, 'soft'); }
+      const q = seg3(a, 0, 0.55); if (q < 1) { R3.ring(G, V(0, -1, 0), R * (0.5 + 3.2 * eOC(q)), R * 0.42 * (1 - q), deep, 1 - q, 'energy', 0, TAU, LO ? 28 : 44); R3.ring(G, V(0, -1, 0), R * (0.4 + 2.9 * eOC(q)), R * 0.14 * (1 - q), col, (1 - q) * 0.8, 'energy', 0, TAU, LO ? 28 : 44); }
+      R3.decal(G, R * 2.6 * outB(Math.min(1, a / 0.2)), 0, dk, 0.6 * (1 - seg3(a, 0.7, 1.5)), 0, 'alpha');
+      const m = seg3(a, 0.02, 1.45); if (m < 1) for (let j = 0, N = LO ? 9 : 18; j < N; j++) { const an = j / N * TAU + sd, r = R * (0.5 + 2.3 * eOC(m)) * (0.75 + 0.5 * hash(j + sd)); R3.spr(V(G.x + Math.cos(an) * r, G.y - R * (0.12 + 0.55 * m * (0.5 + hash(j * 3))), G.z + Math.sin(an) * r), R * (0.55 + 0.6 * m), 16 + (j & 3), dust, 0.95 * (1 - m) * Math.min(1, a * 12), j + a, 'alpha'); }
+      R3.light(p, col, 3.5 * (1 - seg3(a, 0.02, 0.6)), R * 7);
+    }
+    AR.raw = raw; AR.tf = tf;
+  }
+  use(players[0]);
+}
+const oldFx = (n, nb) => { rings.length = Math.min(rings.length, n); for (let i = nb; i < blasts.length; i++) blasts[i].pfx = blasts[i].ipfx = true; };
+{ const o = arenaImpact; arenaImpact = function (p) {
+  const n = rings.length; o(p); if (!AR.on) return; rings.length = n;       // วงเส้นหันเข้ากล้องรอบเป้า → วงนอนบนพื้น
+  if (!p && fightOn()) { const F = frameNow(), e = players[0].el; if (!NOVAX.some(q => q.kind === 'ring' && S.time - q.t0 < 0.15)) novaFx(F, iceFoeAt(F), EL3(e).main, 1, 'ring'); }
+}; }
+{ const o = nova; nova = function (c, p) {
+  const e = c.e ?? CUR_E, n = rings.length, nb = blasts.length, meteor = !!c.dur, hit = AR.on && iceAimed(c);
+  if (meteor && hit && c.fl) { const q = iceFoeAt(c.fl.F, 0.9); c.fl.p = q; }
+  ICE_CUR = c; o(c, p); ICE_CUR = null;
+  if (!AR.on) { if (e === ICEY && ICE1()) { const q = blasts[blasts.length - 1]; if (q) q.ipfx = true; iceSpawn('orb', { p: xyz(c), d: V(0, 0, -1), R: 0.14, big: true }); } return; }
+  oldFx(n, nb);
+  if (meteor && typeof FX1 === 'function' && e === EK.fire && FX1()) return;     // ไฟมีระเบิดของตัวเองตอนลูกยักษ์ถึงเป้า
+  const F = frameNow(); let at;
+  if (hit) at = iceFoeAt(F, 0.9); else { frUse(c.fr); const w = flyW(c); frUse(null); at = toF(F, w); }
+  novaFx(F, at, EL3(e).main, 0.55 + 0.35 * clamp(p, 0, 1), 'boom');
+  if (e === ICEY && ICE1() && !meteor) iceSpawn('orb', { F, p: xyz(at), d: V(0, 0, 1), R: 0.24, big: true, foe: hit });
+}; }
+{ const o = flyRay; flyRay = function (b, P, e, R0, fade, reach, rings) { if (e !== ICEY || !ICE1()) return o(b, P, e, R0, fade, reach, rings); const raw = AR.raw; AR.raw = true; iceRay(b, P, R0 * 1.15, fade, reach); AR.raw = raw; }; }
+{ const o = beam3; beam3 = function (b) {
+  if (b.e !== ICEY || !ICE1()) return o(b);
+  let L = b.len; if (b.d.z < -0.05) L = Math.min(L, Math.max(0, (b.z - 0.32) / -b.d.z)); if (L < 0.01) return;
+  iceRay(b, Array.from({ length: 11 }, (_, i) => add(b, mul(b.d, L * i / 10))), b.cw * 0.75, Math.min(1, (b.dur - b.t) / 0.25), false);
+}; }
+
+// ---------- ชูมือเดียว (Glacial Judgment): หอกแขวนฟ้าในวงน้ำค้าง สั่น แล้วร่วง ----------
+{ const F = STORM.ice, T1 = 0.32, h0 = F.hit, cs0 = F.callSolid, hs0 = F.hitSolid, hg0 = F.hitGlow, hd0 = F.holdSolid, hgl = F.holdGlow;
+  const pos = (o, sd = 0) => {
+    const dir = norm(V(0.15 * Math.sin(o.seed + sd), 1, 0.25)), sd2 = sd ? V(Math.cos(sd * 2.1 + o.seed) * 0.34, 0, Math.sin(sd * 2.1 + o.seed) * 0.22) : V(), end = add(add(o.p, sd2), mul(dir, sd ? 0.42 : 0.14));
+    const sh = o.t > 0.07 && o.t < 0.17 ? Math.sin(o.t * 260 + sd) * 0.012 : 0, k = seg3(o.t, 0.16 + 0.012 * sd, T1) ** 2.2, up = 2.1 * (1 - k) + 0.1 * Math.sin(IPI * seg3(o.t, 0.1, 0.2));
+    return { tip: add(add(end, mul(dir, -up)), V(sh, 0, 0)), dir, k };
+  };
+  F.hit = function (o, dt) {
+    const was = o.done, sh2 = o.sh2, r = h0.call(this, o, dt);
+    if (ICE1()) { if (!was && o.done) shake(8); if (!sh2 && o.sh2) { const q = pos(o); iceSpawn('rain', { fr: o.fr, p: sub(q.tip, mul(q.dir, 0.35)), R: 0.085 }); } }
+    return r;
+  };
+  F.hitSolid = function (o) { if (!ICE1()) return hs0.call(this, o); };
+  F.hitGlow = function (o) {
+    if (!ICE1()) return hg0.call(this, o); if (o.sh2) return;
+    const L = 1.25, grow = seg3(o.t, 0, 0.1);
+    for (let j = 0; j < (LO ? 2 : 4); j++) {
+      const q = pos(o, j), l = j ? L * 0.55 : L, landed = o.t >= T1 + 0.012 * j, tip = landed ? add(o.p, add(mul(q.dir, j ? 0.42 : 0.14), sub(q.tip, pos(o, j).tip))) : q.tip;
+      const c = sub(q.tip, mul(q.dir, l * 0.5));
+      spear(c, q.dir, l * (0.7 + 0.3 * outB(grow)), { dis: 1 - grow, glow: 1.4, heat: landed && o.t < T1 + 0.08 ? 2 : 1, roll: j + (landed ? 0 : o.t * 4) });
+      if (q.k > 0.02 && !landed && !(LO && j)) { const tail = sub(q.tip, mul(q.dir, l)); frostRib([tail, sub(tail, mul(q.dir, 0.5 * q.k)), sub(tail, mul(q.dir, 1.2 * q.k))], 0.05 * l, 0.9); R3.streak(sub(tail, mul(q.dir, 0.9 * q.k)), q.tip, 0.02 * l, 2, IC_W, 0.7); }
+    }
+    if (o.t < 0.3) { const q = pos(o), top = add(o.p, V(0, -2.35, -0.3)), a = seg3(o.t, 0, 0.07) * (1 - seg3(o.t, 0.2, 0.3));
+      R3.ring(top, V(0, 1, 0.15), 0.34 * outB(seg3(o.t, 0, 0.14)), 0.028, IC_W, a, 'energy', 0, TAU, 32); R3.ring(top, V(0, 1, 0.15), 0.46 * outB(seg3(o.t, 0.02, 0.16)), 0.014, IC_CY, a, 'energy', o.t * 6, o.t * 6 + 5, 32);
+      for (let i = 0; i < (LO ? 2 : 9); i++) { const an = i * 2.4 + o.seed; iceMist(add(top, V(Math.cos(an) * 0.3, 0, Math.sin(an) * 0.2)), 0.2, 0.5 * a, i); } }
+    if (o.done) {
+      const g = outB(seg3(o.t, T1, T1 + 0.18)), G = V(o.p.x, FLOOR, o.p.z);
+      iceShards(o.p, FLOOR, o.t - T1, LO ? 5 : 9, 1.5, 0.09, o.seed * 3);
+      for (let i = 0; i < (LO ? 4 : 6); i++) { const an = i / 6 * TAU + o.seed, w = norm(V(Math.cos(an), Math.sin(an) * 0.75 - 0.15, 0.3 * Math.sin(an * 2))); needle(add(o.p, mul(w, 0.11 * g)), w, 0.22 * g, { heat: o.t < T1 + 0.08 ? 2 : 1, glow: 1.3 }); }
+      frostMark(G, 0.5 * g, 0.9, o.seed, 0.6); shockRing(G, o.t - T1, 0.45, 0.9, [130, 205, 255], 1); iceImpact(o.p, G, o.t - T1, 0.075, o.seed, false);
+    }
+  };
+  F.callSolid = function (o) { if (!ICE1()) return cs0.call(this, o); };
+  F.callGlow = function (o) {
+    if (!ICE1()) return; const k = seg3(o.t, 0.08, 0.34), a = 1 - seg3(o.t, 0.32, 0.45), p = add(o.from, V(0, -2.4 * k * k, 0.2 * k));
+    if (a > 0.02) { spear(p, V(0, -1, 0), 0.34 * outB(seg3(o.t, 0, 0.1)), { dis: 1 - a, glow: 1.8 }); if (k > 0) frostRib([add(p, V(0, 0.17, 0)), add(p, V(0, 0.17 + 0.35 * k, 0)), add(o.from, V(0, 0.05, 0))], 0.025, a); }
+    R3.ring(o.from, V(0, 1, 0), 0.08 + 0.2 * eOC(seg3(o.t, 0, 0.2)), 0.012, IC_W, 1 - seg3(o.t, 0.05, 0.25), 'energy', 0, TAU, 24); iceFlakes(o.from, 0.14, 6, a, o.seed || 1);
+  };
+  F.holdSolid = function (w, n) { if (!ICE1()) return hd0.call(this, w, n); };
+  F.holdGlow = function (w, n) {
+    if (!ICE1()) return hgl.call(this, w, n); const t = S.time;
+    for (let i = 0; i < n + 2; i++) { const an = t * 1.2 + i / (n + 2) * TAU, p = add(w, V(Math.cos(an) * 0.1, -0.05 - 0.008 * Math.sin(t * 5 + i), Math.sin(an) * 0.08)); spear(p, V(Math.cos(an) * 0.25, -1, Math.sin(an) * 0.25), 0.2 + 0.02 * n, { glow: 1.6 }); }
+    R3.spr(w, 0.09 + 0.015 * n, 0, [50, 140, 255], 0.4); R3.ring(add(w, V(0, -0.06, 0)), V(0, 1, 0), 0.12, 0.006, IC_W, 0.7, 'energy', t * 3, t * 3 + 5, 28); iceFlakes(w, 0.13, 6, 0.9, 4);
+  };
+}
+
+// ---------- ท่าคฑา: ของจริงแทนรูปทรงเดิม (คืน true = วาดแล้ว) ----------
+function iceCut(t, K, dir, hn) {
+  const a = t - 0.54; if (a < 0 || a > 0.85) return; const hold = 0.27, b = a - hold, m = LO ? 10 : 18, X = dir(0), F = norm(add(dir(IPI / 2), mul(BUP, 0.8))), pt = f => add(hn, add(add(mul(F, 2.3 * K), mul(X, lerp1(-2.7, 2.7, f) * K)), mul(BUP, ((f - 0.5) * 1.5 - 0.15 - Math.sin(IPI * f) * 0.45 + 0.04 * Math.sin(f * 23)) * K))), w = f => Math.sin(IPI * clamp(f, 0.02, 0.98));
+  if (b < 0) { const g = Math.min(1, a / 0.05), Q = Array.from({ length: m + 1 }, (_, i) => pt(i / m * g)), jit = b > -0.07 ? 1.25 : 1;
+    pfxRib(Q, f => 0.8 * K * w(f) * jit, [4, 20, 82], 0.96); pfxRib(Q, f => 0.4 * K * w(f), [14, 62, 176], 0.95); pfxRib(Q, f => 0.06 * K * w(f), [225, 245, 255], 0.95);
+    for (let i = 1; i < 6; i++) iceGlint(pt(i / 6), 0.22 * K, b > -0.07 ? 1 : 0.35, i);
+  } else {
+    for (let i = 0, n = LO ? 8 : 16; i < n; i++) { const f = (i + 0.5) / n, q = pt(f), out = norm(sub(q, hn)), p = add(q, add(mul(out, eOC(b * 2.4) * (0.4 + hash(i)) * K), V((hash(i * 3) - 0.5) * b * 2, b * b * 6 * K, (hash(i * 5) - 0.5) * b * 2))); needle(p, pfxTumble(i, b * 9 * (hash(i) + 0.5))[0], 0.75 * K * w(f), { tint: [0.2, 0.42, 1], heat: b < 0.06 ? 2 : 1, dis: seg3(b, 0.2, 0.55), sc: [3, 1, 3], glow: 1.2 }); }
+    if (b < 0.1) for (let i = 0; i < m; i++) R3.streak(pt(i / m), pt((i + 1) / m), 0.09 * K * (1 - b / 0.1), 2, IC_W, 1 - b / 0.1);
+  }
+}
+const ICEX = {
+  lance(tip, d, U, q, w) { if (!ICE1()) return false; const l = U * 3.46, k = w / 1.15, s = l / SPEAR_L; iput('icespear', sub(tip, mul(d, l * 0.49)), icFly(d, S.time * 3), s, { sc: [k, 1, k], dis: q, glow: 1.5, rim: 0.8 }); return true; },
+  flake(c, N, r, rot, q) { if (!ICE1()) return false; frostStar(c, N, r * 1.05, rot, -rot * 2.2, { dis: q, glow: 1.1 }); return true; },
+  clump(c, H, R, k, sd, al) { if (!ICE1()) return false; const g = Math.min(1.1, k); cluster(c, H * 1.05 * g, R * 1.05, sd, null, { dis: 1 - al, glow: 1.1 }); return true; },
+  wall(gg, H, X, sg, i) { if (!ICE1()) return false; cluster(up3(gg, -0.08), H * 1.08, H * 0.34, i * 2.4, norm(add(IUP, mul(X, sg * 0.42))), { glow: 1.2 }); return true; },
+  scythe(os, Y, xb, ks, ds, t, sw, dir, ph, hn) {
+    if (!ICE1()) return false; iceCut(t, ks / 1.95, dir, hn); const s = ks * 0.95, ax = (y, b) => [cross(b, y), b, y];
+    iput('scythe', add(os, mul(Y, 0.17 * ks)), ax(Y, xb), s, { dis: ds, glow: 1.5, rim: 0.8 });
+    // เงาเคียวซ้อนตามหลังตอนเหวี่ยง
+    if (sw > 0.04 && sw < 0.98 && !LO) for (let j = 1; j <= 2; j++) { const a = ph - j * 0.3 * Math.sin(IPI * sw), y = dir(a), b = norm(sub(xb, mul(y, dot(xb, y)))), o = add(hn, mul(y, 0.55 * ks)); iput('scythe', add(o, mul(y, 0.17 * ks)), ax(y, b), s, { dis: 0.3 + j * 0.22, heat: 1.7, glow: 1 }); }
+    return true;
+  },
+  mirror(o, N, k, lt, q) {
+    if (!ICE1()) return false; const s = k * 0.8, ax = icUp(IUP, 0), Y = norm(V(N.x, 0, N.z)), A = [cross(Y, IUP), Y, IUP];
+    iput('mirror', o, A, s, { dis: q, glow: 1 + 0.7 * Math.min(1, lt), heat: 1 });
+    const rip = Math.min(1, lt); if (q < 0.01) iput('mirror.pane', o, A, s, { sc: [1 + 0.03 * rip * Math.sin(S.time * 40), 1, 1 + 0.02 * rip * Math.cos(S.time * 33)], heat: 1 + 0.6 * rip, glow: 1 + rip });
+    else { const m = add(o, mul(IUP, 1.19 * k)); for (let i = 0; i < (LO ? 5 : 9); i++) { const a = i * 2.4, w = add(mul(A[0], Math.cos(a) * (0.2 + 0.35 * hash(i))), mul(IUP, Math.sin(a) * (0.3 + 0.5 * hash(i * 3)))), p = add(m, add(mul(w, k * (1 + q * 2.4)), mul(Y, q * k * (0.6 + hash(i)) ))); needle(add(p, V(0, q * q * k * 1.4, 0)), pfxTumble(i, q * 9)[0], k * 0.45, { dis: seg3(q, 0.45, 1), glow: 1.6 }); } }
+    if (rip > 0.2 && q < 0.01) { const m = add(add(o, mul(IUP, 1.19 * k)), mul(Y, 0.1 * k)); for (let j = 0; j < 2; j++) { const z = (S.time * 2.5 + j * 0.5) % 1; R3.ring(m, Y, k * 0.55 * z, k * 0.03 * (1 - z), IC_W, rip * (1 - z), 'energy', 0, TAU, 28); } }
+    return true;
+  },
+  // ฉากปิดธาตุน้ำแข็ง: มงกุฎกอผลึกจริงรอบเป้า + เข็มกระเด็น
+  crown(s, G, K, a, h, R) {
+    if (!ICE1()) return false; const n = LO ? 6 : 10;
+    for (let i = 0; i < n; i++) { const w = i * TAU / n + 0.4 * hash(i + s.sd), z = outB(clamp((h - 0.025 * (i % 4)) * 5, 0, 1)); if (z <= 0.02) continue; const r = (0.75 + 0.26 * R * (0.5 + hash(i * 3))) * K, x = G.x + Math.cos(w) * r, zz = G.z + Math.sin(w) * r, H = (1.0 + 1.3 * hash(i * 5 + s.sd)) * K * z; cluster(V(x, ultGround(s.F, x, zz), zz), H, H * 0.36, w * 2, norm(V(Math.cos(w) * 0.55, -1, Math.sin(w) * 0.55)), { dis: seg3(h, 0.95 + 0.02 * i, 1.6 + 0.02 * i), heat: h < 0.1 ? 1.8 : 1, glow: 1.2 }); }
+    iceShards(up3(G, 1.1 * K), G.y, h, LO ? 14 : 30, 5.5 * K, 0.34 * K, s.sd + 2);
+    return true;
+  },
+  // ศูนย์องศา: กอผลึกล้อมคุก + เข็มค้างกลางอากาศ (เวลาหยุด) แล้วแตกพร้อมกัน
+  prison(s, G, K, t, h, c, z, z2) {
+    if (!ICE1() || h < -0.05) return; const F = mul(s.dir, -1), side = s.X, n = LO ? 4 : 6;
+    for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * TAU, ca = Math.cos(a), sa = Math.sin(a), rr = (1.25 + 0.2 * (i & 1)) * K, g = V(G.x + ca * rr, G.y, G.z + sa * rr), front = dot(V(ca, 0, sa), F) > 0.55, H = (front ? 0.75 : 1.7 + 0.6 * hash(i)) * K * outB(seg3(h, i * 0.015, 0.16 + i * 0.015)); if (H > 0.02) cluster(g, H * (c > 0 ? 1 + c * 0.6 : 1), H * 0.34, i * 2.4, norm(V(-ca * 0.18, -1, -sa * 0.18)), { dis: seg3(c, 0, 0.4), heat: c > 0 && c < 0.08 ? 2 : 1 }); }
+    const hang = outB(seg3(t, 0.68, 0.9));
+    for (let i = 0, m = LO ? 10 : 22; i < m && hang > 0; i++) {
+      const a = i * 2.4 + s.sd, r = (1.7 + 2.1 * hash(i * 3.1)) * K, y = (0.35 + 2.6 * hash(i * 1.7)) * K, b = V(G.x + Math.cos(a) * r, G.y - y, G.z + Math.sin(a) * r);
+      if (c < 0) { needle(b, pfxTumble(i, 1.3)[0], (0.22 + 0.2 * hash(i)) * K * hang, { glow: 1.4 }); if (!(i % 3)) iceGlint(b, 0.16 * K, hang * 0.7, i); }
+      else { const w = norm(sub(b, up3(G, 1.3 * K))), p = add(b, mul(w, eOC(c * 1.8) * 2.6 * K)); needle(add(p, V(0, 3 * c * c, 0)), w, 0.3 * K, { dis: seg3(c, 0.45, 1.0), glow: 1.6 }); }
+    }
+    if (c > 0) iceShards(up3(G, 1.3 * K), G.y, c, LO ? 12 : 24, 6 * K, 0.4 * K, s.sd);
+  },
+};
+
+// ---------- ท่าพิเศษ ----------
+// สุสานหนาม: ป่าหนาม = เข็มยักษ์ + กอผลึกจริง (สนามและมุมมองกล้อง)
+{ const A = SGA.spikes; if (A) { const o = A.draw; A.draw = function (s, t) {
+  if (!ICE1()) return o.call(this, s, t); useE(ICEY);
+  const br = t - 1.75, D = s.dir, X = s.X, al = 1 - seg3(t, 1.85, 2.3), fr = seg3(t, 0, 0.75);
+  for (let i = 0; i < (LO ? 6 : 10); i++) { const f = (i + 0.5) / 10; if (f < fr) { const p = gP(s, 0.9 + s.L * f, 0); frostMark(p, 0.8 + 1.4 * f, 0.8 * al, i * 2, 0.25); } }
+  for (const b of s.th) {
+    const a = t - b.at, k = outB(a / 0.17); if (k <= 0) continue;
+    const lean = norm(V(D.x * 0.38 + X.x * b.x, -1, D.z * 0.38 + X.z * b.x)), H = b.h * 1.12 * k, big = b.sd % 3 === 0;
+    if (br < 0) { if (big) cluster(V(b.p.x, b.p.y + 0.06, b.p.z), H * 1.1, H * 0.34 + 0.1, b.sd * 2.4, lean, { heat: a < 0.09 ? 1.9 : 1, glow: 1.1 }); else needle(add(b.p, mul(lean, H * 0.44)), lean, H * 1.12, { roll: b.sd, heat: a < 0.09 ? 1.9 : 1, glow: 1.1 });
+      if (a < 0.35 && b.sd % 2) iceMist(up3(b.p, 0.18), 0.42 + a, 0.65 * (1 - a / 0.35), b.sd); }
+    else if (big) { if (br < 0.1) cluster(b.p, H * (1 + br), H * 0.34 + 0.1, b.sd * 2.4, lean, { heat: 2, dis: br / 0.1 }); if (br < 0.9) iceShards(up3(b.p, H * 0.5), b.p.y, br, LO ? 2 : 3, 3, H * 0.3, b.sd * 3); }
+    else if (br < 0.14) needle(add(b.p, mul(lean, H * 0.44)), lean, H * 1.12, { heat: 2, dis: br / 0.14 });
+  }
+  const c = gTgt(s), h = t - 0.8;
+  if (br < 0) for (let i = 0; i < 5; i++) { const k = outB((t - 0.76 - i * 0.02) / 0.18); if (k <= 0) continue; const a = i / 5 * TAU + 0.5, b = V(c.x + Math.cos(a) * 0.95, c.y + 0.08, c.z + Math.sin(a) * 0.95), H = (2.2 + 0.5 * hash(i)) * k * s.K; cluster(b, H, H * 0.3, i * 2.4, norm(V(-Math.cos(a) * 0.3, -1, -Math.sin(a) * 0.3)), { heat: t < 0.9 ? 1.8 : 1, glow: 1.2 }); }
+  else if (br < 0.6) iceShards(up3(c, 1.1), c.y, br, LO ? 14 : 30, 6, 0.4, s.sd);
+  puffs(c, LO ? 7 : 12, h, 0.9, 2.0, 0.6, 0.6, 16, [230, 244, 255], 0.85, s.sd); shockRing(c, h, 0.5, 2.4, [170, 225, 255], 0.9); hitStar(up3(c, 1), h, 3.2, IC_W, s.sd, 0.14);
+  if (br >= 0 && br < 0.6) { hitStar(up3(c, 1.1), br, 4, IC_W, 1, 0.14); shockRing(c, br, 0.6, 3.4, [170, 225, 255], 1); }
+  R3.light(up3(c, 1.2), [140, 205, 255], 2.0 * (1 - seg3(t, 1.9, 2.3)) * seg3(t, 0.7, 0.8), 4);
+}; } }
+// หัตถ์เหมันต์: มือน้ำแข็งเดิม + กอผลึกงอกล้อมโคนมือ + เข็มวนเข้าหา → บีบแตกพร้อมกัน
+{ const A = SGA.grasp; if (A) { const o = A.draw; A.draw = function (s, t) {
+  o.call(this, s, t); if (!ICE1()) return; useE(ICEY);
+  const c = gTgt(s), br = t - 1.95, n = LO ? 5 : 8;
+  if (br < 0) {
+    for (let i = 0; i < n; i++) { const a = i / n * TAU + s.sd, k = outB((t - 0.3 - i * 0.035) / 0.24); if (k <= 0) continue; const r = (1.45 + 0.35 * hash(i)) * s.K, H = (0.9 + 0.9 * hash(i * 3 + 1)) * s.K * k; cluster(V(c.x + Math.cos(a) * r, c.y + 0.06, c.z + Math.sin(a) * r), H, H * 0.45, a * 2, norm(V(-Math.cos(a) * 0.35, -1, -Math.sin(a) * 0.35)), { heat: t - 0.3 - i * 0.035 < 0.1 ? 1.8 : 1 }); }
+    const g = seg3(t, 0.55, 1.0), sq = seg3(t, 1.0, 1.9);
+    for (let i = 0; i < (LO ? 6 : 12) && g > 0; i++) { const a = i * 2.4 + t * 1.6, y = 0.6 + 1.7 * hash(i * 1.9), r = (1.9 - 0.55 * sq) * s.K, p = V(c.x + Math.cos(a) * r, c.y - y * s.K, c.z + Math.sin(a) * r); needle(p, V(-Math.cos(a), 0.15, -Math.sin(a)), 0.55 * s.K * g, { glow: 1.5 }); }
+  } else {
+    for (let i = 0; i < n; i++) { const a = i / n * TAU + s.sd, r = (1.45 + 0.35 * hash(i)) * s.K, H = (0.9 + 0.9 * hash(i * 3 + 1)) * s.K, p = V(c.x + Math.cos(a) * r, c.y + 0.06, c.z + Math.sin(a) * r); if (br < 0.4) cluster(p, H, H * 0.45, a * 2, norm(V(-Math.cos(a) * 0.35, -1, -Math.sin(a) * 0.35)), { heat: br < 0.08 ? 2 : 1, dis: seg3(br, 0.05, 0.4) }); }
+    iceShards(up3(c, 1.3), c.y, br, LO ? 14 : 30, 6.5 * s.K, 0.45 * s.K, s.sd + 4);
+  }
+}; } }
+
+// ---------- โล่: กรอบแผ่นผลึกรอบขอบ กลางโล่งมองเห็นเป้า · โดน = รอยร้าวจากจุดกระทบ · แตก = แผ่นกระเด็น ----------
+let SHL = null;
+function iceShield(c, X, Y, N, R, lv, t, hit) {
+  const at = (r, a, z = 0) => add(c, mul(add(add(mul(X, Math.sin(a) * r), mul(Y, Math.cos(a) * r)), mul(N, z)), R)), rd = a => add(mul(X, Math.sin(a)), mul(Y, Math.cos(a))), tn = a => add(mul(X, Math.cos(a)), mul(Y, -Math.sin(a)));
+  if (PL === players[0]) SHL = { c, X, Y, N, R, raw: AR.raw, tf: AR.tf, t: S.time };
+  for (let i = 0; i < 12; i++) { const g = clamp(lv * 2 - i * 0.07, 0, 1); if (g <= 0) continue; const a = i * TAU / 12, far = 1.02 + 0.5 * (1 - g) ** 2 + 0.05 * hit; spear(at(far, a), tn(a), R * 0.56 * outB(g), { sc: [3, 1, 3], heat: 1 + hit * 0.8, glow: 1.1, tint: [0.55, 0.78, 1] });
+    if (!(i & 1)) spear(at(far - 0.07, a + 0.13), tn(a + 0.13), R * 0.3 * g, { sc: [2.6, 1, 2.6], tint: [0.4, 0.62, 1], heat: 1 + hit });
+    if (!(i & 1)) needle(at(far + 0.12, a + TAU / 24), rd(a + TAU / 24), R * 0.24 * g, { sc: [2.4, 1, 2.4], heat: 1 + hit }); }
+  for (let i = 0; i < 6; i++) { const g = clamp(lv * 2 - 0.4 - i * 0.07, 0, 1); if (g > 0) frostStar(at(1.02, i * TAU / 6 + TAU / 12, 0.04), N, R * 0.11 * outB(g), t * 0.6 + i, -t, { glow: 1.2, heat: 1 + hit }); }
+  if (hit > 0.05) {
+    const age = (1 - Math.pow(hit, 1 / 1.5)) * 0.45, q = age / 0.45, sd = Math.floor((S.time - age) * 7), ha = (hash(sd) - 0.5) * 2.2 + (hash(sd + 1) > 0.5 ? 1.7 : -1.7), hp = at(0.72, ha, 0.04);
+    if (age < 0.09) iceGlint(hp, R * 0.9, 1 - age / 0.08, 2);
+    { const g = outB(Math.min(1, age / 0.09)), dis = seg3(age, 0.2, 0.42);      // ดอกน้ำแข็งผลิจากจุดกระทบแล้วสลาย
+      frostStar(hp, N, R * 0.3 * g, sd, -sd, { glow: 1.5, heat: 2 - q, dis });
+      for (let i = 0; i < 6; i++) { const an = i * TAU / 6 + hash(sd) * 2, o = rd(an); needle(add(hp, mul(o, R * 0.3 * g)), o, R * 0.3 * g, { sc: [1.6, 1, 1.6], dis, glow: 1.2, heat: 1.6 - q }); } }
+    for (let i = 0; i < 6; i++) { const w = norm(add(rd(i * 2.4 + sd), mul(N, 0.7))), p = add(hp, mul(w, R * 0.5 * eOC(q))); needle(add(p, V(0, q * q * R * 0.8, 0)), pfxTumble(i, q * 8)[0], R * 0.2, { sc: [2.4, 1, 2.4], dis: seg3(q, 0.5, 1), heat: 2 - q }); }
+  }
+  R3.light(c, [120, 200, 255], 0.35 + hit, R * 1.6);
+}
+if (typeof SHD === 'object' && SHD && SHD.draw) { const o = SHD.draw; SHD.draw = function (e, c, X, Y, N, R, lv, t, hit = 0) {
+  if (e !== ICEY || !ICE1()) return o.apply(this, arguments); if (lv <= 0.02) return; useE(e); iceShield(c, X, Y, N, R, lv, t, hit); }; }
+if (typeof breakShield === 'function') { const o = breakShield; breakShield = function () {
+  o(); const h = SHL; if (T().k === 'ice' && ICE1() && h && S.time - h.t < 0.3) { iceSpawn('shbreak', { ...h, F: null }); sfx.glass(10, 1800); sfx.thud(0.7); } }; }
+// ---------- สายเชื่อมสองมือ: สะพานผลึกทึบงอกจากสองมือเข้าหากลาง ----------
+if (typeof linkFx3 === 'function') { const o = linkFx3; linkFx3 = function (L, G, al) {
+  o.apply(this, arguments); if (L.k !== 'ice' || !ICE1()) return;
+  const t = S.time, a = G.a, b = G.b, d = sub(b, a), l = len(d); if (l < 0.02 || al <= 0.02) return; const f = norm(d), [u, v] = R3.frame(f), g = seg3(L.t, 0, 0.42), dis = 1 - clamp(al, 0, 1), W = Math.min(0.085, 0.03 + l * 0.08);
+  for (const [e0, sg] of [[a, 1], [b, -1]]) {
+    const reach = 0.5 * g, Q = Array.from({ length: 7 }, (_, i) => add(e0, mul(d, sg * reach * i / 6)));
+    pfxRib(Q, W * 1.8, IC_DP, 0.75 * al); pfxRib(Q, W * 1.05, [28, 128, 225], 0.9 * al); pfxRib(Q, W * 0.34, [228, 248, 255], al);
+    const n = LO ? 3 : 4; for (let i = 0; i < n; i++) { const f0 = i / n * 0.5, k = clamp((reach - f0) / 0.12, 0, 1); if (k <= 0) continue; const an = i * 2.4 + t * 1.5, off = add(mul(u, Math.cos(an)), mul(v, Math.sin(an))), dir = mul(f, sg);
+      spear(add(add(e0, mul(d, sg * (f0 + 0.085 * k))), mul(off, W * 0.5)), norm(add(dir, mul(off, 0.14))), l * 0.2 * outB(k), { sc: [2.4, 1, 2.4], tint: [0.55, 0.78, 1], dis, glow: 1.4, roll: an });
+      needle(add(add(e0, mul(d, sg * (f0 + 0.06))), mul(off, W * 1.1)), norm(add(off, mul(dir, 0.9))), W * 3.2 * k, { sc: [1.7, 1, 1.7], dis, glow: 1.3 }); }
+    frostStar(e0, mul(f, sg), W * 2.4 * Math.min(1, L.t * 6), t * 3, -t * 5, { dis, glow: 1.5 });
+  }
+  if (g >= 1) { const m = mid(a, b); iceGlint(m, W * (3 + Math.sin(t * 14)) , al * 0.9, t * 3); if (L.t < 0.55) iceGlint(m, W * 7, 1 - seg3(L.t, 0.42, 0.55), 1); }
+}; }
+if (typeof ROOM === 'object' && ROOM.quiet) { const o = ROOM.quiet; ROOM.quiet = function () { o.call(this); ICEE.length = 0; RAYS.clear(); NOVAX.length = 0; }; }
+// หนามแบบมุมมองกล้อง (โหมดมือ): เข็มยักษ์ + กอผลึกจริงแทนแท่งเหลี่ยม
+{ const o = drawSpikes; drawSpikes = function (list, pal) {
+  if (!pal.hi || !ICE1()) return o(list, pal); useE(ICEY);
+  for (let i = 0; i < list.length; i++) { const p = list[i]; if (p.k <= 0.01) continue; const base = V(p.x, p.y0 ?? FLOOR, p.z), H = p.h * p.k, lean = norm(V(p.lean?.x || 0, -1, p.lean?.z || 0));
+    if (i % 3 === 0) cluster(base, H, Math.max(p.r * 1.6, H * 0.3), i * 2.4, lean, { glow: 1.1 }); else needle(add(base, mul(lean, H * 0.44)), lean, H * 1.12, { roll: i, glow: 1.1, sc: [1.6, 1, 1.6] }); }
+}; }
 
 window.__hp = { PFX, PFXE, CAL, CAL_STEP, calFit, calAcc, WK, DUEL, DUM, toLocal, toWorld, jump, AR, MP, IMP, impactFrame, VILLAGE, R3, hands, players, S, ROI, PERF, sfx, ESND, SPI, SIG, specials, targets, EK, LINK_FX, LINK_SND, linkGeo, LOCK, ROGUE, BOT, MUZ, VOL, SKY, GOV };     // ไว้ตรวจดูสถานะเกมจากหน้าต่างนักพัฒนา
 </script>
