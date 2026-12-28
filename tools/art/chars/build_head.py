@@ -229,7 +229,7 @@ for what in words:
                     else: G[b] = rig.rot((1, 0, 0), np.radians(d))                                  # tips go back
             rig.apply(rg, G)
         for axis, deg, per, az, name in (('side', 25, False, 0, 'chains 25 side'), ('back', 25, False, 90, 'chains 25 back'),
-                                         ('side', 25, True, 0, '25 per joint, side'), ('back', 25, True, 90, '25 per joint, back')):
+                                         ('back', -25, False, 0, 'chains 25 forward'), ('back', -25, False, 90, 'chains 25 forward, side')):
             bend(axis, deg, per)
             out.append(toon.shot(az, 0, (0, 0, 1.45), .80, 500, 620)); lab.append(name)
         rig.apply(rg, {})

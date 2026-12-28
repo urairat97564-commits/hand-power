@@ -430,7 +430,7 @@ def brow_pieces(lod='h'):
 def beard_base(lod='h'):
     """Soft volume from sideburns, cheeks and chin under the beard locks; its upper edge is one smooth line."""
     sf = lambda x, z, off: head.surf_xz(np.array([[x, z]]))[0] - A(0, off, 0)
-    top = [sf(0, 1.5295, .0012), sf(.015, 1.5305, .0012), sf(.028, 1.5385, .0012), sf(.043, 1.5455, .0012), sf(.058, 1.5555, .0012), sf(.069, 1.5725, .0010), sf(.0755, 1.6080, .0006)]
+    top = [sf(0, 1.5295, .0026), sf(.015, 1.5305, .0026), sf(.028, 1.5385, .0026), sf(.043, 1.5455, .0026), sf(.058, 1.5555, .0026), sf(.067, 1.5690, .0022), sf(.0720, 1.5940, .0010)]
     low = [
         [(0, -.098, 1.495), (0, -.118, 1.43), (0, -.122, 1.36), (0, -.122, 1.285)],
         [(.014, -.097, 1.492), (.022, -.116, 1.43), (.022, -.120, 1.36), (.008, -.122, 1.290)],
@@ -452,7 +452,7 @@ def beard_base(lod='h'):
     axis = np.stack([0 * P[:, 0], np.full(len(P), -.02), P[:, 2]], 1)
     if (np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]) * (P[F].mean(1) - axis[F].mean(1))).sum() < 0: F = F[:, ::-1]
     U, V = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, 1, k), indexing='ij')
-    uv = np.stack([(31 + .03 + .94 * np.abs((U.ravel() * 5) % 2 - 1)) / NCOL, 1 - .08 - V.ravel() * .8], 1)
+    uv = np.stack([(31 + .03 + .94 * np.abs((U.ravel() * 5) % 2 - 1)) / NCOL, 1 - .24 - V.ravel() * .42], 1)
     CLUMPS[31] = dict(under=False)
     col = np.tile((0, 0, 1, .6), (len(P), 1)).astype(float)
     col[::k, 3] = .35
@@ -463,7 +463,7 @@ def beard_base(lod='h'):
 
 def tuft(pts, width, col, offset, lod='h'):
     """A soft curved pointed tuft lying on the face: pts = (x, z) base inside the beard, bend, point."""
-    n = 7 if lod == 'h' else 4
+    n = 9 if lod == 'h' else 5
     m = 3
     t = np.linspace(0, 1, n)[:, None]
     a, b, c = np.array(pts, float)
@@ -472,7 +472,7 @@ def tuft(pts, width, col, offset, lod='h'):
     T = 2 * (1 - t) * (b - a) + 2 * t * (c - b)
     T /= np.linalg.norm(T, axis=1, keepdims=True)
     side = np.stack([-T[:, 1], T[:, 0]], 1)
-    hw = width * np.cos(t * math.pi / 2) ** .8
+    hw = width * (1 - t ** 1.7)
     XZ = np.concatenate([np.stack([C - side * hw, C, C + side * hw], 1)[:-1].reshape(-1, 2), C[-1:]])
     tt = np.r_[np.repeat(t[:-1, 0], m), 1]
     V = head.surf_xz(XZ)
@@ -515,17 +515,16 @@ def beard_pieces(lod='h'):
         C(P_(s, ('f', .052, 1.5420, .0008), (.064, -.072, 1.478), (.074, -.090, 1.398), (.058, -.104, 1.335), (.050, -.114, 1.280), (.057, -.122, 1.236)),
           .019, .014, 17, s, out=(.65 * s, -.8, .05), root=.06, peak=.45, line=.9)
         # sideburn lock along the jaw
-        C(P_(s, ('f', .0765, 1.6060, .0004), ('f', .0745, 1.5720, .0035), ('f', .069, 1.5470, .007), (.068, -.068, 1.492), (.071, -.076, 1.435), (.058, -.090, 1.385)),
+        C(P_(s, ('f', .0765, 1.6060, .0028), ('f', .0750, 1.5720, .0052), ('f', .069, 1.5470, .007), (.068, -.068, 1.492), (.071, -.076, 1.435), (.058, -.090, 1.385)),
           .014, .009, 18, s, out=(1 * s, -.55, 0), root=.1, peak=.4, line=.6)
     soften_lines(locks)
     # five curved tufts a side make the whole border, from under the lip to the sideburn
-    for k, (pts, wd) in enumerate((
-            (((.0030, 1.5235), (.0085, 1.5300), (.0150, 1.5338)), .0068),
-            (((.0170, 1.5250), (.0265, 1.5365), (.0290, 1.5470)), .0090),
-            (((.0340, 1.5320), (.0445, 1.5480), (.0462, 1.5625)), .0105),
-            (((.0500, 1.5420), (.0605, 1.5620), (.0610, 1.5795)), .0100),
-            (((.0635, 1.5560), (.0725, 1.5780), (.0715, 1.6000)), .0080))):
-        out += tuft(pts, wd, 22, .0032 + .0002 * (k % 2), lod)
+    for k, (pts, wd) in enumerate((                         # outwards first, then curling up: flame shapes
+            (((.0020, 1.5235), (.0115, 1.5295), (.0200, 1.5292)), .0062),
+            (((.0170, 1.5275), (.0325, 1.5352), (.0385, 1.5475)), .0100),
+            (((.0350, 1.5340), (.0520, 1.5470), (.0560, 1.5640)), .0115),
+            (((.0520, 1.5470), (.0675, 1.5660), (.0685, 1.5920)), .0100))):
+        out += tuft(pts, wd, 22, .0034 + .00022 * (k % 2), lod)
     n_tp = []
     for s in (1, -1):                                   # moustache: two separate locks a side, tips turned up in one curve
         C2 = out.append

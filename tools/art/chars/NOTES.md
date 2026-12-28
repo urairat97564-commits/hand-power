@@ -2,6 +2,38 @@
 
 Metres, front = -Y, up = +Z, the character's left = +X, feet at z 0, A-pose (arms 45 deg down). 30 fps.
 
+## Rebuild
+Blender 5.3 as a Python module (`bpy`, numpy, Pillow), run from this folder, in this order:
+1. `python build_head.py save` -> `head3.blend`
+2. `python fit0.py` -> `fit0.blend` and the outfit / hat maps (PNG here, git-ignored)
+3. `python assemble.py [--fbx DIR]` -> `char3.blend` (+ FBX and a re-import check)
+4. checks: `python animcheck.py`, `python fit0test.py check`, `python fit0pack.py`, `python headpack.py`
+5. `python step1.py` only for the skeleton test picture (writes `base.blend`, not needed).
+
+`assemble.py` also TUCKS the mantle: it presses it up to 35 mm down under the resting hair and beard. So the shipped
+`fit0` meshes are the ones in `char3.blend` / its FBX, not those in `fit0.blend`; a new hair shape needs a new assemble.
+
+## Objects in `char3.blend`
+`rig`; `head3 eyes3 brows3 beard3 hair3 hair3_hat fit0 hat1`, each `_h` and `_l` (`_l` and `hair3_h` hidden);
+13 actions; all maps packed. Hands are not part of it: the game's hands (`tools/art/hand`, cm, origin at the wrist,
+scale .01) go on `Hand_L` / `Hand_R`; the gold bracers cover the wrist join.
+
+## Size (dressed, with head and hair)
+| | tris with hat | tris without | packed, mesh deflated | raw mesh |
+|---|---|---|---|---|
+| PC | 34.1k | 32.2k | 0.74 MB (head side .26, outfit + hat .48) | 1.17 MB |
+| phone | 7.8k | 7.2k | 0.20 MB (head side .07, outfit + hat .13) | 0.32 MB |
+
+Without the hands. Budgets (PC 1.1 MB / 35k, phone 0.25 MB / 8k) hold with deflated meshes, not with raw ones.
+
+## Open flaws
+- Head turns / nods need the beard rule above; without it the beard goes into the collar and mantle.
+- Long hair locks and the beard still dip into the mantle or collar in places (most with the head turned 40 deg); hair
+  chains have no collision in the preview.
+- Cloth motion is a scripted stand-in: the cape looks stiff from the side, the dash reads partly as a lunge (back panels
+  on the floor), and in knee-up the leg comes out through the open front of the robe.
+- FBX has been re-imported in Blender only, not opened in Unity.
+
 ## Files
 | script | makes |
 |---|---|
@@ -38,6 +70,9 @@ The game loads one file per piece (head3, hair3, fit0, hat1 ...), each with its 
   - Fast motion: back and side chains stream behind (segments 2 / 3 by 1.1 / 2.0 x (cape trail - 18 deg)).
   - Test: knee-up (hip 85, knee 100), walk, run, dash. Collide with the legs on top of this.
   - At rest the front falls straight from belt to hem (at most 3 cm before the line belt -> shin).
+- Beard: must keep lying on the chest when the head moves, or it goes into the collar and mantle: rotate `Beard_1..3`
+  back 60 % of the head's yaw (against UpperChest) and forward 1.2 x the nod, plus 10 deg when turned (max 40)
+  (`follow_beard` in `animcheck.py`).
 - Floor: skirt and cape bones lie on the ground instead of going through it (kneeling in `lose`).
 - Cape: hangs by gravity, trails when moving (preview: walk 7, run 38, dash 48 deg;
   segment 1 stays near the back, segments 2-4 take 0.6 / 1.05 / 1.5 x the angle).
@@ -54,6 +89,7 @@ The game loads one file per piece (head3, hair3, fit0, hat1 ...), each with its 
 - Tint: vertex colour `Col` RGB = masks (R main, G second, B hair), black = keep the map colour; A = outline width.
   `final = colour * lerp(1, playerTint, mask)`, and NO tint where id >= 160 (gold, gem). Masked areas are painted light grey.
 - Outline: smoothed normals in UV2 `outline` (octahedral, tangent space).
+  The outline hull must get the same shape key values as the piece, or old brows / moustache stay visible behind it.
 - Preview tints (linear): main (.035,.055,.16), second (.80,.72,.58), hair (.80,.82,.88), gem (.05,.75,.85).
 - Quantised vertex (size estimate, `fit0pack.py`): 24 B = position u16x3, normal oct i8x2, uv u16x2, Col RGBA4444, outline i8x2,
   bones u8x4, weights u8x3 + pad. Sizes are counted with the mesh deflated.
@@ -78,3 +114,34 @@ Loops have first frame == last frame. In place; the game moves the character. Th
 | lose | 75 | - | hold the last frame (on one knee) |
 
 Arms in the actions are calm and simple: the game overrides them with camera tracking.
+
+## Head
+`head3.blend` (build: `build_head.py save`): `head3`, `eyes3`, `brows3`, `beard3`, `hair3` and, under the hat, `hair3_hat`
+instead of `hair3`; each `_h` (PC) and `_l` (phone), skinned to `rig`. Faces that are never seen are removed (`cull.py`:
+all expressions, chains bent 25 deg sideways / back / forward and 40 forward), so keep physics inside the limits below.
+
+Physics chain limits (degrees from rest, whole chain):
+- Beard (`Beard_1..3`): back (into the chest) 0, forward 40, sideways 30.
+- Hair (`Hair1..6_1..3`; 1 front left, 2 front right, 3 / 4 sides, 5 / 6 back): sideways 30, back 30, forward 10.
+  (Back locks towards the body and front strands into the face are the forward / inward directions.)
+
+Gaze (`Eye_L`, `Eye_R`): yaw +-12, pitch +-9.
+
+Shape keys (same names on every piece that has them): `blink`, `smile_eyes`, `angry`, `surprise`, `pain`, `mouth_A`,
+`mouth_O`, `mouth_smile`, `mouth_teeth`. `head3`, `brows3`, `beard3` have all nine; `eyes3` only `surprise` (smaller iris):
+set a key by name on all pieces together.
+
+Materials and maps (`_ilm` RGB at half size: R gloss, G shadow bias, B highlight sharpness):
+- `head3`: `head3_face_color`, `head3_face_sdf`, `head3_ilm` (face UV = front projection); `head3_skin_color`,
+  `head3_skin_ilm`, `head3_skin_id` (cylinder UV; the earring is the gold cell). Face material is id 0.
+  Mouth and lashes use `eyes3_color`.
+- `eyes3`: `eyes3_color`, `eyes3_ilm`; `mat_id` 0; unlit.
+- `brows3`, `beard3`: `hair3_color` / `hair3_ilm`; `mat_id` 128.
+- `hair3`, `hair3_hat`: `hair3_color`, `hair3_ilm`, `hair3_id` (hair 128, clasp gold 192, gem 255), `hair3_ring`.
+
+`hair3_ring`: grey mask in hair UV = the painted angel-ring highlight. Where view facing is high, lerp the hair colour
+towards a brighter one (preview: `colour * 1.35 + (.12, .13, .17)`, faded in with smoothstep(.35, .8, |N.V|)).
+
+Face shadow map (`head3_face_sdf`, face UV): threshold for light from the character's LEFT. With the light's horizontal
+angle from the face's front `a` in 0..180 deg, a texel is lit when `sdf > a / 180` (smoothstep +-.015). For light from the
+right, sample with `u` mirrored (`1 - u`). Do not use N.L on the face material.

@@ -314,6 +314,10 @@ def _line_widths(mpp):
     for h in bpy.context.scene.objects:
         if 'line_width' in h:
             h.modifiers['push'].strength = -min(.0035, max(.0006, OUTLINE_PX * mpp)) * h['line_width']
+            src = bpy.data.objects.get(h.name[:-5])              # the hull has its own copy of the shape keys: follow the piece
+            if src and src.data.shape_keys and h.data.shape_keys:
+                for k in src.data.shape_keys.key_blocks[1:]:
+                    if k.name in h.data.shape_keys.key_blocks: h.data.shape_keys.key_blocks[k.name].value = k.value
 
 
 def shot(az, el, target, size, w, h, light=None, bg=True):

@@ -265,7 +265,7 @@ def mantle_surf(F, th, s, c=.038, under=False):
     n *= np.where((n * (P - A(0, 0, 1.15))).sum(-1, keepdims=True) < 0, -1, 1)
     w = fold(th, M_FEATS)
     P = P + n * (.015 * np.clip((s - .12) / .88, 0, 1) ** 1.1)[:, None, None] * (w[None, :, None] + .35)
-    if under: P = P - n * .013
+    if under: P = P - n * .019                # well inside: the ivory never pokes through the navy
     gap = .010 if under else .024
     P = off_sleeve(F, F.clear(P, c), gap)
     P = F.clear(smooth_grid(P, 2), c - .002)
@@ -305,7 +305,7 @@ def mantle(F, part):
     q = G[7, 1] + unit(np.cross(G[7, 2] - G[7, 0], G[8, 1] - G[6, 1]) * -1) * .0
     q = q + unit(q - A(0, 0, 1.2)) * .012
     t = np.linspace(0, 1, part.q(14, 6))[:, None]
-    part.tag = 'mantle'
+    part.tag = 'chain'                  # skinned like the mantle, but never tucked
     part.tube(F.clear(p * (1 - t) + q * t - A(0, 0, .070) * np.sin(math.pi * t), .066, 4), .0032, 4, 'gold')
     part.ball(q, np.diag((.015, .012, .015)), 'gold', 8, 4)
 

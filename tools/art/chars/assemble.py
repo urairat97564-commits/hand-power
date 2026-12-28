@@ -60,6 +60,54 @@ def assemble():
     return rg
 
 
+def tuck(rg):
+    """Hair and beard lie on the shoulders: press the mantle down under them (rest pose), so locks are not cut by the cloth.
+    Changes only outfit vertices, at most 3.5 cm, never closer than 6 mm to the body; layers move together."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    import body
+    B = body.Body(elder=True)
+    man = B.object(rg)
+    body_tree = BVHTree.FromPolygons([tuple(v.co) for v in man.data.vertices], [list(p.vertices) for p in man.data.polygons])
+    bpy.data.objects.remove(man)
+    for lod in 'hl':
+        V, F, n = [], [], 0
+        for name in (f'hair3_{lod}', f'hair3_hat_{lod}', f'beard3_{lod}'):
+            me = bpy.data.objects[name].data
+            V += [tuple(v.co) for v in me.vertices]
+            F += [[i + n for i in p.vertices] for p in me.polygons]
+            n += len(me.vertices)
+        hair = BVHTree.FromPolygons(V, F)
+        o = bpy.data.objects[f'fit0_{lod}']
+        me = o.data
+        tags = o['tags'].split(',')
+        tag = np.zeros(len(me.vertices), int); me.attributes['tag'].data.foreach_get('value', tag)
+        P = np.array([v.co for v in me.vertices])
+        cloth = np.isin(tag, [tags.index('mantle')]) & (P[:, 2] > 1.14)
+        axis = np.stack([0 * P[:, 0], 0 * P[:, 0] + .004, np.minimum(P[:, 2], 1.36) - .02], 1)
+        out = P - axis
+        out /= np.linalg.norm(out, axis=1, keepdims=True)
+        need = np.zeros(len(P))
+        for i in np.nonzero(cloth)[0]:
+            hit = hair.ray_cast(Vector(P[i] + out[i] * .006), Vector(-out[i]), .048)
+            if hit[0] is not None:
+                need[i] = min(.035, hit[3] - .006 + .004)
+        # spread over neighbours (all layers close by), so the dent is soft
+        near = [np.nonzero(cloth & (np.linalg.norm(P - P[i], axis=1) < .045))[0] if cloth[i] else None for i in range(len(P))]
+        d = np.zeros(len(P))
+        for i in np.nonzero(cloth)[0]:
+            j = near[i]
+            d[i] = (need[j] * (1 - .45 * np.linalg.norm(P[j] - P[i], axis=1) / .045)).max()
+        moved = 0
+        for i in np.nonzero(d > .001)[0]:
+            room = body_tree.find_nearest(Vector(P[i]))[3]
+            step = min(d[i], max(0.0, (room if room is not None else .05) - .006))
+            me.vertices[i].co = Vector(P[i] - out[i] * step)
+            moved += step > .001
+        me.update()
+        print(f'tuck fit0_{lod}: {moved} mantle vertices pressed under hair / beard, max {1000 * d.max():.0f} mm')
+
+
 def save():
     bpy.ops.wm.save_as_mainfile(filepath=OUT_BLEND, compress=True)
     print('char3.blend', os.path.getsize(OUT_BLEND) // 1024, 'KB')
@@ -106,6 +154,7 @@ def fbx_test(folder):
 if __name__ == '__main__':
     t0 = time.time()
     rg = assemble()
+    tuck(rg)
     if os.path.exists(HERE + '/anim.py'):
         import anim
         anim.bake(rg)

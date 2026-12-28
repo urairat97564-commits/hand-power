@@ -120,7 +120,7 @@ class Skin:
         if tag == 'torso': return s.torso(P)
         if tag in ('skirt', 'tail'): return s.skirt(P)
         if tag == 'cape': return s.cape(P)
-        if tag == 'mantle': return s.mantle(P)
+        if tag in ('mantle', 'chain'): return s.mantle(P)
         if tag == 'collar':
             W = s.B.weights(P, region='head', names=s.names, limit=False)
             W[:, s.ix['Neck']] += W[:, s.ix['Head']]; W[:, s.ix['Head']] = 0

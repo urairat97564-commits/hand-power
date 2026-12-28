@@ -62,6 +62,23 @@ def drape(r, G, hips, names, floor=.025):
             G[n] = Rn
 
 
+def follow_beard(rg, G):
+    """The beard keeps lying on the chest when the head turns or nods (otherwise it goes into the collar and mantle):
+    it takes back 60 % of the head's yaw against the chest and swings forward 1.2 x the nod (+10 when turned), max 40."""
+    def full(n):
+        b = rg.data.bones[n]
+        while b is not None and G.get(b.name) is None: b = b.parent
+        return np.eye(3) if b is None else np.asarray(G[b.name])
+    rel = full('UpperChest').T @ full('Head')
+    yaw = math.atan2(rel[1, 0], rel[0, 0])
+    f = -rel[:, 1]                                             # where the face points, seen from the chest
+    nod = math.atan2(-f[2], math.hypot(f[0], f[1]))
+    fwd = min(math.radians(40), 1.2 * max(0.0, nod) + math.radians(10) * min(1.0, abs(yaw) / math.radians(40)))
+    q = full('UpperChest') @ rig.rot((0, 0, 1), .4 * yaw) @ rig.rot((1, 0, 0), max(0.0, nod) - fwd)
+    for i in (1, 2, 3): G[f'Beard_{i}'] = q
+    return G
+
+
 def dress(r, G, hips, flare=(0.0, 0.0)):
     """Physics stand-in on top of a body pose; applies it to the armature. -> full G."""
     G = dict(G)
@@ -82,6 +99,7 @@ def dress(r, G, hips, flare=(0.0, 0.0)):
             G[f'Cape{c}_{j}'] = rig.rot((1, 0, 0), math.radians(a)) @ base
         drape(r, G, hips, [f'Cape{c}_{j}' for j in (1, 2, 3, 4)])
     fit0test.hang_sleeves(rg, G, hips=hips)
+    follow_beard(rg, G)
     return G
 
 
