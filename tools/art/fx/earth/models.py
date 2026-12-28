@@ -9,69 +9,59 @@ def pebble(c, s, seed, R=None, **kw):      # ก้อนกรวดเหล�
     kw.setdefault('lo', .22); return chunk(V + c, min(s) * .10, seed, **kw)
 
 # ================= 1 ลูกหินรูน =================
-def runeball():
-    md = Model('runeball', (6000, 1500), boost=2.3)
-    Q = rot(x=33, y=21, z=12)      # แนวรอยแยกเอียง: เส้นศูนย์สูตรจึงพาดข้ามชิ้น
-    rng = np.random.default_rng(4); DIR, _ = icoV(2)
-    H = .283 * (1 + .15 * (rng.random(len(DIR)) - .5) * 2)
-    scale = [1.08, .91, .98, 1.06, .93, 1.04, 1.0, .90]
+def runeball():      # เปลือก 8 แผ่น + เข็มขัดร่องฝังทองต่อเนื่องรอบเส้นศูนย์สูตร
     from scipy.spatial import HalfspaceIntersection
-    dec = Decals()
-    pieces = []
+    md = Model('runeball', (6000, 1500), boost=2.3)
+    Q = rot(x=34, y=22, z=12); rng = np.random.default_rng(4); DIR, _ = icoV(2); jit = 1 + .035 * (rng.random(len(DIR)) - .5) * 2
+    rad = [.300, .279, .281, .302, .280, .298, .301, .278]; BW, RB = .040, .272
+    dec = Decals(); pieces = []
     for k, sg in enumerate([(x, y, z) for x in (1, -1) for y in (1, -1) for z in (1, -1)]):
-        sg = A(*sg); dc = nrm(sg)
-        hs = [np.r_[d, -h * scale[k]] for d, h in zip(DIR @ Q.T, H)]
-        for i in range(3): hs.append(np.r_[-Q[:, i] * sg[i], .008])      # ร่องกว้าง 1.6 ซม.
-        hs.append(np.r_[-(Q @ dc), .128])      # หน้าในแบน
-        hs = np.array(hs); inner = Q @ dc * .21
-        pts = HalfspaceIntersection(hs, inner).intersections
+        sg = A(*sg); dc = nrm(Q @ sg)
+        def solid(R, gap, inner, extra):
+            hs = ([np.r_[d, -h * R] for d, h in zip(DIR, jit)] if R > RB else [np.r_[d, -R] for d in icoV(3)[0]]) + [np.r_[-Q[:, i] * sg[i], gap] for i in range(3)] + [np.r_[-dc, inner]] + extra
+            hs = np.array(hs)
+            # จุดภายใน (หาด้วย LP: ลูกบอลใหญ่สุดในรูปทรง)
+            from scipy.optimize import linprog
+            r = linprog([0, 0, 0, -1], A_ub=np.c_[hs[:, :3], np.linalg.norm(hs[:, :3], axis=1)], b_ub=-hs[:, 3], bounds=[(-1, 1)] * 3 + [(0, 1)])
+            return None if r.status or r.x[3] < .004 else HalfspaceIntersection(hs, r.x[:3]).intersections
         p = md.piece(f's{k+1}')
-        def glowin(o, top, second, n_=-(Q @ dc)):
-            N = o.D['N']; m = ss(.9, .97, N @ n_); P = o.D['P']; e, _ = cells(P, 13, k)
-            o.put(m, c=heat(.25 + .2 * ns(P, 9, 2) + .5 * ss(.25, .03, e)), g=np.clip(.35 + .6 * ss(.25, .03, e) + .2 * ns(P, 7, 9), 0, 1), r=.6)
-        q = chunk(pts, .0075, 10 + k, lo=.6, period=.13, inner=glowin, strata=(.25, .15, 1))
-        q.boost = 1.; p.add(q); p.origin = pts.mean(0); pieces.append((p, q, dc, sg))
-    # แถบทองรอบเส้นศูนย์สูตร (พาดข้ามชิ้น ขาดตรงรอยแยก)
-    meander = []
-    for p, q, dc, sg in pieces:
-        S = Surface([q]); ang = np.linspace(0, TAU, 145)[:-1]; d = np.stack([np.cos(ang), np.sin(ang), 0 * ang], 1)
-        inside = ((d * .29) @ Q * sg > .022).all(1)
+        def glowin(o, top, second, sg=sg, dc=dc):      # ผนังร่อง + หน้าใน เรืองอำพัน
+            N = o.D['N']; P = o.D['P']; m = ss(.9, .97, N @ -dc)
+            for i in range(3): m = np.maximum(m, ss(.93, .99, N @ -(Q[:, i] * sg[i])))
+            rr = np.linalg.norm(P, axis=1); hot = ss(.285, .19, rr); e, _ = cells(P, 15, 3)
+            o.put(m, c=heat(.22 + .45 * hot + .2 * ss(.2, .03, e)), g=np.clip(.35 + .6 * hot, 0, 1), r=.6, m=0)
+        parts = []
+        for R, gap, inner, extra, seed, lo in ((rad[k], .0095, .128, [np.r_[0, 0, -1, BW]], 10, .45), (rad[k] - .001, .0095, .1283, [np.r_[0, 0, 1, BW]], 30, .45), (RB, .0103, .1291, [np.r_[0, 0, 1, -BW - .005], np.r_[0, 0, -1, -BW - .005]], 50, .3)):
+            pts = solid(R, gap, inner, extra)
+            if pts is None: continue
+            q = chunk(pts, .0065, seed + k, lo=lo, period=.16, inner=glowin, strata=(.25, .15, 1), dis=6); p.add(q); parts.append((q, pts))
+        p.origin = np.concatenate([x for _, x in parts]).mean(0); pieces.append((p, [q for q, _ in parts], dc, sg))
+        # ทองฝังในร่อง: ส่วนโค้งเดียวต่อแผ่น
+        ang = np.linspace(0, TAU, 721)[:-1]; d = np.stack([np.cos(ang), np.sin(ang), 0 * ang], 1); inside = ((d * RB) @ Q * sg > .0105).all(1)
         i0 = np.nonzero(inside & ~np.roll(inside, 1))[0]
         if not len(i0): continue
-        run = []; i = i0[0]
-        while inside[i % len(ang)]: run.append(i % len(ang)); i += 1
-        C, N = [], []
-        for i in run[::3] + ([run[-1]] if (len(run) - 1) % 3 else []):
-            r = S.hit(A(0, 0, 0) + d[i] * .02, d[i])
-            if r is None: continue
-            C.append(r[0] + d[i] * .004); N.append(nrm(r[1] * .35 + d[i]))
-        if len(C) > 1: p.add(bar(C, N, .030, .007, lo=0))
-    for a in range(16):      # ลายก้นหอยบนแถบ
-        t = TAU * (a + .5) / 16; n = A(math.cos(t), math.sin(t), 0); dec.add('dark', n * .29, n, Z, spiral(.017, 2, a % 2 == 0), .0028, depth=.06)
-    # อักขระใหญ่ที่ขั้วบน-ล่าง + รอบข้าง
-    def stamp(n, up, idx, s, w):
-        n = nrm(A(*n)); lines = rune(idx, s); dec.add('gold', n * .285, n, up, lines, w * .85, depth=.09)
-        for p, q, dc, sg in pieces:
-            S = Surface([q])
-            for l in lines: p.add(drape(S, n * .0, n, up, l, w, .005, step=.028, lift=.001, minr=.21))
-    stamp((0, 0, 1), (0, 1, 0), 0, .095, .010); stamp((0, 0, -1), (0, 1, 0), 2, .095, .010)
-    for i, t in enumerate((.35, 2.45, 4.55)):
-        for sgn in (1, -1):
-            a = t + (sgn < 0) * 1.05; stamp((math.cos(a) * .82, math.sin(a) * .82, .57 * sgn), (0, 0, 1), 1 + i * 2 + (sgn < 0), .055, .0065)
-    for p, q, dc, sg in pieces:      # สะเก็ดหินแตกบนผิว: เหลี่ยมหยาบ
-        S = Surface([q])
-        for k in range(3):
-            n = nrm(Q @ (sg * (rng.random(3) + .25))); r = S.hit(A(0, 0, 0), n)
-            if r is None or abs(r[0][2]) < .075 or abs(n[2]) > .85 or np.linalg.norm(r[0]) < .22: continue
-            u = nrm(np.cross(r[1], Z)); v = np.cross(r[1], u); s_ = .045 + .025 * rng.random()
-            pts = [r[0] + u * math.cos(t) * s_ * (1 + .4 * rng.random()) + v * math.sin(t) * s_ * .8 - r[1] * (.018 + .005 * k) for t in np.arange(5) / 5 * TAU] + [r[0] + r[1] * (.016 + .004 * k) + u * s_ * .2, r[0] + r[1] * (.010 + .003 * k) - u * s_ * .4 + v * s_ * .2]
-            p.add(chunk(pts, .005, 300 + k, lo=0, period=.13, tone=1.15, strata=(.25, .15, 1)))
-    for i in range(10):      # รอยร้าวอำพัน
-        n = nrm(A(*(rng.random(3) - .5))); dec.add('crack', n * .28, n, Z if abs(n[2]) < .8 else Y, jag((-.08, -.03), (.07, .05), 40 + i, 5, .16, 1), .0032, depth=.08)
+        n = 1
+        while inside[(i0[0] + n) % 720]: n += 1
+        m = max(int(n / 720 * 36), 2); aa = ang[i0[0]] + np.linspace(0, (n - 1) / 720 * TAU, m + 1); D = np.stack([np.cos(aa), np.sin(aa), 0 * aa], 1)
+        p.add(bar(D * (RB + .0065), D, .027, .0065, lo=.55))
+    for a in range(20):      # ขีดสลักบนแถบทอง: จุดกับขีด
+        t = TAU * (a + .5) / 20; n = A(math.cos(t), math.sin(t), 0)
+        dec.add('dark', n * (RB + .01), n, Z, [np.array([(-.022, 0), (-.008, 0)]), np.array([(.008, .011), (.019, 0), (.008, -.011), (-.001, 0), (.008, .011)])], .0032, depth=.05)
+    runed = []
+    for p, q, dc, sg in pieces:
+        if sg.prod() < 0: continue
+        sgn = 1 if dc[2] >= 0 else -1; n = nrm(dc + Z * sgn * max(0, .66 - abs(dc[2]))); runed.append(n)
+        up = Z if abs(n[2]) < .8 else Y; lines = rune(len(runed) - 1 if len(runed) < 4 else 4, .062); idx = (0, 1, 2, 3)[len(runed) - 1]; lines = rune(idx, .062)
+        dec.add('rune', n * .292, n, up, lines, .0105, depth=.08)
+        S = Surface(q[:2])
+        for l in lines: p.add(drape(S, (0, 0, 0), n, up, l, .0095, .0045, step=.03, lift=.0008, minr=.24))
+    made = 0
+    while made < 7:      # รอยร้าวอำพัน (ห่างอักขระและแถบ)
+        n = nrm(A(*(rng.random(3) - .5)))
+        if abs(n[2]) < .3 or max(n @ r for r in runed) > .78: continue
+        dec.add('crack', n * .29, n, Z if abs(n[2]) < .8 else Y, jag((-.065, -.02), (.06, .035), 40 + made, 6, .15, 1), .0030, depth=.07); made += 1
     apply_decals(md, dec, ('stone', 'wgold'))
-    for p, q, dc, sg in pieces:      # สีทองใต้แถบ (ตัวเบาไม่มีแถบนูน)
-        f0 = q.deco; q.deco = lambda o, f0=f0: (f0(o), o.put(ss(.030, .025, np.abs(o.D['P'][:, 2])) * ss(.7, .8, (nrm(o.D['P']) * o.D['N']).sum(1)), c=TGOLD * .8, m=1., r=.32, g=0))
-    c = md.piece('core'); V, F = icoV(2, .168); K = 1 + .10 * (ns(V, 14, 3) - .5) * 2; V = V * K[:, None]
+    c = md.piece('core'); V, F = icoV(2, .182); K = 1 + .08 * (ns(V, 14, 3) - .5) * 2; V = V * K[:, None]
     q = Part(V, F, 'amber', sharp=25, boost=.6); q.lo = (V, F[:80]); c.add(q)
     return md
 
@@ -87,11 +77,11 @@ def runewheel():
                 for a in (a0, am, a1): pts += [pol(.345, a, z), pol(.425, a, z)]
             else:
                 for a in (a0, am, a1): pts.append(pol(.450, a, z))
-        m.add(chunk(pts, .010, 60 + i, lo=.45, period=.16, strata=(.3, .2, 1)))
+        m.add(chunk(pts, .010, 60 + i, lo=.45, period=.16, strata=(.3, .2, 1), boost=1.6))
         tooth = [pol(r, a, s * z) for r, a, z in ((.405, a0 + .02, .062), (.405, a1 - .05, .062), (.452, a0 + .06, .056), (.425, a1, .056), (.535, a1 - .02, .020)) for s in (-1, 1)]
         m.add(chunk(tooth, .006, 80 + i, lo=.3, period=.16, fresh=(), tone=1.3))
         for s in (1, -1):
-            dec.add('rune', pol(.397, am, s * hz), (0, 0, s), pol(1, am, 0), rune(i, .026), .0050, depth=.035)
+            dec.add('rune', pol(.397, am, s * hz), (0, 0, s), pol(1, am, 0), rune(i % 5, .027), .0046, depth=.035)
     # ร่องลาวา
     prof = [(.285, -.048), (.358, -.048), (.358, .034), (.338, .048), (.305, .048), (.285, .034), (.285, -.048)]
     lava = revolve(prof[:-1] + [prof[0]], 30, 'amber', lo=15, sharp=30); lava.lo = (lava.V, lava.F[:100]); m.add(lava)
@@ -138,7 +128,7 @@ def shard_finish(md, m, S, runes, cracks):
         lines = rune(idx, s); dec.add('gold', (c[0], c[1], .04), Z, Y, lines, .0032, depth=.05)
         for l in lines: m.add(drape(S, (c[0], c[1], 0), Z, Y, l, .0040, .0030, step=.02, lift=.0008))
     for i, (a, b) in enumerate(cracks):
-        for s in (1, -1): dec.add('crack', (0, 0, s * .02), (0, 0, s), Y, jag(a, b, 3 + i + (s < 0) * 7, 7, .09, 2), .0019, depth=.07)
+        for s in (1, -1): dec.add('crack', (0, 0, s * .02), (0, 0, s), Y, jag(a, b, 3 + i + (s < 0) * 7, 8, .08, 2), .0024, depth=.07)
     apply_decals(md, dec, ('stone',))
 def tooth(p, out, fwd, l, w, t, seed, tone=1.15):      # ฟันเลื่อยกะเทาะที่คมข้าง
     p, out, fwd = A(*p), nrm(A(*out)), nrm(A(*fwd))
@@ -165,20 +155,24 @@ def shardB():      # หนามยาวซ้อนเงี่ยงสา�
     m.add(bar([(x * .019, -.130, z * .019) for x, z in ((-1, 0), (0, 1), (1, 0), (0, -1))], [(-1, 0, 0), (0, 0, 1), (1, 0, 0), (0, 0, -1)], .007, .004, closed=True, lo=.4))
     shard_finish(md, m, Surface([a, b]), [((0, .014), 4, .021)], [((.004, .14), (-.006, -.08))])
     return md
-def shardC():      # เขี้ยวตะขอไม่สมมาตร
+def shardC():      # ใบมีดหินเหล็กไฟโค้งคม: ปลายงุ้ม คมหยัก เงี่ยงหลังเดียว ด้ามพันทอง
     md = Model('shardC', (1200, 300), boost=3.2); m = md.piece()
-    def seg(path, w, t, seed):
+    def blade(rows, seed, tone):      # [(y, x สันหลัง, x คม, หนา)] สันกลางสูง → หน้าตัดข้าวหลามตัดคม
         pts = []
-        for (x, y), ww, tt in zip(path, w, t):
-            pts += [(x - ww, y, 0), (x + ww, y, 0), (x - ww * .1, y, tt), (x + ww * .15, y - .006, -tt)] if ww else [(x, y, 0)]
-        return flint(pts, .0030, seed, 1. + .1 * (seed % 2))
-    a = seg([(-.012, -.140), (-.010, -.090), (-.004, -.030), (.002, .035)], (.012, .028, .044, .036), (.016, .038, .044, .036), 41)
-    b = seg([(-.004, -.012), (.000, .045), (.030, .105), (.090, .150)], (.038, .038, .024, 0), (.036, .034, .022, 0), 42)
-    m.add(a, b)
-    m.add(seg([(-.022, -.040), (-.058, -.006), (-.066, .068)], (.022, .018, 0), (.022, .016, 0), 43))
-    m.add(seg([(-.018, -.090), (-.060, -.098), (-.082, -.152)], (.018, .015, 0), (.018, .014, 0), 44))
-    for k, (x, y) in enumerate(((.031, -.006), (.037, .040), (.052, .085))): m.add(tooth((x, y, 0), (1, -.5, 0), (.4, 1, 0), .021, .016, .010, 45 + k))
-    shard_finish(md, m, Surface([a, b]), [((-.002, -.020), 3, .027)], [((.05, .12), (-.008, -.11))])
+        for y, l, r, t in rows:
+            if not t: pts.append((l, y, 0)); continue
+            c = l + (r - l) * .38; pts += [(l, y, 0), (r, y + .004, 0), (c, y, t), (c, y - .004, -t)]
+        return flint(pts, .0022, seed, tone)
+    a = blade(((-.062, -.022, .026, .020), (-.022, -.034, .052, .030), (.030, -.026, .058, .028), (.070, -.006, .060, .021)), 41, 1.0)
+    b = blade(((.022, -.027, .050, .026), (.070, -.008, .061, .022), (.112, .022, .074, .013), (.168, .090, .090, 0)), 42, 1.2)
+    t = flint(secpts([(-.004, -.150, 0), (0, -.100, 0), (0, -.052, 0)], [(.011, .009), (.015, .012), (.020, .017)], 6, 43, .08), .0022, 43, .8)
+    m.add(a, b, t)
+    m.add(blade(((-.070, -.070, -.070, 0), (-.030, -.046, -.010, .012), (.012, -.030, .000, .012)), 44, .95))
+    for k, (x, y) in enumerate(((.046, -.026), (.053, .012), (.055, .050))): m.add(tooth((x, y, 0), (1, -.6, 0), (.15, 1, 0), .020, .017, .007, 45 + k, 1.2))
+    for y in (-.122, -.100, -.078):
+        w = .0145 + (y + .122) * .09
+        m.add(bar([(x * w, y + x * .004, z * w * .85) for x, z in ((-1, 0), (-.55, .9), (.55, .9), (1, 0), (.55, -.9), (-.55, -.9))], [(x, 0, z) for x, z in ((-1, 0), (-.5, .9), (.5, .9), (1, 0), (.5, -.9), (-.5, -.9))], .0048, .0036, closed=True, lo=.4))
+    shard_finish(md, m, Surface([a, b]), [((.012, .004), 2, .020)], [((.066, .13), (.008, .048))])
     return md
 
 # ================= 4 หมัดยักษ์ราชาหิน =================
@@ -253,8 +247,8 @@ def titanfist():      # หลังมือ +X · นิ้วโป้งอ�
     for i, (c, n, up, a, b, w) in enumerate((((.45, -1.0, .14), (1, 0, .3), (0, 0, 1), (-.45, -.15), (.40, .12), .013), ((.0, -1.05, .50), (0, 0, 1), (1, 0, 0), (-.50, -.10), (.45, .14), .013),
             ((-.46, -.95, -.05), (-1, 0, 0), (0, 0, 1), (-.45, .10), (.40, -.18), .013), ((.05, -.98, -.46), (0, 0, -1), (1, 0, 0), (-.45, .12), (.40, -.08), .013),
             ((.41, .09, .0), (1, 0, 0), (0, 0, 1), (-.26, .27), (-.45, .43), .010), ((.41, .09, 0), (1, 0, 0), (0, 0, 1), (.20, -.27), (.42, -.44), .010), ((.05, -.02, .52), (0, 0, 1), (1, 0, 0), (-.18, -.20), (.22, .14), .010))):
-        dec.add('crack', c, n, up, jag(a, b, 70 + i, 8, .12, 3), w, depth=.22)
-    for i in range(4): dec.add('crack', (.30, yk[i] - .26, zs[i] - .128 * (i < 4)), (1, 0, 0), (0, 0, 1), jag((-.10, 0), (.10, 0), 90 + i, 4, .1, 0), .007, depth=.14)
+        dec.add('crack', c, n, up, jag(a, b, 70 + i, 9, .12, 3), w * .68, depth=.22)
+    for i in range(4): dec.add('crack', (.30, yk[i] - .26, zs[i] - .128 * (i < 4)), (1, 0, 0), (0, 0, 1), jag((-.10, 0), (.10, 0), 90 + i, 5, .1, 0), .005, depth=.14)
     apply_decals(md, dec)
     return shift(md, -centroid(md))
 
@@ -327,7 +321,7 @@ def guardian():
         o.put(ss(.010, .004, np.abs(x - .105)) * front * ss(.62, .72, P[:, 2]), c=o.c * .3, h=-.007)
     bz = ((.44, .03, .02), (.66, .155, .055), (1.00, .175, .065), (1.66, .21, .072), (1.82, .17, .072))
     st([p for z, w, d in bz for p in ((-w, .635, z), (w, .635, z), (0, .635 + d, z), (0, .635 - d, z))], 80, .014, lo=.8, tone=1.45, inner=blade, strata=(0, 0, 1), period=.9, boost=1.5)
-    for i, z in enumerate((.92, 1.22, 1.52)): dec.add('rune', (0, .71, z), (0, 1, 0), Z, rune(i * 2, .075), .013, depth=.07)
+    for i, z in enumerate((.92, 1.22, 1.52)): dec.add('rune', (0, .71, z), (0, 1, 0), Z, rune((0, 3, 2)[i], .072), .012, depth=.07)
     gd((0, .635, 1.88), (.26, .095, .075), 81, .025)
     for s in (1, -1): gd((s * .36, .635, 1.855), (.115, .08, .058), 82 + s, .02, rot(y=s * 24), (1, 1), lo=.4); gd((s * .45, .635, 1.93), (.052, .07, .075), 84 + s, .018, lo=.3)
     add(limb([(0, .635, 1.94), (0, .635, 2.30)], [(.062, .062), (.062, .062)], .008, 86, 8, .0, (0, 1, 0), cls='wgold', period=.3, lo=.3))
@@ -364,20 +358,20 @@ def guardian():
     both(wing)
     # ด้านหลัง: ผ้าคลุมหิน + ตราภูเขา
     st([(x, y, z) for x, y, z in ((-.66, -.36, 2.82), (.66, -.36, 2.82), (-.40, -.42, 1.90), (.40, -.42, 1.90), (-.60, -.54, .45), (.60, -.54, .45), (-.55, -.42, .45), (.55, -.42, .45), (-.6, -.26, 2.78), (.6, -.26, 2.78), (-.35, -.3, 1.9), (.35, -.3, 1.9), (0, -.56, 1.3))], 9, .03, moss=0, tone=.95)
-    dec.add('carve', (0, -.47, 2.35), (0, -1, .08), Z, mountain(.30), .022, depth=.14); dec.add('rune', (0, -.55, 1.25), (0, -1, 0), Z, rune(5, .2), .022, depth=.16)
+    dec.add('carve', (0, -.47, 2.35), (0, -1, .08), Z, mountain(.30), .022, depth=.14); dec.add('rune', (0, -.55, 1.25), (0, -1, 0), Z, rune(0, .2), .022, depth=.16)
     # เศษหินโคน + รอยร้าว
     rng = np.random.default_rng(3)
     for i in range(5):
         a = TAU * i / 5 + .4; s = .08 + .08 * rng.random(); c = A(math.cos(a) * 1.02, math.sin(a) * .78, s * .5)
         p = pebble(c, A(s * 1.3, s, s * .8), 130 + i, period=.3, moss=.5, lo=.2); p.V[:, 2] = np.maximum(p.V[:, 2], 0); add(p)
-    for i, (c, n, up, a, b) in enumerate((((-.62, .48, 1.2), (-.2, 1, 0), Z, (.20, .55), (-.12, -.45)), ((.30, .50, 2.62), (.2, 1, 0), Z, (.28, .24), (.02, -.14)), ((.6, .74, .11), (0, 1, 0), Z, (-.2, -.1), (.25, .1)), ((.90, .43, 2.80), (0, 1, 0), Z, (-.22, .16), (.2, -.1)))):
-        dec.add('crack', c, n, up, jag(a, b, 140 + i, 8, .12, 2), .011, depth=.16)
+    for i, (c, n, up, a, b) in enumerate((((-.62, .48, 1.2), (-.2, 1, 0), Z, (.20, .55), (-.12, -.45)), ((.44, .34, 2.30), (.3, 1, 0), Z, (.20, .14), (-.06, -.12)), ((.6, .74, .11), (0, 1, 0), Z, (-.2, -.1), (.25, .1)), ((.90, .43, 2.80), (0, 1, 0), Z, (-.22, .16), (.2, -.1)))):
+        dec.add('crack', c, n, up, jag(a, b, 140 + i, 9, .12, 2), .0085, depth=.16)
     apply_decals(md, dec)
     basecut(md); return md
 
 # ================= 6 หนามหินพุ่งจากพื้น =================
 def ground_glow(dec, pts, seed, h=.75):      # รอยร้าวอำพันไต่ขึ้นจากพื้น
-    for i, (x, y, nx, ny, ln, w) in enumerate(pts): dec.add('crack', (x, y, ln * .5), (nx, ny, 0), Z, jag((0, -ln * .55), ((i % 3 - 1) * .10, ln * .5), seed + i, 9, .10, 2), w, depth=.3)
+    for i, (x, y, nx, ny, ln, w) in enumerate(pts): dec.add('crack', (x, y, ln * .5), (nx, ny, 0), Z, jag((0, -ln * .55), ((i % 3 - 1) * .10, ln * .5), seed + i, 10, .09, 3), w * 1.05, depth=.3)
 def basecut(md):      # ตัดฐานที่พื้น (เหลื่อมกันเล็กน้อย กันหน้าซ้อนระนาบ)
     for pc in md.pieces:
         for i, p in enumerate(pc.parts): p.V[:, 2] = np.maximum(p.V[:, 2], .0006 * (i % 13))
@@ -394,7 +388,7 @@ def slabseg(rows, seed, bev=.016, **kw):      # ชั้นหินแผ่�
             pts.append((cx + x * (1 + .2 * (rng.random() - .5)), cy + y * (1 + .25 * (rng.random() - .5)), z + .035 * (rng.random() - .5)))
     kw.setdefault('period', .24); kw.setdefault('lo', .3); return chunk(pts, bev, seed, **kw)
 def spikeA():      # ใบมีดหินแผ่นเดียวเอียง
-    md = Model('spikeA', (2000, 500), boost=.9); m = md.piece(); dec = Decals()
+    md = Model('spikeA', (2000, 500), boost=1.25); m = md.piece(); dec = Decals()
     m.add(slabseg([(-.02, -.06, 0, .36, .17), (.45, .00, .00, .33, .15), (.60, .03, 0, .27, .13)], 1, .024, tone=.92))
     m.add(slabseg([(.50, -.01, -.01, .325, .13), (.95, .10, -.02, .27, .11), (1.16, .12, -.02, .21, .09)], 2, .020, tone=1.08))
     m.add(chunk([(-.155, -.09, 1.02), (.34, -.07, 1.06), (.02, .085, 1.0), (.26, -.11, 1.0), (.06, .05, 1.42), (.33, -.05, 1.46), (.37, -.04, 1.80), (-.03, -.04, 1.22)], .016, 3, period=.24, lo=.35, fresh=(0, 3)))
@@ -402,7 +396,7 @@ def spikeA():      # ใบมีดหินแผ่นเดียวเอ�
     m.add(slabseg([(-.02, .27, -.09, .13, .10), (.34, .34, -.10, .08, .06), (.55, .40, -.11, .012, .012)], 5, .012, tone=.95, fresh=(2,)))
     rubble(m, 8, .46, .28, .085, 6)
     ground_glow(dec, ((-.05, .16, 0, 1, .95, .011), (.12, -.16, 0, -1, .85, .011), (-.34, .14, -.3, 1, .45, .009)), 30)
-    dec.add('crack', (.12, .10, 1.05), (0, 1, 0), Z, jag((-.05, -.35), (.12, .30), 8, 7, .1, 1), .007, depth=.16)
+    dec.add('crack', (.12, .10, 1.05), (0, 1, 0), Z, jag((-.05, -.35), (.12, .30), 8, 9, .08, 2), .006, depth=.16)
     apply_decals(md, dec); basecut(md); return md
 def strata_spike(m, path, radii, seed, nlay, n=6, fresh=(1,), lofrac=.3):      # แท่งหินหลายชั้น มีขั้นบ่าแตก
     rng = np.random.default_rng(seed); path = np.asarray(path, float); radii = np.asarray(radii, float); u = np.linspace(0, 1, len(path))
@@ -413,7 +407,7 @@ def strata_spike(m, path, radii, seed, nlay, n=6, fresh=(1,), lofrac=.3):      #
         top = i == nlay - 1; r1_ = r1 if top else r1 * k * .80
         m.add(limb([p0 + off * (i > 0), pm + off, p1 + off * (0 if top else .7)], [r0 * k * (1.0 if i else 1.06), rm * k * .98, r1_], min(r0) * .09, seed * 10 + i, n, .27, (1, 0, 0), period=.24, lo=lofrac, tone=.86 + .34 * rng.random(), fresh=fresh if (i % 2 or top) else ()))
 def spikeB():      # กลุ่มสามแท่ง
-    md = Model('spikeB', (2000, 500), boost=.9); m = md.piece(); dec = Decals()
+    md = Model('spikeB', (2000, 500), boost=1.25); m = md.piece(); dec = Decals()
     strata_spike(m, [(0, -.04, -.03), (.04, -.07, .9), (.09, -.10, 1.80)], [(.30, .24), (.21, .17), (.045, .025)], 10, 4)
     strata_spike(m, [(-.24, .06, -.03), (-.42, .10, .6), (-.62, .14, 1.22)], [(.22, .17), (.15, .12), (.035, .02)], 12, 3)
     strata_spike(m, [(.24, .10, -.03), (.38, .20, .45), (.56, .30, .90)], [(.19, .15), (.13, .10), (.035, .02)], 14, 2, fresh=(2,))
@@ -421,7 +415,7 @@ def spikeB():      # กลุ่มสามแท่ง
     ground_glow(dec, ((-.03, .20, 0, 1, .80, .011), (.02, -.28, 0, -1, .95, .011), (-.34, .22, -.4, 1, .60, .009), (.34, .24, .4, 1, .55, .009)), 40)
     apply_decals(md, dec); basecut(md); return md
 def spikeC():      # เขี้ยวงุ้ม
-    md = Model('spikeC', (2000, 500), boost=.9); m = md.piece(); dec = Decals()
+    md = Model('spikeC', (2000, 500), boost=1.25); m = md.piece(); dec = Decals()
     path = [A(-.04, -.24, -.04), A(-.02, -.33, .52), A(0, -.25, 1.08), A(.01, -.02, 1.53), A(.02, .32, 1.74), A(.02, .66, 1.52)]
     rad = [(.34, .33), (.27, .29), (.205, .245), (.145, .19), (.085, .12), (.006, .006)]
     for i in range(5):
@@ -461,7 +455,8 @@ def cliff():
         P = o.D['P']; N = o.D['N']; z = P[:, 2]
         e = ss(.20, .24, z + .10 * (ns(P, 7, 6) - .5) * 2)
         soil = mix(np.broadcast_to(A(.075, .047, .027), (o.n, 3)), A(.14, .09, .045), ss(.35, .7, ns(P, 8, 9)))
-        g = mix(np.broadcast_to(MOSS, (o.n, 3)), MOSS2, ss(.3, .75, fbm(P, 3.5, 2, 3)))
+        g = mix(np.broadcast_to(MOSS, (o.n, 3)), MOSS2, ss(.47, .55, fbm(P, 3.2, 2, 3)))
+        g = g * (.35 + .65 * ss(-.2, .5, N[:, 2]))[:, None]
         o.c[:] = mix(soil, g, e); o.r[:] = .93; o.h = .012 * ns(P, 14, 5) * e
     core = ringpts(.14, 1.10, .91, 14, 11, .10) + ringpts(.29, 1.12, .93, 14, 11, .10, dz=.03) + ringpts(.40, .80, .66, 9, 12, .12) + [(.1, 0, .46)]
     q = chunk(core, .04, 50, period=.3, lo=.75, inner=sod); m.add(q)
@@ -476,17 +471,17 @@ def cliff():
             V = np.array([b + v * s * .10, b - v * s * .10, b + d * s * .07, b + (tip - b) * .55 + v * s * .05 + Z * s * .12, b + (tip - b) * .55 - v * s * .05 + Z * s * .12, tip])
             F = np.array([(0, 1, 2), (0, 2, 3), (2, 1, 4), (2, 4, 3), (1, 0, 3), (1, 3, 4), (3, 4, 5), (4, 3, 5)]) if False else None
             m.add(chunk(V, 0, seed, 'leaf', lo=.4 if k < 2 else 0, sharp=50))
-    for i in range(22):
-        a = TAU * i / 22 * 3.02 + rng.random(); rr = .25 + .68 * ((i * .618) % 1); x, y = math.cos(a) * rr * 1.04, math.sin(a) * rr * .86
+    for i in range(26):
+        a = TAU * i / 26 + rng.random() * .15; rr = .93 - .10 * rng.random() if i % 4 else .35 + .3 * rng.random(); x, y = math.cos(a) * rr * 1.04, math.sin(a) * rr * .86
         h = S.hit(A(x, y, .3), Z)
         if h is None: continue
         tuft(h[0] - Z * .015, .09 + .07 * rng.random(), 200 + i)
     for i, (x, y, s) in enumerate(((.42, .22, .17), (.60, .05, .09), (-.45, -.30, .13), (-.25, .40, .08), (.05, -.45, .07))):      # หินบนยอด
         h = S.hit(A(x, y, .3), Z); m.add(pebble(h[0] + Z * s * .4, A(s * 1.2, s, s * .85), 80 + i, period=.3, moss=.5, lo=.2))
     # โขดหินแตกบนยอด (อักขระหนึ่งตัว)
-    m.add(chunk([(-.50, -.14, .36), (-.02, -.20, .36), (.08, .16, .36), (-.42, .24, .36), (-.44, -.05, .70), (-.30, .12, .86), (-.20, -.06, .98), (-.12, .10, .74), (-.06, -.08, .62)], .025, 85, period=.3, lo=.3, tone=1.15, moss=.35, fresh=(1,)))
+    m.add(chunk([(-.50, -.14, .36), (-.02, -.20, .36), (.08, .16, .36), (-.42, .24, .36), (-.44, -.05, .70), (-.30, .12, .86), (-.20, -.06, .98), (-.12, .10, .74), (-.06, -.08, .62)], .025, 85, period=.3, lo=.45, tone=1.15, moss=.35, boost=2.2))
     m.add(chunk([(-.02, -.02, .36), (.28, .06, .36), (.12, .34, .36), (.08, .08, .66), (.20, .14, .56), (-.04, .18, .52)], .02, 86, period=.3, lo=.3, tone=.95, moss=.3))
-    dec.add('rune', (-.24, .14, .60), (-.1, 1, .25), Z, rune(3, .10), .016, depth=.14); dec.add('rune', (-.28, -.12, .60), (0, -1, .25), Z, rune(1, .10), .016, depth=.14)
+    dec.add('rune', (-.24, .14, .60), (-.1, 1, .25), Z, rune(0, .11), .015, depth=.14); dec.add('rune', (-.28, -.12, .60), (0, -1, .25), Z, rune(2, .10), .015, depth=.14)
     # รากห้อย
     def rootf(o): P = o.D['P']; o.put(np.ones(o.n), c=A(.11, .062, .032) * (.7 + .6 * ns(P, 12, 3))[:, None], r=.9)
     for i in range(9):
@@ -497,7 +492,7 @@ def cliff():
         k = 4; q2 = tube(spline([C[k], C[k] + v * .10 - Z * .08, C[k] + v * .13 - Z * .26], 5), [.018, .016, .013, .010, .007, 0], 'root', 3, up=(1, 0, 0), lo=None); m.add(q2)
     for i in range(7):      # ร่องอำพัน
         a = TAU * i / 7 + .2; n = A(math.cos(a), math.sin(a), -.15); c = A(math.cos(a) * .80, math.sin(a) * .66, -.24)
-        dec.add('crack', c, n, Z, jag((-.22, .22), (.16, -.42), 90 + i, 8, .13, 2), .012, depth=.35)
+        dec.add('crack', c, n, Z, jag((-.22, .22), (.16, -.42), 90 + i, 10, .11, 3), .011, depth=.35)
     apply_decals(md, dec, ('stone',))
     return shift(md, -centroid(md))
 

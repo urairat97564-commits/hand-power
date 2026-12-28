@@ -11,6 +11,7 @@ for md in S.models:
 if 'clay' in sys.argv: S.save(sys.argv[-1], clay=True)
 else:
     S.bake()
+    if os.environ.get('DUMP'): import numpy as np_; np_.savez(os.environ['DUMP'], uv=np_.concatenate([p.uvc for _, _, p in S.parts()]), **S.tex)
     # คุมงบครึ่งขนาด (1024 + ตัวเบา <= 0.5 MB): เกลี่ยภาพสีเพิ่มทีละน้อยจนพอดี
     import io, numpy as np; from PIL import Image; from scipy import ndimage as nd
     def half():
@@ -31,11 +32,20 @@ else:
     for k in list(S.tex): S.tex[k] = fill(S.tex[k])
     n = half()
     # ลดด้าน/โลหะ/เรือง/แนวก่อน ภาพสีแตะน้อยมากเพื่อให้เส้นคม
-    steps = [('rough', 2., 32), ('metal', .6, 48), ('normal', .5, 7), ('glow', .4, 10), ('rough', 4., 48), ('metal', 1., 64), ('normal', 1., 9), ('color', .3, 7), ('glow', .6, 14), ('rough', 8., 64), ('metal', 1.6, 85), ('color', .45, 8), ('normal', 1.8, 12), ('color', .6, 9), ('glow', .8, 16), ('metal', 2.4, 128), ('color', .7, 10), ('rough', 10., 85), ('glow', 1.1, 20), ('normal', 2.4, 16), ('metal', 3., 128), ('glow', 1.4, 24), ('color', .8, 10), ('glow', 1.7, 28), ('color', .9, 11)]
+    steps = [('normal', .6, 9), ('color', .4, 6), ('normal', 1., 10), ('color', .8, 7), ('color', 1.2, 8), ('normal', 1.4, 11), ('color', 1.8, 9), ('color', 2.4, 10), ('glow', .5, 8), ('color', 3.2, 11), ('glow', .8, 12), ('color', 4., 12)]
     orig = {k: a.astype(np.float32) for k, a in S.tex.items()}; used = []
+    # ลายเรือง/ทองคงคมไว้เสมอ: เกลี่ยเฉพาะผิวหินรอบๆ
+    keep = nd.binary_dilation((S.tex['glow'] > 24) | (S.tex['metal'] > 128), iterations=3)
+    # ด้าน/โลหะ เป็นค่าคงที่ตามวัสดุ (ไฟล์เล็กมาก ภาพเหมือนเดิม)
+    g_ = nd.binary_dilation((S.tex['metal'] > 110) & used_, iterations=2).astype(np.float32)
+    q_ = lambda x, sg, q: np.clip((nd.gaussian_filter(x, sg) + q / 2) // q * q, 0, 255).astype(np.uint8)
+    S.tex['metal'] = q_(g_ * 255, 1.8, 2); S.tex['rough'] = q_(228 - 148 * g_, 6., 2)
+    S.tex['glow'] = np.where(S.tex['glow'] < 16, 0, S.tex['glow']).astype(np.uint8); n = half()
     for k, sg, q in steps:
-        if n <= 337000: break
-        ax = (sg, sg, 0)[:orig[k].ndim]; S.tex[k] = np.clip((nd.gaussian_filter(orig[k], ax) + q / 2) // q * q, 0, 255).astype(np.uint8); S.tex[k] = fill(S.tex[k]); used.append(k); n = half()
+        if n <= 306000: break
+        ax = (sg, sg, 0)[:orig[k].ndim]; a_ = np.clip((nd.gaussian_filter(orig[k], ax) + q / 2) // q * q, 0, 255).astype(np.uint8)
+        if k == 'color': a_[keep] = orig[k][keep].astype(np.uint8)
+        S.tex[k] = fill(a_); used.append(k); n = half()
     print('half images', n, 'reduced', used)
     S.save(HD + '/earth.blend')
 print('done', round(time.time() - t))

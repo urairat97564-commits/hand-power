@@ -5,7 +5,7 @@ from fxkit import *
 import fxkit
 from scipy.spatial import ConvexHull
 X, Y, Z = A(1, 0, 0), A(0, 1, 0), A(0, 0, 1)
-GRAN, BAND, FRESH = A(.040, .033, .028), A(.135, .098, .064), A(.21, .165, .115)
+GRAN, BAND, FRESH = A(.0135, .0112, .0092), A(.050, .034, .020), A(.075, .054, .033)
 TGOLD, AMBER = A(.82, .50, .14), A(1., .40, .045)
 MOSS, MOSS2 = A(.065, .12, .025), A(.13, .22, .045)
 fxkit.HEAT[:] = [(0, A(.06, .012, .001)), (.35, A(.36, .095, .004)), (.65, AMBER), (1., A(1., .72, .22))]
@@ -36,14 +36,14 @@ def facets(planes, seed, bev, kind='stone', strata=(.12, .05, 1.), period=.23, f
             o.put(edge * .9, c=A(1., .80, .44), r=.22); return
         w = (ns(P, .55 / period, seed % 83) - .5) * period * .7; u = (P @ sa + w) / period
         lay = np.floor(u); fr = u - lay; band = (hsh(lay, 5, 1) > .62).astype(float)
-        col = mix(np.broadcast_to(GRAN, (o.n, 3)), BAND, band * .9)
-        col = col * ((.74 + .50 * t + .34 * (ns(P, 1.3 / period, seed % 61) - .5) + .12 * (hsh(lay, 9, 2) - .5)) * tone)[:, None]
-        o.c[:] = col; o.r[:] = .85; o.m[:] = 0
+        col = mix(np.broadcast_to(GRAN, (o.n, 3)), BAND, band)
+        col = col * ((.78 + .42 * t + .26 * (ns(P, 1.3 / period, seed % 61) - .5) + .12 * (hsh(lay, 9, 2) - .5)) * tone)[:, None]
+        o.c[:] = col; o.r[:] = .9; o.m[:] = 0
         ln = ss(.055, .02, fr) * ss(.34, .55, ns(P, 1.1 / period, 41)); o.put(ln * .85, c=col * .45, h=-.006 * period / .23)
         o.put(ss(.055, .085, fr) * ss(.14, .09, fr) * ss(.34, .55, ns(P, 1.1 / period, 41)) * .45, c=col * 1.9)
         e2, _ = cells(P, 2.2 / period, seed % 47); o.put(ss(.055, .015, e2) * ss(.60, .72, ns(P, 1.4 / period, 17)) * .7, c=col * .4, h=-.004 * period / .23)
         for i in fresh: o.put((top == i) * .9, c=FRESH * (.8 + .4 * ns(P, 2 / period, 3))[:, None])
-        o.put(edge * .85, c=np.minimum(o.c * 2.0 + A(.022, .016, .010), 1), r=.7)
+        o.put(edge * .85, c=np.minimum(o.c * 1.6 + A(.030, .022, .013), 1), r=.72)
         if moss:
             up = ss(.45, .82, o.D['N'][:, 2]); mk = up * ss(1 - moss - .06, 1 - moss + .06, fbm(P, 1.7 / period, 23, 3))
             o.put(mk, c=mix(np.broadcast_to(MOSS, (o.n, 3)), MOSS2, ss(.3, .7, ns(P, 4.5 / period, 29))), h=.006 * period / .23, r=.95)
@@ -116,13 +116,13 @@ def spiral(s=1., turns=2, mirror=False):      # ก้นหอยเหลี�
 def mountain(s=1.):      # ภูเขาขั้นบันได + ฐาน
     a = np.array([(-1, -.6), (-.7, -.6), (-.7, -.2), (-.4, -.2), (-.4, .2), (-.14, .2), (-.14, .65), (.14, .65), (.14, .2), (.4, .2), (.4, -.2), (.7, -.2), (.7, -.6), (1, -.6)]) * s
     return [a, np.array([(-.28, -.6), (-.28, -.25), (.28, -.25), (.28, -.6)]) * s]
-RUNES = [      # อักขระคิดขึ้นเอง (ขอเหลี่ยม ขั้นบันได ข้าวหลามตัด — ไม่เลียนอักษรจริง)
-    [[(-.6, -.9), (-.6, .9), (.6, .9), (.6, .25), (0, .25)], [(-.15, -.35), (.6, -.35), (.6, -.9)]],
-    [[(-.75, -.9), (-.75, -.35), (-.1, -.35), (-.1, .25), (.55, .25), (.55, .9)], [(-.75, .25), (-.75, .9), (-.1, .9)], [(.55, -.9), (.55, -.35)]],
-    [[(0, .95), (.5, .42), (0, -.1), (-.5, .42), (0, .95)], [(-.65, -.4), (0, -.95), (.65, -.4)]],
-    [[(-.65, .9), (-.65, -.9), (-.2, -.9)], [(.65, .9), (.65, -.9), (.2, -.9)], [(0, .45), (.3, 0), (0, -.45), (-.3, 0), (0, .45)]],
-    [[(-.7, .9), (.7, .9), (0, .2), (-.7, .9)], [(-.7, -.9), (-.7, -.3), (.7, -.3), (.7, -.9)], [(0, .2), (0, -.3)]],
-    [[(-.7, -.9), (-.7, .9), (.7, .9), (.7, -.55), (-.2, -.55), (-.2, .35), (.22, .35)]]]
+def _dia(x, y, r): return [(x, y + r), (x + r, y), (x, y - r), (x - r, y), (x, y + r)]
+RUNES = [      # ลายคิดขึ้นเอง สมมาตรซ้ายขวาหรือเป็นก้นหอยเดี่ยว: ภูเขาขั้น · ก้นหอยเหลี่ยม · จ่าคู่ · ข้าวหลามตัดผ่า · จุดกับขีด
+    [[(-.85, -.6), (-.55, -.6), (-.55, -.05), (-.25, -.05), (-.25, .6), (.25, .6), (.25, -.05), (.55, -.05), (.55, -.6), (.85, -.6)], [(-.85, -.95), (.85, -.95)]],
+    [[(-.75, -.85), (-.75, .85), (.75, .85), (.75, -.85), (-.25, -.85), (-.25, .35), (.25, .35), (.25, -.3)]],
+    [[(-.7, .05), (0, .75), (.7, .05)], [(-.7, -.7), (0, 0), (.7, -.7)]],
+    [[(-.18, .9), (-.75, 0), (-.18, -.9), (-.18, .9)], [(.18, .9), (.75, 0), (.18, -.9), (.18, .9)]],
+    [_dia(0, .55, .3), [(-.7, -.2), (.7, -.2)], [(-.4, -.75), (.4, -.75)]]]
 def rune(i, s=1.): return [np.array(l, float) * s for l in RUNES[i % len(RUNES)]]
 def jag(a, b, seed, n=7, amp=.12, branch=2):      # รอยร้าวหยัก + กิ่ง
     rng = np.random.default_rng(seed); a, b = A(*a), A(*b); d = b - a; q = A(-d[1], d[0]); t = np.linspace(0, 1, n + 1)
@@ -142,16 +142,26 @@ class Decals:      # ลายฉายลงผิวในระนาบท�
             q = P - c; uv = np.stack([q @ u, q @ v], 1); m = (np.abs(q @ n) < depth) & (N @ n > .35) & (np.abs(uv).max(1) < ext); z = np.nonzero(m)[0]
             if not len(z): continue
             d = np.full(len(z), 9.)
+            if kind == 'crack':      # d = ระยะ / ความกว้างตรงจุดนั้น
+                Q = uv[z]
+                for i, l in enumerate(lines):
+                    l = np.asarray(l, float); ab = np.diff(l, axis=0); ln = np.linalg.norm(ab, axis=1); acc = np.r_[0, np.cumsum(ln)]
+                    for j in range(len(ab)):
+                        t = np.clip((Q - l[j]) @ ab[j] / max(ln[j] ** 2, 1e-12), 0, 1); dd = np.linalg.norm(Q - l[j] - t[:, None] * ab[j], axis=1); u_ = (acc[j] + t * ln[j]) / acc[-1]
+                        w_ = .45 + .65 * np.sin(math.pi * (.06 + .88 * u_)) ** .7 if i == 0 else .55 * (1 - u_) + .32
+                        d = np.minimum(d, dd / (width * w_))
+                k_ = np.zeros(o.n); 
+                def R_(lim, soft): k = np.zeros(o.n); k[z] = ss(lim + soft, lim - soft, d); return k
+                o.put(R_(1.9, .2), c=o.c * .25, h=-width * .6); o.put(R_(.85, .16), c=heat(np.full(o.n, .47)), g=.85, m=0, r=.5); o.put(R_(.36, .12), c=heat(np.full(o.n, .80)), g=1.)
+                continue
             for l in lines: d = np.minimum(d, seg_dist(uv[z], l, pad=width * 4))
-            def K(w, soft=.18): k = np.zeros(o.n); k[z] = ss(w * (1 + soft), w * (1 - soft), d); return k
+            def K(w, soft=.1): k = np.zeros(o.n); k[z] = ss(w * (1 + soft), w * (1 - soft), d); return k
             if kind == 'carve':
                 o.put(K(width * 1.9) * (1 - K(width)), c=np.minimum(o.c * 1.7, 1)); o.put(K(width), c=o.c * .28, h=-width * .9)
             elif kind == 'gold':
                 o.put(K(width * 1.75), c=o.c * .3, h=-width * .5); o.put(K(width), c=TGOLD, h=width * .7, r=.3, m=1., g=0)
             elif kind == 'rune':
-                o.put(K(width * 1.7), c=o.c * .25, h=-width * .5); o.put(K(width), c=TGOLD, h=width * .4, r=.3, m=1.); o.put(K(width * .45, .3), c=heat(np.full(o.n, .58)), g=.8, m=0, r=.45)
-            elif kind == 'crack':
-                o.put(K(width * 2.6, .5), c=o.c * .3, h=-width * .7); o.put(K(width, .35), c=heat(np.full(o.n, .46)), g=.8, m=0, h=-width * .5); o.put(K(width * .36, .4), c=heat(np.full(o.n, .74)), g=.95)
+                o.put(K(width * 1.7), c=o.c * .25, h=-width * .5); o.put(K(width), c=TGOLD, h=width * .4, r=.3, m=1.); o.put(K(width * .48, .12), c=heat(np.full(o.n, .58)), g=.8, m=0, r=.45)
             elif kind == 'dark':
                 o.put(K(width), c=o.c * .2, h=-width * .25)
 def apply_decals(md, dec, classes=('stone', 'wgold')):
@@ -195,7 +205,9 @@ def drape(surf, c, n, up, line, w, h, step=.04, lift=0., glow=False, minr=0., **
         if r is None or np.linalg.norm(r[0]) < minr: continue
         C.append(r[0] + r[1] * lift); N.append(nrm(r[1] + n * .6))
     drape.k = (getattr(drape, 'k', 0) + 1) % 7; h = h * (1 + .09 * drape.k)
-    return bar(C, N, w, h, **kw) if len(C) > 1 else []
+    closed = len(C) > 3 and np.linalg.norm(line[0] - line[-1]) < 1e-6
+    if closed: C, N = C[:-1], N[:-1]
+    return bar(C, N, w, h, closed=closed, **kw) if len(C) > 1 else []
 def pyramid(c, n, r, h, seed=0, sides=4, cls='wgold', up=(0, 0, 1), lo=.5, bev=None):
     n = nrm(A(*n)); u = A(*up); u = nrm(u - n * (u @ n)); v = np.cross(n, u); c = A(*c)
     pts = [c + (u * math.cos(TAU * i / sides) + v * math.sin(TAU * i / sides)) * r - n * r * .3 for i in range(sides)] + [c + (u * math.cos(TAU * i / sides) + v * math.sin(TAU * i / sides)) * r + n * r * .12 for i in range(sides)] + [c + n * h]
