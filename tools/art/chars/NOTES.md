@@ -234,3 +234,24 @@ the `_h` set: head, hair with the beret, outfit; vertex colour `Col` as COLOR_0,
 - Hair locks rounder and thicker (C wrapper th x2.1) with two strand lines per lock.
 - Collar is now a smooth thick round scarf (torus with soft bumps); new off-shoulder lilac capelet (bell shape, puff, scalloped gold hem); blue gem brooch sits on the scarf front; shoulder puffs removed.
 - Triangles: PC 34,824 + staff 952; phone 7,990 + staff 952. glTF validator: 0 errors, 0 warnings on both files.
+
+## Design sheet of four (branch chars/design-sheet-four, in review)
+Four characters from one design sheet: Genius Mage Girl (character 4), Elderly Witch, Princess, Knight. The sheet picture itself
+is not in the repo; `vs_sheet.py SHEET box RENDER n OUT` makes the side-by-side check picture from a copy kept outside it.
+`unity.py` is hat0.py's export made shared (`export(path, names, rig, FLAT, METAL, fbx)`).
+
+### Character 4: Genius Mage Girl
+`python build_head.py 4 save` (~6 min; `LODS=h NOCULL=1` ~40 s) -> `head4.blend`, then `python mage.py [DIR]` -> `DIR/genius_mage_girl.blend`,
+`.glb`, `_phone.glb`, `.fbx`, `.png`, `_phone.png`.
+- `char4.py`: character 0's child head (face, eyes) with blue eyes and chestnut hair cut as a jaw-length bob (`bob()` pulls every
+  hanging point up towards the jaw and flares the ends), pointed bangs with a strand between the eyes, messy strays.
+- `mage.py`: the wizard hat `hat4` (band fitted to the pressed hair as in hat0.py, wide flat brim with a gold rim, a cone that bends
+  back and flops, gold band with a big eight-pointed star and gem); hair under the brim pressed below it; round brown glasses
+  `glasses4` (rings, bridge, arms into the hair; on Head); child skeleton as hat0.py but the head set only x1.10 (the sheet's girl
+  is about 5 heads tall, character 0 is x1.25); the outfit `fit4`; the staff `staff4` (character 0's).
+- `fit4.py`: black tights, pale dress with a navy pleated underskirt, royal-blue coat (gold piping, gold buttons, opening in an
+  upside-down V below the belt, navy band with gold dots above the hem), short shoulder cape with gold edge, sleeves with folded
+  cuffs, chunky two-roll striped scarf with one long fringed tail (laid on the clothes by ray casting), brown belt with a gold
+  buckle and gem, pouch on her right hip, brown knee boots with folded cuffs and two buckled straps. One painted atlas
+  `fit4_color_*` (4 x 2 cells); `split_by_cell` gives each fabric its own points so no face spans two cells.
+- Triangles: PC 33.8k + staff 0.95k; phone 7.9k + staff 0.95k. glTF validator 0 errors, 0 warnings; FBX re-imported in Blender (92 bones).
