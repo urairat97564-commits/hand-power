@@ -1,3 +1,4 @@
+import math
 """Character 0, the child ("Magic Girl" sheet): DATA + her own hair / brows / face paint, no beard.
 Honey-blonde hair in big toon clumps: thick pointed bangs to the brows with a longer centre lock, big S-curved front
 locks to the chest, waist-long wavy back (9 clumps + 2 under the nape). Worn under the purple beret of hat0.py.
@@ -74,10 +75,15 @@ def paint_face(c, X, Z_, g, mix, stroke):
     c = mix(c, (250, 176, 174), .46 * g(.042, float(Z(1.577)), .018, .010))           # rosy cheeks
     c = mix(c, (226, 178, 170), .40 * g(.0335, 1.6330, .021, .0044))                 # upper lid
     c = mix(c, (236, 194, 184), .18 * g(.035, 1.5955, .013, .0022))
-    open_ = np.exp(-((X / .0070) ** 2 + ((Z_ - (MOUTH_Z - .0024)) / .0026) ** 2) ** 2) * (Z_ < MOUTH_Z + .0004)
-    c = mix(c, (176, 70, 86), .95 * open_)                                          # a little open smile
-    c = mix(c, (242, 150, 158), .7 * np.exp(-((X / .0036) ** 2 + ((Z_ - (MOUTH_Z - .0028)) / .0009) ** 2)))   # tongue
-    c = mix(c, (150, 70, 78), stroke(X, Z_, [(-.0095, MOUTH_Z + .0024), (-.0052, MOUTH_Z + .0002), (0, MOUTH_Z - .0002), (.0052, MOUTH_Z + .0002), (.0095, MOUTH_Z + .0024)], .0008))
+    # an open happy smile: D-shaped, corners up, dark inside, pink tongue at the bottom
+    xm = np.clip(X / .0100, -1, 1)
+    zt = MOUTH_Z + .0006 + .0024 * xm ** 2                                          # upper edge, a smile curve
+    zb = MOUTH_Z + .0006 - .0078 * np.sqrt(np.clip(1 - (X / .0094) ** 2, 0, 1))      # rounded lower edge
+    inside = np.clip(np.minimum(Z_ - zb, zt - Z_) / .0005, 0, 1) * (np.abs(X) < .0100)
+    c = mix(c, (128, 42, 60), .97 * inside)
+    tongue = np.clip(1 - ((X / .0056) ** 2 + ((Z_ - (zb + .0016)) / .0026) ** 2), 0, 1) ** .5
+    c = mix(c, (236, 128, 140), .92 * tongue * inside)
+    c = mix(c, (112, 40, 54), stroke(X, Z_, [(-.0108, MOUTH_Z + .0034), (-.0060, MOUTH_Z + .0014), (0, MOUTH_Z + .0006), (.0060, MOUTH_Z + .0014), (.0108, MOUTH_Z + .0034)], .0007))
     nz = float(Z(1.5630))
     c = mix(c, (232, 176, 164), .30 * np.exp(-(((X - .0006) / .0012) ** 2 + ((Z_ - nz) / .0006) ** 2)))   # the nose: a tiny shade
     
@@ -193,6 +199,8 @@ def R(x, y, z):
     """A point placed round the elder's head, moved to hers (bigger skull; below z 1.45 unchanged)."""
     g = 1 + .13 * float(np.interp(z, [1.45, 1.52, 1.60], [0, .7, 1]))
     wide = 1 + float(np.interp(z, [1.0, 1.45, 1.53], [.05, .07, 0]))   # the hanging hair a little wider than her shoulders
+    wide += .07 * math.exp(-((z - 1.535) / .045) ** 2) if z < 1.60 else 0          # round volume at the cheeks
+    wide += .20 * math.exp(-((z - 1.17) / .11) ** 2)                                  # locks curl outwards at the shoulders
     return (x * g * wide, .008 + (y - .008) * g, float(Z(z)) if z > 1.608 else z)
 
 
@@ -209,6 +217,10 @@ def hair_pieces(h, lod):
         if lod == 'l':
             tips, w = 1, w * 1.04
         k.setdefault('freq', 1.0)
+        if k.get('wave', 0) >= .015:                    # one big S-bend per long lock
+            k['wave'], k['freq'] = k['wave'] * 1.7, k['freq'] * .75
+        if col in (12, 13, 14, 16):                     # bangs curve and part over the forehead
+            k['bow'] = .20
         out.append(h.clump(P, w, th, col, tips, side=s, lod=lod, **k))
         if lod == 'l': return
         # smaller locks laid over the big one: same root, drifting sideways / outwards, shorter, their own wave

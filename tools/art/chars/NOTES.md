@@ -234,3 +234,10 @@ the `_h` set: head, hair with the beret, outfit; vertex colour `Col` as COLOR_0,
 - Hair locks rounder and thicker (C wrapper th x2.1) with two strand lines per lock.
 - Collar is now a smooth thick round scarf (torus with soft bumps); new off-shoulder lilac capelet (bell shape, puff, scalloped gold hem); blue gem brooch sits on the scarf front; shoulder puffs removed.
 - Triangles: PC 34,824 + staff 952; phone 7,990 + staff 952. glTF validator: 0 errors, 0 warnings on both files.
+
+### Character 0, round 10
+- Open D-shaped smile painted on the face (dark inside, pink tongue).
+- Hanging hair: round volume at the cheeks, locks swing outwards at the shoulders (R() widening), long locks get one bigger S-bend (wave x1.7, freq x0.75); bang locks curve more (bow .20).
+- Scarf: rounder tube with a darker underside material (fit_fur_sh) so it reads as a roll; vest gold edges stop under the scarf.
+- Capelet sits lower, off the shoulders, with more puff over the arms.
+- Triangles: PC 34,812 + staff 952; phone 7,963 + staff 952. 14 materials. glTF validator 0 errors, 0 warnings.

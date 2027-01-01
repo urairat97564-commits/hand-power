@@ -13,7 +13,7 @@ A = lambda *v: np.array(v, float)
 # linear colours
 MATS = dict(fit_white=('cloth', (.86, .85, .95)), fit_dark=('cloth', (.065, .032, .20)), fit_purple=('cloth', (.32, .18, .78)),
             fit_lilac=('cloth', (.62, .52, .95)), fit_inner=('cloth', (.50, .40, .86)), fit_gold=('metal', (.83, .56, .16)),
-            fit_gem=('gem', (.05, .55, .95)), fit_fur=('cloth', (.96, .70, .22)), fit_star=('cloth', (1.0, .80, .26)), fit_boot=('cloth', (.20, .11, .52)))
+            fit_gem=('gem', (.05, .55, .95)), fit_fur=('cloth', (.96, .70, .22)), fit_fur_sh=('cloth', (.80, .50, .13)), fit_star=('cloth', (1.0, .80, .26)), fit_boot=('cloth', (.20, .11, .52)))
 
 
 def ss(a, b, x):
@@ -124,7 +124,7 @@ def bodice(k):
     F = orient_out(V, grid(V, len(zs), na), axis_of)
     zt = V[F, 2]
     ang = np.abs(np.degrees(np.arctan2(V[F, 0], -V[F, 1])))                  # 0 = front
-    gold = (zt.max(1) < .722) | ((ang.min(1) < 21) & (ang.max(1) > 15))         # gold waist line and the vest's front edges
+    gold = (zt.max(1) < .722) | ((ang.min(1) < 21) & (ang.max(1) > 15) & (zt.max(1) < .95))   # edges stop under the scarf         # gold waist line and the vest's front edges
     white = ang.max(1) <= 17                                                    # the white panel down the front
     mat = np.where(gold, 'fit_gold', np.where(white, 'fit_white', 'fit_dark')).tolist()
     return piece(V, F, mat, k.wbody(V, 'torso'))
@@ -317,7 +317,7 @@ def sleeves(k):
 
 def collar(k):
     """Thick round fluffy scarf wrapped round the neck, sitting on the shoulders: a smooth soft tube with gentle bumps."""
-    nu, nv = (44, 14) if k.hi else (18, 8)
+    nu, nv = (36, 12) if k.hi else (16, 8)
     c = A(0, k.J['Neck'][1] + .002, k.J['Neck'][2] + .004)
     V = []
     for u in np.linspace(0, 2 * np.pi, nu, endpoint=False):
@@ -325,8 +325,8 @@ def collar(k):
         R = A(.088 * math.sin(u), -(.080 + .010 * front) * math.cos(u), -.006 * front)
         Rd = R * (1, 1, 0) / np.linalg.norm(R * (1, 1, 0))
         for v in np.linspace(0, 2 * np.pi, nv, endpoint=False):
-            tr = .046 * (1 + .12 * front) * (1 + .07 * math.sin(6 * u + .5) * math.cos(v) + .04 * math.cos(11 * u + 1.3))
-            V.append(c + R + Rd * (math.cos(v) * tr) + A(0, 0, math.sin(v) * tr * .92))
+            tr = .048 * (1 + .12 * front) * (1 + .07 * math.sin(6 * u + .5) * math.cos(v) + .04 * math.cos(11 * u + 1.3))
+            V.append(c + R + Rd * (math.cos(v) * tr) + A(0, 0, math.sin(v) * tr * 1.05))
     V = np.array(V)
     F = grid(V, nu, nv)
     F = orient_out(V, F, lambda q: c + (q - c) * (1, 1, 0) / np.maximum(np.linalg.norm((q - c) * (1, 1, 0), axis=1, keepdims=True), 1e-9) * .086)
@@ -334,21 +334,24 @@ def collar(k):
     up = ss(k.J['Neck'][2] - .02, k.J['Neck'][2] + .03, V[:, 2])
     for n in list(W): W[n] = W[n] * (1 - .5 * up)
     W['Neck'] = W.get('Neck', 0) + .5 * up
-    return piece(V, F, 'fit_fur', W, .6)
+    vv = np.tile(np.linspace(0, 2 * np.pi, nv, endpoint=False), nu)
+    fv = np.sin(vv)[F].mean(1)                      # -1 underside .. 1 top of the tube
+    mat = np.where(fv < -.35, 'fit_fur_sh', 'fit_fur').tolist()   # soft shade under the roll: reads as a round tube
+    return piece(V, F, mat, W, .6)
 
 
 def capelet(k):
     """Puffy lilac off-shoulder capelet round the shoulders and upper arms, open at the front, gold scalloped hem."""
-    na, rows = (60, 9) if k.hi else (24, 5)
+    na, rows = (48, 9) if k.hi else (20, 5)
     th = np.linspace(26, 334, na)
-    zs = np.linspace(1.012, .880, rows)
+    zs = np.linspace(.992, .868, rows)
     V = []
     for i, z in enumerate(zs):
         u = i / (rows - 1)
         for a in th:
             sa = abs(math.sin(math.radians(a)))
-            r = (min(k.inner(a, zs[0]) + .020, .165) + u ** .8 * (.040 + .060 * sa)   # bell: hugs the scarf, flares over the shoulders
-                 + .018 * math.sin(math.pi * min(1, u * 1.1)))                          # puff
+            r = (min(k.inner(a, zs[0]) + .030, .185) + u ** .8 * (.035 + .070 * sa)   # bell: off the shoulders, flares over the arms
+                 + (.020 + .026 * sa) * math.sin(math.pi * min(1, u * 1.1)))            # puffy
             zz = z - (.010 * (.5 + .5 * math.cos(math.radians(a) * 9)) if i == rows - 1 else 0)
             V.append(A(math.sin(math.radians(a)) * r, -math.cos(math.radians(a)) * r, zz))
     V = np.array(V)
