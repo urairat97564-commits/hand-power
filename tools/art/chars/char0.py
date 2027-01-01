@@ -11,42 +11,57 @@ N = 0
 BLEND = 'head0.blend'
 
 
-# ---------- head shape: the elder's slim cage made younger: rounder cheeks and jaw, a shorter lower face ----------
+# ---------- head shape: the elder's slim cage made a child's: bigger, rounder skull, short lower face, round cheeks ----------
+# The rig's eye bones stay where they are (z 1.608): the skull grows up and out from them, the face below them shrinks.
+def Z(z):
+    """Height of the elder's z on her head: above the eyes x1.15, the face below x0.84, easing into the neck."""
+    z = np.asarray(z, float)
+    up = 1.608 + (z - 1.608) * 1.15
+    lo = 1.608 - (1.608 - z) * .84
+    k = np.interp(z, [1.44, 1.49], [0, 1])                # the neck keeps its place
+    return np.where(z >= 1.608, up, lo * k + z * (1 - k))
+
+
 def _young(p):
     x, y, z = p
-    up = .007 * np.interp(z, [1.47, 1.512, 1.600], [0, 1, 0])          # shorter lower face: chin 1.512 -> 1.519
-    k = np.interp(z, [1.47, 1.50, 1.535, 1.56, 1.59, 1.615], [0, .03, .09, .10, .06, 0])   # rounder cheeks and jaw
-    return (x * (1 + k), y, z + up)
+    if z < 1.50:                                         # neck rows: untouched
+        return (x, y, z)
+    g = 1.0 + .13 * np.interp(z, [1.50, 1.56, 1.60], [.3, .8, 1])      # the whole head a little bigger
+    k = np.interp(z, [1.50, 1.525, 1.55, 1.575, 1.60, 1.63], [0, .06, .10, .09, .04, 0])   # round cheeks, soft jaw
+    yb = y * g
+    if y < 0 and z < 1.54:                               # small chin: less forward
+        yb *= 1 - .10 * np.interp(z, [1.50, 1.52, 1.54], [.5, 1, 0]) * (abs(x) < .02)
+    return (x * g * (1 + k), yb + (.004 if y > 0 and z > 1.6 else 0), float(Z(z)))
 
 
-POLE = base.POLE
+POLE = (base.POLE[0], base.POLE[1], float(Z(base.POLE[2])))
 CAGE = [[_young(p) for p in row] for row in base.CAGE]
 EYE = base.EYE
 ER = base.ER
 EYE_PIVOT = base.EYE_PIVOT
-MOUTH_Z, MOUTH_W = 1.5462, .0128
+MOUTH_Z, MOUTH_W = float(Z(1.5415)), .0118
 # big, round eyes
-EYE_IN, EYE_OUT = (-.0172, -.0030), (.0182, .0034)
-UPPER_C = [EYE_IN, (-.0125, .0098), (.0085, .0124), EYE_OUT]
-LOWER_C = [EYE_IN, (-.0080, -.0100), (.0105, -.0096), EYE_OUT]
-IRIS = (-.0004, .0010, .0106, .0120)
-EAR = dict(dx=-.0150, size=.62, ring=False)
-LASH = dict(th=[.0006, .0016, .0026, .0036, .0030], tail=((.0050, .0016), (.0044, .0016)), low=(.0001, .0004, .0002), crease=.0046)
+EYE_IN, EYE_OUT = (-.0186, -.0036), (.0196, .0042)
+UPPER_C = [EYE_IN, (-.0136, .0112), (.0092, .0142), EYE_OUT]
+LOWER_C = [EYE_IN, (-.0088, -.0114), (.0114, -.0110), EYE_OUT]
+IRIS = (-.0004, .0008, .0122, .0138)
+EAR = dict(dx=-.0120, size=.55, ring=False)        # hidden under the hair
+LASH = dict(th=[.0007, .0018, .0028, .0038, .0032], tail=((.0054, .0018), (.0046, .0018)), low=(.0001, .0004, .0002), crease=.0050)
 
 
 def features(P, gauss):
     x, y, z = np.abs(P[..., 0]), P[..., 1], P[..., 2]
     front = np.clip((-y - .03) / .03, 0, 1)
     f = np.zeros_like(x)                                # + = forward (-Y)
-    pz = np.interp(z, [1.561, 1.5640, 1.5670, 1.5705, 1.575, 1.588, 1.602, 1.614], [0, .0012, .0040, .0056, .0052, .0032, .0014, 0])
-    f += pz * np.exp(-(x / .0042) ** 1.5)               # small button nose
-    f += .0012 * gauss(x, z, 0, 1.626, .028, .008) + .0006 * gauss(x, z, .033, 1.628, .020, .006)
+    pz = np.interp(z, Z([1.562, 1.5650, 1.5680, 1.5715, 1.576, 1.589, 1.602, 1.614]), [0, .0009, .0030, .0042, .0040, .0024, .0010, 0])
+    f += pz * np.exp(-(x / .0038) ** 1.5)               # tiny button nose
+    f += .0012 * gauss(x, z, 0, Z(1.626), .028, .008) + .0006 * gauss(x, z, .033, Z(1.628), .020, .006)
     f -= .0016 * gauss(x, z, .030, 1.611, .014, .009)
-    f += .0022 * gauss(x, z, .045, 1.572, .020, .016)   # round cheeks
-    lw = np.exp(-(x / .0105) ** 4)
-    f += lw * (.0008 * np.exp(-((z - (MOUTH_Z + .0035)) / .0025) ** 2) + .0010 * np.exp(-((z - (MOUTH_Z - .0040)) / .0026) ** 2)
-               - .0007 * np.exp(-((z - MOUTH_Z) / .0012) ** 2))
-    f += .0010 * gauss(x, z, 0, 1.526, .012, .007)
+    f += .0026 * gauss(x, z, .046, Z(1.572), .022, .016)   # round cheeks
+    lw = np.exp(-(x / .0095) ** 4)
+    f += lw * (.0007 * np.exp(-((z - (MOUTH_Z + .0030)) / .0022) ** 2) + .0009 * np.exp(-((z - (MOUTH_Z - .0034)) / .0024) ** 2)
+               - .0006 * np.exp(-((z - MOUTH_Z) / .0011) ** 2))
+    f += .0008 * gauss(x, z, 0, Z(1.524), .012, .007)
     return f * front
 
 
@@ -54,22 +69,23 @@ def features(P, gauss):
 SKIN = (252, 230, 216)
 
 
-def paint_face(c, X, Z, g, mix, stroke):
-    c = mix(c, (250, 178, 176), .42 * g(.040, 1.578, .016, .009))                    # rosy cheeks
-    c = mix(c, (226, 178, 170), .40 * g(.0335, 1.6205, .018, .0042))                 # upper lid
-    c = mix(c, (236, 194, 184), .18 * g(.035, 1.5970, .013, .0022))
-    lip = np.exp(-(np.abs(X) / .0100) ** 4)
-    c = mix(c, (236, 150, 150), .45 * lip * np.exp(-((Z - (MOUTH_Z - .0032)) / .0024) ** 4))
-    c = mix(c, (170, 92, 92), stroke(X, Z, [(-.0128, MOUTH_Z + .0010), (-.006, MOUTH_Z - .0002), (0, MOUTH_Z), (.006, MOUTH_Z - .0002), (.0128, MOUTH_Z + .0010)], .0009))
-    c = mix(c, (236, 182, 166), .45 * np.exp(-(((X - .0010) / .0022) ** 2 + ((Z - 1.5628) / .0008) ** 2)))   # under the nose
-    c = mix(c, (255, 244, 234), .45 * np.exp(-((X / .0024) ** 2 + ((Z - 1.5720) / .0024) ** 2)))
+def paint_face(c, X, Z_, g, mix, stroke):
+    c = mix(c, (250, 176, 174), .46 * g(.042, float(Z(1.577)), .018, .010))           # rosy cheeks
+    c = mix(c, (226, 178, 170), .40 * g(.0335, 1.6225, .019, .0044))                 # upper lid
+    c = mix(c, (236, 194, 184), .18 * g(.035, 1.5955, .013, .0022))
+    lip = np.exp(-(np.abs(X) / .0090) ** 4)
+    c = mix(c, (238, 152, 152), .45 * lip * np.exp(-((Z_ - (MOUTH_Z - .0028)) / .0022) ** 4))
+    c = mix(c, (170, 92, 92), stroke(X, Z_, [(-.0118, MOUTH_Z + .0010), (-.0055, MOUTH_Z - .0003), (0, MOUTH_Z), (.0055, MOUTH_Z - .0003), (.0118, MOUTH_Z + .0010)], .0009))
+    nz = float(Z(1.5630))
+    c = mix(c, (236, 182, 166), .40 * np.exp(-(((X - .0010) / .0019) ** 2 + ((Z_ - nz) / .0007) ** 2)))   # under the nose
+    c = mix(c, (255, 244, 234), .45 * np.exp(-((X / .0022) ** 2 + ((Z_ - float(Z(1.5725))) / .0022) ** 2)))
     for s in (1, -1):                                    # a faint fold over each eye
-        c = mix(c, (214, 164, 152), .28 * stroke(X, Z, [(s * a, b) for a, b in ((.018, 1.6238), (.033, 1.6262), (.049, 1.6240))], .0006))
+        c = mix(c, (214, 164, 152), .26 * stroke(X, Z_, [(s * a, b) for a, b in ((.018, 1.6252), (.033, 1.6280), (.050, 1.6256))], .0006))
     return c
 
 
 SDF = base.SDF
-ILM_SHADOWS = ((0, 1.5690, .0055, .0026, .38), (0, 1.5395, .010, .0034, .40), (0, 1.5240, .012, .006, .45))
+ILM_SHADOWS = ((0, float(Z(1.5675)), .0050, .0024, .40), (0, MOUTH_Z - .0070, .0095, .0032, .42), (0, float(Z(1.5230)), .012, .006, .46))
 
 
 def paint_iris(c, x, y, r, mix, cov):
@@ -94,7 +110,7 @@ def brows(h, lod):
     out = []
     sf = lambda x, z, off: h.head.surf_xz(np.array([[x, z]]))[0] - A(0, off, 0)
     for s in (1, -1):
-        P = [sf(.0130, 1.6300, .0012), sf(.0250, 1.6338, .0024), sf(.0380, 1.6350, .0028), sf(.0510, 1.6330, .0032), sf(.0600, 1.6295, .0034)]
+        P = [sf(.0140, 1.6335, .0012), sf(.0270, 1.6372, .0024), sf(.0410, 1.6384, .0028), sf(.0555, 1.6364, .0032), sf(.0655, 1.6328, .0034)]
         a = h.lock([p * A(s, 1, 1) for p in P], .0018, .0012, n=11 if lod == 'h' else 6, out=(.15 * s, -1, .2),
                    root_w=.5, peak=.3, taper=.9, mat='brow')
         a.tag = 'brow'
@@ -103,13 +119,13 @@ def brows(h, lod):
 
 
 # ---------- hair ----------
-HAIRLINE = ([0, .012, .028, .042, .053, .062, .068], [1.694, 1.696, 1.700, 1.694, 1.680, 1.660, 1.640])
-HEAD_C = (0, .008, 1.638)
-CROWN = (1, 2, 11)                                      # these get the rounder section
+HAIRLINE = ([0, .014, .032, .047, .060, .070, .077], [1.707, 1.709, 1.714, 1.707, 1.691, 1.668, 1.645])
+HEAD_C = (0, .008, 1.645)
+CROWN = (1, 2, 10, 11)                                      # these get the rounder section
 PAIR_F, PAIR_S, PAIR_B = ('Hair1', 'Hair2'), ('Hair3', 'Hair4'), ('Hair5', 'Hair6')
 CHAINS_OF = {8: PAIR_F, 17: PAIR_F, 1: PAIR_S, 3: PAIR_S, 4: PAIR_S, 21: PAIR_S, 2: PAIR_B, 5: PAIR_B, 7: PAIR_B, 11: PAIR_B}
 RING = dict(z=1.615, el=36, back=0.12)
-HAT = dict(z=1.688, tilt=10, ax=.097, ay=.107)          # inner band of the beret (hat0.py)
+HAT = dict(z=1.688, tilt=12, ax=.102, ay=.115, press=(-.004, .004), squeeze=(-.002, .006))   # beret band; hat0.py fits it to the hair
 # honey blonde: light top, amber under the locks
 HAIR_COLORS = dict(base=(246, 210, 116), root=(214, 156, 64), tips=(250, 218, 132), strand=(224, 166, 74), under=(.88, .76, .62))
 
@@ -133,8 +149,8 @@ def chains(C):
 def volume(az, el):
     """Height of the hair above the skull: full and soft all round, fullest at the upper back."""
     az = abs((az + 180) % 360 - 180)
-    side = np.interp(az, [0, 60, 100, 140, 180], [.0080, .0135, .0150, .0175, .0185])
-    top = .0105
+    side = np.interp(az, [0, 60, 100, 140, 180], [.0120, .0240, .0280, .0270, .0260])
+    top = .0170
     k = np.clip((el - 45) / 40, 0, 1)
     return float(side * (1 - k) + top * k)
 
@@ -170,11 +186,22 @@ def cap(h, lod):
 on_top = base.on_top
 
 
+def R(x, y, z):
+    """A point placed round the elder's head, moved to hers (bigger skull; below z 1.45 unchanged)."""
+    g = 1 + .13 * float(np.interp(z, [1.45, 1.52, 1.60], [0, .7, 1]))
+    return (x * g, .008 + (y - .008) * g, float(Z(z)) if z > 1.608 else z)
+
+
 def hair_pieces(h, lod):
-    sc, P_ = h.sc, h.P_
+    sc = h.sc
+
+    def P_(s, *pts):
+        q = [(p[0], p[1], float(Z(p[2])), p[3]) if p[0] == 'f' else p if p[0] == 's' else R(*p) for p in pts]
+        return h.P_(s, *q)
     out = [cap(h, lod)]
 
     def C(P, w, th, col, s=1, tips=1, **k):
+        w, th = w * 1.22, th * 1.5                      # thick clumps that overlap
         if lod == 'l':
             tips, w = 1, w * 1.04
         k.setdefault('freq', 1.0)
@@ -195,15 +222,18 @@ def hair_pieces(h, lod):
         C([top(.044 * s, -.002), top(.053 * s, -.032, .012)] + P_(s, ('f', .057, 1.670, .012), ('f', .061, 1.643, .011), ('f', .058, 1.624, .009), ('f', .052, 1.612, .007)),
           .015, .0076, 16, s, root=.5, peak=.35, line=.9, bow=.10)
         # temple lock: frames the face down to the cheekbone, in front of the ear
-        C(P_(s, ('s', 60, 64, .011), ('s', 66, 40, .013), (.073, -.040, 1.630), (.076, -.050, 1.605), (.073, -.058, 1.582)),
-          .012, .0066, 15, s, root=.45, peak=.35, line=.85, bow=.10)
+        C(P_(s, ('s', 60, 64, .011), ('s', 66, 40, .013), (.080, -.044, 1.630), (.084, -.054, 1.605), (.082, -.062, 1.580)),
+          .013, .0066, 15, s, root=.45, peak=.35, line=.85, bow=.10)
         # big front side lock: puffs wide at cheek and chin, S-curve over the shoulder down to the chest, tip flicks out
-        C(P_(s, ('s', 72, 48, .012), ('s', 80, 24, .017), (.088, -.022, 1.600), (.103, -.030, 1.550), (.110, -.044, 1.500),
+        C(P_(s, ('s', 72, 48, .012), ('s', 80, 24, .017), (.094, -.020, 1.600), (.114, -.030, 1.552), (.120, -.046, 1.500),
              (.110, -.076, 1.440), (.094, -.110, 1.375), (.106, -.121, 1.312), (.132, -.113, 1.266), (.152, -.100, 1.248)),
-          .032, .0150, 8, s, wave=.008, root=.5, peak=.22, line=.85, bow=.14)
+          .036, .0150, 8, s, wave=.008, root=.5, peak=.22, line=.85, bow=.14)
         # under it: more volume at the cheek, ends on the shoulder
-        C(P_(s, ('s', 84, 46, .010), (.098, -.004, 1.612), (.108, -.010, 1.566), (.118, -.020, 1.512), (.126, -.040, 1.458), (.136, -.056, 1.414), (.152, -.058, 1.392)),
+        C(P_(s, ('s', 84, 46, .010), (.094, .002, 1.612), (.106, -.004, 1.582), (.118, -.012, 1.545), (.126, -.024, 1.505), (.126, -.040, 1.458), (.136, -.056, 1.414), (.152, -.058, 1.392)),
           .027, .0120, 17, s, under=True, root=.35, peak=.3, line=.6)
+        # crown over the top towards the temple: the round top of the head
+        C(P_(s, ('s', 14, 88, .012), ('s', 34, 76, .014), ('s', 48, 60, .015), ('s', 56, 46, .015), ('s', 60, 36, .013)),
+          .034, .0110, 10, s, root=.5, peak=.5, line=.6, bow=.16)
         # crown to the side, behind the front lock
         C(P_(s, ('s', 12, 84, .011), ('s', 58, 72, .013), ('s', 88, 52, .015), ('s', 98, 26, .016), (.104, .012, 1.560),
              (.120, .024, 1.500), (.134, .034, 1.455), (.148, .036, 1.430)),
@@ -232,8 +262,8 @@ def hair_pieces(h, lod):
         C(P_(s, ('s', 112, -4, .003), (.066, .076, 1.500), (.082, .092, 1.430), (.102, .102, 1.360), (.126, .097, 1.322)),
           .026, .0090, 21, s, wave=.003, under=True, root=.1, line=.6)
     # the crown's end falls down the middle of the back to the waist
-    C([s_(180, 80), s_(180, 52), s_(180, 22), s_(180, -6), (.004, .126, 1.510), (-.012, .160, 1.420), (.012, .172, 1.310),
-       (-.010, .172, 1.200), (.010, .157, 1.100), (-.004, .140, 1.030)],
+    C([s_(180, 80), s_(180, 52), s_(180, 22), s_(180, -6)] + [A(*R(*p)) for p in ((.004, .126, 1.510), (-.012, .160, 1.420), (.012, .172, 1.310),
+       (-.010, .172, 1.200), (.010, .157, 1.100), (-.004, .140, 1.030))],
       .046, .0140, 11, 1, wave=.008, freq=1.1, tips=2, split=.80, root=.4, peak=.62, line=.7)
     h.soften_lines(out)
     return out

@@ -463,7 +463,7 @@ def flatten_for_hat(pieces):
         if getattr(p, 'clasp', False): continue
         V = p.V.copy()
         above = V[:, 2] - band_z(V[:, 1])
-        k = _ss(-.030, -.004, above)
+        k = _ss(*HAT.get('press', (-.030, -.004)), above)          # where the pressing starts and is full, from the band
         for i in np.nonzero(k > 0)[0]:
             d = V[i] - H
             r = np.linalg.norm(d)
@@ -477,7 +477,7 @@ def flatten_for_hat(pieces):
                 V[i] = H + d * (r + (target - r) * k[i])
         # stay inside the band's ellipse from just below it upwards
         e = np.sqrt((V[:, 0] / HAT['ax']) ** 2 + ((V[:, 1] - .008) / HAT['ay']) ** 2)
-        k2 = _ss(-.034, -.010, V[:, 2] - band_z(V[:, 1]))
+        k2 = _ss(*HAT.get('squeeze', (-.034, -.010)), V[:, 2] - band_z(V[:, 1]))
         f = 1 + (1 / np.maximum(e, 1) - 1) * k2
         V[:, 0] *= f
         V[:, 1] = .008 + (V[:, 1] - .008) * f

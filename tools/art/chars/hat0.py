@@ -20,18 +20,41 @@ HAT = char0.HAT
 T = math.radians(HAT['tilt'])
 C0 = np.array((0, .008, HAT['z']))
 EU, EV, EN = np.array((1., 0, 0)), np.array((0, math.cos(T), -math.sin(T))), np.array((0, math.sin(T), math.cos(T)))
-AX, AV = HAT['ax'], HAT['ay'] / math.cos(T)              # band ellipse, in the band's own plane
 
-# profile: (scale of the band ellipse, height above the band, shift backwards); closed at the top
-PROF = [(1.00, -.006, 0), (1.045, -.006, 0), (1.055, .002, 0), (1.045, .011, 0),       # the band
-        (1.12, .016, .005), (1.30, .024, .012), (1.44, .035, .019), (1.50, .048, .024),  # pouf underside to the rim
-        (1.46, .061, .026), (1.28, .073, .025), (.98, .081, .022), (.62, .086, .018), (.28, .088, .015), (0, .0885, .014)]
+# the band follows the hair (hair0_hat, pressed under the band's plane by build_head) all round, 1.5 mm off it
+def _band():
+    o = bpy.data.objects['hair0_hat_h']
+    V = np.array([v.co for v in o.data.vertices])
+    q = V - C0
+    hgt, u, v = q @ EN, q @ EU, q @ EV
+    near = np.abs(hgt) < .006
+    ang = np.arctan2(u[near], -v[near]) % (2 * np.pi)
+    rad = np.hypot(u[near], v[near])
+    nb = 72
+    r = np.zeros(nb)
+    for i in range(nb):
+        m = np.abs(((ang - (i + .5) * 2 * np.pi / nb) + np.pi) % (2 * np.pi) - np.pi) < 2 * np.pi / nb
+        r[i] = np.percentile(rad[m], 98) if m.sum() > 3 else np.nan
+    ok = ~np.isnan(r)
+    r = np.interp(np.arange(nb), np.nonzero(ok)[0], r[ok], period=nb)
+    r = np.convolve(np.r_[r[-3:], r, r[:3]], np.ones(5) / 5, 'same')[3:-3] + .0015
+    return lambda a: np.interp((np.asarray(a) % (2 * np.pi)) / (2 * np.pi) * nb - .5, np.arange(nb), r, period=nb)
+
+
+RB = _band()
+
+# profile: (scale of the band, height above the band, shift backwards); closed at the top. Soft and puffy, overhanging at the back.
+PROF = [(1.00, -.007, 0), (1.040, -.007, 0), (1.052, .002, 0), (1.040, .012, 0),       # the band
+        (1.10, .018, .006), (1.24, .027, .014), (1.36, .040, .022), (1.42, .056, .028),  # pouf underside to the rim
+        (1.40, .072, .031), (1.28, .088, .031), (1.02, .100, .028), (.68, .107, .024), (.32, .110, .021), (0, .111, .020)]
 
 
 def ring(a, r, h, d, wob=0.0):
     c, s = np.cos(a), np.sin(a)
+    rb = RB(a)
     k = r * (1 + wob * np.sin(3 * a + .6) * min(1, r))    # a little soft unevenness in the pouf
-    return C0 + EU * (AX * k * s)[:, None] + EV * (-AV * k * c + d)[:, None] + EN * h + 0 * a[:, None]
+    droop = -.006 * max(0, r - 1.15) / .35 * (1 - c) / 2    # the rim hangs lower at the back
+    return C0 + EU * (rb * k * s)[:, None] + EV * (-rb * k * c + d)[:, None] + EN * (h + droop)[:, None]
 
 
 def beret(lod):
@@ -55,7 +78,7 @@ def beret(lod):
     col[:na, 3] = .2                                            # no outline on the band's lower edge
     parts = [mesh.Piece(V, F, uv, 'beret', col, 'Head', mesh.normals(V, F))]
     # small stalk on top
-    top = C0 + EN * .0880 + EV * .014
+    top = C0 + EN * .1100 + EV * .020
     b = np.linspace(0, 2 * np.pi, 8 if lod == 'h' else 5, endpoint=False)
     S = np.concatenate([top + EN * z + EU * (r * np.cos(b))[:, None] + EV * (r * np.sin(b))[:, None] for z, r in ((-.002, .0045), (.007, .0035))] + [(top + EN * .010)[None]])
     m = len(b)
@@ -86,12 +109,11 @@ def world(o):
 
 Vh, _ = world(bpy.data.objects['hair0_hat_h'])
 above = Vh[:, 2] - (HAT['z'] - (Vh[:, 1] - .008) * math.tan(T))
-e = np.sqrt((Vh[:, 0] / HAT['ax']) ** 2 + ((Vh[:, 1] - .008) / HAT['ay']) ** 2)
-near = np.abs(above) < .004
-print('hair at the band: widest', round(float(e[near].max()), 3), '(<= 1 fits inside the band)')
-low = (above < -.012) & (above > -.03) & (Vh[:, 1] < .07)
-print('hair 1.2-3 cm under the band: widest', round(float(e[low].max()), 3), '(> 1 puffs out under it)')
 Vb, Fb = world(HATS['h'])
+from scipy.spatial import cKDTree
+band = Vb[:72 * 2]                                          # the band's two lowest rows
+dist = cKDTree(Vh).query(band)[0]
+print('band to hair: median %.1f mm, worst %.1f mm' % (np.median(dist) * 1000, dist.max() * 1000))
 tree = BVHTree.FromPolygons(Vb.tolist(), Fb)
 H = np.array(char0.HEAD_C)
 pierce = 0

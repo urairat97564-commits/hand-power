@@ -184,11 +184,14 @@ cloth physics (needs a floor collider). The pictures use a stand-in for it.
 `python build_head.py 0 save` -> `head0.blend` (head0 eyes0 brows0 hair0 hair0_hat, `_h` / `_l`, no beard), then
 `python hat0.py [DIR]` -> `DIR/magic_girl_head.blend` (+ the beret `hat0_h` / `_l`), `magic_girl_head.glb` (rig + the `_h` set worn
 with the beret; vertex colour `Col` as COLOR_0, shape keys) and `magic_girl_hair.png` (front, side, back, face).
-- `char0.py`: the elder's cage made younger (rounder cheeks and jaw, lower face 7 mm shorter), big violet eyes, thin brows,
+- `char0.py` (round 2): the elder's cage made a child's: skull 13 % bigger and 15 % taller above the fixed eye bones, face below them
+  x0.84, round cheeks, small chin and nose, big violet eyes, thin brows; fuller hair volume (cap 1.2-2.8 cm), clumps 1.5x thicker,
   honey-blonde hair in 11 clumps per side set: 4 bang locks + a longer centre lock to the brows, temple locks, big S-curved
   front locks to the chest (Hair1/2), side and back falls to the waist (Hair3..6), nape locks under. Colours: `HAIR_COLORS`.
-- `hat0.py`: beret on `char0.HAT` (band z 1.688, tilted back 10 deg, 19.4 x 21.4 cm), gold diamond frame + gem at the front,
-  all on `Head`. Checks it prints: hair at the band fits inside it, hair 1-3 cm below puffs out, no hair through the beret.
+- `hat0.py`: beret on `char0.HAT` (band plane z 1.688, tilted back 12 deg); the band follows the pressed hair all round (measured
+  from `hair0_hat_h`), puffy pouf overhanging at the back, gold diamond frame + gem at the front, all on `Head`.
+  Checks it prints: band-to-hair distance, no hair through the beret, skin distance under it.
 - Shared changes: `build_head.py` names the objects after the character (`head<n>` ...) and skips empty sets (no beard);
-  `paint.py` takes a character's own hair colours (`HAIR_COLORS`, defaults = the elder's). Character 3 builds as before.
+  `paint.py` takes a character's own hair colours (`HAIR_COLORS`, defaults = the elder's); `hair.flatten_for_hat` takes optional
+  `HAT['press']` / `HAT['squeeze']` ranges (defaults = the old ones). Character 3 builds as before.
 - Same skeleton as the elder (adult height); the child look is in the face and the actions' CHILD style.
