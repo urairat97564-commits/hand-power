@@ -14,18 +14,21 @@ def bone_table(rg):
     return {b.name: np.array(b.matrix_local) for b in rg.data.bones}
 
 
-def assemble():
-    bpy.ops.wm.open_mainfile(filepath=HERE + '/fit0.blend')
+def assemble(fit=HERE + '/fit0.blend', head=HERE + '/head3.blend', adopt=()):
+    """adopt: bone name prefixes whose rest place is taken from the head's rig (a head with its own hair / beard chains)."""
+    bpy.ops.wm.open_mainfile(filepath=fit)
     rg = bpy.data.objects['rig']
     mine = bone_table(rg)
-    with bpy.data.libraries.load(HERE + '/head3.blend', link=False) as (src, dst):
+    with bpy.data.libraries.load(head, link=False) as (src, dst):
         dst.objects = [n for n in src.objects if n in PIECES]
     head = [o for o in dst.objects if o]
     bad = set()
+    head_rig = None
     for o in head:
         bpy.context.scene.collection.objects.link(o)
         other = o.parent if o.parent and o.parent.type == 'ARMATURE' else next((m.object for m in o.modifiers if m.type == 'ARMATURE'), None)
         if other and other != rg:                                        # every bone the piece uses must sit where ours does
+            head_rig = other
             theirs = bone_table(other)
             used = {o.vertex_groups[g.group].name for v in o.data.vertices for g in v.groups if g.weight > 1e-3}
             bad |= {b for b in used if b not in mine or np.abs(mine[b] - theirs[b]).max() > 1e-3}
@@ -33,6 +36,21 @@ def assemble():
         o.matrix_parent_inverse.identity()
         for m in o.modifiers:
             if m.type == 'ARMATURE': m.object = rg
+    take = sorted(b for b in bad if b.startswith(tuple(adopt)) and b in mine) if adopt else []
+    if take:
+        other = next(m.object for o in head for m in o.modifiers if m.type == 'ARMATURE' and m.object != rg) if any(
+            m.type == 'ARMATURE' and m.object != rg for o in head for m in o.modifiers) else None
+        src = {b.name: (b.head_local.copy(), b.tail_local.copy(), b.z_axis.copy()) for b in head_rig.data.bones}
+        bpy.context.view_layer.objects.active = rg
+        bpy.ops.object.mode_set(mode='EDIT')
+        for b in take:
+            eb = rg.data.edit_bones[b]
+            h, t, z = src[b]
+            eb.head, eb.tail = h, t
+            eb.align_roll(z)
+        bpy.ops.object.mode_set(mode='OBJECT')
+        print('adopted from the head rig:', take)
+        bad -= set(take)
     assert not bad, f'head3 weights use bones that differ from the assembled rig: {sorted(bad)}'
     for o in list(bpy.data.objects):
         if o != rg and o.name not in PIECES: bpy.data.objects.remove(o)

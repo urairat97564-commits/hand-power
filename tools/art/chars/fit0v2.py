@@ -13,18 +13,20 @@ TRI = lambda u, tips, w: np.max([np.clip(1 - np.abs(u - p) / w, 0, 1) ** 1.7 for
 
 # ---------- coat: slim waist, long skirt flaring into points ----------
 HEM = .29
+ROBE_R = .285                                             # hem radius (the design sheet of four: fuller and longer, see elder.py)
+LONG = 0.0                                                # extra length of the coat panels and cream petals (m)
 
 
 def coat_r(F, th, z, off=0.0):
     k = np.clip((WAIST - z) / (WAIST - .12), 0, 1)
     waist = F.r(th, WAIST) + .018
-    r = waist + (.285 - waist) * (k ** 1.05)
+    r = waist + (ROBE_R - waist) * (k ** 1.05)
     hips = F.r(th, np.maximum(z, .86)) + .022
     return np.where(z > .84, np.maximum(r, hips), r) + off
 
 
 def edge_th(z):
-    return curve([(.25, 62), (.55, 46), (.80, 30), (.97, 16), (1.03, 12), (1.10, 12), (1.20, 16), (1.32, 24), (1.40, 34), (1.455, 44)])(z)[..., 0]
+    return curve([(.02, 66), (.25, 62), (.55, 46), (.80, 30), (.97, 16), (1.03, 12), (1.10, 12), (1.20, 16), (1.32, 24), (1.40, 34), (1.455, 44)])(z)[..., 0]
 
 
 def bodice_pt(F, th, z, extra=0.0):
@@ -49,7 +51,7 @@ def coat(F, part):
         u = columns(feats, part.q((.5,), ()), part.q(tuple(np.clip([p + d for p in tips for d in (-.08, 0, .08)], 0, 1)), tips))
         v = (part.q(np.array([0, .11, .23, .36, .50, .63, .76, .86, .94, 1]), np.array([0, .25, .52, .78, 1])))[:, None]
         w = fold(u, feats)
-        hz = zt - depth * TRI(u, tips, .34) + .05 - .010 * w
+        hz = zt - LONG - depth * TRI(u, tips, .34) + .05 - .010 * w
         z = 1.02 + (hz - 1.02) * v * np.ones_like(u)
         e = edge_th(z)
         t0 = e if a0 is None else a0 + 0 * z
@@ -79,10 +81,10 @@ def inner(F, part):
         u = np.array(part.q([-1, -.6, 0, .6, 1], [-1, 0, 1]), float)
         v = np.array(part.q([0, .18, .36, .54, .70, .83, .93, 1], [0, .4, .75, 1]), float)[:, None]
         width = hw * (.80 + .35 * np.sin(math.pi * np.clip(v, 0, 1)) ** 2) * (1 - np.clip((v - .52) / .48, 0, 1) ** 1.5)
-        z = 1.01 + (zend - 1.01) * v * np.ones_like(u)
+        z = 1.01 + (zend - LONG - 1.01) * v * np.ones_like(u)
         th = tc + width * u + .0 * z
         k = np.clip((1.0 - z) / .70, 0, 1)
-        r = np.maximum(F.r(th, np.maximum(z, .86)), F.r(th, .93) - .02) + .008 + lay + .058 * k + .006 * (u * u) * k
+        r = np.maximum(F.r(th, np.maximum(z, .86)), F.r(th, .93) - .02) + .008 + lay + (.058 + (ROBE_R - .285) * .8) * k + .006 * (u * u) * k
         part.shell(F.polar(th % 360, r, z), 'second', f'petal{n}', 'petal', lin_style='second', res=1.5,
                    inner=lambda j, v=v: v[j, 0] > .5, lin_res=.2)
     # standing collar, close to the slim neck
@@ -306,7 +308,7 @@ def install():
                           guard=p_guard2, cape_in=fitpaint.p_lining_plain)
 
 
-def main():
+def main(path=HERE + '/fit0_v2.blend'):
     t0 = time.time()
     install()
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -326,7 +328,7 @@ def main():
             fitskin.apply(o, rg, B, C, M[lod])
             fit0.outline_normals(o)
             print(o.name, 'tris', tris(o), {n: fit0.ntris(p) for n, p in sets[lod]})
-    bpy.ops.wm.save_as_mainfile(filepath=HERE + '/fit0_v2.blend', compress=True)
+    bpy.ops.wm.save_as_mainfile(filepath=path, compress=True)
     print('done', round(time.time() - t0), 's')
 
 

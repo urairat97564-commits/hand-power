@@ -255,3 +255,11 @@ is not in the repo; `vs_sheet.py SHEET box RENDER n OUT` makes the side-by-side 
   buckle and gem, pouch on her right hip, brown knee boots with folded cuffs and two buckled straps. One painted atlas
   `fit4_color_*` (4 x 2 cells); `split_by_cell` gives each fabric its own points so no face spans two cells.
 - Triangles: PC 33.8k + staff 0.95k; phone 7.9k + staff 0.95k. glTF validator 0 errors, 0 warnings; FBX re-imported in Blender (92 bones).
+
+### Elderly Witch (character 3, version 2, made older and fuller)
+`python build_head.py 5 save` -> `head3_witch.blend` (`char5.py`: char3 v2 with thick bushy brows dipping to the nose and painted
+lines: frown, forehead, crow's feet, under the eyes, beside the nose; same object names head3 ...), then `python elder.py [DIR]`:
+builds `fit0_witch.blend` (fit0v2 with `LONG` .14 m and `ROBE_R` .42: robe and cream petals nearly to the floor, A-line hem;
+fit0v2.py defaults unchanged), assembles as assemble.py (tuck, 13 actions + 15 emotes; hair / beard chain bones taken from the
+v2 head's rig: `assemble(..., adopt=('Hair', 'Beard'))`), writes `elderly_witch.blend`, `.glb`, `_phone.glb`, `.fbx`, `_anim.fbx`
+(28 actions), `.png`, `_phone.png`. Triangles PC 31.5k, phone 6.8k. Validator 0 / 0.
