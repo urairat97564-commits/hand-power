@@ -320,7 +320,8 @@ def export_glb(path, names, fbx=False):
 
 
 export_glb(OUT + '/magic_girl.glb', ['rig', 'head0_h', 'eyes0_h', 'brows0_h', 'hair0_hat_h', 'hat0_h', 'fit2_h', 'staff0'])
-export_glb(OUT + '/magic_girl_phone.glb', ['rig', 'head0_l', 'eyes0_l', 'brows0_l', 'hair0_hat_l', 'hat0_l', 'fit2_l', 'staff0'])
+HAS_L = 'head0_l' in bpy.data.objects                    # a quick build (LODS=h) has no phone set
+if HAS_L: export_glb(OUT + '/magic_girl_phone.glb', ['rig', 'head0_l', 'eyes0_l', 'brows0_l', 'hair0_hat_l', 'hat0_l', 'fit2_l', 'staff0'])
 export_glb(OUT + '/magic_girl.fbx', ['rig', 'head0_h', 'eyes0_h', 'brows0_h', 'hair0_hat_h', 'hat0_h', 'fit2_h', 'staff0'], fbx=True)
 for m in [m for m in bpy.data.materials if m.name.endswith('_pbr')]: bpy.data.materials.remove(m)
 
@@ -338,7 +339,7 @@ shots += [toon.shot(a, 0, (0, .01, top - .33), .78, 600, 800) for a in (0, 90, 1
 shots.append(toon.shot(10, 0, (0, -.03, PV + (1.625 - PV) * HS - DN), .36, 600, 800))
 toon.sheet(shots, 5, OUT + '/magic_girl.png', ['whole', 'front', 'side', 'back', 'face'])
 # the phone set, same views
-PHONE = ['head0_l', 'eyes0_l', 'brows0_l', 'hair0_hat_l', 'hat0_l', 'fit2_l', 'staff0']
+PHONE = [] if not HAS_L else ['head0_l', 'eyes0_l', 'brows0_l', 'hair0_hat_l', 'hat0_l', 'fit2_l', 'staff0']
 for o in [o for o in bpy.data.objects if o.type == 'MESH' and not o.name.endswith('.line')]:
     o.hide_render = o.name not in PHONE
     if o.name in PHONE and o.name.endswith('_l') and not o.name.startswith('eyes') and o.name + '.line' not in bpy.data.objects:
@@ -346,5 +347,5 @@ for o in [o for o in bpy.data.objects if o.type == 'MESH' and not o.name.endswit
 for o in bpy.data.objects:
     if o.name.endswith('.line'): o.hide_render = o.name[:-5] not in PHONE
 shots = [toon.shot(0, 0, (0, .01, top / 2), top * 1.04, 600, 800)] + [toon.shot(a, 0, (0, .01, top - .33), .78, 600, 800) for a in (0, 90, 180)]
-toon.sheet(shots, 4, OUT + '/magic_girl_phone.png', ['phone: whole', 'front', 'side', 'back'])
+if HAS_L: toon.sheet(shots, 4, OUT + '/magic_girl_phone.png', ['phone: whole', 'front', 'side', 'back'])
 print('picture', OUT + '/magic_girl.png')

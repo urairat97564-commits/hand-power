@@ -228,3 +228,9 @@ the `_h` set: head, hair with the beret, outfit; vertex colour `Col` as COLOR_0,
   Avatar: Create From This Model, check the mapping (Hips, Spine, Chest, UpperChest, Neck, Head, Shoulder_/UpperArm_/LowerArm_/
   Hand_/UpperLeg_/LowerLeg_/Foot_/Toes_ L/R; hair, skirt, sleeve, cape bones stay generic for physics); Materials: Extract
   Textures, set them to the URP toon or Lit shader you use. LOD Group: LOD0 the PC meshes, LOD1 the phone meshes.
+
+### Character 0, round 9
+- Eyes taller and rounder (big white highlights, violet gradient iris); bangs end above the eyes; brows raised; beret sits higher (HAT z 1.704, tilt 15).
+- Hair locks rounder and thicker (C wrapper th x2.1) with two strand lines per lock.
+- Collar is now a smooth thick round scarf (torus with soft bumps); new off-shoulder lilac capelet (bell shape, puff, scalloped gold hem); blue gem brooch sits on the scarf front; shoulder puffs removed.
+- Triangles: PC 34,824 + staff 952; phone 7,990 + staff 952. glTF validator: 0 errors, 0 warnings on both files.

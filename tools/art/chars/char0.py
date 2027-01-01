@@ -42,12 +42,12 @@ ER = base.ER
 EYE_PIVOT = base.EYE_PIVOT
 MOUTH_Z, MOUTH_W = float(Z(1.5415)), .0095
 # big, round eyes
-EYE_IN, EYE_OUT = (-.0206, -.0052), (.0212, .0046)
-UPPER_C = [EYE_IN, (-.0152, .0136), (.0102, .0170), EYE_OUT]
-LOWER_C = [EYE_IN, (-.0100, -.0146), (.0126, -.0138), EYE_OUT]
-IRIS = (-.0008, .0000, .0144, .0170)
+EYE_IN, EYE_OUT = (-.0216, -.0062), (.0222, .0050)      # tall round anime eyes
+UPPER_C = [EYE_IN, (-.0158, .0192), (.0108, .0232), EYE_OUT]
+LOWER_C = [EYE_IN, (-.0104, -.0198), (.0132, -.0188), EYE_OUT]
+IRIS = (-.0008, -.0012, .0158, .0204)
 EAR = dict(dx=-.0120, size=.55, ring=False)        # hidden under the hair
-LASH = dict(th=[.0010, .0026, .0038, .0048, .0042], tail=((.0062, .0022), (.0052, .0022)), low=(.0002, .0006, .0003), crease=.0052)
+LASH = dict(th=[.0010, .0026, .0038, .0048, .0042], tail=((.0062, .0022), (.0052, .0022)), low=(.0002, .0006, .0003), crease=.0060)
 
 
 def features(P, gauss):
@@ -72,7 +72,7 @@ SKIN = (252, 230, 216)
 
 def paint_face(c, X, Z_, g, mix, stroke):
     c = mix(c, (250, 176, 174), .46 * g(.042, float(Z(1.577)), .018, .010))           # rosy cheeks
-    c = mix(c, (226, 178, 170), .40 * g(.0335, 1.6225, .019, .0044))                 # upper lid
+    c = mix(c, (226, 178, 170), .40 * g(.0335, 1.6330, .021, .0044))                 # upper lid
     c = mix(c, (236, 194, 184), .18 * g(.035, 1.5955, .013, .0022))
     open_ = np.exp(-((X / .0070) ** 2 + ((Z_ - (MOUTH_Z - .0024)) / .0026) ** 2) ** 2) * (Z_ < MOUTH_Z + .0004)
     c = mix(c, (176, 70, 86), .95 * open_)                                          # a little open smile
@@ -82,7 +82,7 @@ def paint_face(c, X, Z_, g, mix, stroke):
     c = mix(c, (232, 176, 164), .30 * np.exp(-(((X - .0006) / .0012) ** 2 + ((Z_ - nz) / .0006) ** 2)))   # the nose: a tiny shade
     
     for s in (1, -1):                                    # a faint fold over each eye
-        c = mix(c, (214, 164, 152), .26 * stroke(X, Z_, [(s * a, b) for a, b in ((.018, 1.6252), (.033, 1.6280), (.050, 1.6256))], .0006))
+        c = mix(c, (214, 164, 152), .26 * stroke(X, Z_, [(s * a, b) for a, b in ((.016, 1.6350), (.033, 1.6382), (.052, 1.6354))], .0006))
     return c
 
 
@@ -112,7 +112,7 @@ def brows(h, lod):
     out = []
     sf = lambda x, z, off: h.head.surf_xz(np.array([[x, z]]))[0] - A(0, off, 0)
     for s in (1, -1):
-        P = [sf(.0140, 1.6335, .0012), sf(.0270, 1.6372, .0024), sf(.0410, 1.6384, .0028), sf(.0555, 1.6364, .0032), sf(.0655, 1.6328, .0034)]
+        P = [sf(.0140, 1.6425, .0012), sf(.0270, 1.6462, .0024), sf(.0410, 1.6474, .0028), sf(.0555, 1.6454, .0032), sf(.0655, 1.6418, .0034)]
         a = h.lock([p * A(s, 1, 1) for p in P], .0018, .0012, n=11 if lod == 'h' else 6, out=(.15 * s, -1, .2),
                    root_w=.5, peak=.3, taper=.9, mat='brow')
         a.tag = 'brow'
@@ -127,10 +127,10 @@ CROWN = (1, 2, 10, 11)                                      # these get the roun
 PAIR_F, PAIR_S, PAIR_B = ('Hair1', 'Hair2'), ('Hair3', 'Hair4'), ('Hair5', 'Hair6')
 CHAINS_OF = {9: PAIR_S, 8: PAIR_F, 17: PAIR_F, 1: PAIR_S, 3: PAIR_S, 4: PAIR_S, 21: PAIR_S, 2: PAIR_B, 5: PAIR_B, 7: PAIR_B, 11: PAIR_B}
 RING = dict(z=1.615, el=36, back=0.12)
-HAT = dict(z=1.688, tilt=12, ax=.102, ay=.115, press=(-.004, .004), squeeze=(-.002, .006))   # beret band; hat0.py fits it to the hair
+HAT = dict(z=1.704, tilt=15, ax=.102, ay=.115, press=(-.004, .004), squeeze=(-.002, .006))   # beret band; hat0.py fits it to the hair
 # honey blonde: light top, amber under the locks
 HAIR_COLORS = dict(base=(246, 210, 116), root=(214, 156, 64), tips=(250, 218, 132), strand=(196, 132, 52), under=(.86, .72, .58),
-                   lines=4, line_k=.55, edge=.60, light=(255, 238, 176))   # separate strands: fine lines, darker lock sides
+                   lines=2, line_k=.40, edge=.50, light=(255, 240, 186))   # separate strands: fine lines, darker lock sides
 
 CHAIN_PTS = dict(
     Hair1=((.086, -.025, 1.565), (.104, -.070, 1.445), (.096, -.112, 1.360), (.132, -.110, 1.262)),
@@ -205,7 +205,7 @@ def hair_pieces(h, lod):
     out = [cap(h, lod)]
 
     def C(P, w, th, col, s=1, tips=1, subs=(), **k):
-        w, th = w * 1.22, th * 1.5                      # thick clumps that overlap
+        w, th = w * 1.22, th * 2.1                      # thick, rounded locks that overlap
         if lod == 'l':
             tips, w = 1, w * 1.04
         k.setdefault('freq', 1.0)
@@ -234,14 +234,14 @@ def hair_pieces(h, lod):
     def top(x, y, off=.012): return on_top(h, x, y, off)
 
     # ---- bangs: thick, to the brows, big pointed locks crossing a little; the centre lock is longer, on her right
-    C([top(-.003, -.012), top(-.005, -.046, .013)] + P_(1, ('f', -.005, 1.684, .013), ('f', -.007, 1.655, .013), ('f', -.009, 1.626, .011), ('f', -.011, 1.599, .008)),
-      .013, .0080, 12, 1, root=.55, peak=.35, line=.9, bow=.10)
+    C([top(-.003, -.012), top(-.005, -.046, .013)] + P_(1, ('f', -.005, 1.684, .013), ('f', -.007, 1.655, .013), ('f', -.009, 1.628, .011), ('f', -.011, 1.606, .008)),
+      .011, .0080, 12, 1, root=.55, peak=.35, line=.9, bow=.10)
     for s in (1, -1):
-        C([top(.011 * s, -.010), top(.016 * s, -.044, .013)] + P_(s, ('f', .019, 1.684, .013), ('f', .021, 1.655, .013), ('f', .017, 1.633, .010), ('f', .010, 1.622, .008)),
+        C([top(.011 * s, -.010), top(.016 * s, -.044, .013)] + P_(s, ('f', .019, 1.688, .013), ('f', .021, 1.664, .013), ('f', .017, 1.646, .010), ('f', .011, 1.637, .008)),
           .016, .0080, 13, s, root=.55, peak=.35, line=.9, bow=.10)
-        C([top(.028 * s, -.006), top(.035 * s, -.040, .013)] + P_(s, ('f', .040, 1.682, .013), ('f', .043, 1.652, .013), ('f', .041, 1.632, .010), ('f', .035, 1.621, .008)),
+        C([top(.028 * s, -.006), top(.035 * s, -.040, .013)] + P_(s, ('f', .040, 1.686, .013), ('f', .043, 1.662, .013), ('f', .041, 1.645, .010), ('f', .036, 1.636, .008)),
           .017, .0080, 14, s, root=.55, peak=.35, line=.9, bow=.10)
-        C([top(.044 * s, -.002), top(.053 * s, -.032, .012)] + P_(s, ('f', .057, 1.670, .012), ('f', .061, 1.643, .011), ('f', .058, 1.624, .009), ('f', .052, 1.612, .007)),
+        C([top(.044 * s, -.002), top(.053 * s, -.032, .012)] + P_(s, ('f', .057, 1.676, .012), ('f', .062, 1.654, .011), ('f', .062, 1.638, .009), ('f', .059, 1.628, .007)),
           .015, .0076, 16, s, root=.5, peak=.35, line=.9, bow=.10)
         # temple lock: frames the face down to the cheekbone, in front of the ear
         C(P_(s, ('s', 60, 64, .011), ('s', 66, 40, .013), (.080, -.044, 1.630), (.084, -.054, 1.605), (.082, -.062, 1.580)),
@@ -292,7 +292,7 @@ def hair_pieces(h, lod):
         wisp(((.150, .104, 1.300), (.176, .112, 1.270), (.188, .104, 1.238)), 9, s)
         # thin strands between the bang locks
         if lod == 'h':
-            out.append(h.clump([top(.020 * s, -.020)] + P_(s, ('f', .028, 1.684, .015), ('f', .031, 1.652, .015), ('f', .027, 1.628, .012), ('f', .023, 1.614, .009)),
+            out.append(h.clump([top(.020 * s, -.020)] + P_(s, ('f', .028, 1.686, .015), ('f', .031, 1.662, .015), ('f', .027, 1.646, .012), ('f', .024, 1.638, .009)),
                                .0060, .0040, 13, 1, side=s, lod=lod, root=.5, peak=.3, line=.9))
         # nape: hides the neck behind the ear
         C(P_(s, ('s', 112, -4, .003), (.066, .076, 1.500), (.082, .092, 1.430), (.102, .102, 1.360), (.126, .097, 1.322)),

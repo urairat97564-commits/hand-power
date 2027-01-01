@@ -312,45 +312,64 @@ def sleeves(k):
         Fc2 = np.concatenate([Fc, Fc[:, ::-1] + len(Vc)])                # seen from inside too
         out.append(piece(Vc2, Fc2, 'fit_white', k.wbody(Vc2, 'arm' + side), .6))
         out[-1].axis = (p0, ax)
-        # puffed shoulder, lilac, gold rim
-        cpf = p0 + A(0, 0, .010) + ax * .012
-        n1, n2 = (16, 10) if k.hi else (8, 5)
-        Vp = []
-        for i, v in enumerate(np.linspace(.05, .62, n2) * np.pi):
-            for b in np.linspace(0, 2 * np.pi, n1, endpoint=False):
-                d = ax * math.cos(v) + (up * math.cos(b) + fw * math.sin(b)) * math.sin(v)
-                Vp.append(cpf - ax * .012 + d * A(.078, .074, .068) * (1 + .06 * math.cos(5 * b)))
-        Vp = np.array(Vp)
-        Fp = grid(Vp, n2, n1)
-        Fp = orient_out(Vp, Fp, lambda c: np.broadcast_to(cpf, c.shape))
-        cp = Vp[Fp].mean(1)
-        rim = np.repeat(np.arange(n2), n1)[Fp].min(1) >= n2 - 2
-        out.append(piece(Vp, Fp, np.where(rim, 'fit_gold', 'fit_lilac').tolist(), k.wbody(Vp, 'arm' + side)))
-        out[-1].axis = (p0, ax)
     return out
 
 
 def collar(k):
-    """Fluffy golden fur: two rows of round overlapping tufts sitting on the shoulders round the neck."""
-    n1, n2 = (7, 4) if k.hi else (5, 3)
-    c = A(0, k.J['Neck'][1] + .002, k.J['Neck'][2] - .014)
-    Vs, Fs = [], []
-    rows = ((18, .104, .098, -.012, .038, 0.0), (16, .082, .078, .016, .033, .5)) if k.hi else ((16, .098, .092, 0.0, .042, 0.0),)
-    for row, (cnt, rx, ry, dz, tr, ph) in enumerate(rows):
-        for i in range(cnt):
-            u = 2 * np.pi * (i + ph) / cnt
-            front = max(0, math.cos(u))
-            p = c + A(rx * math.sin(u), -(ry + .010 * front) * math.cos(u), dz + .004 * math.sin(3 * u + row))
-            r = tr * (1 + .20 * front) * (1 + .10 * math.sin(5 * u + 1.3 * row))
-            rot = np.array([[math.cos(u), -math.sin(u), 0], [math.sin(u), math.cos(u), 0], [0, 0, 1]])
-            V, F = ellipsoid(p, A(r * 1.05, r * .80, r * .85), n1, n2, rot)
-            Fs.append(F + sum(len(v) for v in Vs)); Vs.append(V)
-    V, F = np.concatenate(Vs), np.concatenate(Fs)
+    """Thick round fluffy scarf wrapped round the neck, sitting on the shoulders: a smooth soft tube with gentle bumps."""
+    nu, nv = (44, 14) if k.hi else (18, 8)
+    c = A(0, k.J['Neck'][1] + .002, k.J['Neck'][2] + .004)
+    V = []
+    for u in np.linspace(0, 2 * np.pi, nu, endpoint=False):
+        front = max(0, math.cos(u))
+        R = A(.088 * math.sin(u), -(.080 + .010 * front) * math.cos(u), -.006 * front)
+        Rd = R * (1, 1, 0) / np.linalg.norm(R * (1, 1, 0))
+        for v in np.linspace(0, 2 * np.pi, nv, endpoint=False):
+            tr = .046 * (1 + .12 * front) * (1 + .07 * math.sin(6 * u + .5) * math.cos(v) + .04 * math.cos(11 * u + 1.3))
+            V.append(c + R + Rd * (math.cos(v) * tr) + A(0, 0, math.sin(v) * tr * .92))
+    V = np.array(V)
+    F = grid(V, nu, nv)
+    F = orient_out(V, F, lambda q: c + (q - c) * (1, 1, 0) / np.maximum(np.linalg.norm((q - c) * (1, 1, 0), axis=1, keepdims=True), 1e-9) * .086)
     W = k.wbody(V, 'torso')
     up = ss(k.J['Neck'][2] - .02, k.J['Neck'][2] + .03, V[:, 2])
     for n in list(W): W[n] = W[n] * (1 - .5 * up)
     W['Neck'] = W.get('Neck', 0) + .5 * up
-    return piece(V, F, 'fit_fur', W, .7)
+    return piece(V, F, 'fit_fur', W, .6)
+
+
+def capelet(k):
+    """Puffy lilac off-shoulder capelet round the shoulders and upper arms, open at the front, gold scalloped hem."""
+    na, rows = (60, 9) if k.hi else (24, 5)
+    th = np.linspace(26, 334, na)
+    zs = np.linspace(1.012, .880, rows)
+    V = []
+    for i, z in enumerate(zs):
+        u = i / (rows - 1)
+        for a in th:
+            sa = abs(math.sin(math.radians(a)))
+            r = (min(k.inner(a, zs[0]) + .020, .165) + u ** .8 * (.040 + .060 * sa)   # bell: hugs the scarf, flares over the shoulders
+                 + .018 * math.sin(math.pi * min(1, u * 1.1)))                          # puff
+            zz = z - (.010 * (.5 + .5 * math.cos(math.radians(a) * 9)) if i == rows - 1 else 0)
+            V.append(A(math.sin(math.radians(a)) * r, -math.cos(math.radians(a)) * r, zz))
+    V = np.array(V)
+    Fo = orient_out(V, grid(V, rows, na, loop=False), axis_of)
+    rad = V * (1, 1, 0); rad /= np.linalg.norm(rad, axis=1, keepdims=True)
+    Vi = V - rad * .003
+    N = len(V)
+    Fi = Fo[:, ::-1] + N
+    E = []
+    last = (rows - 1) * na
+    for j in range(na - 1):
+        a0, a1 = last + j, last + j + 1
+        E += [(a0, a1, a1 + N), (a0, a1 + N, a0 + N)]
+    VV = np.concatenate([V, Vi])
+    FF = np.concatenate([Fo, Fi, orient_out(VV, np.array(E), axis_of)])
+    i_of = np.concatenate([np.repeat(np.arange(rows), na)] * 2)
+    fi = i_of[FF].min(1)
+    outer = np.arange(len(FF)) < len(Fo)
+    mat = np.where((fi >= rows - 2) & outer, 'fit_gold', np.where(outer, 'fit_lilac', 'fit_inner'))
+    mat[len(Fo) + len(Fi):] = 'fit_gold'
+    return piece(VV, FF, mat.tolist(), k.wbody(VV))
 
 
 def ellipsoid(c, r, n1, n2, rot=np.eye(3)):
@@ -379,11 +398,11 @@ def rotx(a):
 def brooch_and_bow(k):
     out = []
     n1, n2 = (16, 8) if k.hi else (8, 4)
-    yf = -k.inner(0, .960) - .014
-    c = A(0, yf, .962)
-    V, F = ellipsoid(c + A(0, .004, 0), A(.030, .010, .034), n1, n2)             # gold frame
+    nz = k.J['Neck'][2]
+    c = A(0, k.J['Neck'][1] - .090 - .050, nz - .022)                             # on the front of the scarf
+    V, F = ellipsoid(c + A(0, .004, 0), A(.032, .011, .036), n1, n2)             # gold frame
     out.append(piece(V, F, 'fit_gold', k.wbody(V, 'torso')))
-    V, F = ellipsoid(c + A(0, -.004, 0), A(.021, .009, .025), n1, n2)            # blue gem
+    V, F = ellipsoid(c + A(0, -.004, 0), A(.023, .010, .027), n1, n2)            # blue gem
     out.append(piece(V, F, 'fit_gem', k.wbody(V, 'torso'), .5))
     # bow at the back of the waist
     yb = k.inner(180, .760) + .016
@@ -531,7 +550,7 @@ def texture(pieces, n=1024):
 
 def outfit(B, J, CH, lod='h'):
     k = Kit(B, J, CH, lod)
-    P = [tights(k), bodice(k), skirt(k)] + overskirt(k) + [collar(k)] + sleeves(k) + brooch_and_bow(k) + boots(k)
+    P = [tights(k), bodice(k), skirt(k)] + overskirt(k) + [collar(k), capelet(k)] + sleeves(k) + brooch_and_bow(k) + boots(k)
     return P
 
 
