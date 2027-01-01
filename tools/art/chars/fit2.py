@@ -94,9 +94,9 @@ def axis_of(c):
 
 # ---------- pieces ----------
 def tights(k):
-    """The body itself, white: legs and arms show as tights and inner sleeves. Head and neck cut off under the collar."""
+    """The body itself, white: only the legs between the boots and the skirt show (the rest is always covered)."""
     B = k.B
-    keep = B.V[:, 2] < k.J['Neck'][2] + .010
+    keep = (B.V[:, 2] < .475) & (B.V[:, 2] > .225)
     F = B.F[keep[B.F].all(1)]
     used = np.unique(F)
     remap = -np.ones(len(B.V), int); remap[used] = np.arange(len(used))
@@ -107,7 +107,7 @@ def tights(k):
 
 
 def bodice(k):
-    na = 48 if k.hi else 20
+    na = 40 if k.hi else 20
     zs = np.linspace(.700, 1.035, 18 if k.hi else 8)
     th = np.linspace(0, 360, na, endpoint=False)
     V = np.array([[0, 0, z] + A(math.sin(math.radians(a)), -math.cos(math.radians(a)), 0) * (k.inner(a, z) + .007) for z in zs for a in th])
@@ -137,9 +137,9 @@ def skirt_rings(k, z_top, z_hem, off, flare, th, ky=.90, hem_wave=0.0, hem_n=12,
 
 
 def skirt(k):
-    na = 72 if k.hi else 24
+    na = 56 if k.hi else 24
     th = np.linspace(0, 360, na, endpoint=False)
-    V, zs = skirt_rings(k, .745, .430, .012, .42, th, hem_wave=.010, hem_n=14, rows=14 if k.hi else 6)
+    V, zs = skirt_rings(k, .745, .430, .012, .42, th, hem_wave=.010, hem_n=14, rows=12 if k.hi else 6)
     # ruffled hem: the last rows wave in and out
     n = len(zs)
     for i in range(n - 3, n):
@@ -148,8 +148,8 @@ def skirt(k):
         rad /= np.linalg.norm(rad, axis=1, keepdims=True)
         row += rad * (.006 * (i - n + 4) / 3 * np.cos(np.radians(th) * 14))[:, None]
     F = orient_out(V, grid(V, n, na), axis_of)
-    c = V[F].mean(1)
-    mat = np.where(c[:, 2] < .445, 'fit_lilac', 'fit_white').tolist()
+    i_of = np.repeat(np.arange(n), na)[F].min(1)
+    mat = np.where(i_of >= n - 2, 'fit_lilac', 'fit_white').tolist()     # the ruffled hem rows
     return piece(V, F, mat, k.wskirt(V, .745))
 
 
@@ -174,6 +174,7 @@ def overskirt(k):
         r_full = r + np.maximum(0, (zs[i] - z)) * .48            # the longer parts keep flaring
         V[i, :, :2] = rad[:, :2] / r[:, None] * r_full[:, None]
         V[i, :, 2] = z
+    G = V.copy()                                             # outer grid, for the gold stars below
     V = V.reshape(-1, 3)
     Fo = orient_out(V, grid(V, rows, na, loop=False), axis_of)
     Vi = V.copy()
@@ -201,12 +202,39 @@ def overskirt(k):
     outer = np.arange(len(FF)) < len(Fo)
     mat = np.where(edge, 'fit_gold', np.where(outer, 'fit_purple', 'fit_inner'))
     mat[len(Fo) + len(Fi):] = 'fit_gold'
-    return piece(VV, FF, mat.tolist(), k.wskirt(VV, .752))
+    out = [piece(VV, FF, mat.tolist(), k.wskirt(VV, .752))]
+    # gold four-pointed stars with small diagonal points, spread over the panels (the sheet's motifs)
+    SV, SF = [], []
+    for u, a in ((.48, 62), (.70, 80), (.52, 128), (.78, 150), (.50, 180), (.78, 210), (.52, 232), (.70, 280), (.48, 298), (.30, 100), (.30, 260)):
+        fi = u * (rows - 1)
+        fj = np.interp(a, th, np.arange(na))
+        i0, j0 = int(fi), int(fj)
+        i1, j1 = min(i0 + 1, rows - 1), min(j0 + 1, na - 1)
+        p = G[i0, j0] * (1 - fi + i0) * (1 - fj + j0) + G[i1, j0] * (fi - i0) * (1 - fj + j0) + G[i0, j1] * (1 - fi + i0) * (fj - j0) + G[i1, j1] * (fi - i0) * (fj - j0)
+        t1 = G[i0, j1] - G[i0, max(j0 - 1, 0) if j1 == j0 else j0]; t1 /= np.linalg.norm(t1)
+        t2 = G[i1, j0] - G[max(i0 - 1, 0) if i1 == i0 else i0, j0]; t2 /= np.linalg.norm(t2)
+        n = np.cross(t1, t2); n /= np.linalg.norm(n)
+        if (n @ (p * (1, 1, 0))) < 0: n = -n
+        t2 = np.cross(n, t1)
+        big = .040 if u > .6 else .030
+        base = len(SV)
+        SV.append(p + n * .0022)
+        pts = []
+        for q in range(16):
+            ang = q * math.pi / 8
+            r = big if q % 4 == 0 else (big * .45 if q % 4 == 2 else big * .16)
+            pts.append(p + n * .0022 + (t1 * math.cos(ang) + t2 * math.sin(ang)) * r)
+        SV += pts
+        SF += [(base, base + 1 + q, base + 1 + (q + 1) % 16) for q in range(16)]
+    SV, SF = np.array(SV), np.array(SF)
+    SF = orient_out(SV, SF, axis_of)
+    out.append(piece(SV, SF, 'fit_gold', k.wskirt(SV, .752), .3))
+    return out
 
 
 def sleeves(k):
     out = []
-    nr, nl = (20, 18) if k.hi else (9, 7)
+    nr, nl = (18, 14) if k.hi else (9, 7)
     for s, side in ((1, 'L'), (-1, 'R')):
         M = A(s, 1, 1)
         p0, p1, p2 = k.J['UpperArm'] * M, k.J['LowerArm'] * M, k.J['Hand'] * M
@@ -278,15 +306,15 @@ def sleeves(k):
 
 def collar(k):
     """Fluffy golden fur ring sitting on the shoulders round the neck, lumpy."""
-    nu, nv = (56, 12) if k.hi else (20, 6)
+    nu, nv = (48, 10) if k.hi else (20, 6)
     c = A(0, k.J['Neck'][1] + .002, k.J['Neck'][2] - .016)
     V = []
     for u in np.linspace(0, 2 * np.pi, nu, endpoint=False):
-        R = A(.080 * math.sin(u), -.075 * math.cos(u), 0)
+        R = A(.080 * math.sin(u), -(.075 + .010 * max(0, math.cos(u))) * math.cos(u), 0)
         Rd = R / np.linalg.norm(R)
         for v in np.linspace(0, 2 * np.pi, nv, endpoint=False):
             lump = 1 + .30 * abs(math.sin(8 * u + .4)) + .10 * math.cos(3 * v + 2 * u)
-            tr = .036 * lump * (1.15 if math.sin(v) < 0 else 1)
+            tr = .036 * lump * (1 + .25 * max(0, math.cos(u)) ** 2) * (1.15 if math.sin(v) < 0 else 1)
             V.append(c + R + Rd * (math.cos(v) * tr) + A(0, 0, math.sin(v) * tr * .9))
     V = np.array(V)
     F = grid(V, nu, nv)
@@ -369,22 +397,107 @@ def boots(k):
     V = V0 + N * .0055
     V[:, 2] = np.maximum(V[:, 2], 0.0)
     F = remap[F]
-    c = V[F].mean(1)
-    mat = np.where(c[:, 2] > top - .030, 'fit_gold', 'fit_boot').tolist()
+    mat = 'fit_boot'
     W = B.mesh_weights()
     Wd = {n: W[used, j] for j, n in enumerate(k.names) if W[used, j].any()}
     out = [piece(V, F, mat, Wd)]
     n1, n2 = (10, 5) if k.hi else (6, 3)
+    na = 28 if k.hi else 12
     for s, side in ((1, 'L'), (-1, 'R')):
+        # gold cuff band round the boot top
+        x0 = k.J['LowerLeg'][0] * s
+        zs = (top - .034, top - .030, top - .004, top + .002)
+        Vc = []
+        for j, z in enumerate(zs):
+            for a in np.linspace(0, 2 * np.pi, na, endpoint=False):
+                d = Vector((math.sin(a), -math.cos(a), 0))
+                o = Vector((x0, .008, z)) + d * .2
+                hit = B.tree.ray_cast(o, -d, .2)
+                r = (.2 - hit[3]) if hit[0] is not None else .04
+                r += .0075 if j in (1, 2) else .0045
+                Vc.append(A(x0 + math.sin(a) * r, .008 - math.cos(a) * r, z))
+        Vc = np.array(Vc)
+        Fc = mesh.grid_faces(len(zs), na, loop=True)
+        Fc = orient_out(Vc, Fc, lambda q: np.stack([np.full(len(q), x0), np.full(len(q), .008), q[:, 2]], 1))
+        out.append(piece(Vc, Fc, 'fit_gold', k.wbody(Vc, 'leg' + side)))
         x = k.J['LowerLeg'][0] * s
         hit = B.tree.ray_cast(Vector((x, -.2, top - .016)), Vector((0, 1, 0)), .3)     # the leg's front at the cuff
         yf = hit[0][1] - .010 if hit[0] is not None else -.05
-        Vg, Fg = ellipsoid(A(x, yf, top - .016), A(.010, .005, .013), n1, n2)
+        Vg, Fg = ellipsoid(A(x, yf - .004, top - .016), A(.010, .005, .013), n1, n2)
         out.append(piece(Vg, Fg, 'fit_gem', k.wbody(Vg, 'leg' + side), .5))
     return out
 
 
 def outfit(B, J, CH, lod='h'):
     k = Kit(B, J, CH, lod)
-    P = [tights(k), bodice(k), skirt(k), overskirt(k), collar(k)] + sleeves(k) + brooch_and_bow(k) + boots(k)
+    P = [tights(k), bodice(k), skirt(k)] + overskirt(k) + [collar(k)] + sleeves(k) + brooch_and_bow(k) + boots(k)
     return P
+
+
+def staff(lod='h'):
+    """Her staff (a prop, not skinned): gold shaft with rings, a pointed foot, at the top a gold ring with four points round
+    a big blue gem. Stands on the floor, grip at z .50; -> (V, F, mats per face)."""
+    n = 16 if lod == 'h' else 8
+    V, F, M = [], [], []
+
+    def lathe(prof, mat, cx=0.0, cy=0.0):
+        base = len(V)
+        for z, r in prof:
+            for b in np.linspace(0, 2 * np.pi, n, endpoint=False):
+                V.append(A(cx + r * math.cos(b), cy + r * math.sin(b), z))
+        m = len(prof)
+        G = mesh.grid_faces(m, n, loop=True) + base
+        F.extend(G.tolist()); M.extend([mat] * len(G))
+    lathe([(.0, .0005), (.05, .006), (.08, .010), (.09, .014), (.10, .010), (.45, .009), (.46, .013), (.48, .013), (.49, .009),
+           (.74, .010), (.76, .016), (.79, .018), (.81, .012), (.83, .006)], 'fit_gold')
+    # the ring at the top, in the front plane, with a gem inside
+    c = A(0, 0, .885)
+    nu, nv = (32, 8) if lod == 'h' else (16, 4)
+    base = len(V)
+    for uu in np.linspace(0, 2 * np.pi, nu, endpoint=False):
+        R = A(math.sin(uu) * .052, 0, math.cos(uu) * .060)
+        d = R / np.linalg.norm(R)
+        for vv in np.linspace(0, 2 * np.pi, nv, endpoint=False):
+            V.append(c + R + d * math.cos(vv) * .007 + A(0, 1, 0) * math.sin(vv) * .007)
+    G = mesh.grid_faces(nu, nv, loop=True) + base
+    Gl = G.tolist()
+    Gl += [(base + (nu - 1) * nv + j, base + j, base + (j + 1) % nv) for j in range(0)]
+    F.extend([(a, b, cc) for a, b, cc in Gl]); M.extend(['fit_gold'] * len(Gl))
+    # close the ring tube in u (last ring to first)
+    for j in range(nv):
+        a0, a1 = base + (nu - 1) * nv + j, base + (nu - 1) * nv + (j + 1) % nv
+        b0, b1 = base + j, base + (j + 1) % nv
+        F += [(a0, b0, b1), (a0, b1, a1)]; M += ['fit_gold'] * 2
+    # four points on the ring
+    for ang, L in ((0, .045), (math.pi / 2, .030), (math.pi, .020), (3 * math.pi / 2, .030)):
+        d = A(math.sin(ang), 0, math.cos(ang))
+        p0 = c + A(math.sin(ang) * .052, 0, math.cos(ang) * .060)
+        side = np.cross(d, A(0, 1, 0))
+        b = len(V)
+        V += [p0 + side * .009, p0 + A(0, .006, 0), p0 - side * .009, p0 - A(0, .006, 0), p0 + d * L]
+        F += [(b, b + 1, b + 4), (b + 1, b + 2, b + 4), (b + 2, b + 3, b + 4), (b + 3, b, b + 4)]; M += ['fit_gold'] * 4
+    # the gem: a long diamond
+    b = len(V)
+    V += [c + A(0, 0, .046), c + A(.026, 0, 0), c + A(0, -.014, 0), c + A(-.026, 0, 0), c + A(0, .014, 0), c + A(0, 0, -.046)]
+    F += [(0, 2, 1), (0, 3, 2), (0, 4, 3), (0, 1, 4), (5, 1, 2), (5, 2, 3), (5, 3, 4), (5, 4, 1)]
+    F[-8:] = [tuple(b + i for i in f) for f in F[-8:]]
+    M += ['fit_gem'] * 8
+    V, F = np.array(V), np.array(F)
+    # outward faces: shaft from its axis, ring from its tube's core, points and gem from their own middles
+    fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
+    cen = V[F].mean(1)
+    q = (cen - c) * (1, 0, 1)
+    e = q / np.maximum(np.linalg.norm(q / (.052, 1, .060), axis=1, keepdims=True), 1e-9)      # on the ring's middle line
+    ref = np.stack([np.zeros(len(cen)), np.zeros(len(cen)), cen[:, 2]], 1)
+    nshaft = 26 * n                                     # the shaft's faces come first
+    idx = np.arange(len(F))
+    ring = (idx >= nshaft) & (idx < nshaft + nu * nv + nv)
+    ref[ring] = c + e[ring]
+    rest = idx >= nshaft + nu * nv + nv
+    ref[rest] = np.array([V[f].mean(0) for f in F[rest]]) * 0 + np.array([V[F[i]].mean(0) for i in idx[rest]])
+    # points: their base middle; gem: its centre
+    for i in idx[rest]:
+        ref[i] = c if M[i] == 'fit_gem' else V[F[i]].mean(0) - (V[F[i]].mean(0) - c) * .3
+    flip = (fn * (cen - ref)).sum(1) < 0
+    F[flip] = F[flip][:, ::-1]
+    return V, F, M

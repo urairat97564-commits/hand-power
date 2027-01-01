@@ -46,8 +46,8 @@ RB = _band()
 
 # profile: (scale of the band, height above the band, shift backwards); closed at the top. Soft and puffy, overhanging at the back.
 PROF = [(1.00, -.007, 0), (1.040, -.007, 0), (1.052, .002, 0), (1.040, .012, 0),       # the band
-        (1.09, .021, .010), (1.18, .034, .022), (1.26, .051, .034), (1.29, .071, .043),  # pouf: soft round dome, overhanging at the back
-        (1.25, .090, .048), (1.12, .107, .048), (.91, .119, .045), (.61, .126, .041), (.28, .129, .038), (0, .130, .037)]
+        (1.10, .019, .010), (1.22, .027, .022), (1.32, .037, .033), (1.37, .050, .041),  # pouf underside to the rounded rim
+        (1.35, .064, .045), (1.24, .079, .045), (1.02, .093, .042), (.70, .102, .038), (.34, .106, .035), (0, .107, .034)]
 
 
 def ring(a, r, h, d, wob=0.0):
@@ -79,7 +79,7 @@ def beret(lod):
     col[:na, 3] = .2                                            # no outline on the band's lower edge
     parts = [mesh.Piece(V, F, uv, 'beret', col, 'Head', mesh.normals(V, F))]
     # small stalk on top
-    top = C0 + EN * .1290 + EV * .038
+    top = C0 + EN * .1060 + EV * .035
     b = np.linspace(0, 2 * np.pi, 8 if lod == 'h' else 5, endpoint=False)
     S = np.concatenate([top + EN * z + EU * (r * np.cos(b))[:, None] + EV * (r * np.sin(b))[:, None] for z, r in ((-.002, .0045), (.007, .0035))] + [(top + EN * .010)[None]])
     m = len(b)
@@ -146,7 +146,7 @@ print('child rig: height %.3f m, eye at z %.3f, neck bone %.3f m' % (JC['HeadTop
 import fit2
 fmats = {n: toon.material(n, kind, color=col) for n, (kind, col) in fit2.MATS.items()}
 FIT = {}
-for lod, tris in (('h', 16000), ('l', 5000)):
+for lod, tris in (('h', 11000), ('l', 3800)):
     Bk = body.Body(elder=False, J=JC, hands=False, tris=tris)
     FIT[lod] = mesh.build(f'fit2_{lod}', fit2.outfit(Bk, JC, CH, lod), fmats, rg)
     print('fit2_%s: %d tris' % (lod, sum(len(p.vertices) - 2 for p in FIT[lod].data.polygons)))
@@ -165,6 +165,12 @@ def clear_hair(hair, cloth, gap=.002):
             n += 1
     return n
 
+
+SV, SF, SM = fit2.staff('h')
+STAFF = mesh.build('staff0', [mesh.Piece(SV, SF, None, SM, (0, 0, 0, 1), 'Hand_R', mesh.normals(SV, SF))], fmats, None)
+STAFF['note'] = 'prop: grip at z .50 (put on Hand_R in the game); stands beside her here'
+STAFF.location = (-.42, .05, 0)
+print('staff0: %d tris' % len(SF))
 
 for lod in 'hl':
     for nm in ('hair0_hat', 'hair0'):
@@ -208,7 +214,7 @@ cam = bpy.data.objects.get('toon_cam')
 if cam: bpy.data.objects.remove(cam)
 bpy.ops.file.pack_all()
 bpy.ops.wm.save_as_mainfile(filepath=OUT + '/magic_girl.blend', compress=True, copy=True)
-GLB = ['rig', 'head0_h', 'eyes0_h', 'brows0_h', 'hair0_hat_h', 'hat0_h', 'fit2_h']
+GLB = ['rig', 'head0_h', 'eyes0_h', 'brows0_h', 'hair0_hat_h', 'hat0_h', 'fit2_h', 'staff0']
 bpy.ops.object.select_all(action='DESELECT')
 for n in GLB:
     o = bpy.data.objects[n]
@@ -226,7 +232,7 @@ print('glb', os.path.getsize(kw['filepath']) // 1024, 'KB', {k: kw[k] for k in k
 
 # ---------- picture: front, side, back, face ----------
 toon.setup(samples=int(os.environ.get('SPP', 9)))
-SHOW = ['head0_h', 'eyes0_h', 'brows0_h', 'hair0_hat_h', 'hat0_h', 'fit2_h']
+SHOW = ['head0_h', 'eyes0_h', 'brows0_h', 'hair0_hat_h', 'hat0_h', 'fit2_h', 'staff0']
 for o in [o for o in bpy.data.objects if o.type == 'MESH']:
     o.hide_render = o.name not in SHOW
     o.hide_viewport = False

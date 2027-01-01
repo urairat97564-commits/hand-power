@@ -207,5 +207,7 @@ the `_h` set: head, hair with the beret, outfit; vertex colour `Col` as COLOR_0,
   trim, pointed tips at the front corners and sides (Skirt chains), lilac puffed shoulders, purple bell sleeves (ends on
   Sleeve1/2) with white cuffs, golden fur collar (UpperChest / Neck), back bow with gem and tails, purple boots with gold cuffs
   and gems. Flat colours per material (`fit_*`), no UV or texture maps yet. Hair points inside the outfit are pushed out (hat0.py).
-  Triangles: fit2_h 29.4k, fit2_l 7.1k; whole PC set about 48k (head 17.1k, beret 1.8k), phone about 11k: over the elder's
-  budgets (35k / 8k), to be reduced.
+- Round 6: gold four-pointed stars on the over-skirt, gold cuff bands on the boots, collar fuller at the front, smoother back
+  hair (fewer sub-locks, softer waves), rounder beret, the staff `staff0` (prop, 952 tris, grip at z .50, stands beside her;
+  put it on Hand_R in the game). Tights are only the visible legs (the body under the clothes is not shipped).
+  Triangles: PC set 34.4k (fit2_h 15.9k, head + hair 16.7k, beret 1.8k), phone 7.8k (fit2_l 3.8k): inside 35k / 8k.
