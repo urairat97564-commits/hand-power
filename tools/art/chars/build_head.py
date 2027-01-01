@@ -12,6 +12,7 @@ import rig, body, toon, mesh, head, hair, paint, keys, cull
 OUT = os.environ.get('O', '.') + '/chars/head'
 t0 = time.time()
 C = head.CF
+NM = lambda s: s.replace('3', str(C.N))               # object names of this character: head<n>, hair<n> ...
 bpy.ops.wm.read_factory_settings(use_empty=True)
 toon.setup(samples=int(os.environ.get('SPP', 9)))
 CH = rig.chains(rig.joints())
@@ -40,7 +41,7 @@ def flat(name, rgb):
 
 
 # ilm RGB at half size: R gloss, G shadow bias, B highlight sharpness. Material id: a map (`_id`) or the property mat_id.
-eilm = flat('eyes3_ilm', (.6, .5, .9))
+eilm = flat(NM('eyes3_ilm'), (.6, .5, .9))
 mats = dict(face=toon.material('face', 'face', color=face, sdf=sdf),
             skin=toon.material('skin', 'skin', color=skin_img, rim_k=0),
             eye=toon.material('eye', 'eye', color=eyes),
@@ -98,15 +99,16 @@ KEYF = {k: keys.field(k) for k in keys.KEYS}
 OBJ = {}
 for lod in LODS:
     for name, pieces in sets[lod].items():
+        if not pieces: continue                             # e.g. no beard
         k = KEYF if name in ('head3', 'brows3', 'beard3') else ({'surprise': KEYF['surprise']} if name == 'eyes3' else None)
-        o = mesh.build(f'{name}_{lod}', pieces, mats, rg, keys=k)
+        o = mesh.build(NM(f'{name}_{lod}'), pieces, mats, rg, keys=k)
         outline_normals(o)
         if name in MAT_ID: o['mat_id'] = MAT_ID[name]
-        OBJ[o.name] = o
+        OBJ[name + '_' + lod] = o
         o.hide_render = o.hide_viewport = True
-    total = sum(len(OBJ[f'{n}_{lod}'].data.polygons) for n in sets[lod] if n != 'hair3_hat')
+    total = sum(len(OBJ[f'{n}_{lod}'].data.polygons) for n in sets[lod] if n != 'hair3_hat' and sets[lod][n])
     print('max turn', lod, round(hair.MAX_TURN[lod], 1))
-    print(lod, ' '.join(f"{n} {len(OBJ[f'{n}_{lod}'].data.polygons)}" for n in sets[lod]), '| set', total)
+    print(lod, ' '.join(f"{n} {len(OBJ[f'{n}_{lod}'].data.polygons)}" for n in sets[lod] if sets[lod][n]), '| set', total)
 words = sys.argv[1:] or ['save']
 if 'save' in words:
     for o in OBJ.values():

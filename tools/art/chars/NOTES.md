@@ -179,3 +179,16 @@ One-shots, sit_in and dance_in start on idle frame 0; one-shots, sit_out and dan
 em_sit: hips 0.145 m above the floor. The action holds only the body; the spread robe and cape on the floor are the game's
 cloth physics (needs a floor collider). The pictures use a stand-in for it.
 `char3.blend` in the repo does not hold the emotes until assemble.py is run again.
+
+## Character 0: Magic Girl head and hair (branch chars/magic-girl-hair, in review)
+`python build_head.py 0 save` -> `head0.blend` (head0 eyes0 brows0 hair0 hair0_hat, `_h` / `_l`, no beard), then
+`python hat0.py [DIR]` -> `DIR/magic_girl_head.blend` (+ the beret `hat0_h` / `_l`), `magic_girl_head.glb` (rig + the `_h` set worn
+with the beret; vertex colour `Col` as COLOR_0, shape keys) and `magic_girl_hair.png` (front, side, back, face).
+- `char0.py`: the elder's cage made younger (rounder cheeks and jaw, lower face 7 mm shorter), big violet eyes, thin brows,
+  honey-blonde hair in 11 clumps per side set: 4 bang locks + a longer centre lock to the brows, temple locks, big S-curved
+  front locks to the chest (Hair1/2), side and back falls to the waist (Hair3..6), nape locks under. Colours: `HAIR_COLORS`.
+- `hat0.py`: beret on `char0.HAT` (band z 1.688, tilted back 10 deg, 19.4 x 21.4 cm), gold diamond frame + gem at the front,
+  all on `Head`. Checks it prints: hair at the band fits inside it, hair 1-3 cm below puffs out, no hair through the beret.
+- Shared changes: `build_head.py` names the objects after the character (`head<n>` ...) and skips empty sets (no beard);
+  `paint.py` takes a character's own hair colours (`HAIR_COLORS`, defaults = the elder's). Character 3 builds as before.
+- Same skeleton as the elder (adult height); the child look is in the face and the actions' CHILD style.

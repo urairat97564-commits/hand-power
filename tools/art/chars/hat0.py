@@ -1,0 +1,153 @@
+"""Character 0's purple beret (`hat0`), fitted to the hair, plus the check picture and the .glb.
+Run after `python build_head.py 0 save` (needs head0.blend). python hat0.py [OUT_DIR]
+Beret: soft pouf tilted back (char0.HAT), raised band over the brow, small stalk on top, gold-framed blue gem at the front.
+The band sits on `hair0_hat` (hair pressed under the band by build_head), so below it the hair puffs out all round.
+Writes into OUT_DIR (default .): magic_girl_head.blend (rig, head0 eyes0 brows0 hair0 hair0_hat hat0, _h and _l),
+magic_girl_head.glb (rig + the _h set worn with the beret), magic_girl_hair.png (front, side, back, face)."""
+import math, os, sys
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+os.environ['CHAR'] = '0'
+OUT = os.path.abspath(sys.argv[1]) if sys.argv[1:] else HERE
+import numpy as np, bpy
+bpy.ops.wm.open_mainfile(filepath=HERE + '/head0.blend')
+import toon, body, mesh, char0
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+
+toon.setup(samples=int(os.environ.get('SPP', 9)))
+rg = bpy.data.objects['rig']
+HAT = char0.HAT
+T = math.radians(HAT['tilt'])
+C0 = np.array((0, .008, HAT['z']))
+EU, EV, EN = np.array((1., 0, 0)), np.array((0, math.cos(T), -math.sin(T))), np.array((0, math.sin(T), math.cos(T)))
+AX, AV = HAT['ax'], HAT['ay'] / math.cos(T)              # band ellipse, in the band's own plane
+
+# profile: (scale of the band ellipse, height above the band, shift backwards); closed at the top
+PROF = [(1.00, -.006, 0), (1.045, -.006, 0), (1.055, .002, 0), (1.045, .011, 0),       # the band
+        (1.12, .016, .005), (1.30, .024, .012), (1.44, .035, .019), (1.50, .048, .024),  # pouf underside to the rim
+        (1.46, .061, .026), (1.28, .073, .025), (.98, .081, .022), (.62, .086, .018), (.28, .088, .015), (0, .0885, .014)]
+
+
+def ring(a, r, h, d, wob=0.0):
+    c, s = np.cos(a), np.sin(a)
+    k = r * (1 + wob * np.sin(3 * a + .6) * min(1, r))    # a little soft unevenness in the pouf
+    return C0 + EU * (AX * k * s)[:, None] + EV * (-AV * k * c + d)[:, None] + EN * h + 0 * a[:, None]
+
+
+def beret(lod):
+    na = 72 if lod == 'h' else 32
+    a = np.linspace(0, 2 * np.pi, na, endpoint=False)
+    rows = [ring(a, r, h, d, wob=.025 if i > 4 else 0) for i, (r, h, d) in enumerate(PROF[:-1])]
+    V = np.concatenate(rows + [(C0 + EN * PROF[-1][1] + EV * PROF[-1][2])[None]])
+    nr = len(rows)
+    F = []
+    for i in range(nr - 1):
+        for j in range(na):
+            p, q = i * na + j, i * na + (j + 1) % na
+            F += [(p, q, q + na), (p, q + na, p + na)]
+    tip = len(V) - 1
+    F += [((nr - 1) * na + j, (nr - 1) * na + (j + 1) % na, tip) for j in range(na)]
+    F = np.array(F)
+    if (np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]) * (V[F].mean(1) - (C0 + EN * .03))).sum() < 0: F = F[:, ::-1]
+    u = np.r_[np.repeat(np.arange(nr), na) / (nr - 1), 1]
+    uv = np.stack([np.r_[np.tile(a, nr) / (2 * np.pi), .5], u], 1)
+    col = np.tile((0, 0, 0, 1), (len(V), 1)).astype(float)     # black = keep the map colour (the purple)
+    col[:na, 3] = .2                                            # no outline on the band's lower edge
+    parts = [mesh.Piece(V, F, uv, 'beret', col, 'Head', mesh.normals(V, F))]
+    # small stalk on top
+    top = C0 + EN * .0880 + EV * .014
+    b = np.linspace(0, 2 * np.pi, 8 if lod == 'h' else 5, endpoint=False)
+    S = np.concatenate([top + EN * z + EU * (r * np.cos(b))[:, None] + EV * (r * np.sin(b))[:, None] for z, r in ((-.002, .0045), (.007, .0035))] + [(top + EN * .010)[None]])
+    m = len(b)
+    SF = [(j, (j + 1) % m, (j + 1) % m + m) for j in range(m)] + [(j, (j + 1) % m + m, j + m) for j in range(m)] + [(m + j, m + (j + 1) % m, 2 * m) for j in range(m)]
+    parts.append(mesh.Piece(S, SF, np.full((len(S), 2), .5), 'beret', (0, 0, 0, .6), 'Head', mesh.normals(S, np.array(SF))))
+    # gold diamond frame + blue gem at the front of the band
+    front = ring(np.array([0.0]), 1.055, .003, 0)[0]
+    out = np.cross(EU, EN)                                   # forward (-Y), a little up
+    out = out / np.linalg.norm(out)
+    for hw, hh, depth, fwd, mat in ((.0105, .0125, .0030, .0010, 'gold'), (.0068, .0084, .0030, .0038, 'gem')):
+        c = front + out * fwd
+        G = np.array([c + EU * hw, c + EN * hh, c - EU * hw, c - EN * hh, c + out * depth, c - out * .002])
+        GF = np.array([(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4), (1, 0, 5), (2, 1, 5), (3, 2, 5), (0, 3, 5)])
+        parts.append(mesh.Piece(G, GF, np.full((6, 2), .5), mat, (0, 0, 0, .5), 'Head', mesh.normals(G, GF)))
+    return parts
+
+
+mats = dict(beret=toon.material('beret', 'cloth', color=(.40, .25, .88)), gold=toon.material('gold', 'metal', color=(.83, .50, .11)), gem=toon.material('gem', 'gem', color=(.04, .50, .95)))
+HATS = {lod: mesh.build(f'hat0_{lod}', beret(lod), mats, rg) for lod in 'hl'}
+HATS['h']['mat_id'] = 0
+
+# ---------- checks by numbers ----------
+def world(o):
+    dg = bpy.context.evaluated_depsgraph_get()
+    e = o.evaluated_get(dg)
+    return np.array([o.matrix_world @ v.co for v in e.data.vertices]), [p.vertices[:] for p in e.data.polygons]
+
+
+Vh, _ = world(bpy.data.objects['hair0_hat_h'])
+above = Vh[:, 2] - (HAT['z'] - (Vh[:, 1] - .008) * math.tan(T))
+e = np.sqrt((Vh[:, 0] / HAT['ax']) ** 2 + ((Vh[:, 1] - .008) / HAT['ay']) ** 2)
+near = np.abs(above) < .004
+print('hair at the band: widest', round(float(e[near].max()), 3), '(<= 1 fits inside the band)')
+low = (above < -.012) & (above > -.03) & (Vh[:, 1] < .07)
+print('hair 1.2-3 cm under the band: widest', round(float(e[low].max()), 3), '(> 1 puffs out under it)')
+Vb, Fb = world(HATS['h'])
+tree = BVHTree.FromPolygons(Vb.tolist(), Fb)
+H = np.array(char0.HEAD_C)
+pierce = 0
+for p in Vh[above > .003]:
+    d = p - H
+    r = np.linalg.norm(d)
+    hit = tree.ray_cast(Vector(H), Vector(d / r), 1.0)
+    if hit[0] is not None and hit[3] < r - .0005: pierce += 1
+print('hair points above the band outside the beret:', pierce, 'of', int((above > .003).sum()))
+Vs, _ = world(bpy.data.objects['head0_h'])
+gap = min(tree.find_nearest(Vector(p))[3] for p in Vs[Vs[:, 2] > 1.69])
+print('closest skin under the beret: %.1f mm' % (gap * 1000))
+
+# ---------- files ----------
+os.makedirs(OUT, exist_ok=True)
+for o in bpy.data.objects:
+    if o.type == 'MESH':
+        o.hide_render = o.hide_viewport = o.name.endswith('_l') or o.name == 'hair0_h'
+bpy.context.preferences.filepaths.save_version = 0
+cam = bpy.data.objects.get('toon_cam')
+if cam: bpy.data.objects.remove(cam)
+bpy.ops.file.pack_all()
+bpy.ops.wm.save_as_mainfile(filepath=OUT + '/magic_girl_head.blend', compress=True, copy=True)
+GLB = ['rig', 'head0_h', 'eyes0_h', 'brows0_h', 'hair0_hat_h', 'hat0_h']
+bpy.ops.object.select_all(action='DESELECT')
+for n in GLB:
+    o = bpy.data.objects[n]
+    o.hide_viewport = False
+    o.select_set(True)
+bpy.context.view_layer.objects.active = rg
+kw = dict(filepath=OUT + '/magic_girl_head.glb', export_format='GLB', use_selection=True, export_skins=True, export_morph=True,
+          export_apply=False, export_yup=True)
+props = bpy.ops.export_scene.gltf.get_rna_type().properties.keys()
+if 'export_vertex_color' in props:                      # colour attribute `Col` as COLOR_0 (masks + outline width)
+    kw['export_vertex_color'] = 'NAME' if 'export_vertex_color_name' in props else 'ACTIVE'
+    if 'export_vertex_color_name' in props: kw['export_vertex_color_name'] = 'Col'
+bpy.ops.export_scene.gltf(**kw)
+print('glb', os.path.getsize(kw['filepath']) // 1024, 'KB', {k: kw[k] for k in kw if 'color' in k})
+
+# ---------- picture: front, side, back, face ----------
+toon.setup(samples=int(os.environ.get('SPP', 9)))
+SHOW = ['head0_h', 'eyes0_h', 'brows0_h', 'hair0_hat_h', 'hat0_h']
+for o in [o for o in bpy.data.objects if o.type == 'MESH']:
+    o.hide_render = o.name not in SHOW
+    o.hide_viewport = False
+    if o.name in SHOW and not o.name.startswith('eyes'):
+        toon.outline(o, .8 if o.name.startswith('head') else 1.0)
+B = body.Body(hands=False, tris=16000)
+mo = B.object(rg)
+import bmesh
+bm = bmesh.new(); bm.from_mesh(mo.data)
+bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z > 1.452], context='VERTS')
+bm.to_mesh(mo.data); bm.free()
+mo.data.materials.append(toon.material('robe', 'cloth', color=(.04, .06, .17)))
+toon.outline(mo)
+shots = [toon.shot(a, 0, (0, .01, 1.40), .90, 600, 800) for a in (0, 90, 180)]
+shots.append(toon.shot(10, 0, (0, -.02, 1.625), .30, 600, 800))
+toon.sheet(shots, 4, OUT + '/magic_girl_hair.png', ['front', 'side', 'back', 'face'])
+print('picture', OUT + '/magic_girl_hair.png')

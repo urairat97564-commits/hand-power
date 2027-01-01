@@ -147,7 +147,9 @@ def hair_maps(clumps, pieces, n=1024, ncol=32):
     """Hair atlas (one column per lock): root / tip gradient and at most two soft tapering strands; one angel ring
     round the crown (and a weaker one on the back fall), cut into a pointed facet per lock; ilm at half size."""
     u, v = np.meshgrid((np.arange(n) + .5) / n, (np.arange(n) + .5) / n)
-    c = np.ones((n, n, 3)) * (226, 229, 240)
+    HC = dict(dict(base=(226, 229, 240), root=(186, 186, 216), tips=(204, 209, 234), strand=(176, 180, 212), under=(.85, .84, .92)),
+              **getattr(C, 'HAIR_COLORS', {}))         # a character may set its own hair colours
+    c = np.ones((n, n, 3)) * HC['base']
     ilm = np.empty((n, n, 4)); ilm[:] = (.30, .50, .45, .75)
     rng = np.random.default_rng(7)
     w = n // ncol
@@ -161,17 +163,17 @@ def hair_maps(clumps, pieces, n=1024, ncol=32):
             col = mix(col, SKIN, .3 * np.clip((t - .75) / .25, 0, 1))
             c[sl] = col
             continue
-        col = mix(col, (186, 186, 216), np.clip((.20 - t) / .20, 0, 1) * .8)      # root
-        col = mix(col, (204, 209, 234), np.clip((t - .66) / .34, 0, 1) * .80)     # tips
+        col = mix(col, HC['root'], np.clip((.20 - t) / .20, 0, 1) * .8)      # root
+        col = mix(col, HC['tips'], np.clip((t - .66) / .34, 0, 1) * .80)     # tips
         for x0, lo, hi, wd in ((.32, .10, .66, .045), (.68, .38, .94, .036)):
             x0, lo = x0 + rng.uniform(-.08, .08), lo + rng.uniform(-.05, .08)
             env = np.clip(1 - ((t - (lo + hi) / 2) / ((hi - lo) / 2)) ** 2, 0, 1)
             d = np.abs(s - x0 - .05 * np.sin(t * 5 + k)) - wd * env
-            col = mix(col, (176, 180, 212), np.clip(.5 - d * w / 3.0, 0, 1) * env * .7)
+            col = mix(col, HC['strand'], np.clip(.5 - d * w / 3.0, 0, 1) * env * .7)
         g = ilm[sl][..., 1]
         g[:] = .50 - .12 * np.clip((.16 - t) / .16, 0, 1)
         if info.get('under'):
-            col = col * np.array((.85, .84, .92))
+            col = col * np.array(HC['under'])
             g[:] -= .05
         ilm[sl][..., 1] = g
         c[sl] = col
