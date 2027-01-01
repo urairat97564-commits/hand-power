@@ -13,7 +13,7 @@ A = lambda *v: np.array(v, float)
 # linear colours
 MATS = dict(fit_white=('cloth', (.86, .85, .95)), fit_dark=('cloth', (.065, .032, .20)), fit_purple=('cloth', (.32, .18, .78)),
             fit_lilac=('cloth', (.62, .52, .95)), fit_inner=('cloth', (.50, .40, .86)), fit_gold=('metal', (.83, .56, .16)),
-            fit_gem=('gem', (.05, .55, .95)), fit_fur=('cloth', (.96, .70, .22)), fit_boot=('cloth', (.20, .11, .52)))
+            fit_gem=('gem', (.05, .55, .95)), fit_fur=('cloth', (.96, .70, .22)), fit_star=('cloth', (1.0, .80, .26)), fit_boot=('cloth', (.20, .11, .52)))
 
 
 def ss(a, b, x):
@@ -140,8 +140,13 @@ def skirt(k):
     na = 56 if k.hi else 24
     th = np.linspace(0, 360, na, endpoint=False)
     V, zs = skirt_rings(k, .745, .430, .012, .42, th, hem_wave=.010, hem_n=14, rows=12 if k.hi else 6)
-    # ruffled hem: the last rows wave in and out
     n = len(zs)
+    for i in range(n):                                       # soft pleats, deeper towards the hem
+        row = V[i * na:(i + 1) * na]
+        rad = row * (1, 1, 0)
+        rad /= np.linalg.norm(rad, axis=1, keepdims=True)
+        row += rad * (.007 * (i / (n - 1)) ** 1.3 * np.cos(np.radians(th) * 10 + .3))[:, None]
+    # ruffled hem: the last rows wave in and out
     for i in range(n - 3, n):
         row = V[i * na:(i + 1) * na]
         rad = row * (1, 1, 0)
@@ -174,6 +179,10 @@ def overskirt(k):
         r_full = r + np.maximum(0, (zs[i] - z)) * .48            # the longer parts keep flaring
         V[i, :, :2] = rad[:, :2] / r[:, None] * r_full[:, None]
         V[i, :, 2] = z
+    for i in range(rows):                                    # long soft folds, deeper towards the hem
+        rad = V[i] * (1, 1, 0)
+        rad /= np.linalg.norm(rad, axis=1, keepdims=True)
+        V[i] += rad * (.010 * (i / (rows - 1)) ** 1.4 * np.cos(np.radians(th) * 7 + .8))[:, None]
     G = V.copy()                                             # outer grid, for the gold stars below
     V = V.reshape(-1, 3)
     Fo = orient_out(V, grid(V, rows, na, loop=False), axis_of)
@@ -216,7 +225,7 @@ def overskirt(k):
         n = np.cross(t1, t2); n /= np.linalg.norm(n)
         if (n @ (p * (1, 1, 0))) < 0: n = -n
         t2 = np.cross(n, t1)
-        big = .040 if u > .6 else .030
+        big = .062 if u > .6 else .046
         base = len(SV)
         SV.append(p + n * .0022)
         pts = []
@@ -228,7 +237,7 @@ def overskirt(k):
         SF += [(base, base + 1 + q, base + 1 + (q + 1) % 16) for q in range(16)]
     SV, SF = np.array(SV), np.array(SF)
     SF = orient_out(SV, SF, axis_of)
-    out.append(piece(SV, SF, 'fit_gold', k.wskirt(SV, .752), .3))
+    out.append(piece(SV, SF, 'fit_star', k.wskirt(SV, .752), .3))
     return out
 
 
@@ -250,7 +259,8 @@ def sleeves(k):
             for b in np.linspace(0, 2 * np.pi, nr, endpoint=False):
                 d = up * math.cos(b) + fw * math.sin(b)
                 droop = 1 + .45 * max(0, -d[2]) * ss(.55, 1.0, ti)          # the bell hangs lower underneath
-                V.append(c + d * r * droop)
+                fold = 1 + .06 * math.cos(6 * b + .5) * ss(.6, 1.05, ti)             # soft folds in the bell
+                V.append(c + d * r * droop * fold)
         V = np.array(V)
         Fo = grid(V, nl, nr)
         cen = lambda c: p0 + np.clip(((c - p0) @ ax), 0, None)[:, None] * ax
@@ -305,25 +315,26 @@ def sleeves(k):
 
 
 def collar(k):
-    """Fluffy golden fur ring sitting on the shoulders round the neck, lumpy."""
-    nu, nv = (48, 10) if k.hi else (20, 6)
-    c = A(0, k.J['Neck'][1] + .002, k.J['Neck'][2] - .016)
-    V = []
-    for u in np.linspace(0, 2 * np.pi, nu, endpoint=False):
-        R = A(.080 * math.sin(u), -(.075 + .010 * max(0, math.cos(u))) * math.cos(u), 0)
-        Rd = R / np.linalg.norm(R)
-        for v in np.linspace(0, 2 * np.pi, nv, endpoint=False):
-            lump = 1 + .30 * abs(math.sin(8 * u + .4)) + .10 * math.cos(3 * v + 2 * u)
-            tr = .036 * lump * (1 + .25 * max(0, math.cos(u)) ** 2) * (1.15 if math.sin(v) < 0 else 1)
-            V.append(c + R + Rd * (math.cos(v) * tr) + A(0, 0, math.sin(v) * tr * .9))
-    V = np.array(V)
-    F = grid(V, nu, nv)
-    F = orient_out(V, F, lambda q: c + (q - c) * (1, 1, 0) / np.maximum(np.linalg.norm((q - c) * (1, 1, 0), axis=1, keepdims=True), 1e-9) * .078)
+    """Fluffy golden fur: two rows of round overlapping tufts sitting on the shoulders round the neck."""
+    n1, n2 = (7, 4) if k.hi else (5, 3)
+    c = A(0, k.J['Neck'][1] + .002, k.J['Neck'][2] - .014)
+    Vs, Fs = [], []
+    rows = ((16, .086, .082, -.010, .030, 0.0), (14, .068, .066, .014, .026, .5)) if k.hi else ((15, .080, .076, 0.0, .034, 0.0),)
+    for row, (cnt, rx, ry, dz, tr, ph) in enumerate(rows):
+        for i in range(cnt):
+            u = 2 * np.pi * (i + ph) / cnt
+            front = max(0, math.cos(u))
+            p = c + A(rx * math.sin(u), -(ry + .010 * front) * math.cos(u), dz + .004 * math.sin(3 * u + row))
+            r = tr * (1 + .20 * front) * (1 + .10 * math.sin(5 * u + 1.3 * row))
+            rot = np.array([[math.cos(u), -math.sin(u), 0], [math.sin(u), math.cos(u), 0], [0, 0, 1]])
+            V, F = ellipsoid(p, A(r * 1.05, r * .80, r * .85), n1, n2, rot)
+            Fs.append(F + sum(len(v) for v in Vs)); Vs.append(V)
+    V, F = np.concatenate(Vs), np.concatenate(Fs)
     W = k.wbody(V, 'torso')
     up = ss(k.J['Neck'][2] - .02, k.J['Neck'][2] + .03, V[:, 2])
     for n in list(W): W[n] = W[n] * (1 - .5 * up)
     W['Neck'] = W.get('Neck', 0) + .5 * up
-    return piece(V, F, 'fit_fur', W)
+    return piece(V, F, 'fit_fur', W, .7)
 
 
 def ellipsoid(c, r, n1, n2, rot=np.eye(3)):

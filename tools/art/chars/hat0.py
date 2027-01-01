@@ -59,7 +59,7 @@ def ring(a, r, h, d, wob=0.0):
 
 
 def beret(lod):
-    na = 72 if lod == 'h' else 32
+    na = 64 if lod == 'h' else 28
     a = np.linspace(0, 2 * np.pi, na, endpoint=False)
     rows = [ring(a, r, h, d, wob=.025 if i > 4 else 0) for i, (r, h, d) in enumerate(PROF[:-1])]
     V = np.concatenate(rows + [(C0 + EN * PROF[-1][1] + EV * PROF[-1][2])[None]])
@@ -152,18 +152,31 @@ for lod, tris in (('h', 11000), ('l', 3800)):
     print('fit2_%s: %d tris' % (lod, sum(len(p.vertices) - 2 for p in FIT[lod].data.polygons)))
 
 
-def clear_hair(hair, cloth, gap=.002):
-    """Push hair points that are inside the outfit out through its surface (the collar, shoulders, over-skirt)."""
+def clear_hair(hair, cloth, gap=.007):
+    """Push hair points that are inside the outfit out past its surface and its outline shell (the collar, shoulders,
+    over-skirt), then spread the move over their neighbours so no face folds over."""
     dg = bpy.context.evaluated_depsgraph_get()
     e = cloth.evaluated_get(dg)
     tr = BVHTree.FromPolygons([v.co[:] for v in e.data.vertices], [p.vertices[:] for p in e.data.polygons])
-    n = 0
-    for v in hair.data.vertices:
-        co, no, _, d = tr.find_nearest(v.co, .05)
-        if co is not None and (v.co - co).dot(no) < gap:
-            v.co = co + no * gap
-            n += 1
-    return n
+    me = hair.data
+    V = np.array([v.co for v in me.vertices])
+    D = np.zeros_like(V)
+    hit = np.zeros(len(V), bool)
+    for i, p in enumerate(V):
+        co, no, _, d = tr.find_nearest(Vector(p), .05)
+        if co is not None and (Vector(p) - co).dot(no) < gap:
+            D[i] = np.array(co + no * gap) - p
+            hit[i] = True
+    E = np.array([ed.vertices[:] for ed in me.edges])
+    for _ in range(6):                                       # neighbours follow, fading out
+        acc, cnt = np.zeros_like(V), np.zeros(len(V))
+        np.add.at(acc, E[:, 0], D[E[:, 1]]); np.add.at(acc, E[:, 1], D[E[:, 0]])
+        np.add.at(cnt, E[:, 0], 1); np.add.at(cnt, E[:, 1], 1)
+        avg = acc / np.maximum(cnt, 1)[:, None]
+        D = np.where(hit[:, None], D, np.where(np.linalg.norm(avg, axis=1, keepdims=True) > np.linalg.norm(D, axis=1, keepdims=True), avg * .8, D))
+    me.vertices.foreach_set('co', (V + D).astype('f4').ravel())
+    me.update()
+    return int(hit.sum())
 
 
 SV, SF, SM = fit2.staff('h')
@@ -188,7 +201,7 @@ Vh, _ = world(bpy.data.objects['hair0_hat_h'])
 above = Vh[:, 2] - (HAT['z'] - DN - (Vh[:, 1] - .008) * math.tan(T))
 Vb, Fb = world(HATS['h'])
 from scipy.spatial import cKDTree
-band = Vb[:72 * 2]                                          # the band's two lowest rows
+band = Vb[:64 * 2]                                          # the band's two lowest rows
 dist = cKDTree(Vh).query(band)[0]
 print('band to hair: median %.1f mm, worst %.1f mm' % (np.median(dist) * 1000, dist.max() * 1000))
 tree = BVHTree.FromPolygons(Vb.tolist(), Fb)
@@ -243,4 +256,14 @@ shots = [toon.shot(0, 0, (0, .01, top / 2), top * 1.04, 600, 800)]              
 shots += [toon.shot(a, 0, (0, .01, top - .33), .78, 600, 800) for a in (0, 90, 180)]
 shots.append(toon.shot(10, 0, (0, -.02, 1.625 - DN), .30, 600, 800))
 toon.sheet(shots, 5, OUT + '/magic_girl.png', ['whole', 'front', 'side', 'back', 'face'])
+# the phone set, same views
+PHONE = ['head0_l', 'eyes0_l', 'brows0_l', 'hair0_hat_l', 'hat0_l', 'fit2_l', 'staff0']
+for o in [o for o in bpy.data.objects if o.type == 'MESH' and not o.name.endswith('.line')]:
+    o.hide_render = o.name not in PHONE
+    if o.name in PHONE and o.name.endswith('_l') and not o.name.startswith('eyes') and o.name + '.line' not in bpy.data.objects:
+        toon.outline(o, .8 if o.name.startswith('head') else 1.0)
+for o in bpy.data.objects:
+    if o.name.endswith('.line'): o.hide_render = o.name[:-5] not in PHONE
+shots = [toon.shot(0, 0, (0, .01, top / 2), top * 1.04, 600, 800)] + [toon.shot(a, 0, (0, .01, top - .33), .78, 600, 800) for a in (0, 90, 180)]
+toon.sheet(shots, 4, OUT + '/magic_girl_phone.png', ['phone: whole', 'front', 'side', 'back'])
 print('picture', OUT + '/magic_girl.png')

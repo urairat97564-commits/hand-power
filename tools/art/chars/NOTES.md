@@ -210,4 +210,7 @@ the `_h` set: head, hair with the beret, outfit; vertex colour `Col` as COLOR_0,
 - Round 6: gold four-pointed stars on the over-skirt, gold cuff bands on the boots, collar fuller at the front, smoother back
   hair (fewer sub-locks, softer waves), rounder beret, the staff `staff0` (prop, 952 tris, grip at z .50, stands beside her;
   put it on Hand_R in the game). Tights are only the visible legs (the body under the clothes is not shipped).
-  Triangles: PC set 34.4k (fit2_h 15.9k, head + hair 16.7k, beret 1.8k), phone 7.8k (fit2_l 3.8k): inside 35k / 8k.
+- Round 7: the collar is two rows of round fur tufts (one row on the phone), bigger brighter stars (`fit_star`), soft folds
+  in the skirt, over-skirt and sleeve bells (geometry, so the toon shading shows them), hair pushed 7 mm off the outfit and
+  smoothed over its neighbours (no more dark outline specks), phone set picture `magic_girl_phone.png`.
+  Triangles: PC set 35.0k (fit2_h 16.6k, head + hair 16.7k, beret 1.6k), phone 7.9k (fit2_l 4.1k): inside 35k / 8k.
