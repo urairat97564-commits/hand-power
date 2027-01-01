@@ -263,3 +263,17 @@ builds `fit0_witch.blend` (fit0v2 with `LONG` .14 m and `ROBE_R` .42: robe and c
 fit0v2.py defaults unchanged), assembles as assemble.py (tuck, 13 actions + 15 emotes; hair / beard chain bones taken from the
 v2 head's rig: `assemble(..., adopt=('Hair', 'Beard'))`), writes `elderly_witch.blend`, `.glb`, `_phone.glb`, `.fbx`, `_anim.fbx`
 (28 actions), `.png`, `_phone.png`. Triangles PC 31.5k, phone 6.8k. Validator 0 / 0.
+
+### Character 6: Princess
+`python build_head.py 6 save` (~8 min) -> `head6.blend`, then `python princess.py [DIR]` -> `princess.blend`, `.glb`, `_phone.glb`,
+`.fbx`, `.png`, `_phone.png`.
+- `char6.py`: character 0's head and hair, pale gold; everything hanging below z 1.50 1.5x as long and fuller (`long()`), every
+  lock wavier and 12 % wider (`_Fuller` wraps the hair module for character 0's hair function); blue-violet eyes; no hat.
+- `princess.py`: tiara `tiara6` (blue hairband ear to ear laid on the hair by rays, gold band with five leaf points, diamond gems);
+  her teen skeleton (the elder's x0.86 tall, x0.82 wide, head set not scaled, moved down with the neck: 1.54 m); outfit `fit6`;
+  scepter `scepter6` (character 0's staff shortened).
+- `fit6.py`: skin where it shows (legs, shoulders), white bodice with a blue front panel and gold edges rising into a yoke to a
+  high collar with a blue bow and gem, blue sash with a gold buckle and a big back bow with long tails, short pleated skirt in
+  two tiers, long sheer overskirt in two layers (open front, pointed petals, floor-long at the back), puffs on the upper arms,
+  long flowing sleeves with blue cuffs, white heeled shoes with blue frills. Atlas `fit6_color_*` (4 x 2).
+- Triangles: PC 32.6k + scepter 0.95k; phone 7.2k + 0.95k. Validator 0 / 0.
