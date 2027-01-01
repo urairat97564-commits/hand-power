@@ -277,3 +277,16 @@ v2 head's rig: `assemble(..., adopt=('Hair', 'Beard'))`), writes `elderly_witch.
   two tiers, long sheer overskirt in two layers (open front, pointed petals, floor-long at the back), puffs on the upper arms,
   long flowing sleeves with blue cuffs, white heeled shoes with blue frills. Atlas `fit6_color_*` (4 x 2).
 - Triangles: PC 32.6k + scepter 0.95k; phone 7.2k + 0.95k. Validator 0 / 0.
+
+### Character 7: Knight
+`python build_head.py 7 save` (~5 min) -> `head7.blend`, then `python knight.py [DIR]` -> `knight.blend`, `.glb`, `_phone.glb`, `.fbx`,
+`.png`, `_phone.png`.
+- `char7.py`: character 3 version 2's slim adult head without the beard, blue eyes, straight dark brows, short messy black hair
+  (pointed bangs to the eyes, spikes round the crown and back flicking out, locks over the ears, two tufts at the crown).
+- `knight.py`: his skeleton (the elder's x0.95 tall, x0.98 wide, head set moved down with the neck: 1.69 m); outfit `fit7`;
+  sword `sword7` (prop, grip at its origin along +Z; stands point down beside him in the pictures).
+- `fit7.py`: navy tunic (the body offset) with a high gold-edged collar, navy trousers, a silver breastplate on the upper chest
+  with gold rim and blue gem, three layered silver shoulder caps per side, silver vambraces, brown belt with a gold buckle,
+  knee-long navy tabard panels with gold trim and a red middle panel, silver knee guards, dark brown boots with cuffs, a long red
+  cape with folds, a gold hem and a gold cross (on the Cape1..3 chains, `wcape`). Atlas `fit7_color_*` (3 x 2).
+- Triangles: PC 27.0k + sword 0.2k; phone 6.5k + 0.2k. Validator 0 / 0.
