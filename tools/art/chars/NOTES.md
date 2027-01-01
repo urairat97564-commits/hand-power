@@ -182,8 +182,8 @@ cloth physics (needs a floor collider). The pictures use a stand-in for it.
 
 ## Character 0: Magic Girl head and hair (branch chars/magic-girl-hair, in review)
 `python build_head.py 0 save` -> `head0.blend` (head0 eyes0 brows0 hair0 hair0_hat, `_h` / `_l`, no beard), then
-`python hat0.py [DIR]` -> `DIR/magic_girl_head.blend` (+ the beret `hat0_h` / `_l`), `magic_girl_head.glb` (rig + the `_h` set worn
-with the beret; vertex colour `Col` as COLOR_0, shape keys) and `magic_girl_hair.png` (front, side, back, face).
+`python hat0.py [DIR]` -> `DIR/magic_girl.blend` (+ the beret `hat0_h` / `_l` and the outfit `fit2_h` / `_l`), `magic_girl.glb` (child rig +
+the `_h` set: head, hair with the beret, outfit; vertex colour `Col` as COLOR_0, shape keys) and `magic_girl.png` (whole, front, side, back, face).
 - `char0.py` (round 2): the elder's cage made a child's: skull 13 % bigger and 15 % taller above the fixed eye bones, face below them
   x0.84, round cheeks, small chin and nose, big violet eyes, thin brows; fuller hair volume (cap 1.2-2.8 cm), clumps 1.5x thicker,
   honey-blonde hair in 11 clumps per side set: 4 bang locks + a longer centre lock to the brows, temple locks, big S-curved
@@ -202,3 +202,10 @@ with the beret; vertex colour `Col` as COLOR_0, shape keys) and `magic_girl_hair
 - Round 4: `C(..., subs=...)` lays smaller locks over the big ones (same column and chain, shorter, own wave; PC set only),
   split tips on the side / back falls, 6 stray strands (column 9, PC only), 3 thin strands between the bangs; hanging hair
   5-7 % wider; taller beret. PC set 17.1k tris (hair 12.4k), phone 3.1k.
+- Round 5, outfit `fit2.py` (built by hat0.py on her skeleton): the body itself as white tights, dark purple bodice with gold
+  belt and neckline, blue brooch, white skirt with a ruffled lilac hem (Skirt chains), open purple over-skirt, two layers, gold
+  trim, pointed tips at the front corners and sides (Skirt chains), lilac puffed shoulders, purple bell sleeves (ends on
+  Sleeve1/2) with white cuffs, golden fur collar (UpperChest / Neck), back bow with gem and tails, purple boots with gold cuffs
+  and gems. Flat colours per material (`fit_*`), no UV or texture maps yet. Hair points inside the outfit are pushed out (hat0.py).
+  Triangles: fit2_h 29.4k, fit2_l 7.1k; whole PC set about 48k (head 17.1k, beret 1.8k), phone about 11k: over the elder's
+  budgets (35k / 8k), to be reduced.

@@ -2,8 +2,9 @@
 Run after `python build_head.py 0 save` (needs head0.blend). python hat0.py [OUT_DIR]
 Beret: soft pouf tilted back (char0.HAT), raised band over the brow, small stalk on top, gold-framed blue gem at the front.
 The band sits on `hair0_hat` (hair pressed under the band by build_head), so below it the hair puffs out all round.
-Writes into OUT_DIR (default .): magic_girl_head.blend (rig, head0 eyes0 brows0 hair0 hair0_hat hat0, _h and _l),
-magic_girl_head.glb (rig + the _h set worn with the beret), magic_girl_hair.png (front, side, back, face)."""
+Writes into OUT_DIR (default .): magic_girl.blend (rig, head0 eyes0 brows0 hair0 hair0_hat hat0 fit2, _h and _l),
+magic_girl.glb (rig + the _h set: head, hair with the beret, outfit), magic_girl.png (whole, front, side, back, face)."""
+
 import math, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 os.environ['CHAR'] = '0'
@@ -141,6 +142,35 @@ for o in meshes:
 rg['variant'] = 'child: body x%.2f (width x%.2f), head set moved down %.3f m' % (S, SX, DN)
 print('child rig: height %.3f m, eye at z %.3f, neck bone %.3f m' % (JC['HeadTop'][2], JC['Eye'][2], JC['Head'][2] - JC['Neck'][2]))
 
+# ---------- her outfit (fit2.py) on the child skeleton ----------
+import fit2
+fmats = {n: toon.material(n, kind, color=col) for n, (kind, col) in fit2.MATS.items()}
+FIT = {}
+for lod, tris in (('h', 16000), ('l', 5000)):
+    Bk = body.Body(elder=False, J=JC, hands=False, tris=tris)
+    FIT[lod] = mesh.build(f'fit2_{lod}', fit2.outfit(Bk, JC, CH, lod), fmats, rg)
+    print('fit2_%s: %d tris' % (lod, sum(len(p.vertices) - 2 for p in FIT[lod].data.polygons)))
+
+
+def clear_hair(hair, cloth, gap=.002):
+    """Push hair points that are inside the outfit out through its surface (the collar, shoulders, over-skirt)."""
+    dg = bpy.context.evaluated_depsgraph_get()
+    e = cloth.evaluated_get(dg)
+    tr = BVHTree.FromPolygons([v.co[:] for v in e.data.vertices], [p.vertices[:] for p in e.data.polygons])
+    n = 0
+    for v in hair.data.vertices:
+        co, no, _, d = tr.find_nearest(v.co, .05)
+        if co is not None and (v.co - co).dot(no) < gap:
+            v.co = co + no * gap
+            n += 1
+    return n
+
+
+for lod in 'hl':
+    for nm in ('hair0_hat', 'hair0'):
+        o = bpy.data.objects.get(f'{nm}_{lod}')
+        if o: print('hair points pushed out of the outfit:', nm, lod, clear_hair(o, FIT[lod]))
+
 # ---------- checks by numbers ----------
 def world(o):
     dg = bpy.context.evaluated_depsgraph_get()
@@ -177,15 +207,15 @@ bpy.context.preferences.filepaths.save_version = 0
 cam = bpy.data.objects.get('toon_cam')
 if cam: bpy.data.objects.remove(cam)
 bpy.ops.file.pack_all()
-bpy.ops.wm.save_as_mainfile(filepath=OUT + '/magic_girl_head.blend', compress=True, copy=True)
-GLB = ['rig', 'head0_h', 'eyes0_h', 'brows0_h', 'hair0_hat_h', 'hat0_h']
+bpy.ops.wm.save_as_mainfile(filepath=OUT + '/magic_girl.blend', compress=True, copy=True)
+GLB = ['rig', 'head0_h', 'eyes0_h', 'brows0_h', 'hair0_hat_h', 'hat0_h', 'fit2_h']
 bpy.ops.object.select_all(action='DESELECT')
 for n in GLB:
     o = bpy.data.objects[n]
     o.hide_viewport = False
     o.select_set(True)
 bpy.context.view_layer.objects.active = rg
-kw = dict(filepath=OUT + '/magic_girl_head.glb', export_format='GLB', use_selection=True, export_skins=True, export_morph=True,
+kw = dict(filepath=OUT + '/magic_girl.glb', export_format='GLB', use_selection=True, export_skins=True, export_morph=True,
           export_apply=False, export_yup=True)
 props = bpy.ops.export_scene.gltf.get_rna_type().properties.keys()
 if 'export_vertex_color' in props:                      # colour attribute `Col` as COLOR_0 (masks + outline width)
@@ -196,23 +226,15 @@ print('glb', os.path.getsize(kw['filepath']) // 1024, 'KB', {k: kw[k] for k in k
 
 # ---------- picture: front, side, back, face ----------
 toon.setup(samples=int(os.environ.get('SPP', 9)))
-SHOW = ['head0_h', 'eyes0_h', 'brows0_h', 'hair0_hat_h', 'hat0_h']
+SHOW = ['head0_h', 'eyes0_h', 'brows0_h', 'hair0_hat_h', 'hat0_h', 'fit2_h']
 for o in [o for o in bpy.data.objects if o.type == 'MESH']:
     o.hide_render = o.name not in SHOW
     o.hide_viewport = False
     if o.name in SHOW and not o.name.startswith('eyes'):
         toon.outline(o, .8 if o.name.startswith('head') else 1.0)
-B = body.Body(elder=False, J=JC, hands=False, tris=16000)
-mo = B.object(rg)
-import bmesh
-bm = bmesh.new(); bm.from_mesh(mo.data)
-bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z > JC['Neck'][2] + .03], context='VERTS')
-bm.to_mesh(mo.data); bm.free()
-mo.data.materials.append(toon.material('robe', 'cloth', color=(.04, .06, .17)))
-toon.outline(mo)
 top = JC['HeadTop'][2] + .10
 shots = [toon.shot(0, 0, (0, .01, top / 2), top * 1.04, 600, 800)]                          # whole figure: proportions
 shots += [toon.shot(a, 0, (0, .01, top - .33), .78, 600, 800) for a in (0, 90, 180)]
 shots.append(toon.shot(10, 0, (0, -.02, 1.625 - DN), .30, 600, 800))
-toon.sheet(shots, 5, OUT + '/magic_girl_hair.png', ['whole', 'front', 'side', 'back', 'face'])
-print('picture', OUT + '/magic_girl_hair.png')
+toon.sheet(shots, 5, OUT + '/magic_girl.png', ['whole', 'front', 'side', 'back', 'face'])
+print('picture', OUT + '/magic_girl.png')

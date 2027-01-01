@@ -1,0 +1,390 @@
+"""Character 0's outfit (`fit2`), after the Magic Girl sheet, on her child skeleton (see hat0.py):
+white tights (the body itself), dark purple bodice with gold edges and a big blue brooch, white frilled skirt to above the
+knee, open purple over-skirt with gold trim and pointed side tips, lilac puffed shoulders, wide purple bell sleeves with
+white cuffs, a fluffy golden fur collar over the neck, a purple bow with a gem at the back, purple boots with gold cuffs.
+outfit(B, J, CH, lod) -> list of mesh.Piece (materials by name, see MATS; weights from the body or the physics chains).
+Flat colours per material for now (no texture maps)."""
+import math
+import numpy as np
+from mathutils import Vector
+import mesh
+
+A = lambda *v: np.array(v, float)
+# linear colours
+MATS = dict(fit_white=('cloth', (.86, .85, .95)), fit_dark=('cloth', (.065, .032, .20)), fit_purple=('cloth', (.32, .18, .78)),
+            fit_lilac=('cloth', (.62, .52, .95)), fit_inner=('cloth', (.50, .40, .86)), fit_gold=('metal', (.83, .56, .16)),
+            fit_gem=('gem', (.05, .55, .95)), fit_fur=('cloth', (.96, .70, .22)), fit_boot=('cloth', (.20, .11, .52)))
+
+
+def ss(a, b, x):
+    t = np.clip((np.asarray(x, float) - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+class Kit:
+    def __init__(s, B, J, CH, lod):
+        s.B, s.J, s.CH, s.lod = B, J, CH, lod
+        s.names = B.bone_names()
+        s.hi = lod == 'h'
+
+    def wbody(s, P, region=None):
+        W = s.B.weights(np.asarray(P, float), region=region)
+        return {n: W[:, j] for j, n in enumerate(s.names) if W[:, j].any()}
+
+    def wskirt(s, P, top_z):
+        """Hips + Skirt1..8 chains by angle round the hips and by height (like the elder's robe)."""
+        P = np.asarray(P, float)
+        ang = np.degrees(np.arctan2(P[:, 0], -P[:, 1])) % 360        # 0 front, + her left
+        # chain i (1 = front left, counter-clockwise from above) sits at 22.5 + 45 (i-1) deg measured from the front towards her left
+        W = {'Hips': np.zeros(len(P))}
+        for i in range(8):
+            a = 22.5 + 45 * i
+            d = np.abs((ang - a + 180) % 360 - 180)
+            side = np.clip(1 - d / 45, 0, 1)
+            names, parent, pts, axis = s.CH[f'Skirt{i + 1}']
+            z = P[:, 2]
+            zj = [p[2] for p in pts]
+            head = ss(zj[0] - .02, zj[0] + .02, z)                     # above the chain's top: the hips
+            rest = 1 - head
+            # simple split of the hanging part between the three bones by height
+            t = np.clip((zj[0] - z) / max(zj[0] - zj[3], 1e-6), 0, 1)
+            w1, w2, w3 = np.clip(1 - np.abs(t - .17) / .34, 0, 1), np.clip(1 - np.abs(t - .5) / .34, 0, 1), np.clip(1 - np.abs(t - .83) / .34, 0, 1)
+            tot = np.maximum(w1 + w2 + w3, 1e-9)
+            W['Hips'] += head * side
+            for n, w in zip(names, (w1, w2, w3)):
+                W[n] = W.get(n, 0) + rest * side * w / tot
+        return W
+
+    def outer(s, th, z, cy=0.0, R0=.30):
+        """Distance from the axis (0, cy, z) to the body's outer surface in direction th (deg, 0 front, + her left)."""
+        a = math.radians(th)
+        d = Vector((math.sin(a), -math.cos(a), 0))
+        o = Vector((0, cy, z)) + d * R0
+        hit = s.B.tree.ray_cast(o, -d, R0)
+        return R0 - hit[3] if hit[0] is not None else 0.0
+
+    def inner(s, th, z, cy=0.0):
+        """Torso surface from the inside (arms are never hit)."""
+        a = math.radians(th)
+        d = Vector((math.sin(a), -math.cos(a), 0))
+        hit = s.B.tree.ray_cast(Vector((0, cy, z)), d, .4)
+        return hit[3] if hit[0] is not None else 0.0
+
+
+def grid(V, n, m, loop=True):
+    return mesh.grid_faces(n, m, loop=loop)
+
+
+def piece(V, F, mat, W, line=1.0):
+    V = np.asarray(V, float)
+    F = np.asarray(F, int)
+    return mesh.Piece(V, F, None, mat, (0, 0, 0, line), W, mesh.normals(V, F))
+
+
+def orient_out(V, F, centre_fn):
+    n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
+    c = V[F].mean(1)
+    if (n * (c - centre_fn(c))).sum() < 0: F = F[:, ::-1]
+    return F
+
+
+def axis_of(c):
+    return np.stack([np.zeros(len(c)), np.zeros(len(c)), c[:, 2]], 1)
+
+
+# ---------- pieces ----------
+def tights(k):
+    """The body itself, white: legs and arms show as tights and inner sleeves. Head and neck cut off under the collar."""
+    B = k.B
+    keep = B.V[:, 2] < k.J['Neck'][2] + .010
+    F = B.F[keep[B.F].all(1)]
+    used = np.unique(F)
+    remap = -np.ones(len(B.V), int); remap[used] = np.arange(len(used))
+    V = B.V[used]
+    W = B.mesh_weights()
+    Wd = {n: W[used, j] for j, n in enumerate(k.names) if W[used, j].any()}
+    return piece(V, remap[F], 'fit_white', Wd, .8)
+
+
+def bodice(k):
+    na = 48 if k.hi else 20
+    zs = np.linspace(.700, 1.035, 18 if k.hi else 8)
+    th = np.linspace(0, 360, na, endpoint=False)
+    V = np.array([[0, 0, z] + A(math.sin(math.radians(a)), -math.cos(math.radians(a)), 0) * (k.inner(a, z) + .007) for z in zs for a in th])
+    F = orient_out(V, grid(V, len(zs), na), axis_of)
+    zt = V[F, 2]
+    gold = (zt.max(1) < .722) | ((zt.min(1) > .950) & (zt.max(1) < .980))          # gold edges: a belt line and the neckline
+    mat = np.where(gold, 'fit_gold', 'fit_dark').tolist()
+    return piece(V, F, mat, k.wbody(V, 'torso'))
+
+
+def skirt_rings(k, z_top, z_hem, off, flare, th, ky=.90, hem_wave=0.0, hem_n=12, rows=14):
+    zs = np.linspace(z_top, z_hem, rows)
+    r_top = max(k.outer(a, z_top) for a in (0, 45, 90, 135, 180)) + off
+    R = []
+    for i, z in enumerate(zs):
+        for a in th:
+            r = max(k.outer(a, z) + off, r_top + (z_top - z) * flare)
+            R.append((a, z, r))
+    V = []
+    for a, z, r in R:
+        rr = r * (ky + (1 - ky) * abs(math.sin(math.radians(a))))
+        zz = z
+        if hem_wave and z == z_hem:
+            zz += hem_wave * math.cos(math.radians(a) * hem_n)
+        V.append(A(math.sin(math.radians(a)) * rr, -math.cos(math.radians(a)) * rr, zz))
+    return np.array(V), zs
+
+
+def skirt(k):
+    na = 72 if k.hi else 24
+    th = np.linspace(0, 360, na, endpoint=False)
+    V, zs = skirt_rings(k, .745, .430, .012, .42, th, hem_wave=.010, hem_n=14, rows=14 if k.hi else 6)
+    # ruffled hem: the last rows wave in and out
+    n = len(zs)
+    for i in range(n - 3, n):
+        row = V[i * na:(i + 1) * na]
+        rad = row * (1, 1, 0)
+        rad /= np.linalg.norm(rad, axis=1, keepdims=True)
+        row += rad * (.006 * (i - n + 4) / 3 * np.cos(np.radians(th) * 14))[:, None]
+    F = orient_out(V, grid(V, n, na), axis_of)
+    c = V[F].mean(1)
+    mat = np.where(c[:, 2] < .445, 'fit_lilac', 'fit_white').tolist()
+    return piece(V, F, mat, k.wskirt(V, .745))
+
+
+def overskirt(k):
+    """Open at the front (|angle| < 34 deg), two layers (purple out, lilac in), gold trim on the hem and front edges,
+    pointed tips at the front corners and the sides."""
+    na = 64 if k.hi else 22
+    th = np.linspace(34, 326, na)
+    rows = 16 if k.hi else 7
+    V, zs = skirt_rings(k, .752, .430, .026, .48, th, rows=rows)
+    V = V.reshape(rows, na, 3)
+    # hem: long, pointed at the front corners (+-40 deg) and at the sides (+-100), shorter at the back
+    a = np.radians(th)
+    hem = .240 + .030 * (1 - np.cos(a)) / 2 - .070 * np.exp(-((th - 40) / 10) ** 2) - .070 * np.exp(-((th - 320) / 10) ** 2) \
+        - .050 * np.exp(-((th - 100) / 12) ** 2) - .050 * np.exp(-((th - 260) / 12) ** 2)
+    top = .752
+    for i in range(rows):
+        u = i / (rows - 1)
+        z = top + (hem - top) * u
+        rad = V[i] * (1, 1, 0)
+        r = np.linalg.norm(rad, axis=1)
+        r_full = r + np.maximum(0, (zs[i] - z)) * .48            # the longer parts keep flaring
+        V[i, :, :2] = rad[:, :2] / r[:, None] * r_full[:, None]
+        V[i, :, 2] = z
+    V = V.reshape(-1, 3)
+    Fo = orient_out(V, grid(V, rows, na, loop=False), axis_of)
+    Vi = V.copy()
+    rad = Vi * (1, 1, 0); rad /= np.linalg.norm(rad, axis=1, keepdims=True)
+    Vi -= rad * .004
+    Fi = Fo[:, ::-1] + len(V)
+    # close the edges (front edges and hem) with a strip
+    E = []
+    N = len(V)
+    idx = lambda i, j: i * na + j
+    for j in range(na - 1):                                  # hem
+        a0, a1 = idx(rows - 1, j), idx(rows - 1, j + 1)
+        E += [(a0, a1, a1 + N), (a0, a1 + N, a0 + N)]
+    for i in range(rows - 1):                                # the two front edges
+        for j in (0, na - 1):
+            a0, a1 = idx(i, j), idx(i + 1, j)
+            E += [(a0, a1 + N, a1), (a0, a0 + N, a1 + N)] if j == 0 else [(a0, a1, a1 + N), (a0, a1 + N, a0 + N)]
+    VV = np.concatenate([V, Vi])
+    FF = np.concatenate([Fo, Fi, np.array(E)])
+    c = VV[FF].mean(1)
+    i_of = np.concatenate([np.repeat(np.arange(rows), na)] * 2)
+    j_of = np.concatenate([np.tile(np.arange(na), rows)] * 2)
+    fi, fj, fjx = i_of[FF].min(1), j_of[FF].min(1), j_of[FF].max(1)
+    edge = (fi >= rows - 2) | (fj < 1) | (fjx > na - 2)
+    outer = np.arange(len(FF)) < len(Fo)
+    mat = np.where(edge, 'fit_gold', np.where(outer, 'fit_purple', 'fit_inner'))
+    mat[len(Fo) + len(Fi):] = 'fit_gold'
+    return piece(VV, FF, mat.tolist(), k.wskirt(VV, .752))
+
+
+def sleeves(k):
+    out = []
+    nr, nl = (20, 18) if k.hi else (9, 7)
+    for s, side in ((1, 'L'), (-1, 'R')):
+        M = A(s, 1, 1)
+        p0, p1, p2 = k.J['UpperArm'] * M, k.J['LowerArm'] * M, k.J['Hand'] * M
+        ax = p2 - p0
+        L = np.linalg.norm(ax); ax /= L
+        up = np.cross(ax, A(0, 1, 0)); up /= np.linalg.norm(up)
+        fw = np.cross(up, ax)
+        t = np.linspace(-.02, 1.10, nl)
+        prof = np.interp(t, [-.02, .35, .55, .75, .95, 1.10], [.044, .042, .046, .062, .086, .094])
+        V = []
+        for ti, r in zip(t, prof):
+            c = p0 + ax * L * ti
+            for b in np.linspace(0, 2 * np.pi, nr, endpoint=False):
+                d = up * math.cos(b) + fw * math.sin(b)
+                droop = 1 + .45 * max(0, -d[2]) * ss(.55, 1.0, ti)          # the bell hangs lower underneath
+                V.append(c + d * r * droop)
+        V = np.array(V)
+        Fo = grid(V, nl, nr)
+        cen = lambda c: p0 + np.clip(((c - p0) @ ax), 0, None)[:, None] * ax
+        Fo = orient_out(V, Fo, cen)
+        Vi = V - (V - cen(V)) / np.linalg.norm(V - cen(V), axis=1, keepdims=True) * .004
+        Fi = Fo[:, ::-1] + len(V)
+        N = len(V)
+        last = (nl - 1) * nr
+        E = []
+        for j in range(nr):
+            a0, a1 = last + j, last + (j + 1) % nr
+            E += [(a0, a1, a1 + N), (a0, a1 + N, a0 + N)]
+        VV = np.concatenate([V, Vi])
+        FF = np.concatenate([Fo, Fi, orient_out(VV, np.array(E), cen)])
+        ti_of = np.concatenate([np.repeat(t, nr)] * 2)
+        ft = ti_of[FF].min(1)                                  # per quad: the ring it starts on
+        outer = np.arange(len(FF)) < len(Fo)
+        mat = np.where((ft > .90) & (ft < .98) & outer, 'fit_gold', np.where(outer, 'fit_purple', 'fit_inner'))
+        mat[len(Fo) + len(Fi):] = 'fit_gold'
+        W = k.wbody(VV, 'arm' + side)
+        tt = ti_of
+        bell = ss(.70, 1.05, tt)
+        for n in list(W): W[n] = W[n] * (1 - bell)
+        W[f'Sleeve1_{side}'] = bell * (1 - ss(.9, 1.08, tt))
+        W[f'Sleeve2_{side}'] = bell * ss(.9, 1.08, tt)
+        out.append(piece(VV, FF, mat.tolist(), W))
+        # white cuff frill inside the bell, past the wrist
+        tc = np.linspace(.70, 1.06, 6 if k.hi else 3)
+        pc = np.interp(tc, [.70, 1.0, 1.06], [.037, .044, .058])
+        Vc = np.array([p0 + ax * L * ti + (up * math.cos(b) + fw * math.sin(b)) * r * (1 + .12 * math.cos(8 * b) * (ti > 1.0))
+                       for ti, r in zip(tc, pc) for b in np.linspace(0, 2 * np.pi, nr, endpoint=False)])
+        Fc = orient_out(Vc, grid(Vc, len(tc), nr), cen)
+        Vb = Vc - (Vc - cen(Vc)) / np.linalg.norm(Vc - cen(Vc), axis=1, keepdims=True) * .0015
+        Vc2 = np.concatenate([Vc, Vb])
+        Fc2 = np.concatenate([Fc, Fc[:, ::-1] + len(Vc)])                # seen from inside too
+        out.append(piece(Vc2, Fc2, 'fit_white', k.wbody(Vc2, 'arm' + side), .6))
+        # puffed shoulder, lilac, gold rim
+        cpf = p0 + A(0, 0, .010) + ax * .012
+        n1, n2 = (16, 10) if k.hi else (8, 5)
+        Vp = []
+        for i, v in enumerate(np.linspace(.05, .62, n2) * np.pi):
+            for b in np.linspace(0, 2 * np.pi, n1, endpoint=False):
+                d = ax * math.cos(v) + (up * math.cos(b) + fw * math.sin(b)) * math.sin(v)
+                Vp.append(cpf - ax * .010 + d * A(.060, .056, .052) * (1 + .06 * math.cos(5 * b)))
+        Vp = np.array(Vp)
+        Fp = grid(Vp, n2, n1)
+        Fp = orient_out(Vp, Fp, lambda c: np.broadcast_to(cpf, c.shape))
+        cp = Vp[Fp].mean(1)
+        rim = np.repeat(np.arange(n2), n1)[Fp].min(1) >= n2 - 2
+        out.append(piece(Vp, Fp, np.where(rim, 'fit_gold', 'fit_lilac').tolist(), k.wbody(Vp, 'arm' + side)))
+    return out
+
+
+def collar(k):
+    """Fluffy golden fur ring sitting on the shoulders round the neck, lumpy."""
+    nu, nv = (56, 12) if k.hi else (20, 6)
+    c = A(0, k.J['Neck'][1] + .002, k.J['Neck'][2] - .016)
+    V = []
+    for u in np.linspace(0, 2 * np.pi, nu, endpoint=False):
+        R = A(.080 * math.sin(u), -.075 * math.cos(u), 0)
+        Rd = R / np.linalg.norm(R)
+        for v in np.linspace(0, 2 * np.pi, nv, endpoint=False):
+            lump = 1 + .30 * abs(math.sin(8 * u + .4)) + .10 * math.cos(3 * v + 2 * u)
+            tr = .036 * lump * (1.15 if math.sin(v) < 0 else 1)
+            V.append(c + R + Rd * (math.cos(v) * tr) + A(0, 0, math.sin(v) * tr * .9))
+    V = np.array(V)
+    F = grid(V, nu, nv)
+    F = orient_out(V, F, lambda q: c + (q - c) * (1, 1, 0) / np.maximum(np.linalg.norm((q - c) * (1, 1, 0), axis=1, keepdims=True), 1e-9) * .078)
+    W = k.wbody(V, 'torso')
+    up = ss(k.J['Neck'][2] - .02, k.J['Neck'][2] + .03, V[:, 2])
+    for n in list(W): W[n] = W[n] * (1 - .5 * up)
+    W['Neck'] = W.get('Neck', 0) + .5 * up
+    return piece(V, F, 'fit_fur', W)
+
+
+def ellipsoid(c, r, n1, n2, rot=np.eye(3)):
+    V = []
+    for v in np.linspace(.06, .94, n2) * np.pi:
+        for b in np.linspace(0, 2 * np.pi, n1, endpoint=False):
+            V.append(c + rot @ (A(math.cos(b) * math.sin(v), math.sin(b) * math.sin(v), math.cos(v)) * r))
+    V = np.array(V + [c + rot @ A(0, 0, r[2]), c - rot @ A(0, 0, r[2])])
+    F = mesh.grid_faces(n2, n1, loop=True).tolist()
+    top, bot, last = len(V) - 2, len(V) - 1, (n2 - 1) * n1
+    F += [(top, (j + 1) % n1, j) for j in range(n1)] + [(bot, last + j, last + (j + 1) % n1) for j in range(n1)]
+    F = np.array(F)
+    return V, orient_out(V, F, lambda q: np.broadcast_to(c, q.shape))
+
+
+def roty(a):
+    c, s = math.cos(a), math.sin(a)
+    return np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
+
+
+def rotx(a):
+    c, s = math.cos(a), math.sin(a)
+    return np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
+
+
+def brooch_and_bow(k):
+    out = []
+    n1, n2 = (16, 8) if k.hi else (8, 4)
+    yf = -k.inner(0, .960) - .014
+    c = A(0, yf, .962)
+    V, F = ellipsoid(c + A(0, .004, 0), A(.030, .010, .034), n1, n2)             # gold frame
+    out.append(piece(V, F, 'fit_gold', k.wbody(V, 'torso')))
+    V, F = ellipsoid(c + A(0, -.004, 0), A(.021, .009, .025), n1, n2)            # blue gem
+    out.append(piece(V, F, 'fit_gem', k.wbody(V, 'torso'), .5))
+    # bow at the back of the waist
+    yb = k.inner(180, .760) + .016
+    cb = A(0, yb, .768)
+    for s in (1, -1):
+        V, F = ellipsoid(cb + A(s * .044, .006, .006), A(.046, .016, .028), n1, n2, roty(-s * .25))
+        out.append(piece(V, F, 'fit_purple', k.wbody(V, 'torso')))
+        # tails
+        P = [cb + A(s * .010, .010, -.010), cb + A(s * .030, .016, -.070), cb + A(s * .036, .020, -.140)]
+        T = []
+        for i, p in enumerate(P):
+            w = .018 * (1 - i / 3 * .3)
+            T += [p + A(-w, 0, 0), p + A(w, 0, 0)]
+        T.append(P[-1] + A(s * .014, .002, -.024))
+        T = np.array(T)
+        Ft = [(0, 1, 3), (0, 3, 2), (2, 3, 5), (2, 5, 4), (4, 5, 6)]
+        Ft = np.array(Ft)
+        T = np.concatenate([T, T + A(0, -.002, 0)])
+        Ft = np.concatenate([Ft, Ft[:, ::-1] + 7])
+        out.append(piece(T, Ft, 'fit_purple', k.wskirt(T, .76)))
+    V, F = ellipsoid(cb + A(0, .010, .004), A(.018, .014, .020), n1, n2)
+    out.append(piece(V, F, 'fit_lilac', k.wbody(V, 'torso')))
+    V, F = ellipsoid(cb + A(0, .024, .004), A(.010, .005, .013), n1, n2)
+    out.append(piece(V, F, 'fit_gem', k.wbody(V, 'torso'), .5))
+    return out
+
+
+def boots(k):
+    """Offset copy of the legs below the boot top, purple, with a gold cuff and a gem in front."""
+    B = k.B
+    top = .255
+    keep = B.V[:, 2] < top
+    F = B.F[keep[B.F].all(1)]
+    used = np.unique(F)
+    remap = -np.ones(len(B.V), int); remap[used] = np.arange(len(used))
+    V0 = B.V[used]
+    N = mesh.normals(B.V, B.F)[used]
+    V = V0 + N * .0055
+    V[:, 2] = np.maximum(V[:, 2], 0.0)
+    F = remap[F]
+    c = V[F].mean(1)
+    mat = np.where(c[:, 2] > top - .030, 'fit_gold', 'fit_boot').tolist()
+    W = B.mesh_weights()
+    Wd = {n: W[used, j] for j, n in enumerate(k.names) if W[used, j].any()}
+    out = [piece(V, F, mat, Wd)]
+    n1, n2 = (10, 5) if k.hi else (6, 3)
+    for s, side in ((1, 'L'), (-1, 'R')):
+        x = k.J['LowerLeg'][0] * s
+        hit = B.tree.ray_cast(Vector((x, -.2, top - .016)), Vector((0, 1, 0)), .3)     # the leg's front at the cuff
+        yf = hit[0][1] - .010 if hit[0] is not None else -.05
+        Vg, Fg = ellipsoid(A(x, yf, top - .016), A(.010, .005, .013), n1, n2)
+        out.append(piece(Vg, Fg, 'fit_gem', k.wbody(Vg, 'leg' + side), .5))
+    return out
+
+
+def outfit(B, J, CH, lod='h'):
+    k = Kit(B, J, CH, lod)
+    P = [tights(k), bodice(k), skirt(k), overskirt(k), collar(k)] + sleeves(k) + brooch_and_bow(k) + boots(k)
+    return P
