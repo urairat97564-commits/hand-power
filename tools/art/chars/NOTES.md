@@ -194,4 +194,8 @@ with the beret; vertex colour `Col` as COLOR_0, shape keys) and `magic_girl_hair
 - Shared changes: `build_head.py` names the objects after the character (`head<n>` ...) and skips empty sets (no beard);
   `paint.py` takes a character's own hair colours (`HAIR_COLORS`, defaults = the elder's); `hair.flatten_for_hat` takes optional
   `HAT['press']` / `HAT['squeeze']` ranges (defaults = the old ones). Character 3 builds as before.
-- Same skeleton as the elder (adult height); the child look is in the face and the actions' CHILD style.
+- Round 3: big S-waves along the side and back locks (wave 1.6-2.2 cm, about 2 waves per lock), front locks over the chest.
+- Her own skeleton (hat0.py): the body below the neck is the elder's x0.72 tall, x0.80 wide (`rig.build(J=...)`, Body(elder=False));
+  the head set is built at the elder's height and moved down 0.435 m with Head / Eye / HeadTop, what hangs below the chin follows
+  the smaller body (`follow`). 1.335 m tall, eye bones at z 1.170, neck bone 0.055 m; the rig's custom property `variant` says so.
+  The actions and outfits made for the adult skeleton do not fit it: bake her actions on this rig (anim.py CHILD style).

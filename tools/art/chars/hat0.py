@@ -45,8 +45,8 @@ RB = _band()
 
 # profile: (scale of the band, height above the band, shift backwards); closed at the top. Soft and puffy, overhanging at the back.
 PROF = [(1.00, -.007, 0), (1.040, -.007, 0), (1.052, .002, 0), (1.040, .012, 0),       # the band
-        (1.10, .018, .006), (1.24, .027, .014), (1.36, .040, .022), (1.42, .056, .028),  # pouf underside to the rim
-        (1.40, .072, .031), (1.28, .088, .031), (1.02, .100, .028), (.68, .107, .024), (.32, .110, .021), (0, .111, .020)]
+        (1.09, .019, .010), (1.18, .030, .022), (1.26, .045, .034), (1.28, .062, .042),  # pouf: soft dome, overhanging at the back
+        (1.24, .078, .046), (1.11, .092, .045), (.90, .102, .042), (.60, .108, .038), (.28, .111, .035), (0, .112, .034)]
 
 
 def ring(a, r, h, d, wob=0.0):
@@ -78,7 +78,7 @@ def beret(lod):
     col[:na, 3] = .2                                            # no outline on the band's lower edge
     parts = [mesh.Piece(V, F, uv, 'beret', col, 'Head', mesh.normals(V, F))]
     # small stalk on top
-    top = C0 + EN * .1100 + EV * .020
+    top = C0 + EN * .1110 + EV * .035
     b = np.linspace(0, 2 * np.pi, 8 if lod == 'h' else 5, endpoint=False)
     S = np.concatenate([top + EN * z + EU * (r * np.cos(b))[:, None] + EV * (r * np.sin(b))[:, None] for z, r in ((-.002, .0045), (.007, .0035))] + [(top + EN * .010)[None]])
     m = len(b)
@@ -100,6 +100,47 @@ mats = dict(beret=toon.material('beret', 'cloth', color=(.40, .25, .88)), gold=t
 HATS = {lod: mesh.build(f'hat0_{lod}', beret(lod), mats, rg) for lod in 'hl'}
 HATS['h']['mat_id'] = 0
 
+# ---------- child proportions: her own skeleton (rig.joints "other ages: copy and edit") ----------
+# The head tools work at the elder's height, so the head set is built there and then moved down DN with the head bones;
+# the body below the neck is the elder's scaled (height S, width SX): about 5.5 heads tall, short neck.
+import rig
+S, SX = .72, .80
+J0 = rig.joints()
+DN = J0['Neck'][2] * (1 - S) + .030
+HEAD_J = ('Head', 'HeadTop', 'HeadCentre', 'Eye')
+body_pt = lambda p: rig.A(p[0] * SX, p[1] * SX, p[2] * S)
+head_pt = lambda p: rig.A(*p) - rig.A(0, 0, DN)
+
+
+def follow(P):
+    """Head set points (elder height) -> hers: moved down with the head, what hangs below the chin follows the smaller body."""
+    P = np.atleast_2d(np.asarray(P, float))
+    t = np.clip((1.52 - P[:, 2]) / .10, 0, 1)
+    t = (t * t * (3 - 2 * t))[:, None]
+    hd = P - (0, 0, DN)
+    bd = P * (SX, .96, S)                                 # locks keep their depth: in front of the chest, behind the back
+    return hd * (1 - t) + bd * t
+JC = {k: head_pt(v) if k in HEAD_J else body_pt(v) for k, v in J0.items()}
+CH = char0.chains(rig.chains(J0))
+for n, (names, parent, pts, axis) in list(CH.items()):
+    CH[n] = (names, parent, [rig.A(*follow(p)[0]) if parent == 'Head' else body_pt(p) for p in pts], axis)
+meshes = [o for o in bpy.data.objects if o.type == 'MESH']
+for o in meshes:
+    me = o.data
+    blocks = list(me.shape_keys.key_blocks) if me.shape_keys else []
+    for d in [me.vertices] + [b.data for b in blocks]:
+        co = np.zeros(len(me.vertices) * 3, 'f4')
+        d.foreach_get('co', co)
+        d.foreach_set('co', follow(co.reshape(-1, 3)).astype('f4').ravel())
+    me.update()
+rg = rig.build(J=JC, chain=CH)
+for o in meshes:
+    o.parent = rg
+    for md in o.modifiers:
+        if md.type == 'ARMATURE': md.object = rg
+rg['variant'] = 'child: body x%.2f (width x%.2f), head set moved down %.3f m' % (S, SX, DN)
+print('child rig: height %.3f m, eye at z %.3f, neck bone %.3f m' % (JC['HeadTop'][2], JC['Eye'][2], JC['Head'][2] - JC['Neck'][2]))
+
 # ---------- checks by numbers ----------
 def world(o):
     dg = bpy.context.evaluated_depsgraph_get()
@@ -108,14 +149,14 @@ def world(o):
 
 
 Vh, _ = world(bpy.data.objects['hair0_hat_h'])
-above = Vh[:, 2] - (HAT['z'] - (Vh[:, 1] - .008) * math.tan(T))
+above = Vh[:, 2] - (HAT['z'] - DN - (Vh[:, 1] - .008) * math.tan(T))
 Vb, Fb = world(HATS['h'])
 from scipy.spatial import cKDTree
 band = Vb[:72 * 2]                                          # the band's two lowest rows
 dist = cKDTree(Vh).query(band)[0]
 print('band to hair: median %.1f mm, worst %.1f mm' % (np.median(dist) * 1000, dist.max() * 1000))
 tree = BVHTree.FromPolygons(Vb.tolist(), Fb)
-H = np.array(char0.HEAD_C)
+H = np.array(char0.HEAD_C) - (0, 0, DN)
 pierce = 0
 for p in Vh[above > .003]:
     d = p - H
@@ -124,7 +165,7 @@ for p in Vh[above > .003]:
     if hit[0] is not None and hit[3] < r - .0005: pierce += 1
 print('hair points above the band outside the beret:', pierce, 'of', int((above > .003).sum()))
 Vs, _ = world(bpy.data.objects['head0_h'])
-gap = min(tree.find_nearest(Vector(p))[3] for p in Vs[Vs[:, 2] > 1.69])
+gap = min(tree.find_nearest(Vector(p))[3] for p in Vs[Vs[:, 2] > 1.69 - DN])
 print('closest skin under the beret: %.1f mm' % (gap * 1000))
 
 # ---------- files ----------
@@ -161,15 +202,17 @@ for o in [o for o in bpy.data.objects if o.type == 'MESH']:
     o.hide_viewport = False
     if o.name in SHOW and not o.name.startswith('eyes'):
         toon.outline(o, .8 if o.name.startswith('head') else 1.0)
-B = body.Body(hands=False, tris=16000)
+B = body.Body(elder=False, J=JC, hands=False, tris=16000)
 mo = B.object(rg)
 import bmesh
 bm = bmesh.new(); bm.from_mesh(mo.data)
-bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z > 1.452], context='VERTS')
+bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z > JC['Neck'][2] + .03], context='VERTS')
 bm.to_mesh(mo.data); bm.free()
 mo.data.materials.append(toon.material('robe', 'cloth', color=(.04, .06, .17)))
 toon.outline(mo)
-shots = [toon.shot(a, 0, (0, .01, 1.40), .90, 600, 800) for a in (0, 90, 180)]
-shots.append(toon.shot(10, 0, (0, -.02, 1.625), .30, 600, 800))
-toon.sheet(shots, 4, OUT + '/magic_girl_hair.png', ['front', 'side', 'back', 'face'])
+top = JC['HeadTop'][2] + .10
+shots = [toon.shot(0, 0, (0, .01, top / 2), top * 1.04, 600, 800)]                          # whole figure: proportions
+shots += [toon.shot(a, 0, (0, .01, top - .33), .78, 600, 800) for a in (0, 90, 180)]
+shots.append(toon.shot(10, 0, (0, -.02, 1.625 - DN), .30, 600, 800))
+toon.sheet(shots, 5, OUT + '/magic_girl_hair.png', ['whole', 'front', 'side', 'back', 'face'])
 print('picture', OUT + '/magic_girl_hair.png')
