@@ -214,3 +214,17 @@ the `_h` set: head, hair with the beret, outfit; vertex colour `Col` as COLOR_0,
   in the skirt, over-skirt and sleeve bells (geometry, so the toon shading shows them), hair pushed 7 mm off the outfit and
   smoothed over its neighbours (no more dark outline specks), phone set picture `magic_girl_phone.png`.
   Triangles: PC set 35.0k (fit2_h 16.6k, head + hair 16.7k, beret 1.6k), phone 7.9k (fit2_l 4.1k): inside 35k / 8k.
+- Round 8: face shorter and rounder (lower face and neck x0.66), bigger eyes, tiny nose, small open smile; slim neck; the head
+  set 25 % bigger about the chin (`HS`) on the child skeleton for the sheet's chibi proportions (1.37 m); hair strand lines,
+  darker lock sides and highlights in the hair map (`HAIR_COLORS` lines / edge / light, paint.py); hanging hair wider and
+  blended softly into the body's scale; painted cloth atlas `fit2_color_*` (one cell per fabric, cylinder UVs, material
+  `fit2_cloth_*`); vest with a white front panel and gold edges; over-skirt front edges to the knee, pointed side tails near
+  the ankles; bigger fur collar and shoulder puffs; at most 4 bones per point on the outfit.
+- Unity files (hat0.py): `magic_girl.glb` (PC) and `magic_girl_phone.glb` (phone) for glTFast, `magic_girl.fbx` (PC, textures
+  embedded) for a Humanoid avatar. Export materials are plain PBR with the colour maps; `Col` is not exported (glTFast would
+  multiply it in). Khronos glTF validator: 0 errors, 0 warnings on both .glb. Triangles: PC 34.9k + staff 0.95k,
+  phone 7.9k + staff 0.95k.
+  Unity: glb -> install package com.unity.cloud.gltfast, drop the .glb in Assets. Humanoid -> drop the .fbx, Rig: Humanoid,
+  Avatar: Create From This Model, check the mapping (Hips, Spine, Chest, UpperChest, Neck, Head, Shoulder_/UpperArm_/LowerArm_/
+  Hand_/UpperLeg_/LowerLeg_/Foot_/Toes_ L/R; hair, skirt, sleeve, cape bones stay generic for physics); Materials: Extract
+  Textures, set them to the URP toon or Lit shader you use. LOD Group: LOD0 the PC meshes, LOD1 the phone meshes.

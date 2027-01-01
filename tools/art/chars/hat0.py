@@ -107,19 +107,20 @@ HATS['h']['mat_id'] = 0
 import rig
 S, SX = .72, .80
 J0 = rig.joints()
-DN = J0['Neck'][2] * (1 - S) + .030
+DN = J0['Neck'][2] * (1 - S) + .060                   # her short neck: the head sits lower on the collar
+HS, PV = 1.25, 1.50                                    # and the head set is 25 % bigger (about the chin): a chibi child's head
 HEAD_J = ('Head', 'HeadTop', 'HeadCentre', 'Eye')
 body_pt = lambda p: rig.A(p[0] * SX, p[1] * SX, p[2] * S)
-head_pt = lambda p: rig.A(*p) - rig.A(0, 0, DN)
+head_pt = lambda p: rig.A(p[0] * HS, .008 + (p[1] - .008) * HS, PV + (p[2] - PV) * HS - DN)
 
 
 def follow(P):
     """Head set points (elder height) -> hers: moved down with the head, what hangs below the chin follows the smaller body."""
     P = np.atleast_2d(np.asarray(P, float))
-    t = np.clip((1.52 - P[:, 2]) / .10, 0, 1)
+    t = np.clip((1.56 - P[:, 2]) / .30, 0, 1)            # a long, soft change from the head's scale to the body's
     t = (t * t * (3 - 2 * t))[:, None]
-    hd = P - (0, 0, DN)
-    bd = P * (SX, .96, S)                                 # locks keep their depth: in front of the chest, behind the back
+    hd = np.stack([P[:, 0] * HS, .008 + (P[:, 1] - .008) * HS, PV + (P[:, 2] - PV) * HS - DN], 1)
+    bd = P * (.98, .96, S)                                # hanging locks keep their width and depth: full hair over the shoulders
     return hd * (1 - t) + bd * t
 JC = {k: head_pt(v) if k in HEAD_J else body_pt(v) for k, v in J0.items()}
 CH = char0.chains(rig.chains(J0))
@@ -146,9 +147,25 @@ print('child rig: height %.3f m, eye at z %.3f, neck bone %.3f m' % (JC['HeadTop
 import fit2
 fmats = {n: toon.material(n, kind, color=col) for n, (kind, col) in fit2.MATS.items()}
 FIT = {}
+
+
+def pack_image(name, a):
+    """0..255 RGB array (row 0 = bottom) -> packed sRGB image."""
+    a = np.concatenate([np.asarray(a, np.float32) / 255, np.ones((*a.shape[:2], 1), np.float32)], 2)
+    old = bpy.data.images.get(name)
+    if old: bpy.data.images.remove(old)
+    i = bpy.data.images.new(name, a.shape[1], a.shape[0], alpha=False)
+    i.pixels.foreach_set(np.ascontiguousarray(a).ravel())
+    i.pack()
+    return i
+
+
 for lod, tris in (('h', 11000), ('l', 3800)):
     Bk = body.Body(elder=False, J=JC, hands=False, tris=tris)
-    FIT[lod] = mesh.build(f'fit2_{lod}', fit2.outfit(Bk, JC, CH, lod), fmats, rg)
+    pieces = fit2.outfit(Bk, JC, CH, lod)
+    atlas = fit2.texture(pieces, 1024 if lod == 'h' else 512)
+    fmats['fit_cloth'] = toon.material(f'fit2_cloth_{lod}', 'cloth', color=pack_image(f'fit2_color_{lod}', atlas))
+    FIT[lod] = mesh.build(f'fit2_{lod}', pieces, fmats, rg)
     print('fit2_%s: %d tris' % (lod, sum(len(p.vertices) - 2 for p in FIT[lod].data.polygons)))
 
 
@@ -198,14 +215,14 @@ def world(o):
 
 
 Vh, _ = world(bpy.data.objects['hair0_hat_h'])
-above = Vh[:, 2] - (HAT['z'] - DN - (Vh[:, 1] - .008) * math.tan(T))
+above = Vh[:, 2] - (PV + (HAT['z'] - PV) * HS - DN - (Vh[:, 1] - .008) * math.tan(T))
 Vb, Fb = world(HATS['h'])
 from scipy.spatial import cKDTree
 band = Vb[:64 * 2]                                          # the band's two lowest rows
 dist = cKDTree(Vh).query(band)[0]
 print('band to hair: median %.1f mm, worst %.1f mm' % (np.median(dist) * 1000, dist.max() * 1000))
 tree = BVHTree.FromPolygons(Vb.tolist(), Fb)
-H = np.array(char0.HEAD_C) - (0, 0, DN)
+H = follow(np.array(char0.HEAD_C))[0]
 pierce = 0
 for p in Vh[above > .003]:
     d = p - H
@@ -214,7 +231,7 @@ for p in Vh[above > .003]:
     if hit[0] is not None and hit[3] < r - .0005: pierce += 1
 print('hair points above the band outside the beret:', pierce, 'of', int((above > .003).sum()))
 Vs, _ = world(bpy.data.objects['head0_h'])
-gap = min(tree.find_nearest(Vector(p))[3] for p in Vs[Vs[:, 2] > 1.69 - DN])
+gap = min(tree.find_nearest(Vector(p))[3] for p in Vs[Vs[:, 2] > follow(np.array((0, 0, 1.69)))[0][2]])
 print('closest skin under the beret: %.1f mm' % (gap * 1000))
 
 # ---------- files ----------
@@ -227,21 +244,85 @@ cam = bpy.data.objects.get('toon_cam')
 if cam: bpy.data.objects.remove(cam)
 bpy.ops.file.pack_all()
 bpy.ops.wm.save_as_mainfile(filepath=OUT + '/magic_girl.blend', compress=True, copy=True)
-GLB = ['rig', 'head0_h', 'eyes0_h', 'brows0_h', 'hair0_hat_h', 'hat0_h', 'fit2_h', 'staff0']
-bpy.ops.object.select_all(action='DESELECT')
-for n in GLB:
-    o = bpy.data.objects[n]
-    o.hide_viewport = False
-    o.select_set(True)
-bpy.context.view_layer.objects.active = rg
-kw = dict(filepath=OUT + '/magic_girl.glb', export_format='GLB', use_selection=True, export_skins=True, export_morph=True,
-          export_apply=False, export_yup=True)
-props = bpy.ops.export_scene.gltf.get_rna_type().properties.keys()
-if 'export_vertex_color' in props:                      # colour attribute `Col` as COLOR_0 (masks + outline width)
-    kw['export_vertex_color'] = 'NAME' if 'export_vertex_color_name' in props else 'ACTIVE'
-    if 'export_vertex_color_name' in props: kw['export_vertex_color_name'] = 'Col'
-bpy.ops.export_scene.gltf(**kw)
-print('glb', os.path.getsize(kw['filepath']) // 1024, 'KB', {k: kw[k] for k in kw if 'color' in k})
+# ---------- .glb for Unity (glTFast): standard PBR materials with the colour maps embedded ----------
+# The toon node materials do not travel through glTF, so for the export each slot gets a plain Principled material with
+# the same colour map (or colour). The vertex colour `Col` (tint masks, outline width) is left out: glTFast multiplies
+# vertex colours into the colour and the model would turn black. The .blend keeps everything.
+FLAT = dict(beret=(.40, .25, .88), gold=(.83, .50, .11), gem=(.05, .70, .90), **{n: c for n, (kind, c) in fit2.MATS.items()})
+METAL = ('gold', 'fit_gold')
+
+
+def colour_map(m):
+    if not m.node_tree: return None
+    for nd in m.node_tree.nodes:
+        if nd.type == 'TEX_IMAGE' and nd.image and nd.label not in ('ilm', 'id') and nd.image.colorspace_settings.name != 'Non-Color' \
+                and not any(nd.image.name.endswith(x) for x in ('_sdf', '_ring', '_ilm', '_id')):
+            return nd.image
+    return None
+
+
+def unity_material(m):
+    name = m.name + '_pbr'
+    u = bpy.data.materials.get(name)
+    if u: return u
+    u = bpy.data.materials.new(name)
+    u.use_nodes = True
+    u.use_backface_culling = True                          # closed meshes: single sided in Unity
+    nt = u.node_tree
+    bs = nt.nodes.get('Principled BSDF')
+    img = colour_map(m)
+    if img is not None:
+        tx = nt.nodes.new('ShaderNodeTexImage'); tx.image = img
+        nt.links.new(tx.outputs['Color'], bs.inputs['Base Color'])
+    else:
+        c = FLAT.get(m.name.replace('.001', ''), (.7, .7, .7))
+        bs.inputs['Base Color'].default_value = (*c, 1)
+    bs.inputs['Roughness'].default_value = .35 if m.name in METAL or m.name.startswith('gem') else .85
+    bs.inputs['Metallic'].default_value = .8 if m.name in METAL else 0.0
+    return u
+
+
+def export_glb(path, names, fbx=False):
+    swapped, parents = [], []
+    for n in names:
+        o = bpy.data.objects[n]
+        if o.type != 'MESH': continue
+        if o.parent:                                       # skinned meshes at the root (glTF: their node transform is ignored)
+            parents.append((o, o.parent)); mw = o.matrix_world.copy(); o.parent = None; o.matrix_world = mw
+        for sl in o.material_slots:
+            swapped.append((sl, sl.material))
+            sl.material = unity_material(sl.material)
+    bpy.ops.object.select_all(action='DESELECT')
+    for n in names:
+        o = bpy.data.objects[n]
+        o.hide_viewport = False
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = rg
+    if fbx:                                                # FBX for a Unity Humanoid avatar: textures embedded
+        for sl, m in swapped: pass
+        for o, p in parents: mw = o.matrix_world.copy(); o.parent = p; o.matrix_world = mw     # FBX wants the rig as parent
+        parents = []
+        bpy.ops.export_scene.fbx(filepath=path, use_selection=True, apply_scale_options='FBX_SCALE_ALL', axis_forward='-Z', axis_up='Y',
+                                 add_leaf_bones=False, bake_anim=False, path_mode='COPY', embed_textures=True, mesh_smooth_type='FACE',
+                                 use_armature_deform_only=False, primary_bone_axis='Y', secondary_bone_axis='X')
+        for sl, m in swapped: sl.material = m
+        print('fbx', os.path.basename(path), os.path.getsize(path) // 1024, 'KB')
+        return
+    kw = dict(filepath=path, export_format='GLB', use_selection=True, export_skins=True, export_morph=True,
+              export_apply=False, export_yup=True, export_image_format='AUTO')
+    props = bpy.ops.export_scene.gltf.get_rna_type().properties.keys()
+    if 'export_vertex_color' in props: kw['export_vertex_color'] = 'NONE'
+    kw = {k: v for k, v in kw.items() if k in props or k == 'filepath'}
+    bpy.ops.export_scene.gltf(**kw)
+    for sl, m in swapped: sl.material = m
+    for o, p in parents: mw = o.matrix_world.copy(); o.parent = p; o.matrix_world = mw
+    print('glb', os.path.basename(path), os.path.getsize(path) // 1024, 'KB')
+
+
+export_glb(OUT + '/magic_girl.glb', ['rig', 'head0_h', 'eyes0_h', 'brows0_h', 'hair0_hat_h', 'hat0_h', 'fit2_h', 'staff0'])
+export_glb(OUT + '/magic_girl_phone.glb', ['rig', 'head0_l', 'eyes0_l', 'brows0_l', 'hair0_hat_l', 'hat0_l', 'fit2_l', 'staff0'])
+export_glb(OUT + '/magic_girl.fbx', ['rig', 'head0_h', 'eyes0_h', 'brows0_h', 'hair0_hat_h', 'hat0_h', 'fit2_h', 'staff0'], fbx=True)
+for m in [m for m in bpy.data.materials if m.name.endswith('_pbr')]: bpy.data.materials.remove(m)
 
 # ---------- picture: front, side, back, face ----------
 toon.setup(samples=int(os.environ.get('SPP', 9)))
@@ -254,7 +335,7 @@ for o in [o for o in bpy.data.objects if o.type == 'MESH']:
 top = JC['HeadTop'][2] + .10
 shots = [toon.shot(0, 0, (0, .01, top / 2), top * 1.04, 600, 800)]                          # whole figure: proportions
 shots += [toon.shot(a, 0, (0, .01, top - .33), .78, 600, 800) for a in (0, 90, 180)]
-shots.append(toon.shot(10, 0, (0, -.02, 1.625 - DN), .30, 600, 800))
+shots.append(toon.shot(10, 0, (0, -.03, PV + (1.625 - PV) * HS - DN), .36, 600, 800))
 toon.sheet(shots, 5, OUT + '/magic_girl.png', ['whole', 'front', 'side', 'back', 'face'])
 # the phone set, same views
 PHONE = ['head0_l', 'eyes0_l', 'brows0_l', 'hair0_hat_l', 'hat0_l', 'fit2_l', 'staff0']

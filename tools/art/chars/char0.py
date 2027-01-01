@@ -14,24 +14,25 @@ BLEND = 'head0.blend'
 # ---------- head shape: the elder's slim cage made a child's: bigger, rounder skull, short lower face, round cheeks ----------
 # The rig's eye bones stay where they are (z 1.608): the skull grows up and out from them, the face below them shrinks.
 def Z(z):
-    """Height of the elder's z on her head: above the eyes x1.15, the face below x0.84, easing into the neck."""
+    """Height of the elder's z on her head: above the eyes x1.15, the face and the neck below them x0.66 (short, round)."""
     z = np.asarray(z, float)
     up = 1.608 + (z - 1.608) * 1.15
-    lo = 1.608 - (1.608 - z) * .84
-    k = np.interp(z, [1.44, 1.49], [0, 1])                # the neck keeps its place
-    return np.where(z >= 1.608, up, lo * k + z * (1 - k))
+    lo = 1.608 - (1.608 - z) * .66
+    return np.where(z >= 1.608, up, lo)
 
 
 def _young(p):
     x, y, z = p
-    if z < 1.50:                                         # neck rows: untouched
-        return (x, y, z)
-    g = 1.0 + .13 * np.interp(z, [1.50, 1.56, 1.60], [.3, .8, 1])      # the whole head a little bigger
-    k = np.interp(z, [1.50, 1.525, 1.55, 1.575, 1.60, 1.63], [0, .06, .10, .09, .04, 0])   # round cheeks, soft jaw
+    if z < 1.49:                                         # neck: slim, a child's
+        return (x * .78, .006 + (y - .006) * .82, z)
+    g = 1.0 + .13 * np.interp(z, [1.52, 1.585, 1.62], [0, .35, 1])      # the skull bigger; the face itself stays small
+    k = np.interp(z, [1.50, 1.525, 1.55, 1.575, 1.60, 1.63], [0, .05, .10, .10, .05, 0])   # full round cheeks
+    n = np.interp(z, [1.49, 1.52], [.78, 1.0])           # blend into the slim neck
     yb = y * g
-    if y < 0 and z < 1.54:                               # small chin: less forward
-        yb *= 1 - .10 * np.interp(z, [1.50, 1.52, 1.54], [.5, 1, 0]) * (abs(x) < .02)
-    return (x * g * (1 + k), yb + (.004 if y > 0 and z > 1.6 else 0), float(Z(z)))
+    if y < 0 and z < 1.545:                              # small chin: less forward, narrower
+        yb *= 1 - .12 * np.interp(z, [1.50, 1.52, 1.545], [.5, 1, 0]) * (abs(x) < .02)
+    xs = x * g * (1 + k) * n * (1 - .05 * np.interp(z, [1.50, 1.525, 1.56], [1, .6, 0]))    # a soft little chin
+    return (xs, yb * (n * .5 + .5) + (.004 if y > 0 and z > 1.6 else 0), float(Z(z)))
 
 
 POLE = (base.POLE[0], base.POLE[1], float(Z(base.POLE[2])))
@@ -39,22 +40,22 @@ CAGE = [[_young(p) for p in row] for row in base.CAGE]
 EYE = base.EYE
 ER = base.ER
 EYE_PIVOT = base.EYE_PIVOT
-MOUTH_Z, MOUTH_W = float(Z(1.5415)), .0118
+MOUTH_Z, MOUTH_W = float(Z(1.5415)), .0095
 # big, round eyes
-EYE_IN, EYE_OUT = (-.0186, -.0036), (.0196, .0042)
-UPPER_C = [EYE_IN, (-.0136, .0112), (.0092, .0142), EYE_OUT]
-LOWER_C = [EYE_IN, (-.0088, -.0114), (.0114, -.0110), EYE_OUT]
-IRIS = (-.0004, .0008, .0122, .0138)
+EYE_IN, EYE_OUT = (-.0206, -.0052), (.0212, .0046)
+UPPER_C = [EYE_IN, (-.0152, .0136), (.0102, .0170), EYE_OUT]
+LOWER_C = [EYE_IN, (-.0100, -.0146), (.0126, -.0138), EYE_OUT]
+IRIS = (-.0008, .0000, .0144, .0170)
 EAR = dict(dx=-.0120, size=.55, ring=False)        # hidden under the hair
-LASH = dict(th=[.0007, .0018, .0028, .0038, .0032], tail=((.0054, .0018), (.0046, .0018)), low=(.0001, .0004, .0002), crease=.0050)
+LASH = dict(th=[.0010, .0026, .0038, .0048, .0042], tail=((.0062, .0022), (.0052, .0022)), low=(.0002, .0006, .0003), crease=.0052)
 
 
 def features(P, gauss):
     x, y, z = np.abs(P[..., 0]), P[..., 1], P[..., 2]
     front = np.clip((-y - .03) / .03, 0, 1)
     f = np.zeros_like(x)                                # + = forward (-Y)
-    pz = np.interp(z, Z([1.562, 1.5650, 1.5680, 1.5715, 1.576, 1.589, 1.602, 1.614]), [0, .0009, .0030, .0042, .0040, .0024, .0010, 0])
-    f += pz * np.exp(-(x / .0038) ** 1.5)               # tiny button nose
+    pz = np.interp(z, Z([1.562, 1.5650, 1.5680, 1.5715, 1.576, 1.589, 1.602, 1.614]), [0, .0005, .0016, .0022, .0020, .0012, .0005, 0])
+    f += pz * np.exp(-(x / .0032) ** 1.5)               # tiny button nose
     f += .0012 * gauss(x, z, 0, Z(1.626), .028, .008) + .0006 * gauss(x, z, .033, Z(1.628), .020, .006)
     f -= .0016 * gauss(x, z, .030, 1.611, .014, .009)
     f += .0026 * gauss(x, z, .046, Z(1.572), .022, .016)   # round cheeks
@@ -73,12 +74,13 @@ def paint_face(c, X, Z_, g, mix, stroke):
     c = mix(c, (250, 176, 174), .46 * g(.042, float(Z(1.577)), .018, .010))           # rosy cheeks
     c = mix(c, (226, 178, 170), .40 * g(.0335, 1.6225, .019, .0044))                 # upper lid
     c = mix(c, (236, 194, 184), .18 * g(.035, 1.5955, .013, .0022))
-    lip = np.exp(-(np.abs(X) / .0090) ** 4)
-    c = mix(c, (238, 152, 152), .45 * lip * np.exp(-((Z_ - (MOUTH_Z - .0028)) / .0022) ** 4))
-    c = mix(c, (170, 92, 92), stroke(X, Z_, [(-.0118, MOUTH_Z + .0010), (-.0055, MOUTH_Z - .0003), (0, MOUTH_Z), (.0055, MOUTH_Z - .0003), (.0118, MOUTH_Z + .0010)], .0009))
+    open_ = np.exp(-((X / .0070) ** 2 + ((Z_ - (MOUTH_Z - .0024)) / .0026) ** 2) ** 2) * (Z_ < MOUTH_Z + .0004)
+    c = mix(c, (176, 70, 86), .95 * open_)                                          # a little open smile
+    c = mix(c, (242, 150, 158), .7 * np.exp(-((X / .0036) ** 2 + ((Z_ - (MOUTH_Z - .0028)) / .0009) ** 2)))   # tongue
+    c = mix(c, (150, 70, 78), stroke(X, Z_, [(-.0095, MOUTH_Z + .0024), (-.0052, MOUTH_Z + .0002), (0, MOUTH_Z - .0002), (.0052, MOUTH_Z + .0002), (.0095, MOUTH_Z + .0024)], .0008))
     nz = float(Z(1.5630))
-    c = mix(c, (236, 182, 166), .40 * np.exp(-(((X - .0010) / .0019) ** 2 + ((Z_ - nz) / .0007) ** 2)))   # under the nose
-    c = mix(c, (255, 244, 234), .45 * np.exp(-((X / .0022) ** 2 + ((Z_ - float(Z(1.5725))) / .0022) ** 2)))
+    c = mix(c, (232, 176, 164), .30 * np.exp(-(((X - .0006) / .0012) ** 2 + ((Z_ - nz) / .0006) ** 2)))   # the nose: a tiny shade
+    
     for s in (1, -1):                                    # a faint fold over each eye
         c = mix(c, (214, 164, 152), .26 * stroke(X, Z_, [(s * a, b) for a, b in ((.018, 1.6252), (.033, 1.6280), (.050, 1.6256))], .0006))
     return c
@@ -127,7 +129,8 @@ CHAINS_OF = {9: PAIR_S, 8: PAIR_F, 17: PAIR_F, 1: PAIR_S, 3: PAIR_S, 4: PAIR_S, 
 RING = dict(z=1.615, el=36, back=0.12)
 HAT = dict(z=1.688, tilt=12, ax=.102, ay=.115, press=(-.004, .004), squeeze=(-.002, .006))   # beret band; hat0.py fits it to the hair
 # honey blonde: light top, amber under the locks
-HAIR_COLORS = dict(base=(246, 210, 116), root=(214, 156, 64), tips=(250, 218, 132), strand=(224, 166, 74), under=(.88, .76, .62))
+HAIR_COLORS = dict(base=(246, 210, 116), root=(214, 156, 64), tips=(250, 218, 132), strand=(196, 132, 52), under=(.86, .72, .58),
+                   lines=4, line_k=.55, edge=.60, light=(255, 238, 176))   # separate strands: fine lines, darker lock sides
 
 CHAIN_PTS = dict(
     Hair1=((.086, -.025, 1.565), (.104, -.070, 1.445), (.096, -.112, 1.360), (.132, -.110, 1.262)),

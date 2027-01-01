@@ -170,6 +170,15 @@ def hair_maps(clumps, pieces, n=1024, ncol=32):
             env = np.clip(1 - ((t - (lo + hi) / 2) / ((hi - lo) / 2)) ** 2, 0, 1)
             d = np.abs(s - x0 - .05 * np.sin(t * 5 + k)) - wd * env
             col = mix(col, HC['strand'], np.clip(.5 - d * w / 3.0, 0, 1) * env * .7)
+        for q in range(HC.get('lines', 0)):              # a character may ask for fine strand lines and darker lock sides
+            x0 = (q + .5) / HC['lines'] + rng.uniform(-.05, .05)
+            d = np.abs(s - x0 - .035 * np.sin(t * 6 + k + q * 1.7))
+            col = mix(col, HC['strand'], np.clip(.5 - d * w / 1.4, 0, 1) * HC.get('line_k', .6) * np.clip(t / .12, 0, 1))
+            if 'light' in HC:
+                d = np.abs(s - x0 - .5 / HC['lines'] - .03 * np.sin(t * 5 + k + q))
+                col = mix(col, HC['light'], np.clip(.5 - d * w / 1.2, 0, 1) * .45 * np.clip((t - .08) / .2, 0, 1) * np.clip((.9 - t) / .2, 0, 1))
+        if HC.get('edge'):
+            col = mix(col, HC['strand'], HC['edge'] * np.clip((np.abs(s - .5) * 2 - .70) / .30, 0, 1))
         g = ilm[sl][..., 1]
         g[:] = .50 - .12 * np.clip((.16 - t) / .16, 0, 1)
         if info.get('under'):
