@@ -45,8 +45,8 @@ RB = _band()
 
 # profile: (scale of the band, height above the band, shift backwards); closed at the top. Soft and puffy, overhanging at the back.
 PROF = [(1.00, -.007, 0), (1.040, -.007, 0), (1.052, .002, 0), (1.040, .012, 0),       # the band
-        (1.09, .019, .010), (1.18, .030, .022), (1.26, .045, .034), (1.28, .062, .042),  # pouf: soft dome, overhanging at the back
-        (1.24, .078, .046), (1.11, .092, .045), (.90, .102, .042), (.60, .108, .038), (.28, .111, .035), (0, .112, .034)]
+        (1.09, .021, .010), (1.18, .034, .022), (1.26, .051, .034), (1.29, .071, .043),  # pouf: soft round dome, overhanging at the back
+        (1.25, .090, .048), (1.12, .107, .048), (.91, .119, .045), (.61, .126, .041), (.28, .129, .038), (0, .130, .037)]
 
 
 def ring(a, r, h, d, wob=0.0):
@@ -78,7 +78,7 @@ def beret(lod):
     col[:na, 3] = .2                                            # no outline on the band's lower edge
     parts = [mesh.Piece(V, F, uv, 'beret', col, 'Head', mesh.normals(V, F))]
     # small stalk on top
-    top = C0 + EN * .1110 + EV * .035
+    top = C0 + EN * .1290 + EV * .038
     b = np.linspace(0, 2 * np.pi, 8 if lod == 'h' else 5, endpoint=False)
     S = np.concatenate([top + EN * z + EU * (r * np.cos(b))[:, None] + EV * (r * np.sin(b))[:, None] for z, r in ((-.002, .0045), (.007, .0035))] + [(top + EN * .010)[None]])
     m = len(b)

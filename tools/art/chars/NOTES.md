@@ -199,3 +199,6 @@ with the beret; vertex colour `Col` as COLOR_0, shape keys) and `magic_girl_hair
   the head set is built at the elder's height and moved down 0.435 m with Head / Eye / HeadTop, what hangs below the chin follows
   the smaller body (`follow`). 1.335 m tall, eye bones at z 1.170, neck bone 0.055 m; the rig's custom property `variant` says so.
   The actions and outfits made for the adult skeleton do not fit it: bake her actions on this rig (anim.py CHILD style).
+- Round 4: `C(..., subs=...)` lays smaller locks over the big ones (same column and chain, shorter, own wave; PC set only),
+  split tips on the side / back falls, 6 stray strands (column 9, PC only), 3 thin strands between the bangs; hanging hair
+  5-7 % wider; taller beret. PC set 17.1k tris (hair 12.4k), phone 3.1k.

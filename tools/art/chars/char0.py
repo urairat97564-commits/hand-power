@@ -123,7 +123,7 @@ HAIRLINE = ([0, .014, .032, .047, .060, .070, .077], [1.707, 1.709, 1.714, 1.707
 HEAD_C = (0, .008, 1.645)
 CROWN = (1, 2, 10, 11)                                      # these get the rounder section
 PAIR_F, PAIR_S, PAIR_B = ('Hair1', 'Hair2'), ('Hair3', 'Hair4'), ('Hair5', 'Hair6')
-CHAINS_OF = {8: PAIR_F, 17: PAIR_F, 1: PAIR_S, 3: PAIR_S, 4: PAIR_S, 21: PAIR_S, 2: PAIR_B, 5: PAIR_B, 7: PAIR_B, 11: PAIR_B}
+CHAINS_OF = {9: PAIR_S, 8: PAIR_F, 17: PAIR_F, 1: PAIR_S, 3: PAIR_S, 4: PAIR_S, 21: PAIR_S, 2: PAIR_B, 5: PAIR_B, 7: PAIR_B, 11: PAIR_B}
 RING = dict(z=1.615, el=36, back=0.12)
 HAT = dict(z=1.688, tilt=12, ax=.102, ay=.115, press=(-.004, .004), squeeze=(-.002, .006))   # beret band; hat0.py fits it to the hair
 # honey blonde: light top, amber under the locks
@@ -189,7 +189,8 @@ on_top = base.on_top
 def R(x, y, z):
     """A point placed round the elder's head, moved to hers (bigger skull; below z 1.45 unchanged)."""
     g = 1 + .13 * float(np.interp(z, [1.45, 1.52, 1.60], [0, .7, 1]))
-    return (x * g, .008 + (y - .008) * g, float(Z(z)) if z > 1.608 else z)
+    wide = 1 + float(np.interp(z, [1.0, 1.45, 1.53], [.05, .07, 0]))   # the hanging hair a little wider than her shoulders
+    return (x * g * wide, .008 + (y - .008) * g, float(Z(z)) if z > 1.608 else z)
 
 
 def hair_pieces(h, lod):
@@ -200,12 +201,30 @@ def hair_pieces(h, lod):
         return h.P_(s, *q)
     out = [cap(h, lod)]
 
-    def C(P, w, th, col, s=1, tips=1, **k):
+    def C(P, w, th, col, s=1, tips=1, subs=(), **k):
         w, th = w * 1.22, th * 1.5                      # thick clumps that overlap
         if lod == 'l':
             tips, w = 1, w * 1.04
         k.setdefault('freq', 1.0)
         out.append(h.clump(P, w, th, col, tips, side=s, lod=lod, **k))
+        if lod == 'l': return
+        # smaller locks laid over the big one: same root, drifting sideways / outwards, shorter, their own wave
+        P = np.array(P, float)
+        n = len(P)
+        for side, back, cut, ws, dph, lift in subs:
+            t = np.linspace(0, 1, n)[:, None] ** 1.3
+            rad = P * (1, 1, 0) - (0, .010, 0)
+            rad /= np.maximum(np.linalg.norm(rad, axis=1, keepdims=True), 1e-6)
+            Q = P + t * (np.sign(P[:, :1] + 1e-9) * (side, 0, 0) + (0, back, 0) + rad * lift)
+            Q = Q[:n - cut] if cut else Q
+            kk = dict(k, wave=k.get('wave', 0) * .9, phase=k.get('phase', 0) + dph, under=False, line=.7, root=.3, peak=.35)
+            kk.pop('split', None)
+            out.append(h.clump(list(Q), w * ws, th * .55, col, 1, side=s, lod=lod, **kk))
+
+    def wisp(P, col, s):
+        """A thin stray strand leaving the mass (not on the phone set)."""
+        if lod == 'h':
+            out.append(h.clump(P_(s, *P), .0040, .0022, col, 1, side=s, lod=lod, root=.6, peak=.2, line=.9, freq=1.0))
 
     def s_(az, el, extra=0.0): return sc(az, el, volume(az, el) + extra)
 
@@ -227,10 +246,12 @@ def hair_pieces(h, lod):
         # big front side lock: puffs wide at cheek and chin, S-curve over the shoulder down to the chest, tip flicks out
         C(P_(s, ('s', 72, 48, .012), ('s', 80, 24, .017), (.098, -.020, 1.600), (.124, -.034, 1.552), (.128, -.080, 1.500),
              (.118, -.118, 1.445), (.102, -.132, 1.380), (.112, -.136, 1.318), (.136, -.126, 1.270), (.156, -.112, 1.250)),
-          .036, .0150, 8, s, wave=.016, freq=1.3, phase=.3, root=.5, peak=.22, line=.85, bow=.14)
+          .036, .0150, 8, s, wave=.016, freq=1.3, phase=.3, root=.5, peak=.22, line=.85, bow=.14,
+          subs=((.010, -.006, 1, .42, .5, .006), (-.008, .004, 2, .36, -.4, .005)))
         # under it: more volume at the cheek, ends on the shoulder
         C(P_(s, ('s', 84, 46, .010), (.094, .002, 1.612), (.106, -.004, 1.582), (.118, -.012, 1.545), (.126, -.024, 1.505), (.126, -.040, 1.458), (.136, -.056, 1.414), (.152, -.058, 1.392)),
-          .027, .0120, 17, s, under=True, root=.35, peak=.3, line=.6)
+          .027, .0120, 17, s, under=True, root=.35, peak=.3, line=.6,
+          subs=((.012, -.004, 1, .45, .3, .006),))
         # crown over the top towards the temple: the round top of the head
         C(P_(s, ('s', 14, 88, .012), ('s', 34, 76, .014), ('s', 48, 60, .015), ('s', 56, 46, .015), ('s', 60, 36, .013)),
           .034, .0110, 10, s, root=.5, peak=.5, line=.6, bow=.16)
@@ -245,26 +266,39 @@ def hair_pieces(h, lod):
         # behind the ear: long side fall
         C(P_(s, ('s', 98, 36, .007), ('s', 104, 8, .017), (.114, .044, 1.500), (.152, .064, 1.410), (.156, .078, 1.310),
              (.162, .072, 1.220), (.152, .064, 1.160), (.174, .052, 1.136)),
-          .036, .0125, 3, s, wave=.020, freq=1.8, phase=.2 if s > 0 else 1.0, root=.35, peak=.5, line=.85)
+          .036, .0125, 3, s, wave=.020, freq=1.8, phase=.2 if s > 0 else 1.0, root=.35, peak=.5, line=.85, tips=2, split=.82,
+          subs=((.012, .006, 1, .40, .45, .007), (-.004, -.010, 2, .34, -.5, .006)))
         # back, outer
         C(P_(s, ('s', 120, 48, .006), ('s', 124, 6, .017), (.116, .084, 1.500), (.146, .104, 1.410), (.142, .118, 1.300),
              (.152, .108, 1.200), (.132, .098, 1.120), (.154, .088, 1.090)),
-          .038, .0125, 4, s, wave=.022, freq=1.9, phase=.5, root=.35, peak=.55, line=.75, tips=2, split=.78)
+          .038, .0125, 4, s, wave=.022, freq=1.9, phase=.5, root=.35, peak=.55, line=.75, tips=2, split=.78,
+          subs=((.014, .008, 1, .40, .6, .008), (-.006, .012, 2, .34, -.5, .007)))
         # back, middle
         C(P_(s, ('s', 142, 62, .004), ('s', 144, 14, .015), (.086, .118, 1.510), (.108, .143, 1.420), (.100, .153, 1.310),
              (.116, .143, 1.200), (.098, .130, 1.110), (.118, .118, 1.062)),
-          .040, .0130, 5, s, wave=.022, freq=1.8, phase=.9, under=True, root=.35, peak=.6, line=.7)
+          .040, .0130, 5, s, wave=.022, freq=1.8, phase=.9, under=True, root=.35, peak=.6, line=.7, tips=2, split=.8,
+          subs=((.010, .010, 1, .40, .5, .009),))
         # back, inner
         C(P_(s, ('s', 162, 72, .004), ('s', 163, 22, .013), (.046, .134, 1.520), (.062, .160, 1.420), (.052, .170, 1.310),
              (.068, .167, 1.200), (.056, .152, 1.100), (.072, .137, 1.040)),
-          .040, .0130, 7, s, wave=.022, freq=1.9, phase=1.3 if s > 0 else .6, root=.35, peak=.62, line=.7)
+          .040, .0130, 7, s, wave=.022, freq=1.9, phase=1.3 if s > 0 else .6, root=.35, peak=.62, line=.7,
+          subs=((.010, .012, 1, .40, .55, .009), (-.008, .012, 2, .34, -.45, .008)))
+        # stray strands: out of the cheek mass and the side fall
+        wisp(((.118, -.030, 1.540), (.140, -.034, 1.515), (.156, -.026, 1.488), (.166, -.016, 1.470)), 9, s)
+        wisp(((.140, .060, 1.420), (.166, .066, 1.392), (.182, .060, 1.362), (.190, .050, 1.340)), 9, s)
+        wisp(((.150, .104, 1.300), (.176, .112, 1.270), (.188, .104, 1.238)), 9, s)
+        # thin strands between the bang locks
+        if lod == 'h':
+            out.append(h.clump([top(.020 * s, -.020)] + P_(s, ('f', .028, 1.684, .015), ('f', .031, 1.652, .015), ('f', .027, 1.628, .012), ('f', .023, 1.614, .009)),
+                               .0060, .0040, 13, 1, side=s, lod=lod, root=.5, peak=.3, line=.9))
         # nape: hides the neck behind the ear
         C(P_(s, ('s', 112, -4, .003), (.066, .076, 1.500), (.082, .092, 1.430), (.102, .102, 1.360), (.126, .097, 1.322)),
           .026, .0090, 21, s, wave=.003, under=True, root=.1, line=.6)
     # the crown's end falls down the middle of the back to the waist
     C([s_(180, 80), s_(180, 52), s_(180, 22), s_(180, -6)] + [A(*R(*p)) for p in ((.004, .126, 1.510), (-.012, .160, 1.420), (.012, .172, 1.310),
        (-.010, .172, 1.200), (.010, .157, 1.100), (-.004, .140, 1.030))],
-      .046, .0140, 11, 1, wave=.018, freq=1.8, tips=2, split=.80, root=.4, peak=.62, line=.7)
+      .046, .0140, 11, 1, wave=.018, freq=1.8, tips=2, split=.80, root=.4, peak=.62, line=.7,
+      subs=((.016, .012, 1, .36, .5, .009), (-.016, .012, 2, .36, -.5, .009)))
     h.soften_lines(out)
     return out
 
